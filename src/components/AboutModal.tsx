@@ -247,7 +247,7 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
               <div style={{ height: 1, flex: 1, background: 'var(--accent-dim)' }} />
             </div>
 
-            <UpdateStatusLine status={status} t={t} />
+            <UpdateStatusLine status={status} t={t} appVersion={appVersion} />
 
             <div className="about-maintenance">
               <button
@@ -407,15 +407,26 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
   );
 }
 
-function UpdateStatusLine({ status, t }: {
+function UpdateStatusLine({ status, t, appVersion }: {
   status: CheckStatus;
   t: (typeof TRANSLATIONS)['en']['about'];
+  appVersion: string;
 }) {
   if (status === 'idle') return null;
 
+  if (status === 'not-available') {
+    return (
+      <div role="status" style={{ textAlign: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--success)' }}>{t.upToDateHeadline}</div>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+          {t.upToDateDetail.replace('{version}', appVersion || '…')}
+        </div>
+      </div>
+    );
+  }
+
   const messages = {
     checking: { text: t.statuses.checking, color: 'var(--text-secondary)' },
-    'not-available': { text: t.statuses.latest, color: 'var(--success)' },
     available: { text: t.statuses.available, color: 'var(--accent)' },
     error: { text: t.statuses.error, color: 'var(--text-secondary)' },
   };
