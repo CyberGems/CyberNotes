@@ -5371,12 +5371,29 @@ body.sticky-is-dragging * {
   color: var(--text-primary);
 }
 
-.update-notice-header h2 span {
+.update-notice-version-tag {
   display: inline-block;
-  margin-inline-start: 4px;
-  color: var(--accent);
+  padding: 1px 5px;
+  border-radius: 999px;
   font: 600 11px var(--font-mono);
   overflow-wrap: anywhere;
+}
+
+.update-notice-version-tag.neutral {
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.update-notice-version-tag.accent {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-dim);
+}
+
+.update-notice-version-arrow {
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 .update-release-notes {

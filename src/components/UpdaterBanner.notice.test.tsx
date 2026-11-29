@@ -147,7 +147,7 @@ describe('title-bar update notice', () => {
     await clickText('Actualizar ahora');
     expect(card()?.querySelector('progress')).not.toBeNull();
     await act(async () => vi.advanceTimersByTime(2000));
-    expect(card()?.textContent).toContain('Actualización lista v0.0.0-preview');
+    expect(card()?.textContent).toContain('Actualización lista v1.0.0 → v0.0.0-preview');
     await clickText('Más tarde');
     expect(card()).toBeNull();
     await act(async () => notice()!.click());
@@ -177,8 +177,24 @@ describe('title-bar update notice', () => {
     expect(notice()?.getAttribute('aria-label')).toContain('0.0.0-preview');
     await preview(false);
     expect(notice()?.getAttribute('aria-label')).toContain('2.1.0');
-    expect(card()?.textContent).toContain('Actualización lista v2.1.0');
+    expect(card()?.textContent).toContain('Actualización lista v1.0.0 → v2.1.0');
     expect(card()?.getAttribute('data-update-preview')).toBeNull();
+  });
+
+  it.each(['es', 'en'] as const)('shows installed → available versions with localized labels (%s)', async language => {
+    await render(language);
+    const heading = card()!.querySelector('#update-notice-title')!;
+    const neutral = heading.querySelector('.update-notice-version-tag.neutral')!;
+    const accent = heading.querySelector('.update-notice-version-tag.accent')!;
+    const arrow = heading.querySelector('.update-notice-version-arrow')!;
+    expect(neutral.textContent).toBe('v1.0.0');
+    expect(accent.textContent).toBe('v2.0.0');
+    expect(arrow.textContent).toBe('→');
+    expect(arrow.getAttribute('aria-hidden')).toBe('true');
+    expect(neutral.getAttribute('aria-label')).toBe(language === 'es'
+      ? 'Versión instalada 1.0.0' : 'Installed version 1.0.0');
+    expect(accent.getAttribute('aria-label')).toBe(language === 'es'
+      ? 'Versión disponible 2.0.0' : 'Available version 2.0.0');
   });
 
   it.each(['es', 'en'] as const)('reopens a dismissed notice without downloading or installing (%s)', async language => {
@@ -213,7 +229,7 @@ describe('title-bar update notice', () => {
     expect(card()).toBeNull();
     expect(api.cancelUpdateDownload).not.toHaveBeenCalled();
     await act(async () => notice()!.click());
-    expect(card()?.textContent).toContain('Actualización lista v2.0.0');
+    expect(card()?.textContent).toContain('Actualización lista v1.0.0 → v2.0.0');
     expect(api.installUpdate).not.toHaveBeenCalled();
   });
 

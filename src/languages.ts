@@ -263,6 +263,8 @@ export const TRANSLATIONS = {
       notesLoading: 'Cargando notas de la versión…',
       notesUnavailable: 'Las notas de esta versión no están disponibles en el aviso.',
       moreInFullNotes: '+{count} más en las notas completas',
+      installedVersion: 'Versión instalada {version}',
+      availableVersion: 'Versión disponible {version}',
       dismiss: 'Descartar',
     },
     about: {
@@ -620,6 +622,8 @@ export const TRANSLATIONS = {
       notesLoading: 'Loading release notes…',
       notesUnavailable: 'Release notes are unavailable in this notice.',
       moreInFullNotes: '+{count} more in full release notes',
+      installedVersion: 'Installed version {version}',
+      availableVersion: 'Available version {version}',
       dismiss: 'Dismiss',
     },
     about: {

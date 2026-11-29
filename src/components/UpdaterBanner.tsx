@@ -162,6 +162,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
   const [previewEnabled, setPreviewEnabled] = useState(readPreviewEnabled);
   const previewEnabledRef = useRef(previewEnabled);
   const [previewStatus, setPreviewStatus] = useState<PendingUpdate>({ state: 'available', version: PREVIEW_VERSION });
+  const [installedVersion, setInstalledVersion] = useState('');
   const [previewHiddenStage, setPreviewHiddenStage] = useState<string | null>(null);
   const [preparingInstall, setPreparingInstall] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -275,6 +276,16 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
       if (active && !receivedEvent && snapshot) applyStatus(snapshot);
     }).catch(error => console.warn('[Updater] Could not read the update status:', error));
     return () => { active = false; off(); };
+  }, []);
+
+  // Installed app version for the notice header. If the API cannot supply it,
+  // degrade to the latest badge only.
+  useEffect(() => {
+    let active = true;
+    void window.cyberNotesAPI.getVersions?.().then(versions => {
+      if (active && versions?.app) setInstalledVersion(versions.app);
+    }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -400,7 +411,24 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
           {downloading || installing ? <RefreshCw size={16} className="spin" />
             : status.state === 'downloaded' ? <Rocket size={16} /> : <Sparkles size={16} />}
         </span>
-        <h2 id="update-notice-title">{title} <span>v{version}</span></h2>
+        <h2 id="update-notice-title">
+          {title}{' '}
+          {installedVersion && (
+            <>
+              <span
+                className="update-notice-version-tag neutral"
+                role="img"
+                aria-label={t.installedVersion.replace('{version}', installedVersion)}
+              >v{installedVersion}</span>{' '}
+              <span className="update-notice-version-arrow" aria-hidden="true">→</span>{' '}
+            </>
+          )}
+          <span
+            className="update-notice-version-tag accent"
+            role="img"
+            aria-label={t.availableVersion.replace('{version}', version)}
+          >v{version}</span>
+        </h2>
         <Tooltip label={downloading ? t.background : t.dismiss} placement="top">
           <button
             type="button"
