@@ -80,6 +80,9 @@ La mayoría de las apps de notas piden una cuenta, una suscripción o tus datos 
   <img src="./docs/screenshots/floating-note-es.png" alt="Cuatro notas flotantes de CyberNotes en cian neón, amarillo cyber, púrpura medianoche y verde matrix sobre el espacio difuminado" />
 </p>
 <p align="center"><em>Las notas flotantes siempre visibles en colores personalizables mantienen listas, atajos, fragmentos de código y citas a la vista sobre cualquier ventana.</em></p>
+
+Consulta la galería completa de capturas en [cybergems.org](https://cybergems.org/es/apps/cybernotes#capturas).
+
 ---
 
 ## 🔒 ¿Por qué CyberNotes?

@@ -80,6 +80,9 @@ Most note apps want an account, a subscription, or your data on their servers. C
   <img src="./docs/screenshots/floating-note-en.png" alt="Four CyberNotes floating sticky notes in neon cyan, cyber yellow, midnight purple and matrix green above a blurred workspace" />
 </p>
 <p align="center"><em>Always-on-top floating sticky notes in customizable colors keep checklists, shortcuts, code snippets and quotes visible above any window.</em></p>
+
+See the full screenshot gallery on [cybergems.org](https://cybergems.org/apps/cybernotes#screenshots).
+
 ---
 
 ## 🔒 Why CyberNotes?
