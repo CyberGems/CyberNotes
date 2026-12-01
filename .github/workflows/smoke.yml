@@ -20,3 +20,19 @@ jobs:
       - name: Translation parity
         run: npx vitest run src/languages.test.ts
       - run: node scripts/smoke.mjs
+
+  unit:
+    # The suite mounts a real Tiptap editor and loads the Electron build
+    # config, which pulls native modules (better-sqlite3, sharp). Windows is
+    # the app target and already used by release.yml, so the unit run stays on
+    # the platform the tests were written against.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npx vitest run
