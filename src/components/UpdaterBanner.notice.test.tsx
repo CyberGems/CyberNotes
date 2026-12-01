@@ -339,7 +339,11 @@ describe('title-bar update notice', () => {
     api.checkForUpdates.mockResolvedValue({ ok: true, available: false });
     await render('es', true);
     await clickText('Buscar actualizaciones');
-    expect(aboutPanel()?.querySelector('[role="status"]')?.textContent).toBe('Estás en la última versión.');
+    // About shows a headline plus the installed version, not the single
+    // "you are up to date" status line it used before b906325.
+    const status = aboutPanel()?.querySelector('[role="status"]');
+    expect(status?.textContent).toContain('CyberNotes está actualizado');
+    expect(status?.textContent).toContain('Estás al día con la versión');
     expect(card()).toBeNull();
   });
 });
