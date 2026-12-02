@@ -41,6 +41,7 @@
 - [🧭 Using the App](#-using-the-app)
 - [🛠️ Tech Stack & Architecture](#️-tech-stack--architecture)
 - [⌨️ Keyboard Shortcuts](#️-keyboard-shortcuts)
+- [⭐ Give CyberNotes a Star](#-give-cybernotes-a-star)
 - [❤️ Donate](#️-donate)
 - [📄 License](#-license)
 - [❓ FAQ](#-faq)
@@ -336,6 +337,18 @@ Artifacts land in `release/`:
 | `Tab` / `Shift+Tab` | Indent / Remove indent |
 
 For the complete shortcuts reference including cursor navigation, line jumps, and text selection keys, see the [Keyboard Shortcuts Wiki](https://github.com/CyberGems/CyberNotes/wiki/Keyboard-Shortcuts).
+
+---
+
+## ⭐ Give CyberNotes a Star
+
+Enjoying **CyberNotes**? Leave a ⭐ on GitHub to support development and help others find it.
+
+<p align="center">
+  <a href="https://github.com/CyberGems/CyberNotes">
+    <img src="https://cybergems.org/media/star/cybernotes-star-en.gif" alt="Give CyberNotes a Star on GitHub" width="680" />
+  </a>
+</p>
 
 ---
 

@@ -41,6 +41,7 @@
 - [🧭 Cómo usar la app](#-cómo-usar-la-app)
 - [🛠️ Stack tecnológico y arquitectura](#️-stack-tecnológico-y-arquitectura)
 - [⌨️ Atajos de teclado](#️-atajos-de-teclado)
+- [⭐ Dale una estrella a CyberNotes](#-dale-una-estrella-a-cybernotes)
 - [❤️ Donar](#️-donar)
 - [📄 Licencia](#-licencia)
 - [❓ Preguntas frecuentes](#-preguntas-frecuentes)
@@ -336,6 +337,18 @@ Los artefactos quedan en `release/`:
 | `Tab` / `Mayús+Tab` | Indentar / quitar sangría |
 
 Para la referencia completa de atajos, incluida la navegación del cursor, los saltos de línea y las teclas de selección de texto, consulta la [wiki de Atajos de teclado](https://github.com/CyberGems/CyberNotes/wiki/Keyboard-Shortcuts-es).
+
+---
+
+## ⭐ Dale una estrella a CyberNotes
+
+¿Te sirve **CyberNotes**? Deja una ⭐ en GitHub para apoyar el desarrollo y ayudar a más personas a encontrarla.
+
+<p align="center">
+  <a href="https://github.com/CyberGems/CyberNotes">
+    <img src="https://cybergems.org/media/star/cybernotes-star-es.gif" alt="Dale una estrella a CyberNotes en GitHub" width="680" />
+  </a>
+</p>
 
 ---
 
