@@ -98,7 +98,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 | Stay organized | Folders with icons & colors, multi-tabs, floating notes, drag & drop |
 | Protect sensitive notes | Master password (bcrypt-hashed access lock, notes stored unencrypted) with auto-lock and privacy shield |
 | Work efficiently | Autosave, session restore, global hotkey, system tray |
-| Make it yours | 3 themes (CyberNotes, Gray, Light), custom backgrounds, glass effects, UI scaling |
+| Make it yours | 3 themes (CyberNotes, Gray, Light), 10 accent colors, custom backgrounds, glass effects, UI scaling |
 
 ---
 
@@ -135,6 +135,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 
 ### 🎨 Customization
 - **3 Visual Themes**: CyberNotes (dark), Gray and Light
+- **10 Accent Colors**: In Settings → Appearance, choose Original (cyan), Indigo, Pink, Green, Orange, Violet, Blue, Red, Mint or Amber. Applies instantly to CyberNotes and Light; Gray stays neutral and preserves your choice for the other themes. The selection is saved across restarts.
 - **Color Intensity**: Adjustable 0–100% (applies to the CyberNotes theme)
 - **Custom Background**: Set your own wallpaper image
 - **Glass Effects**: Configurable blur intensity (0–40px) and overlay opacity (0–95%)

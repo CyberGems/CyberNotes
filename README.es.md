@@ -98,7 +98,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 | Mantente organizado | Carpetas con iconos y colores, varias pestañas, notas flotantes, arrastrar y soltar |
 | Proteger notas sensibles | Contraseña maestra (bloqueo de acceso con hash bcrypt, notas almacenadas sin cifrar) con bloqueo automático y escudo de privacidad |
 | Trabajar eficientemente | Guardado automático, restauración de sesión, atajo global, bandeja del sistema |
-| Hazlo tuyo | 3 temas, fondos personalizados, efectos de cristal, escalado de la interfaz |
+| Hazlo tuyo | 3 temas, 10 colores de acento, fondos personalizados, efectos de cristal, escalado de la interfaz |
 
 ---
 
@@ -135,6 +135,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 
 ### 🎨 Personalización
 - **3 temas visuales**: CyberNotes (oscuro), Gris y Claro
+- **10 colores de acento**: en Configuración → Apariencia, elige Original (cian), Índigo, Rosa, Verde, Naranja, Violeta, Azul, Rojo, Menta o Ámbar. Se aplica al instante a CyberNotes y Claro; Gris permanece neutro y conserva tu elección para los otros temas. La selección se guarda al reiniciar.
 - **Intensidad de color**: ajustable del 0 al 100 % (se aplica al tema CyberNotes)
 - **Fondo personalizado**: define tu propia imagen de fondo
 - **Efectos de cristal**: intensidad de desenfoque configurable (0–40 px) y opacidad de superposición (0–95 %)
