@@ -159,7 +159,8 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Automatic Backups**: On by default, writing a single self-contained JSON file every 6, 12 or 24 hours or weekly, with notes, folders and images embedded, keeping 1, 3, 5 or 7 copies in a folder you choose, plus manual backup and restore from Settings
 - **Export**: Markdown, HTML (styled), or full JSON backup
 - **Import**: Restore from JSON backup (with automatic safety backup)
-- **Bilingual UI**: Full English / Español with instant switching
+- **Six-language UI**: English, Español, Deutsch, Français, Italiano and Português (Brasil) with instant switching
+- **Translation status**: English and Spanish are reviewed. German, French, Italian and Portuguese have no native reviewer on record, so treat their wording as unverified until a speaker revises it
 
 ---
 
@@ -266,7 +267,8 @@ CyberNotes/
 │   ├── types/            TypeScript interfaces and API bridge types
 │   ├── themes.ts         Theme definitions
 │   ├── fonts.ts          Editor fonts
-│   └── languages.ts      i18n translations (English / Español)
+│   ├── languages.ts      Language registry and catalog assembler
+│   └── locales/          One catalog per language (en, es, de, fr, it, pt)
 ├── public/
 │   ├── tray-menu.html/.js/.css  Custom tray menu window
 │   └── fonts/            Self-hosted fonts (fully offline)

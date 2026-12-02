@@ -159,7 +159,8 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Copias automáticas:** activadas por defecto, escriben un único archivo JSON autocontenido cada 6, 12 o 24 horas o cada semana, con notas, carpetas e imágenes incrustadas, conservan 1, 3, 5 o 7 copias en la carpeta que elijas, con copia manual y restauración desde Ajustes
 - **Exportación**: Markdown, HTML (con estilo) o copia de seguridad JSON completa
 - **Importación**: restaura desde una copia JSON (con copia de seguridad automática)
-- **Interfaz bilingüe**: inglés y español completos con cambio instantáneo
+- **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil) con cambio instantáneo
+- **Estado de las traducciones**: inglés y español están revisados. El alemán, el francés, el italiano y el portugués no tienen revisor nativo registrado, así que considera su redacción sin verificar hasta que un hablante la revise
 
 ---
 
@@ -266,7 +267,8 @@ CyberNotes/
 │   ├── types/             Interfaces TypeScript y tipos del puente de API
 │   ├── themes.ts          Definiciones de temas
 │   ├── fonts.ts           Fuentes del editor
-│   └── languages.ts       Traducciones i18n (inglés / español)
+│   ├── languages.ts       Registro de idiomas y ensamblador del catálogo
+│   └── locales/           Un catálogo por idioma (en, es, de, fr, it, pt)
 ├── public/
 │   ├── tray-menu.html/.js/.css  Ventana de menú de bandeja personalizada
 │   └── fonts/            Fuentes autoalojadas (totalmente sin conexión)
