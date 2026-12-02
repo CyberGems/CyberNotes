@@ -66,7 +66,6 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
     };
     scrollFrame.current = requestAnimationFrame(advance);
   };
-  const es = language === 'es';
   return <section className="picker-tray" aria-label={kind === 'emoji'
     ? (TRANSLATIONS[language].picker.emojiTray) : (TRANSLATIONS[language].picker.symbolTray)}>
     <div className="picker-tray-header">
@@ -127,7 +126,12 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
           if (target) onReorder(entry.queueId, target.queueId, after);
         }}
         aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-        aria-label={fill(TRANSLATIONS[language].picker.removeItemAtPosition, { item: language === 'es' ? entry.es : entry.en, position: index + 1 })}
+        aria-label={fill(TRANSLATIONS[language].picker.removeItemAtPosition, {
+          // Emoji and symbol names come from the Unicode annotation data, which
+          // ships English and Spanish only; the template itself is translated.
+          item: language === 'es' ? entry.es : entry.en,
+          position: index + 1,
+        })}
         onClick={() => {
           onRemove(entry.queueId);
           requestAnimationFrame(() => {

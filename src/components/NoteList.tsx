@@ -750,7 +750,6 @@ export default function NoteList({
   const useGroupLayout = isGroupingActive || showFloatingSection;
 
   const noteGroups = useMemo<NoteGroup[]>(() => {
-    const isEn = language === 'en';
     const groups: NoteGroup[] = [];
 
     if (showFloatingSection) {
