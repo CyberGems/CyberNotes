@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import type { Editor } from '@tiptap/react';
-import { Search, Smile, X } from 'lucide-react';
+import { Hand, Search, Smile, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import emojiCatalogJson from '../data/emoji-catalog.json';
 import emojiComponentsJson from '../data/emoji-components.json';
@@ -15,9 +15,63 @@ import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerCont
 type EmojiGroup = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 type EmojiFilter = 'all' | 'recent' | EmojiGroup;
 type EmojiTuple = [string, string, string, number, string];
-interface EmojiEntry { value: string; es: string; en: string; group: EmojiGroup; search: string; normalizedSearch: string; }
+interface EmojiEntry { value: string; es: string; en: string; group: EmojiGroup; search: string; normalizedSearch: string; toneVariants?: EmojiEntry[]; }
 interface EmojiCatalog { entries: EmojiTuple[]; }
 interface QueuedEmoji extends EmojiEntry { queueId: number; }
+
+const TONE_RE = /[\u{1F3FB}-\u{1F3FF}]/u;
+
+/**
+ * A tone variant spells its family by appending `: <tone> skin tone` to the base
+ * name. Couples put one tone per person, so the phrase can repeat and sit in the
+ * middle (`kiss: person, person, light skin tone, dark skin tone`), and a person
+ * can carry a second attribute (`person: light skin tone, blond hair`). Drop
+ * every tone phrase and the separators it leaves behind, and what remains is the
+ * name of the family's base entry.
+ */
+function familyName(name: string): string {
+  return name
+    .replace(/(?:light|medium-light|medium|medium-dark|dark) skin tone/gi, '')
+    .replace(/:\s*,/g, ':')
+    .replace(/[\s,]+$/, '')
+    .replace(/:\s*$/, '')
+    .trim();
+}
+
+/**
+ * The catalog lists every skin-tone combination as its own entry. That expands
+ * 1.923 base emoji into 3.972 rows, which is what makes the grid feel enormous.
+ * Keep one row per family and attach the variants to it, so the tone picker can
+ * offer them when a family is selected.
+ */
+function groupToneVariants(entries: EmojiEntry[]): EmojiEntry[] {
+  const byName = new Map(entries.map(entry => [entry.en, entry]));
+  const familyOf = (entry: EmojiEntry): EmojiEntry => {
+    if (!TONE_RE.test(entry.value)) return entry;
+    const base = byName.get(familyName(entry.en));
+    return base ?? entry;
+  };
+  const families = new Map<EmojiEntry, EmojiEntry[]>();
+  for (const entry of entries) {
+    const family = familyOf(entry);
+    const members = families.get(family);
+    if (members) members.push(entry);
+    else families.set(family, [entry]);
+  }
+  const result: EmojiEntry[] = [];
+  for (const [family, members] of families) {
+    result.push(members.length > 1 ? { ...family, toneVariants: members } : family);
+  }
+  return result;
+}
+
+/**
+ * Turn a family back into the rows it collapsed, so a search for
+ * `wave dark skin tone` still returns that exact emoji.
+ */
+function expandToneVariants(entries: EmojiEntry[]): EmojiEntry[] {
+  return entries.flatMap(entry => entry.toneVariants ?? [entry]);
+}
 
 const EMOJI_GROUPS: { id: EmojiGroup; label: keyof typeof TRANSLATIONS.en.emojiPicker.groups }[] = [
   { id: 0, label: 'smileysAndEmotion' },
@@ -39,6 +93,9 @@ const EMOJI_ENTRIES: EmojiEntry[] = EMOJI_CATALOG_ENTRIES.map(([value, es, en, g
   return { value, es, en, group: group as EmojiGroup, search, normalizedSearch: normalizeSearch(searchText) };
 });
 const EMOJI_BY_VALUE = new Map(EMOJI_ENTRIES.map(entry => [entry.value, entry]));
+
+/** Exported for the test that pins the collapse: the grid data is not otherwise observable. */
+export const __emojiToneGrouping = { groupToneVariants, expandToneVariants, entries: EMOJI_ENTRIES };
 let compatibleEntriesPromise: Promise<EmojiEntry[]> | null = null;
 let compatibleEntriesCache: EmojiEntry[] | null = null;
 
@@ -46,7 +103,10 @@ function loadCompatibleEntries() {
   if (!compatibleEntriesPromise) {
     compatibleEntriesPromise = filterSupportedEmojis(EMOJI_ENTRIES.map(entry => entry.value))
       .then(supported => {
-        compatibleEntriesCache = EMOJI_ENTRIES.filter(entry => supported.has(entry.value));
+        // Group after filtering: a family keeps only the variants this device
+        // can actually render, and an unsupported base leaves its variants
+        // standing on their own instead of making the family unreachable.
+        compatibleEntriesCache = groupToneVariants(EMOJI_ENTRIES.filter(entry => supported.has(entry.value)));
         return compatibleEntriesCache;
       })
       .catch(error => { compatibleEntriesPromise = null; throw error; });
@@ -55,6 +115,7 @@ function loadCompatibleEntries() {
 }
 const RECENT_STORAGE_KEY = 'cybernotes-emoji-picker-recents-v1';
 const VIEW_SESSION_KEY = 'cybernotes-emoji-picker-view-v1';
+const TONES_SESSION_KEY = 'cybernotes-emoji-picker-tones-v1';
 const EMOJI_FILTERS = new Set<EmojiFilter>(['all', 'recent', ...EMOJI_GROUPS.map(group => group.id)]);
 
 function normalizeSearch(value: string): string {
@@ -111,6 +172,9 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
   gridMetricsRef.current = gridMetrics;
   const [selected, setSelected] = useState<EmojiEntry | null>(null);
   const [multiSelect, setMultiSelect] = useState(false);
+  const [showTones, setShowTones] = useState(() => {
+    try { return sessionStorage.getItem(TONES_SESSION_KEY) === 'true'; } catch { return false; }
+  });
   const [batchEntries, setBatchEntries] = useState<QueuedEmoji[]>([]);
   const [recentEmojis, setRecentEmojis] = useState<string[]>(() => {
     try {
@@ -131,10 +195,14 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
       ? recentEmojis.filter(value => compatibleValues.has(value)).map(value => EMOJI_BY_VALUE.get(value)).filter((entry): entry is EmojiEntry => Boolean(entry))
       : (compatibleEntries || []).filter(entry => category === 'all' || entry.group === category);
     const normalizedQuery = normalizeSearch(query.trim());
-    return normalizedQuery
+    const matched = normalizedQuery
       ? source.filter(entry => entry.normalizedSearch.includes(normalizedQuery))
       : source;
-  }, [category, query, recentEmojis, compatibleEntries, compatibleValues]);
+    // Search always reaches the tone variants: hiding a row from the browse grid
+    // must not make `thumbs up dark skin tone` unfindable. Only the unfiltered
+    // subject grid is collapsed, and the toggle reveals the rest.
+    return showTones || normalizedQuery ? expandToneVariants(matched) : matched;
+  }, [category, query, recentEmojis, compatibleEntries, compatibleValues, showTones]);
 
   const rememberEmojis = useCallback((entries: readonly EmojiEntry[]) => {
     const next = entries.reduce((recent, entry) => [entry.value, ...recent.filter(value => value !== entry.value)], recentEmojis).slice(0, 32);
@@ -342,6 +410,23 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
               {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={TRANSLATIONS[language].characterMap.clearSearch}>×</button>}
             </div>
             <PickerModeButton language={language} active={multiSelect} count={batchEntries.length} onToggle={() => setMultiSelect(value => !value)} />
+            <button
+              type="button"
+              className={`picker-tones${showTones ? ' is-active' : ''}`}
+              aria-pressed={showTones}
+              title={TRANSLATIONS[language].emojiPicker.skinTones}
+              onClick={() => {
+                setShowTones(value => {
+                  try { sessionStorage.setItem(TONES_SESSION_KEY, String(!value)); } catch { /* session storage opcional */ }
+                  return !value;
+                });
+                setActiveIndex(0);
+                setSelected(null);
+              }}
+            >
+              <Hand size={15} aria-hidden="true" />
+              <span>{TRANSLATIONS[language].emojiPicker.skinTones}</span>
+            </button>
           </div>
 
           <p className="picker-instructions">{multiSelect
@@ -444,6 +529,23 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
               {previewEntry ? <>
                 <span className="character-map-preview emoji-picker-preview"><NativeGlyph value={previewEntry.value} fontFamily={EMOJI_FONT_FAMILY} /></span>
                 <span className="character-map-detail-copy"><strong>{isSpanish ? previewEntry.es : previewEntry.en}</strong></span>
+                {/* The grid shows one row per family, so the tones live here:
+                    picking one swaps the preview, and Insert uses it. */}
+                {previewEntry.toneVariants && previewEntry.toneVariants.length > 1 && (
+                  <span className="emoji-tone-row" role="group" aria-label={TRANSLATIONS[language].emojiPicker.skinTones}>
+                    {previewEntry.toneVariants.map(variant => (
+                      <button
+                        key={variant.value}
+                        type="button"
+                        className={`emoji-tone-chip${variant.value === previewEntry.value ? ' is-active' : ''}`}
+                        aria-pressed={variant.value === previewEntry.value}
+                        title={isSpanish ? variant.es : variant.en}
+                        onClick={() => setSelected(variant)}
+                        onDoubleClick={() => insertEntries([variant])}
+                      ><NativeGlyph value={variant.value} fontFamily={EMOJI_FONT_FAMILY} /></button>
+                    ))}
+                  </span>
+                )}
               </> : <span className="character-map-detail-hint">{TRANSLATIONS[language].emojiPicker.selectAnEmojiFromTheResults}</span>}
             </div>
           )}

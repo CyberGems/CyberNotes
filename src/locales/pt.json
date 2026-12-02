@@ -943,6 +943,7 @@
   },
   "emojiPicker": {
     "all": "Todos",
+    "skinTones": "Tons de pele",
     "emojiPicker": "Seletor de emojis",
     "emojisAvailableOnThisDevice": "Emojis disponíveis neste dispositivo.",
     "closeEmojiPicker": "Fechar seletor de emojis",

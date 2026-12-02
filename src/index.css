@@ -4822,6 +4822,46 @@ body.sticky-is-dragging * {
   border-radius: 10px;
 }
 
+/* Skin-tone strip: the grid collapses tone variants into one family row, so the
+   variants that were folded away are chosen here. Same tokens as the grid chips. */
+.emoji-tone-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.emoji-tone-row::-webkit-scrollbar {
+  display: none;
+}
+
+.emoji-tone-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(28px * var(--ui-scale));
+  height: calc(28px * var(--ui-scale));
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  font-size: calc(17px * var(--ui-scale));
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.emoji-tone-chip:hover {
+  background: var(--bg-hover);
+}
+
+.emoji-tone-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
 .character-map-preview {
   display: flex;
   align-items: center;
@@ -5014,6 +5054,34 @@ body.sticky-is-dragging * {
 
 .picker-mode-count {
   font-family: var(--font-mono);
+}
+
+/* Shares the mode button's shape so the two toggles read as one row. */
+.picker-tones {
+  min-height: calc(40px * var(--ui-scale));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: 600 calc(11px * var(--ui-scale)) var(--font-ui);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.picker-tones:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.picker-tones.is-active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent-light);
 }
 
 .picker-instructions {
