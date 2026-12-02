@@ -299,6 +299,7 @@ export const ACCENTS = [
   { id: 'blue', color: '#4d8dff' },
   { id: 'red', color: '#ff5c6c' },
   { id: 'mint', color: '#45e0c0' },
+  { id: 'amber', color: '#ffd866' },
 ] as const;
 export type AccentId = typeof ACCENTS[number]['id'];
 export function normalizeAccentId(value: unknown): AccentId {

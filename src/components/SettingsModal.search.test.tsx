@@ -68,10 +68,13 @@ describe('settings search', () => {
     props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'mint';
     await render();
     const choices = [...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')];
-    expect(choices).toHaveLength(9);
+    expect(choices).toHaveLength(10);
     expect(choices[8].getAttribute('aria-pressed')).toBe('true');
     await act(async () => choices[1].click());
     expect(props.onAccentChange).toHaveBeenCalledWith('indigo');
+    expect(choices[9].textContent).toContain('Ámbar');
+    await act(async () => choices[9].click());
+    expect(props.onAccentChange).toHaveBeenLastCalledWith('amber');
     props.currentTheme = 'light'; await render();
     expect(container.querySelector<HTMLButtonElement>('.settings-accent-option')!.disabled).toBe(false);
     props.currentTheme = 'graphite'; await render();
