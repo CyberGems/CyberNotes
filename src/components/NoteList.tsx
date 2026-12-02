@@ -1786,7 +1786,9 @@ export default function NoteList({
             {selectionError && <span role="alert" className="note-selection-error">{TRANSLATIONS[language].noteList.someNotesCouldNotBeUpdatedYouCan}</span>}
             <div className="note-selection-actions-row">
               <span className="note-selection-count" role="status">
-                {selectedIds.size} {language === 'es' ? (selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas') : 'selected'}
+                {selectedIds.size} {selectedIds.size === 1
+                  ? TRANSLATIONS[language].noteList.selectedOne
+                  : TRANSLATIONS[language].noteList.selectedMany}
               </span>
               {!isTrashFolder && (
                 <select

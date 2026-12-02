@@ -48,9 +48,9 @@ function CopyableBlockView({ node, kind }: ReactNodeViewProps & { kind: 'code' |
     : copyState === 'failed'
       ? (TRANSLATIONS[language].copyable.copyFailed)
       : (TRANSLATIONS[language].editor.stickyCopy);
-  const ariaLabel = language === 'es'
-    ? `Copiar ${isCode ? 'código' : 'cita'}`
-    : `Copy ${isCode ? 'code' : 'quote'}`;
+  const ariaLabel = isCode
+    ? TRANSLATIONS[language].copyable.copyCode
+    : TRANSLATIONS[language].copyable.copyQuote;
 
   const header = (
     <div className="copyable-block-header" contentEditable={false}>

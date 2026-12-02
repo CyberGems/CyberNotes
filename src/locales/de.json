@@ -136,7 +136,9 @@
       "compact": "Kompakt",
       "dense": "Dicht",
       "grid": "Karten"
-    }
+    },
+    "selectedOne": "ausgewählt",
+    "selectedMany": "ausgewählt"
   },
   "editor": {
     "placeholderTitle": "Notiztitel...",
@@ -410,7 +412,15 @@
     "dialogActions": {
       "insert": "Einfügen",
       "save": "Speichern"
-    }
+    },
+    "capsLockOnHint": "Feststelltaste an (zum Ändern klicken)",
+    "capsLockOffHint": "Feststelltaste aus (zum Ändern klicken)",
+    "numLockOnHint": "Num-Taste an (zum Ändern klicken)",
+    "numLockOffHint": "Num-Taste aus (zum Ändern klicken)",
+    "overtypeOnHint": "Überschreiben an (zum Ändern klicken)",
+    "insertOnHint": "Einfügen (zum Ändern klicken)",
+    "wordsCount": "{words} Wörter",
+    "charactersCount": "{chars} Zeichen"
   },
   "settings": {
     "title": "⚙️ Einstellungen",
@@ -769,6 +779,18 @@
       "merriweather": "Editorial and literary style, comfortable for extended writing.",
       "outfit": "Modern circular curves and sleek high-definition aesthetics.",
       "system": "Native integration with Windows typography."
+    },
+    "backupSavedAs": "Sicherung als {file} gespeichert. Sie enthält Notizen, Ordner und Bilder.",
+    "backupFallbackName": "Sicherung",
+    "notApplicableFor": "Nicht verfügbar für {theme}",
+    "intensityWarningLight": "Nicht verfügbar für Graphite oder Light",
+    "toolbarGroups": {
+      "editing": "Bearbeiten",
+      "text": "Text",
+      "formatting": "Formatierung",
+      "listsAndAlignment": "Listen und Ausrichtung",
+      "blocks": "Blöcke",
+      "insert": "Einfügen"
     }
   },
   "maintenance": {
@@ -945,7 +967,9 @@
   },
   "copyable": {
     "copied": "Kopiert",
-    "copyFailed": "Kopieren fehlgeschlagen"
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "copyCode": "Code kopieren",
+    "copyQuote": "Zitat kopieren"
   },
   "emptyState": {
     "yOURWRITINGSPACE": "DEIN SCHREIBRAUM",
@@ -1081,7 +1105,8 @@
     "clear": "Leeren",
     "dragToReorderClickToRemove": "Zum Umsortieren ziehen. Zum Entfernen klicken.",
     "chooseEmojisForYourGroupYouCanRepeat": "Wähle Emojis für deine Gruppe. Du kannst Emojis mehrfach verwenden.",
-    "chooseSymbolsForYourGroupYouCanRepeat": "Wähle Symbole für deine Gruppe. Du kannst Symbole mehrfach verwenden."
+    "chooseSymbolsForYourGroupYouCanRepeat": "Wähle Symbole für deine Gruppe. Du kannst Symbole mehrfach verwenden.",
+    "removeItemAtPosition": "{item} entfernen, Position {position}"
   },
   "sticky": {
     "alignLeft": "Linksbündig",

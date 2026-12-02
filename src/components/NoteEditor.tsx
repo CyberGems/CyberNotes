@@ -7067,9 +7067,9 @@ export default function NoteEditor({
           {showKeyboardIndicators && <>
           <Tooltip
             placement="top"
-            label={language === 'es'
-              ? (isCapsLockActive ? 'Bloq Mayús activado (clic para cambiar)' : 'Bloq Mayús desactivado (clic para cambiar)')
-              : (isCapsLockActive ? 'Caps Lock on (click to change)' : 'Caps Lock off (click to change)')}
+            label={isCapsLockActive
+              ? TRANSLATIONS[language].editor.capsLockOnHint
+              : TRANSLATIONS[language].editor.capsLockOffHint}
           >
             <span
               className="kb-badge"
@@ -7096,9 +7096,9 @@ export default function NoteEditor({
           </Tooltip>
           <Tooltip
             placement="top"
-            label={language === 'es'
-              ? (isNumLockActive ? 'Bloq Num activado (clic para cambiar)' : 'Bloq Num desactivado (clic para cambiar)')
-              : (isNumLockActive ? 'Num Lock on (click to change)' : 'Num Lock off (click to change)')}
+            label={isNumLockActive
+              ? TRANSLATIONS[language].editor.numLockOnHint
+              : TRANSLATIONS[language].editor.numLockOffHint}
           >
             <span
               className="kb-badge"
@@ -7125,9 +7125,9 @@ export default function NoteEditor({
           </Tooltip>
           <Tooltip
             placement="top"
-            label={language === 'es'
-              ? (isOvertype ? 'Sobreescritura activada (clic para cambiar)' : 'Inserción (clic para cambiar)')
-              : (isOvertype ? 'Overtype on (click to change)' : 'Insert (click to change)')}
+            label={isOvertype
+              ? TRANSLATIONS[language].editor.overtypeOnHint
+              : TRANSLATIONS[language].editor.insertOnHint}
           >
             <span
               className="kb-badge"
@@ -7202,9 +7202,7 @@ export default function NoteEditor({
               <>
                 <Tooltip
                   placement="top"
-                  label={language === 'es'
-                    ? `${textMetrics.words.toLocaleString('es-ES')} palabras`
-                    : `${textMetrics.words.toLocaleString('en-US')} words`}
+                  label={fill(TRANSLATIONS[language].editor.wordsCount, { words: textMetrics.words.toLocaleString(intlLocale(language)) })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
                     {textMetrics.words}{TRANSLATIONS[language].editor.w}
@@ -7213,9 +7211,7 @@ export default function NoteEditor({
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>
                 <Tooltip
                   placement="top"
-                  label={language === 'es'
-                    ? `${textMetrics.chars.toLocaleString('es-ES')} caracteres`
-                    : `${textMetrics.chars.toLocaleString('en-US')} characters`}
+                  label={fill(TRANSLATIONS[language].editor.charactersCount, { chars: textMetrics.chars.toLocaleString(intlLocale(language)) })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
                     {textMetrics.chars}c

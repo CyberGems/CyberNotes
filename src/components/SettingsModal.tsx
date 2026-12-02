@@ -875,9 +875,9 @@ export default function SettingsModal({
         await showDialog({
           variant: 'success',
           title: TRANSLATIONS[language].settings.backupComplete,
-          message: language === 'es'
-            ? `Copia guardada como ${res.file || 'respaldo'}. Incluye notas, carpetas e imágenes.`
-            : `Backup saved as ${res.file || 'backup'}. It includes notes, folders, and images.`,
+          message: fill(TRANSLATIONS[language].settings.backupSavedAs, {
+            file: res.file || TRANSLATIONS[language].settings.backupFallbackName,
+          }),
         });
       } else {
         await showDialog({
@@ -2057,9 +2057,8 @@ export default function SettingsModal({
                           <span style={{ fontSize: 11, color: 'var(--accent-light)', fontWeight: 700 }}>
                             {(() => {
                               const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                              const CAPS_LOCK_LABELS = language === 'es' 
-                                ? ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'] 
-                                : ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
+                              // Relative units are the same in every language.
+                              const CAPS_LOCK_LABELS = ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
                               const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
                               return idx !== -1 ? CAPS_LOCK_LABELS[idx] : '2m';
                             })()}
@@ -2211,7 +2210,9 @@ export default function SettingsModal({
                 </div>
                 {!isColorfulTheme(currentTheme) && (
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, fontStyle: 'italic' }}>
-                    {language === 'es' ? `No aplica para ${currentTheme === 'graphite' ? 'Gris' : 'Claro'}` : `Not applicable for ${currentTheme === 'graphite' ? 'Gray' : 'Light'}`}
+                    {fill(TRANSLATIONS[language].settings.notApplicableFor, {
+                      theme: (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[currentTheme],
+                    })}
                   </div>
                 )}
               </div>
@@ -2425,13 +2426,13 @@ export default function SettingsModal({
               <p className="settings-toolbar-help">{TRANSLATIONS[language].settings.checkTheButtonsYouWantInTheToolbar}</p>
               {(() => {
                 const hidden = new Set(hiddenToolbarIds.filter((id): id is ToolbarItemDef['id'] => TOOLBAR_ITEMS.some(item => item.id === id)));
-                const groups: { es: string; en: string; ids: ToolbarItemDef['id'][] }[] = [
-                  { es: 'Edición', en: 'Editing', ids: ['undo', 'redo', 'copy', 'paste', 'find'] },
-                  { es: 'Texto', en: 'Text', ids: ['fontFamily', 'fontSize', 'changeCase', 'clearFormat'] },
-                  { es: 'Formato', en: 'Formatting', ids: ['bold', 'italic', 'underline', 'strike', 'highlight', 'h1', 'h2'] },
-                  { es: 'Listas y alineación', en: 'Lists and alignment', ids: ['bullet', 'ordered', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify'] },
-                  { es: 'Bloques', en: 'Blocks', ids: ['quote', 'code'] },
-                  { es: 'Insertar', en: 'Insert', ids: ['link', 'image', 'table', 'video', 'characters', 'emojis'] },
+                const groups: { key: keyof typeof TRANSLATIONS.en.settings.toolbarGroups; ids: ToolbarItemDef['id'][] }[] = [
+                  { key: 'editing', ids: ['undo', 'redo', 'copy', 'paste', 'find'] },
+                  { key: 'text', ids: ['fontFamily', 'fontSize', 'changeCase', 'clearFormat'] },
+                  { key: 'formatting', ids: ['bold', 'italic', 'underline', 'strike', 'highlight', 'h1', 'h2'] },
+                  { key: 'listsAndAlignment', ids: ['bullet', 'ordered', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify'] },
+                  { key: 'blocks', ids: ['quote', 'code'] },
+                  { key: 'insert', ids: ['link', 'image', 'table', 'video', 'characters', 'emojis'] },
                 ];
                 return <>
                   <div className="settings-toolbar-summary">
@@ -2441,8 +2442,8 @@ export default function SettingsModal({
                     </button>
                   </div>
                   <div className="settings-toolbar-groups">
-                    {groups.map(group => <fieldset key={group.en}>
-                      <legend>{language === 'es' ? group.es : group.en}</legend>
+                    {groups.map(group => <fieldset key={group.key}>
+                      <legend>{TRANSLATIONS[language].settings.toolbarGroups[group.key]}</legend>
                       {group.ids.map(id => {
                         const item = TOOLBAR_ITEMS.find(entry => entry.id === id)!;
                         const Icon = item.icon;

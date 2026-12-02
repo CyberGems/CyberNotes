@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListPlus, X } from 'lucide-react';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import NativeGlyph from './NativeGlyph';
 
 export interface QueuedPickerItem { queueId: number; value: string; es: string; en: string; }
@@ -127,7 +127,7 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
           if (target) onReorder(entry.queueId, target.queueId, after);
         }}
         aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-        aria-label={es ? `Quitar ${entry.es}, posición ${index + 1}` : `Remove ${entry.en}, position ${index + 1}`}
+        aria-label={fill(TRANSLATIONS[language].picker.removeItemAtPosition, { item: language === 'es' ? entry.es : entry.en, position: index + 1 })}
         onClick={() => {
           onRemove(entry.queueId);
           requestAnimationFrame(() => {

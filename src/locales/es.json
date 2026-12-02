@@ -136,7 +136,9 @@
       "compact": "Compacta",
       "dense": "Densa",
       "grid": "Tarjetas"
-    }
+    },
+    "selectedOne": "seleccionada",
+    "selectedMany": "seleccionadas"
   },
   "editor": {
     "placeholderTitle": "Título de la nota...",
@@ -410,7 +412,15 @@
     "dialogActions": {
       "insert": "Insertar",
       "save": "Guardar"
-    }
+    },
+    "capsLockOnHint": "Bloq Mayús activado (clic para cambiar)",
+    "capsLockOffHint": "Bloq Mayús desactivado (clic para cambiar)",
+    "numLockOnHint": "Bloq Num activado (clic para cambiar)",
+    "numLockOffHint": "Bloq Num desactivado (clic para cambiar)",
+    "overtypeOnHint": "Sobreescritura activada (clic para cambiar)",
+    "insertOnHint": "Inserción (clic para cambiar)",
+    "wordsCount": "{words} palabras",
+    "charactersCount": "{chars} caracteres"
   },
   "settings": {
     "title": "⚙️ Ajustes",
@@ -769,6 +779,18 @@
       "merriweather": "Estilo editorial y literario, descansada para largas sesiones de redacción.",
       "outfit": "Trazos circulares modernos y estética estilizada de alta definición.",
       "system": "Integración nativa con la apariencia tipográfica de Windows."
+    },
+    "backupSavedAs": "Copia guardada como {file}. Incluye notas, carpetas e imágenes.",
+    "backupFallbackName": "respaldo",
+    "notApplicableFor": "No aplica para {theme}",
+    "intensityWarningLight": "No aplica para Graphite o Light",
+    "toolbarGroups": {
+      "editing": "Edición",
+      "text": "Texto",
+      "formatting": "Formato",
+      "listsAndAlignment": "Listas y alineación",
+      "blocks": "Bloques",
+      "insert": "Insertar"
     }
   },
   "maintenance": {
@@ -945,7 +967,9 @@
   },
   "copyable": {
     "copied": "Copiado",
-    "copyFailed": "Error al copiar"
+    "copyFailed": "Error al copiar",
+    "copyCode": "Copiar código",
+    "copyQuote": "Copiar cita"
   },
   "emptyState": {
     "yOURWRITINGSPACE": "TU ESPACIO DE ESCRITURA",
@@ -1081,7 +1105,8 @@
     "clear": "Vaciar",
     "dragToReorderClickToRemove": "Arrastra para reordenar. Clic para quitar.",
     "chooseEmojisForYourGroupYouCanRepeat": "Elige emojis para preparar tu grupo. Puedes repetirlos.",
-    "chooseSymbolsForYourGroupYouCanRepeat": "Elige símbolos para preparar tu grupo. Puedes repetirlos."
+    "chooseSymbolsForYourGroupYouCanRepeat": "Elige símbolos para preparar tu grupo. Puedes repetirlos.",
+    "removeItemAtPosition": "Quitar {item}, posición {position}"
   },
   "sticky": {
     "alignLeft": "Alinear a la izquierda",

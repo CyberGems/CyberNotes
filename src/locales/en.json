@@ -136,7 +136,9 @@
       "compact": "Compact",
       "dense": "Dense",
       "grid": "Grid"
-    }
+    },
+    "selectedOne": "selected",
+    "selectedMany": "selected"
   },
   "editor": {
     "placeholderTitle": "Note Title...",
@@ -410,7 +412,15 @@
     "dialogActions": {
       "insert": "Insert",
       "save": "Save"
-    }
+    },
+    "capsLockOnHint": "Caps Lock on (click to change)",
+    "capsLockOffHint": "Caps Lock off (click to change)",
+    "numLockOnHint": "Num Lock on (click to change)",
+    "numLockOffHint": "Num Lock off (click to change)",
+    "overtypeOnHint": "Overtype on (click to change)",
+    "insertOnHint": "Insert (click to change)",
+    "wordsCount": "{words} words",
+    "charactersCount": "{chars} characters"
   },
   "settings": {
     "title": "⚙️ Settings",
@@ -769,6 +779,18 @@
       "merriweather": "Editorial and literary style, comfortable for extended writing.",
       "outfit": "Modern circular curves and sleek high-definition aesthetics.",
       "system": "Native integration with Windows typography."
+    },
+    "backupSavedAs": "Backup saved as {file}. It includes notes, folders, and images.",
+    "backupFallbackName": "backup",
+    "notApplicableFor": "Not applicable for {theme}",
+    "intensityWarningLight": "Not applicable for Gray or Light",
+    "toolbarGroups": {
+      "editing": "Editing",
+      "text": "Text",
+      "formatting": "Formatting",
+      "listsAndAlignment": "Lists and alignment",
+      "blocks": "Blocks",
+      "insert": "Insert"
     }
   },
   "maintenance": {
@@ -945,7 +967,9 @@
   },
   "copyable": {
     "copied": "Copied",
-    "copyFailed": "Copy failed"
+    "copyFailed": "Copy failed",
+    "copyCode": "Copy code",
+    "copyQuote": "Copy quote"
   },
   "emptyState": {
     "yOURWRITINGSPACE": "YOUR WRITING SPACE",
@@ -1081,7 +1105,8 @@
     "clear": "Clear",
     "dragToReorderClickToRemove": "Drag to reorder. Click to remove.",
     "chooseEmojisForYourGroupYouCanRepeat": "Choose emojis for your group. You can repeat emojis.",
-    "chooseSymbolsForYourGroupYouCanRepeat": "Choose symbols for your group. You can repeat symbols."
+    "chooseSymbolsForYourGroupYouCanRepeat": "Choose symbols for your group. You can repeat symbols.",
+    "removeItemAtPosition": "Remove {item}, position {position}"
   },
   "sticky": {
     "alignLeft": "Align left",
