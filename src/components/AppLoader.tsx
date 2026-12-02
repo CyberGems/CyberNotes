@@ -1,4 +1,4 @@
-import { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 
 interface AppLoaderProps {
   language?: Language;
@@ -8,8 +8,8 @@ interface AppLoaderProps {
 
 export default function AppLoader({ language = 'en', isShield = false, message }: AppLoaderProps) {
   const defaultMessage = isShield
-    ? (language === 'es' ? 'Restaurando sesión...' : 'Restoring session...')
-    : (language === 'es' ? 'Iniciando...' : 'Starting...');
+    ? (TRANSLATIONS[language].loader.restoringSession)
+    : (TRANSLATIONS[language].loader.starting);
 
   const displayMessage = message || defaultMessage;
 

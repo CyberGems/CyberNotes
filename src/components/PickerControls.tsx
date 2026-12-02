@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListPlus, X } from 'lucide-react';
-import type { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 import NativeGlyph from './NativeGlyph';
 
 export interface QueuedPickerItem { queueId: number; value: string; es: string; en: string; }
@@ -10,7 +10,7 @@ export function PickerModeButton({ language, active, count, onToggle }: {
 }) {
   return <button type="button" className={`picker-mode${active ? ' is-active' : ''}`} aria-pressed={active} onClick={onToggle}>
     <ListPlus size={15} aria-hidden="true" />
-    <span>{language === 'es' ? 'Varios' : 'Multiple'}</span>
+    <span>{TRANSLATIONS[language].picker.multiple}</span>
     {count > 0 && <span className="picker-mode-count">{count}</span>}
   </button>;
 }
@@ -68,15 +68,14 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
   };
   const es = language === 'es';
   return <section className="picker-tray" aria-label={kind === 'emoji'
-    ? (es ? 'Bandeja de emojis' : 'Emoji tray') : (es ? 'Bandeja de símbolos' : 'Symbol tray')}>
+    ? (TRANSLATIONS[language].picker.emojiTray) : (TRANSLATIONS[language].picker.symbolTray)}>
     <div className="picker-tray-header">
-      <span role="status">{es ? 'Preparados' : 'Queued'}: {entries.length}</span>
+      <span role="status">{TRANSLATIONS[language].picker.queued}: {entries.length}</span>
       <button type="button" className="picker-clear" disabled={!entries.length} onClick={() => { onClear(); focusSearch(); }}>
-        {es ? 'Vaciar' : 'Clear'}
+        {TRANSLATIONS[language].picker.clear}
       </button>
     </div>
-    {entries.length > 0 && <p className="picker-tray-hint">{es
-      ? 'Arrastra para reordenar. Clic para quitar.' : 'Drag to reorder. Click to remove.'}</p>}
+    {entries.length > 0 && <p className="picker-tray-hint">{TRANSLATIONS[language].picker.dragToReorderClickToRemove}</p>}
     <div ref={itemsRef} className={`picker-tray-items${dropHint?.id === null ? ' drop-at-end' : ''}`}
       onDragOverCapture={event => {
         if (draggedId.current === null) return;
@@ -140,8 +139,8 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
         <NativeGlyph value={entry.value} fontFamily={fontFamily} />
         <X size={12} aria-hidden="true" />
       </button>) : <span className="picker-tray-empty">{kind === 'emoji'
-        ? (es ? 'Elige emojis para preparar tu grupo. Puedes repetirlos.' : 'Choose emojis for your group. You can repeat emojis.')
-        : (es ? 'Elige símbolos para preparar tu grupo. Puedes repetirlos.' : 'Choose symbols for your group. You can repeat symbols.')}</span>}
+        ? (TRANSLATIONS[language].picker.chooseEmojisForYourGroupYouCanRepeat)
+        : (TRANSLATIONS[language].picker.chooseSymbolsForYourGroupYouCanRepeat)}</span>}
     </div>
   </section>;
 }

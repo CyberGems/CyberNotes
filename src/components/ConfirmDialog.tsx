@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 import {
   KeyHint,
   EnterGlyph,
@@ -52,9 +52,9 @@ export default function ConfirmDialog({
 }: Props) {
   const accent = dialogAccent(variant);
   const okText = confirmLabel ?? (confirm
-    ? (language === 'es' ? 'Continuar' : 'Continue')
-    : (language === 'es' ? 'Aceptar' : 'OK'));
-  const cancelText = cancelLabel ?? (language === 'es' ? 'Cancelar' : 'Cancel');
+    ? (TRANSLATIONS[language].dialog.continue)
+    : (TRANSLATIONS[language].dialog.oK));
+  const cancelText = cancelLabel ?? (TRANSLATIONS[language].general.cancel);
 
   useModalKeys({
     enabled: true,

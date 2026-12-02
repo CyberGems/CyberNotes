@@ -4,7 +4,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import type { Editor } from '@tiptap/react';
 import { Search, Smile, X } from 'lucide-react';
-import type { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 import emojiCatalogJson from '../data/emoji-catalog.json';
 import emojiComponentsJson from '../data/emoji-components.json';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys } from './ModalActions';
@@ -261,9 +261,9 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
 
   const filterList: EmojiFilter[] = ['all', 'recent', ...EMOJI_GROUPS.map(group => group.id)];
   const filterLabel = (filter: EmojiFilter) => filter === 'all'
-    ? (isSpanish ? 'Todos' : 'All')
+    ? (TRANSLATIONS[language].emojiPicker.all)
     : filter === 'recent'
-      ? (isSpanish ? 'Recientes' : 'Recent')
+      ? (TRANSLATIONS[language].noteList.recent)
       : EMOJI_GROUPS.find(group => group.id === filter)?.[isSpanish ? 'es' : 'en'];
 
   const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -307,7 +307,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
         className="modal character-map-modal emoji-picker-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={isSpanish ? 'Selector de emojis' : 'Emoji picker'}
+        aria-label={TRANSLATIONS[language].emojiPicker.emojiPicker}
         style={{ width: 'min(calc(900px * var(--ui-scale, 1)), calc(100vw - 24px))', height: 'min(calc(740px * var(--ui-scale, 1)), calc(100vh - 24px))', maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 24px)' }}
         initial={modalCardMotion.initial}
         animate={modalCardMotion.animate}
@@ -317,12 +317,12 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
         <div className="modal-header character-map-header">
           <span className="character-map-title-icon"><Smile size={19} aria-hidden="true" /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2>{isSpanish ? 'Selector de emojis' : 'Emoji picker'}</h2>
+            <h2>{TRANSLATIONS[language].emojiPicker.emojiPicker}</h2>
             <p>{compatibleEntries
               ? `${compatibleEntries.length.toLocaleString(isSpanish ? 'es' : 'en')} emojis`
-              : (isSpanish ? 'Emojis disponibles en este equipo.' : 'Emojis available on this device.')}</p>
+              : (TRANSLATIONS[language].emojiPicker.emojisAvailableOnThisDevice)}</p>
           </div>
-          <button type="button" className="btn-icon" onClick={close} aria-label={isSpanish ? 'Cerrar selector de emojis' : 'Close emoji picker'}><X size={16} /></button>
+          <button type="button" className="btn-icon" onClick={close} aria-label={TRANSLATIONS[language].emojiPicker.closeEmojiPicker}><X size={16} /></button>
         </div>
 
         <div className="modal-body character-map-body picker-body">
@@ -334,22 +334,22 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
                 value={query}
                 onChange={event => { focusGridRef.current = false; ensureActiveVisibleRef.current = false; setQuery(event.target.value); setActiveIndex(0); setSelected(null); }}
                 onKeyDown={handleSearchKeyDown}
-                placeholder={isSpanish ? 'Buscar por emoji, nombre o palabra' : 'Search emoji, name, or keyword'}
-                aria-label={isSpanish ? 'Buscar emojis' : 'Search emojis'}
+                placeholder={TRANSLATIONS[language].emojiPicker.searchEmojiNameOrKeyword}
+                aria-label={TRANSLATIONS[language].emojiPicker.searchEmojis}
                 autoComplete="off"
                 spellCheck={false}
               />
-              {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={isSpanish ? 'Borrar búsqueda' : 'Clear search'}>×</button>}
+              {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={TRANSLATIONS[language].characterMap.clearSearch}>×</button>}
             </div>
             <PickerModeButton language={language} active={multiSelect} count={batchEntries.length} onToggle={() => setMultiSelect(value => !value)} />
           </div>
 
           <p className="picker-instructions">{multiSelect
-            ? (isSpanish ? 'Clic o Espacio añade a la bandeja. Enter inserta el grupo.' : 'Click or Space adds to the tray. Enter inserts the group.')
-            : (isSpanish ? 'Selecciona un emoji. Enter o doble clic lo inserta.' : 'Select an emoji. Enter or double-click inserts it.')}</p>
+            ? (TRANSLATIONS[language].characterMap.clickOrSpaceAddsToTheTrayEnter)
+            : (TRANSLATIONS[language].emojiPicker.selectAnEmojiEnterOrDoubleClickInserts)}</p>
 
           <div className="character-map-browser emoji-picker-browser">
-            <div className="character-map-categories" role="tablist" aria-label={isSpanish ? 'Categorías de emojis' : 'Emoji categories'}>
+            <div className="character-map-categories" role="tablist" aria-label={TRANSLATIONS[language].emojiPicker.emojiCategories}>
               {filterList.map(filter => (
                 <button
                   key={filter}
@@ -374,7 +374,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
               ref={gridRef}
               className="character-map-grid emoji-picker-grid"
               role="group"
-              aria-label={isSpanish ? 'Emojis disponibles' : 'Available emojis'}
+              aria-label={TRANSLATIONS[language].emojiPicker.availableEmojis}
               onScroll={event => {
                 const scrollTop = event.currentTarget.scrollTop;
                 if (!query) scrollTopRef.current[category] = scrollTop;
@@ -384,8 +384,8 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
               {compatibleEntries === null ? (
                 <div className="emoji-picker-compatibility" role={compatibilityError ? 'alert' : 'status'}>
                   {compatibilityError
-                    ? (isSpanish ? 'No se pudo comprobar la compatibilidad de los emojis.' : 'Could not check emoji compatibility.')
-                    : (isSpanish ? 'Comprobando compatibilidad de emojis…' : 'Checking emoji compatibility…')}
+                    ? (TRANSLATIONS[language].emojiPicker.couldNotCheckEmojiCompatibility)
+                    : (TRANSLATIONS[language].emojiPicker.checkingEmojiCompatibility)}
                 </div>
               ) : filteredEntries.length > 0 ? (
                 <div className="emoji-picker-grid-extent" style={{ height: totalRows * gridMetrics.rowStep }}>
@@ -427,8 +427,8 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
               ) : (
                 <div className="character-map-empty">
                   {category === 'recent' && !query.trim()
-                    ? (isSpanish ? 'Los emojis que insertes aparecerán aquí.' : 'Emojis you insert will appear here.')
-                    : (isSpanish ? 'No se encontraron emojis.' : 'No emojis found.')}
+                    ? (TRANSLATIONS[language].emojiPicker.emojisYouInsertWillAppearHere)
+                    : (TRANSLATIONS[language].emojiPicker.noEmojisFound)}
                 </div>
               )}
             </div>
@@ -444,15 +444,15 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
               {previewEntry ? <>
                 <span className="character-map-preview emoji-picker-preview"><NativeGlyph value={previewEntry.value} fontFamily={EMOJI_FONT_FAMILY} /></span>
                 <span className="character-map-detail-copy"><strong>{isSpanish ? previewEntry.es : previewEntry.en}</strong></span>
-              </> : <span className="character-map-detail-hint">{isSpanish ? 'Selecciona un emoji de los resultados.' : 'Select an emoji from the results.'}</span>}
+              </> : <span className="character-map-detail-hint">{TRANSLATIONS[language].emojiPicker.selectAnEmojiFromTheResults}</span>}
             </div>
           )}
         </div>
 
         <div className="modal-actions character-map-actions">
-          <button type="button" className="modal-action-btn is-cancel" onClick={close}>{isSpanish ? 'Cerrar' : 'Close'}<KeyHint>Esc</KeyHint></button>
+          <button type="button" className="modal-action-btn is-cancel" onClick={close}>{TRANSLATIONS[language].lockScreen.close}<KeyHint>Esc</KeyHint></button>
           <button type="button" className="modal-action-btn is-save" onClick={confirmInsertion} disabled={multiSelect ? !batchEntries.length : !selected}>
-            {isSpanish ? 'Insertar' : 'Insert'}{multiSelect && batchEntries.length > 0 ? ` (${batchEntries.length})` : ''}
+            {TRANSLATIONS[language].characterMap.insert}{multiSelect && batchEntries.length > 0 ? ` (${batchEntries.length})` : ''}
             <EnterGlyph />
           </button>
         </div>

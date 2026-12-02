@@ -16,7 +16,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Note, ThemeId } from '../types';
 import { DEFAULT_STICKY_COLOR, type StickyColorId } from '../../shared/sticky';
 import { DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_OPACITY_OPTIONS, normalizeStickyOpacity } from '../../shared/sticky';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import { applyThemeVars } from '../themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -1650,7 +1650,7 @@ export default function StickyNoteApp({ noteId }: Props) {
                 style={{ color: 'var(--success)' }}
               >
                 <BookPlus size={13} />
-                <span>{language === 'es' ? `Agregar "${titleMenu.misspelledWord}" al diccionario` : `Add "${titleMenu.misspelledWord}" to dictionary`}</span>
+                <span>{fill(TRANSLATIONS[language].editor.addMisspelledWordToDictionary, { misspelledWord: titleMenu.misspelledWord })}</span>
               </button>
               <div className="sticky-context-separator" />
             </>
@@ -1666,7 +1666,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             }}
           >
             <Undo2 size={13} />
-            <span>{language === 'es' ? 'Deshacer' : 'Undo'}</span>
+            <span>{TRANSLATIONS[language].editor.undo}</span>
             <kbd>Ctrl+Z</kbd>
           </button>
           <button
@@ -1680,7 +1680,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             }}
           >
             <Redo2 size={13} />
-            <span>{language === 'es' ? 'Rehacer' : 'Redo'}</span>
+            <span>{TRANSLATIONS[language].editor.redo}</span>
             <kbd>Ctrl+Y</kbd>
           </button>
           <div className="sticky-context-separator" />
@@ -1695,7 +1695,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             }}
           >
             <Scissors size={13} />
-            <span>{language === 'es' ? 'Cortar' : 'Cut'}</span>
+            <span>{TRANSLATIONS[language].editor.stickyCut}</span>
             <kbd>Ctrl+X</kbd>
           </button>
           <button
@@ -1709,7 +1709,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             }}
           >
             <Copy size={13} />
-            <span>{language === 'es' ? 'Copiar' : 'Copy'}</span>
+            <span>{TRANSLATIONS[language].editor.stickyCopy}</span>
             <kbd>Ctrl+C</kbd>
           </button>
           <button
@@ -1735,7 +1735,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             }}
           >
             <Clipboard size={13} />
-            <span>{language === 'es' ? 'Pegar' : 'Paste'}</span>
+            <span>{TRANSLATIONS[language].editor.paste}</span>
             <kbd>Ctrl+V</kbd>
           </button>
           <div className="sticky-context-separator" />
@@ -1749,7 +1749,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             }}
           >
             <CheckSquare size={13} />
-            <span>{language === 'es' ? 'Seleccionar todo' : 'Select all'}</span>
+            <span>{TRANSLATIONS[language].editor.stickySelectAll}</span>
             <kbd>Ctrl+A</kbd>
           </button>
           <button
@@ -1900,7 +1900,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             </StickyFooterBtn>
             <div style={{ width: 1, height: 14, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />
             <StickyFooterBtn
-              label={language === 'es' ? 'Alinear a la izquierda' : 'Align left'}
+              label={TRANSLATIONS[language].sticky.alignLeft}
               onClick={() => editor.chain().focus().setTextAlign('left').run()}
               active={editor.isActive({ textAlign: 'left' })}
               accent={colorMeta.accent}
@@ -1909,7 +1909,7 @@ export default function StickyNoteApp({ noteId }: Props) {
               <AlignLeft size={12} />
             </StickyFooterBtn>
             <StickyFooterBtn
-              label={language === 'es' ? 'Centrar' : 'Center'}
+              label={TRANSLATIONS[language].sticky.center}
               onClick={() => editor.chain().focus().setTextAlign('center').run()}
               active={editor.isActive({ textAlign: 'center' })}
               accent={colorMeta.accent}
@@ -1918,7 +1918,7 @@ export default function StickyNoteApp({ noteId }: Props) {
               <AlignCenter size={12} />
             </StickyFooterBtn>
             <StickyFooterBtn
-              label={language === 'es' ? 'Alinear a la derecha' : 'Align right'}
+              label={TRANSLATIONS[language].sticky.alignRight}
               onClick={() => editor.chain().focus().setTextAlign('right').run()}
               active={editor.isActive({ textAlign: 'right' })}
               accent={colorMeta.accent}
@@ -1927,7 +1927,7 @@ export default function StickyNoteApp({ noteId }: Props) {
               <AlignRight size={12} />
             </StickyFooterBtn>
             <StickyFooterBtn
-              label={language === 'es' ? 'Justificar' : 'Justify'}
+              label={TRANSLATIONS[language].sticky.justify}
               onClick={() => editor.chain().focus().setTextAlign('justify').run()}
               active={editor.isActive({ textAlign: 'justify' })}
               accent={colorMeta.accent}
@@ -2070,7 +2070,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             <Lock size={20} />
           </div>
           <span style={{ fontSize: 13, fontWeight: 600, color: '#f8fafc' }}>
-            {language === 'es' ? 'CyberNotes Bloqueado' : 'CyberNotes Locked'}
+            {TRANSLATIONS[language].sticky.cyberNotesLocked}
           </span>
           <button
             className="btn btn-primary sticky-note-button"
@@ -2078,7 +2078,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             style={{ fontSize: 12, padding: '6px 14px', gap: 6 }}
           >
             <ExternalLink size={13} />
-            {language === 'es' ? 'Desbloquear en CyberNotes' : 'Unlock in CyberNotes'}
+            {TRANSLATIONS[language].sticky.unlockInCyberNotes}
           </button>
         </div>
       )}

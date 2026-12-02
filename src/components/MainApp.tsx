@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { Folder, Note, NoteDraft, ThemeId } from '../types';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import { EditorFontId, applyEditorFont, DEFAULT_EDITOR_FONT } from '../fonts';
 import TitleBar from './TitleBar';
 import Sidebar from './Sidebar';
@@ -1038,7 +1038,7 @@ export default function MainApp({
           const meta = toNoteMeta({
             id: newId,
             folder_id: null,
-            title: language === 'es' ? 'Nota flotante' : 'Floating note',
+            title: TRANSLATIONS[language].noteList.newFloatingNote,
             content: '',
             preview: '',
             thumb: '',
@@ -1068,7 +1068,7 @@ export default function MainApp({
       folder_id: (selectedFolderId === 'floating' || selectedFolderId === 'favorites' || selectedFolderId === 'sticky')
         ? null
         : selectedFolderId,
-      title: language === 'es' ? 'Nueva nota' : 'New note',
+      title: TRANSLATIONS[language].emptyState.newNote,
       content: '',
       preview: '',
       thumb: '',
@@ -1105,7 +1105,7 @@ export default function MainApp({
     const copy: Note = {
       id: window.crypto.randomUUID(),
       folder_id: full?.folder_id ?? meta.folder_id,
-      title: `${baseTitle} ${language === 'es' ? '(copia)' : '(copy)'}`.slice(0, NOTE_TITLE_MAX_LENGTH),
+      title: `${baseTitle} ${TRANSLATIONS[language].main.copy}`.slice(0, NOTE_TITLE_MAX_LENGTH),
       content: full?.content ?? '',
       preview: full?.preview ?? meta.preview ?? '',
       thumb: full?.thumb ?? meta.thumb ?? '',
@@ -2341,14 +2341,12 @@ export default function MainApp({
       {showUnsavedExitDialog && (
         <ConfirmDialog
           language={language}
-          title={language === 'es' ? 'Cambios sin guardar' : 'Unsaved changes'}
-          message={language === 'es'
-            ? 'Tienes cambios sin guardar en la nota actual. ¿Salir sin guardar?'
-            : 'You have unsaved changes in the current note. Exit without saving?'}
+          title={TRANSLATIONS[language].main.unsavedChanges}
+          message={TRANSLATIONS[language].main.youHaveUnsavedChangesInTheCurrentNote}
           variant="warning"
           confirm
-          confirmLabel={language === 'es' ? 'Salir sin guardar' : 'Exit without saving'}
-          cancelLabel={language === 'es' ? 'Cancelar' : 'Cancel'}
+          confirmLabel={TRANSLATIONS[language].main.exitWithoutSaving}
+          cancelLabel={TRANSLATIONS[language].general.cancel}
           onResolve={(accepted: boolean) => {
             setShowUnsavedExitDialog(false);
             window.cyberNotesAPI.respondUnsavedExit(accepted);
@@ -2361,14 +2359,14 @@ export default function MainApp({
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="first-close-title" style={{ width: 520 }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header" style={{ justifyContent: 'space-between' }}>
               <h2 id="first-close-title" style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-primary)' }}>
-                {language === 'es' ? 'Cerrar ventana' : 'Close window'}
+                {TRANSLATIONS[language].main.closeWindow}
               </h2>
-              <Tooltip label={language === 'es' ? 'Cerrar' : 'Close'} placement="bottom">
+              <Tooltip label={TRANSLATIONS[language].lockScreen.close} placement="bottom">
                 <button
                   type="button"
                   className="settings-header-close"
                   onClick={() => setShowFirstCloseDialog(false)}
-                  aria-label={language === 'es' ? 'Cerrar' : 'Close'}
+                  aria-label={TRANSLATIONS[language].lockScreen.close}
                 >
                   <X size={15} />
                 </button>
@@ -2376,9 +2374,7 @@ export default function MainApp({
             </div>
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                {language === 'es'
-                  ? '¿Qué te gustaría hacer al cerrar la ventana? Minimizar a la bandeja mantiene CyberNotes en segundo plano; salir la cierra por completo.'
-                  : 'What would you like to do when closing the window? Minimizing to tray keeps CyberNotes in the background; quitting closes it completely.'}
+                {TRANSLATIONS[language].main.whatWouldYouLikeToDoWhenClosing}
               </p>
               <button
                 type="button"
@@ -2403,10 +2399,10 @@ export default function MainApp({
                 </span>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 14, fontWeight: 700 }}>
-                    {language === 'es' ? 'Minimizar a la bandeja' : 'Minimize to tray'}
+                    {TRANSLATIONS[language].main.minimizeToTray}
                   </span>
                   <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    {language === 'es' ? 'Mantiene CyberNotes en segundo plano' : 'Keeps CyberNotes in the background'}
+                    {TRANSLATIONS[language].main.keepsCyberNotesInTheBackground}
                   </span>
                 </span>
                 <EnterGlyph />
@@ -2434,13 +2430,13 @@ export default function MainApp({
                 </span>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 14, fontWeight: 700 }}>
-                    {language === 'es' ? 'Salir' : 'Quit'}
+                    {TRANSLATIONS[language].main.quit}
                   </span>
                   <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    {language === 'es' ? 'Cierra CyberNotes por completo' : 'Quits CyberNotes completely'}
+                    {TRANSLATIONS[language].main.quitsCyberNotesCompletely}
                   </span>
                 </span>
-                <KeyHint>{language === 'es' ? 'Espacio' : 'Space'}</KeyHint>
+                <KeyHint>{TRANSLATIONS[language].main.space}</KeyHint>
               </button>
               <label style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer', userSelect: 'none' }}>
                 <input
@@ -2450,7 +2446,7 @@ export default function MainApp({
                   style={{ width: 15, height: 15, accentColor: 'var(--accent)', cursor: 'pointer' }}
                 />
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                  {language === 'es' ? 'Recordar mi elección' : 'Remember my choice'}
+                  {TRANSLATIONS[language].main.rememberMyChoice}
                 </span>
               </label>
             </div>
@@ -2506,7 +2502,7 @@ export default function MainApp({
                     color: 'var(--text-primary)',
                     margin: 0,
                   }}>
-                    {language === 'es' ? 'Borrador recuperable' : 'Recoverable draft'}
+                    {TRANSLATIONS[language].main.recoverableDraft}
                   </h3>
                   <p style={{
                     fontSize: 'calc(12.5px * var(--ui-scale))',
@@ -2514,9 +2510,7 @@ export default function MainApp({
                     margin: '6px 0 0',
                     lineHeight: 1.5,
                   }}>
-                    {language === 'es'
-                      ? `La nota "${recoveryDraft.title || recoveryNote.title}" tiene un borrador guardado antes del bloqueo.`
-                      : `The note "${recoveryDraft.title || recoveryNote.title}" has a draft saved before the lock.`}
+                    {fill(TRANSLATIONS[language].main.theNoteTitleHasADraftSavedBefore, { title: recoveryDraft.title || recoveryNote.title })}
                   </p>
                 </div>
               </div>
@@ -2526,21 +2520,21 @@ export default function MainApp({
                   {
                     key: 'saved',
                     dot: 'var(--text-muted)',
-                    label: language === 'es' ? 'Versión guardada' : 'Saved version',
-                    title: recoveryNote.title || (language === 'es' ? 'Sin título' : 'Untitled'),
+                    label: TRANSLATIONS[language].main.savedVersion,
+                    title: recoveryNote.title || (TRANSLATIONS[language].main.untitled),
                     when: formatRecoveryWhen(recoveryNote.updated_at, language),
                     words: countWordsOf(recoverySavedText),
-                    excerpt: recoverySavedText || (language === 'es' ? '(vacía)' : '(empty)'),
+                    excerpt: recoverySavedText || (TRANSLATIONS[language].main.empty),
                     highlight: recoveryTitlesDiffer,
                   },
                   {
                     key: 'draft',
                     dot: 'var(--accent-light)',
-                    label: language === 'es' ? 'Borrador recuperable' : 'Recoverable draft',
-                    title: recoveryDraft.title || (language === 'es' ? 'Sin título' : 'Untitled'),
+                    label: TRANSLATIONS[language].main.recoverableDraft,
+                    title: recoveryDraft.title || (TRANSLATIONS[language].main.untitled),
                     when: formatRecoveryWhen(recoveryDraft.updated_at, language),
                     words: countWordsOf(recoveryDraftText),
-                    excerpt: recoveryDraftText || (language === 'es' ? '(vacío)' : '(empty)'),
+                    excerpt: recoveryDraftText || (TRANSLATIONS[language].main.empty2),
                     highlight: recoveryTitlesDiffer,
                   },
                 ] as const).map((side) => (
@@ -2574,8 +2568,8 @@ export default function MainApp({
                       {side.when}
                       {' · '}
                       {side.words === 1
-                        ? (language === 'es' ? '1 palabra' : '1 word')
-                        : (language === 'es' ? `${side.words} palabras` : `${side.words} words`)}
+                        ? (TRANSLATIONS[language].main.n1Word)
+                        : (fill(TRANSLATIONS[language].editor.wordCount, { words: side.words }))}
                     </div>
                     <p style={{
                       margin: 0, fontSize: 11.5, color: 'var(--text-secondary)',
@@ -2595,12 +2589,8 @@ export default function MainApp({
                 lineHeight: 1.45,
               }}>
                 {recoveryDraftIsStale
-                  ? (language === 'es'
-                    ? 'La versión guardada cambió después de crear este borrador. Puedes conservar el borrador o descartarlo.'
-                    : 'The saved version changed after this draft was created. You can keep the draft or discard it.')
-                  : (language === 'es'
-                    ? 'La versión guardada no se modificará hasta que decidas guardar el borrador.'
-                    : 'The saved version will not change until you choose to save the draft.')}
+                  ? (TRANSLATIONS[language].main.theSavedVersionChangedAfterThisDraftWas)
+                  : (TRANSLATIONS[language].main.theSavedVersionWillNotChangeUntilYou)}
               </p>
 
               <div className="modal-actions is-stack">
@@ -2610,7 +2600,7 @@ export default function MainApp({
                   className="modal-action-btn is-save"
                   onClick={() => { void resolveDraftRecovery(true); }}
                 >
-                  {language === 'es' ? 'Continuar con el borrador' : 'Continue with draft'}
+                  {TRANSLATIONS[language].main.continueWithDraft}
                   <EnterGlyph />
                 </button>
                 <button
@@ -2618,7 +2608,7 @@ export default function MainApp({
                   className="modal-action-btn is-danger"
                   onClick={() => { void resolveDraftRecovery(false); }}
                 >
-                  {language === 'es' ? 'Volver a la versión guardada' : 'Use saved version'}
+                  {TRANSLATIONS[language].main.useSavedVersion}
                   <KeyHint>Esc</KeyHint>
                 </button>
               </div>
@@ -2676,7 +2666,7 @@ export default function MainApp({
                     margin: 0,
                     letterSpacing: '-0.01em',
                   }}>
-                    {language === 'es' ? '¿Guardar cambios?' : 'Save changes?'}
+                    {TRANSLATIONS[language].main.saveChanges}
                   </h3>
                   <p style={{
                     fontSize: 'calc(12px * var(--ui-scale))',
@@ -2684,23 +2674,21 @@ export default function MainApp({
                     margin: '4px 0 0 0',
                     lineHeight: 1.4,
                   }}>
-                    {language === 'es'
-                      ? `La nota "${draftCache[noteToCloseWithDraft.id]?.title || noteToCloseWithDraft.title}" tiene cambios no guardados. Si la cierras ahora, perderás las modificaciones.`
-                      : `The note "${draftCache[noteToCloseWithDraft.id]?.title || noteToCloseWithDraft.title}" has unsaved changes. If you close it now, your modifications will be lost.`}
+                    {fill(TRANSLATIONS[language].main.theNoteTitleHasUnsavedChangesIfYou, { title: draftCache[noteToCloseWithDraft.id]?.title || noteToCloseWithDraft.title })}
                   </p>
                 </div>
               </div>
 
               <div className="modal-actions is-stack">
                 <button type="button" className="modal-action-btn is-save" onClick={() => { void saveAndCloseDraftTab(); }}>
-                  {language === 'es' ? 'Guardar y cerrar' : 'Save & close'}
+                  {TRANSLATIONS[language].main.saveClose}
                   <EnterGlyph />
                 </button>
                 <button type="button" className="modal-action-btn is-danger" onClick={closeDraftTabWithoutSaving}>
-                  {language === 'es' ? 'Cerrar sin guardar' : 'Close without saving'}
+                  {TRANSLATIONS[language].main.closeWithoutSaving}
                 </button>
                 <button type="button" className="modal-action-btn is-cancel" onClick={() => setNoteToCloseWithDraft(null)}>
-                  {language === 'es' ? 'Cancelar' : 'Cancel'}
+                  {TRANSLATIONS[language].general.cancel}
                   <KeyHint>Esc</KeyHint>
                 </button>
               </div>
@@ -2745,12 +2733,10 @@ export default function MainApp({
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <h3 style={{ fontSize: 'calc(16px * var(--ui-scale))', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-                    {language === 'es' ? '¿Salir sin guardar?' : 'Leave without saving?'}
+                    {TRANSLATIONS[language].main.leaveWithoutSaving}
                   </h3>
                   <p style={{ fontSize: 'calc(12px * var(--ui-scale))', color: 'var(--text-muted)', margin: '4px 0 0 0', lineHeight: 1.4 }}>
-                    {language === 'es'
-                      ? `La nota "${(selectedNoteId && draftCache[selectedNoteId]?.title) || selectedNote?.title || ''}" tiene cambios sin guardar.`
-                      : `The note "${(selectedNoteId && draftCache[selectedNoteId]?.title) || selectedNote?.title || ''}" has unsaved changes.`}
+                    {fill(TRANSLATIONS[language].main.theNoteValue1HasUnsavedChanges, { value1: (selectedNoteId && draftCache[selectedNoteId]?.title) || selectedNote?.title || '' })}
                   </p>
                 </div>
               </div>
@@ -2762,20 +2748,20 @@ export default function MainApp({
                   onChange={e => setDontAskChecked(e.target.checked)}
                   style={{ accentColor: 'var(--accent)', width: 15, height: 15, cursor: 'pointer' }}
                 />
-                {language === 'es' ? 'No volver a mostrar este aviso' : 'Do not show this warning again'}
+                {TRANSLATIONS[language].main.doNotShowThisWarningAgain}
               </label>
 
               <div className="modal-actions is-stack">
                 <button type="button" className="modal-action-btn is-save" onClick={() => { void saveAndLeaveNav(); }}>
-                  {language === 'es' ? 'Guardar y continuar' : 'Save & continue'}
+                  {TRANSLATIONS[language].main.saveContinue}
                   <EnterGlyph />
                 </button>
                 <button type="button" className="modal-action-btn is-danger" onClick={() => { void discardAndLeaveNav(); }}>
-                  {language === 'es' ? 'Salir sin guardar' : 'Leave without saving'}
-                  <KeyHint>{language === 'es' ? 'Espacio' : 'Space'}</KeyHint>
+                  {TRANSLATIONS[language].main.leaveWithoutSaving2}
+                  <KeyHint>{TRANSLATIONS[language].main.space}</KeyHint>
                 </button>
                 <button type="button" className="modal-action-btn is-cancel" onClick={dismissLeaveNav}>
-                  {language === 'es' ? 'Seguir aquí' : 'Stay here'}
+                  {TRANSLATIONS[language].main.stayHere}
                   <KeyHint>Esc</KeyHint>
                 </button>
               </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ChevronUp, Pin, X, ExternalLink, Check } from 'lucide-react';
-import { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 import { KeyHint } from './ModalActions';
 import Tooltip from './Tooltip';
 
@@ -56,19 +56,17 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
     try {
       const res = await window.cyberNotesAPI.openTaskbarSettings();
       if (res && res.success === false) {
-        setErrorMsg(isEs ? 'No se pudo abrir la configuración de iconos de Windows.' : 'Could not open Windows tray icon settings.');
+        setErrorMsg(TRANSLATIONS[language].trayPin.couldNotOpenWindowsTrayIconSettings);
         return;
       }
       onClose();
     } catch (e) {
       console.error('Failed to open taskbar settings:', e);
-      setErrorMsg(isEs ? 'No se pudo abrir la configuración de iconos de Windows.' : 'Could not open Windows tray icon settings.');
+      setErrorMsg(TRANSLATIONS[language].trayPin.couldNotOpenWindowsTrayIconSettings);
     }
   };
 
-  const description = isEs
-    ? 'Windows puede colocar los iconos nuevos detrás del menú de desbordamiento (^). Usa la Configuración de Windows para que CyberNotes permanezca siempre visible junto al reloj.'
-    : 'Windows may place new tray icons behind the overflow menu (^). Use Windows Settings to choose whether CyberNotes stays visible next to the clock.';
+  const description = TRANSLATIONS[language].trayPin.windowsMayPlaceNewTrayIconsBehindThe;
   const markerIndex = description.indexOf('(^)');
   const beforeMarker = description.slice(0, markerIndex);
   const afterMarker = description.slice(markerIndex + 3);
@@ -82,7 +80,7 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
         className="modal tray-pin-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={isEs ? 'Mantener visible en la bandeja del sistema' : 'Keep visible in the system tray'}
+        aria-label={TRANSLATIONS[language].trayPin.keepVisibleInTheSystemTray}
         onClick={e => e.stopPropagation()}
         style={{
           width: 470,
@@ -109,14 +107,14 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: 'var(--text-primary)', fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             <Pin size={16} style={{ color: 'var(--accent)' }} />
-            <span>{isEs ? 'Mantener visible en la bandeja del sistema' : 'Keep visible in the system tray'}</span>
+            <span>{TRANSLATIONS[language].trayPin.keepVisibleInTheSystemTray}</span>
           </div>
-          <Tooltip label={isEs ? 'Cerrar' : 'Close'} placement="bottom">
+          <Tooltip label={TRANSLATIONS[language].lockScreen.close} placement="bottom">
             <button
               type="button"
               className="settings-header-close"
               onClick={handleClose}
-              aria-label={isEs ? 'Cerrar' : 'Close'}
+              aria-label={TRANSLATIONS[language].lockScreen.close}
             >
               <X size={15} />
             </button>
@@ -213,7 +211,7 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
                 1
               </span>
               <span style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>
-                {isEs ? 'Abre la Configuración de Windows.' : 'Open Windows Settings.'}
+                {TRANSLATIONS[language].trayPin.openWindowsSettings}
               </span>
             </div>
 
@@ -246,9 +244,7 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
                 2
               </span>
               <span style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>
-                {isEs
-                  ? 'Busca CyberNotes en los iconos del área de notificación y actívalo.'
-                  : 'Find CyberNotes under the notification area icons and enable it.'}
+                {TRANSLATIONS[language].trayPin.findCyberNotesUnderTheNotificationAreaIconsAnd}
               </span>
             </div>
           </div>
@@ -288,7 +284,7 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
                 {dontShowAgain && <Check size={12} style={{ color: 'var(--bg-app)', strokeWidth: 3 }} />}
               </div>
               <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {isEs ? 'No volver a mostrar este recordatorio' : "Don't show this reminder again"}
+                {TRANSLATIONS[language].trayPin.donTShowThisReminderAgain}
               </span>
             </label>
           )}
@@ -324,7 +320,7 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
             className="modal-action-btn is-cancel"
             onClick={handleClose}
           >
-            {isEs ? 'Listo' : 'Got it'}
+            {TRANSLATIONS[language].trayPin.gotIt}
             <KeyHint>Esc</KeyHint>
           </button>
           <button
@@ -332,7 +328,7 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
             className="modal-action-btn is-save"
             onClick={handleOpenSettings}
           >
-            <span>{isEs ? 'Abrir configuración de Windows' : 'Open Windows Settings'}</span>
+            <span>{TRANSLATIONS[language].trayPin.openWindowsSettings2}</span>
             <ExternalLink size={13} />
           </button>
         </div>

@@ -3,7 +3,7 @@ import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type ReactNode
 import Blockquote from '@tiptap/extension-blockquote';
 import CodeBlock from '@tiptap/extension-code-block';
 import { Check, Copy } from 'lucide-react';
-import type { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 
 function useDocumentLanguage(): Language {
   const readLanguage = (): Language => document.documentElement.lang === 'es' ? 'es' : 'en';
@@ -41,13 +41,13 @@ function CopyableBlockView({ node, kind }: ReactNodeViewProps & { kind: 'code' |
 
   const isCode = kind === 'code';
   const blockLabel = isCode
-    ? (language === 'es' ? 'Código' : 'Code')
-    : (language === 'es' ? 'Cita' : 'Quote');
+    ? (TRANSLATIONS[language].editor.code)
+    : (TRANSLATIONS[language].editor.quote);
   const copyLabel = copyState === 'copied'
-    ? (language === 'es' ? 'Copiado' : 'Copied')
+    ? (TRANSLATIONS[language].copyable.copied)
     : copyState === 'failed'
-      ? (language === 'es' ? 'Error al copiar' : 'Copy failed')
-      : (language === 'es' ? 'Copiar' : 'Copy');
+      ? (TRANSLATIONS[language].copyable.copyFailed)
+      : (TRANSLATIONS[language].editor.stickyCopy);
   const ariaLabel = language === 'es'
     ? `Copiar ${isCode ? 'código' : 'cita'}`
     : `Copy ${isCode ? 'code' : 'quote'}`;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { History, RotateCcw, X } from 'lucide-react';
-import type { Language } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import type { Note, NoteRevision, NoteRevisionMeta } from '../types';
 import { useModalKeys } from './ModalActions';
 import Tooltip from './Tooltip';
@@ -85,7 +85,7 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-label={language === 'es' ? 'Historial de versiones' : 'Version history'}
+        aria-label={TRANSLATIONS[language].versionHistory.versionHistory}
         style={{ width: 640 }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -93,11 +93,11 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <History size={15} style={{ color: 'var(--accent)' }} />
             <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-              {language === 'es' ? 'Historial de versiones' : 'Version history'}
+              {TRANSLATIONS[language].versionHistory.versionHistory}
             </h2>
           </div>
-          <Tooltip label={language === 'es' ? 'Cerrar' : 'Close'} placement="bottom">
-            <button type="button" className="settings-header-close" onClick={onClose} aria-label={language === 'es' ? 'Cerrar' : 'Close'}>
+          <Tooltip label={TRANSLATIONS[language].lockScreen.close} placement="bottom">
+            <button type="button" className="settings-header-close" onClick={onClose} aria-label={TRANSLATIONS[language].lockScreen.close}>
               <X size={15} />
             </button>
           </Tooltip>
@@ -105,19 +105,17 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
           {items === null && !failed && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center', padding: '18px 0' }}>
-              {language === 'es' ? 'Cargando versiones…' : 'Loading versions…'}
+              {TRANSLATIONS[language].versionHistory.loadingVersions}
             </p>
           )}
           {failed && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--danger)', textAlign: 'center', padding: '18px 0' }}>
-              {language === 'es' ? 'No se pudo leer el historial.' : 'Could not read history.'}
+              {TRANSLATIONS[language].versionHistory.couldNotReadHistory}
             </p>
           )}
           {items !== null && !failed && items.length === 0 && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center', padding: '18px 0', lineHeight: 1.5 }}>
-              {language === 'es'
-                ? 'Aún no hay versiones. Se guardan solas al editar la nota (máximo una cada 5 minutos, hasta 50).'
-                : 'No versions yet. They save automatically while editing (at most one every 5 minutes, up to 50).'}
+              {TRANSLATIONS[language].versionHistory.noVersionsYetTheySaveAutomaticallyWhileEditing}
             </p>
           )}
           {items !== null && !failed && items.length > 0 && (
@@ -145,11 +143,11 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
                         fontSize: 11, color: 'var(--text-secondary)',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%',
                       }}>
-                        {(item.title || (language === 'es' ? 'Sin título' : 'Untitled'))}
+                        {(item.title || (TRANSLATIONS[language].main.untitled))}
                         {' · '}
                         {item.words === 1
-                          ? (language === 'es' ? '1 palabra' : '1 word')
-                          : (language === 'es' ? `${item.words} palabras` : `${item.words} words`)}
+                          ? (TRANSLATIONS[language].main.n1Word)
+                          : (fill(TRANSLATIONS[language].editor.wordCount, { words: item.words }))}
                       </span>
                     </button>
                   );
@@ -162,24 +160,24 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
               }}>
                 {previewLoading && (
                   <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
-                    {language === 'es' ? 'Cargando vista previa…' : 'Loading preview…'}
+                    {TRANSLATIONS[language].editor.loadingPreview}
                   </p>
                 )}
                 {!previewLoading && !preview && (
                   <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
-                    {language === 'es' ? 'Elige una versión para verla.' : 'Pick a version to preview it.'}
+                    {TRANSLATIONS[language].versionHistory.pickAVersionToPreviewIt}
                   </p>
                 )}
                 {!previewLoading && preview && (
                   <>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                      {preview.title || (language === 'es' ? 'Sin título' : 'Untitled')}
+                      {preview.title || (TRANSLATIONS[language].main.untitled)}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                       {formatWhen(preview.created_at, language)}
                     </div>
                     <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                      {excerptOf(preview.content) || (language === 'es' ? '(vacía)' : '(empty)')}
+                      {excerptOf(preview.content) || (TRANSLATIONS[language].main.empty)}
                     </p>
                     <div>
                       <button
@@ -189,7 +187,7 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
                         style={{ gap: 6, fontSize: 12 }}
                       >
                         <RotateCcw size={13} />
-                        {language === 'es' ? 'Restaurar esta versión' : 'Restore this version'}
+                        {TRANSLATIONS[language].versionHistory.restoreThisVersion}
                       </button>
                     </div>
                   </>

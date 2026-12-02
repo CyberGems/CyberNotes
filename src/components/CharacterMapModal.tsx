@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import type { Editor } from '@tiptap/react';
 import { Search, Sigma, X } from 'lucide-react';
-import type { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys } from './ModalActions';
 import NativeGlyph from './NativeGlyph';
 import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerControls';
@@ -492,7 +492,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
         ref={modalRef}
         role="dialog"
         aria-modal="true"
-        aria-label={isSpanish ? 'Mapa de caracteres' : 'Character map'}
+        aria-label={TRANSLATIONS[language].characterMap.characterMap}
         style={{ width: 'calc(720px * var(--ui-scale, 1))', height: modalHeight ? `${modalHeight}px` : 'min(calc(740px * var(--ui-scale, 1)), calc(100vh - 24px))', maxWidth: 'calc(100vw - 24px)', maxHeight: 'min(calc(780px * var(--ui-scale, 1)), calc(100vh - 24px))' }}
         initial={modalCardMotion.initial}
         animate={modalCardMotion.animate}
@@ -502,10 +502,10 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
         <div className="modal-header character-map-header">
           <span className="character-map-title-icon"><Sigma size={19} aria-hidden="true" /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2>{isSpanish ? 'Mapa de caracteres' : 'Character map'}</h2>
-            <p>{isSpanish ? 'Símbolos, letras y caracteres especiales para tu nota.' : 'Symbols, letters, and special characters for your note.'}</p>
+            <h2>{TRANSLATIONS[language].characterMap.characterMap}</h2>
+            <p>{TRANSLATIONS[language].characterMap.symbolsLettersAndSpecialCharactersForYourNote}</p>
           </div>
-          <button type="button" className="btn-icon" onClick={close} aria-label={isSpanish ? 'Cerrar mapa de caracteres' : 'Close character map'}>
+          <button type="button" className="btn-icon" onClick={close} aria-label={TRANSLATIONS[language].characterMap.closeCharacterMap}>
             <X size={16} />
           </button>
         </div>
@@ -519,21 +519,21 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
                 value={query}
                 onChange={event => { setQuery(event.target.value); setActiveIndex(0); setSelected(null); }}
                 onKeyDown={handleSearchKeyDown}
-                placeholder={isSpanish ? 'Buscar por carácter, nombre o código (U+…)' : 'Search character, name, or code (U+…)'}
-                aria-label={isSpanish ? 'Buscar caracteres' : 'Search characters'}
+                placeholder={TRANSLATIONS[language].characterMap.searchCharacterNameOrCodeU}
+                aria-label={TRANSLATIONS[language].characterMap.searchCharacters}
                 autoComplete="off"
                 spellCheck={false}
               />
-              {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={isSpanish ? 'Borrar búsqueda' : 'Clear search'}>×</button>}
+              {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={TRANSLATIONS[language].characterMap.clearSearch}>×</button>}
             </div>
             <PickerModeButton language={language} active={multiSelect} count={batchEntries.length} onToggle={() => setMultiSelect(value => !value)} />
           </div>
           <p className="picker-instructions">{multiSelect
-            ? (isSpanish ? 'Clic o Espacio añade a la bandeja. Enter inserta el grupo.' : 'Click or Space adds to the tray. Enter inserts the group.')
-            : (isSpanish ? 'Selecciona un símbolo. Enter o doble clic lo inserta.' : 'Select a symbol. Enter or double-click inserts it.')}</p>
+            ? (TRANSLATIONS[language].characterMap.clickOrSpaceAddsToTheTrayEnter)
+            : (TRANSLATIONS[language].characterMap.selectASymbolEnterOrDoubleClickInserts)}</p>
 
           <div className="character-map-browser">
-            <div className="character-map-categories" role="tablist" aria-label={isSpanish ? 'Categorías de caracteres' : 'Character categories'}>
+            <div className="character-map-categories" role="tablist" aria-label={TRANSLATIONS[language].characterMap.characterCategories}>
               {(['all', 'recent', ...CHARACTER_GROUPS.map(group => group.id)] as CharacterFilter[]).map(filter => (
                 <button
                   key={filter}
@@ -561,7 +561,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
               ref={gridRef}
               className="character-map-grid"
               role="group"
-              aria-label={isSpanish ? 'Caracteres disponibles' : 'Available characters'}
+              aria-label={TRANSLATIONS[language].characterMap.availableCharacters}
               onScroll={event => {
                 if (query) return;
                 const scrollTop = event.currentTarget.scrollTop;
@@ -595,14 +595,14 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
             {isSupported === null ? (
               <div className="character-map-compatibility" role={compatibilityError ? 'alert' : 'status'}>
                 {compatibilityError
-                  ? (isSpanish ? 'No se pudo comprobar la compatibilidad de los caracteres.' : 'Could not check character compatibility.')
-                  : (isSpanish ? 'Comprobando compatibilidad de caracteres…' : 'Checking character compatibility…')}
+                  ? (TRANSLATIONS[language].characterMap.couldNotCheckCharacterCompatibility)
+                  : (TRANSLATIONS[language].characterMap.checkingCharacterCompatibility)}
               </div>
             ) : filteredEntries.length === 0 && (
               <div className="character-map-empty">
                 {category === 'recent' && !query.trim()
-                  ? (isSpanish ? 'Los caracteres que insertes aparecerán aquí.' : 'Characters you insert will appear here.')
-                  : (isSpanish ? 'No se encontraron caracteres compatibles.' : 'No supported characters found.')}
+                  ? (TRANSLATIONS[language].characterMap.charactersYouInsertWillAppearHere)
+                  : (TRANSLATIONS[language].characterMap.noSupportedCharactersFound)}
               </div>
             )}
           </div>
@@ -618,14 +618,14 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
               {previewEntry ? <>
                 <span className="character-map-preview"><NativeGlyph value={previewEntry.value} fontFamily={SYMBOL_FONT_FAMILY} /></span>
                 <span className="character-map-detail-copy"><strong>{isSpanish ? previewEntry.es : previewEntry.en}</strong><code>{codePointLabel(previewEntry.value)}</code></span>
-              </> : <span className="character-map-detail-hint">{isSpanish ? 'Selecciona un símbolo de los resultados.' : 'Select a symbol from the results.'}</span>}
+              </> : <span className="character-map-detail-hint">{TRANSLATIONS[language].characterMap.selectASymbolFromTheResults}</span>}
             </div>
           )}
         </div>
 
         <div className="modal-actions character-map-actions">
           <button type="button" className="modal-action-btn is-cancel" onClick={close}>
-            {isSpanish ? 'Cerrar' : 'Close'}
+            {TRANSLATIONS[language].lockScreen.close}
             <KeyHint>Esc</KeyHint>
           </button>
           <button
@@ -634,7 +634,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
             onClick={confirmInsertion}
             disabled={multiSelect ? !batchEntries.length : !selected}
           >
-            {isSpanish ? 'Insertar' : 'Insert'}{multiSelect && batchEntries.length > 0 ? ` (${batchEntries.length})` : ''}
+            {TRANSLATIONS[language].characterMap.insert}{multiSelect && batchEntries.length > 0 ? ` (${batchEntries.length})` : ''}
             <EnterGlyph />
           </button>
         </div>
@@ -642,7 +642,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
           className="character-map-resize-handle"
           role="separator"
           aria-orientation="horizontal"
-          aria-label={isSpanish ? 'Cambiar altura del mapa de caracteres' : 'Resize character map height'}
+          aria-label={TRANSLATIONS[language].characterMap.resizeCharacterMapHeight}
           tabIndex={0}
           onPointerDown={beginResize}
           onPointerMove={moveResize}

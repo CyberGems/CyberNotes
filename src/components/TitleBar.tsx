@@ -1,3 +1,4 @@
+import { TRANSLATIONS, fill } from '../languages';
 import { Fragment, useState, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Minus, Square, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown } from 'lucide-react';
@@ -504,7 +505,7 @@ export default function TitleBar({
       id: 'delete',
       icon: <Trash2 size={13} style={{ color: 'var(--danger)', opacity: 0.9 }} />,
       label: t('Eliminar nota', 'Delete note'),
-      shortcut: language === 'es' ? 'Alt+Supr' : 'Alt+Del',
+      shortcut: TRANSLATIONS[language].titleBar.altDel,
       keyshortcuts: 'Alt+Delete',
       disabled: !currentNoteId,
       run: () => { setMenuOpen(false); onDeleteNote?.(); },
@@ -631,7 +632,7 @@ export default function TitleBar({
       } as any}
     >
       {/* Logo + título (clickable -> About) */}
-      <Tooltip placement="bottom" label={language === 'es' ? 'Acerca de CyberNotes (F1)' : 'About CyberNotes (F1)'}>
+      <Tooltip placement="bottom" label={TRANSLATIONS[language].titleBar.aboutCyberNotesF1}>
         <button
           onClick={onOpenAbout}
           data-no-drag="true"
@@ -821,13 +822,13 @@ export default function TitleBar({
         {onCycleLayout && (
           <Tooltip
             placement="bottom"
-            label={language === 'es' ? `Cambiar vista: modo ${layoutMode} (Alt+L)` : `Switch view: mode ${layoutMode} (Alt+L)`}
+            label={fill(TRANSLATIONS[language].titleBar.switchViewModeLayoutModeAltL, { layoutMode: layoutMode })}
           >
             <button
               type="button"
               className="btn-icon titlebar-btn"
               onClick={onCycleLayout}
-              aria-label={language === 'es' ? `Cambiar vista: modo ${layoutMode} (Alt+L)` : `Switch view: mode ${layoutMode} (Alt+L)`}
+              aria-label={fill(TRANSLATIONS[language].titleBar.switchViewModeLayoutModeAltL, { layoutMode: layoutMode })}
               style={{ width: 28, height: 28 }}
             >
               <PanelLeft size={14} />

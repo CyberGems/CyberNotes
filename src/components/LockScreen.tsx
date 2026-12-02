@@ -91,7 +91,7 @@ export default function LockScreen({
     const isPin = authMethod === 'pin';
     if (isPin ? !/^\d{4,8}$/.test(recNew.trim()) : recNew.length < 4) {
       setError(isPin
-        ? (language === 'es' ? 'El PIN debe tener de 4 a 8 dígitos' : 'PIN must be 4 to 8 digits')
+        ? (TRANSLATIONS[language].lockScreen.pINMustBe4To8Digits)
         : t.lockScreen.recoveryWeakPassword);
       return;
     }
@@ -309,7 +309,7 @@ export default function LockScreen({
               <Minus size={12} />
             </button>
           </Tooltip>
-          <Tooltip placement="bottom" label={isMaximized ? (language === 'es' ? 'Restaurar' : 'Restore') : t.lockScreen.maximize}>
+          <Tooltip placement="bottom" label={isMaximized ? (TRANSLATIONS[language].lockScreen.restore) : t.lockScreen.maximize}>
             <button
               type="button"
               className="btn-icon"
@@ -336,7 +336,7 @@ export default function LockScreen({
           </Tooltip>
           <Tooltip
             placement="bottom"
-            label={language === 'es' ? 'Cerrar (Alt+F4)' : 'Close (Alt+F4)'}
+            label={TRANSLATIONS[language].lockScreen.closeAltF4}
           >
             <button
               type="button"
@@ -418,9 +418,7 @@ export default function LockScreen({
         {view === 'recover' ? (
           <form onSubmit={handleRecover} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, textAlign: 'center' }}>
-              {language === 'es'
-                ? 'Ingresa tu código de recuperación para definir una contraseña nueva.'
-                : 'Enter your recovery code to set a new password.'}
+              {TRANSLATIONS[language].lockScreen.enterYourRecoveryCodeToSetANew}
             </p>
             {recHint && (
               <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, textAlign: 'center' }}>
@@ -445,7 +443,7 @@ export default function LockScreen({
               onChange={e => setRecNew(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
               inputMode={authMethod === 'pin' ? 'numeric' : undefined}
               placeholder={authMethod === 'pin'
-                ? (language === 'es' ? 'Nuevo PIN (4 a 8 dígitos)' : 'New PIN (4 to 8 digits)')
+                ? (TRANSLATIONS[language].lockScreen.newPIN4To8Digits)
                 : t.lockScreen.recoveryNewPassword}
               aria-label={t.lockScreen.recoveryNewPassword}
               className="input"
@@ -458,7 +456,7 @@ export default function LockScreen({
               onChange={e => setRecConfirm(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
               inputMode={authMethod === 'pin' ? 'numeric' : undefined}
               placeholder={authMethod === 'pin'
-                ? (language === 'es' ? 'Confirmar PIN' : 'Confirm PIN')
+                ? (TRANSLATIONS[language].lockScreen.confirmPIN)
                 : t.lockScreen.recoveryConfirmPassword}
               aria-label={t.lockScreen.recoveryConfirmPassword}
               className="input"
@@ -539,7 +537,7 @@ export default function LockScreen({
                   inputMode={authMethod === 'pin' ? 'numeric' : undefined}
                   onContextMenu={inputMenu.onContextMenu}
                   placeholder={authMethod === 'pin'
-                    ? (language === 'es' ? 'PIN' : 'PIN')
+                    ? (TRANSLATIONS[language].lockScreen.pIN)
                     : t.lockScreen.placeholderPassword}
                   autoFocus
                   className="input"

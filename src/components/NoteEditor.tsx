@@ -21,7 +21,7 @@ import TableCell from '@tiptap/extension-table-cell';
 import TableHeader from '@tiptap/extension-table-header';
 import { Table as TableIcon } from 'lucide-react';
 import { Note, Folder, type NoteRevision } from '../types';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import { EDITOR_FONTS, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { playSynthSound } from '../utils/audio';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -812,14 +812,14 @@ export function SpellCheckSelect({ language }: { language: Language }) {
   };
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
-      <Tooltip label={language === 'es' ? 'Corrector ortográfico' : 'Spell checker'} placement="top">
+      <Tooltip label={TRANSLATIONS[language].editor.spellChecker} placement="top">
         <button
           ref={anchorRef}
           type="button"
           className="kb-badge"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setOpen((v) => !v)}
-          aria-label={language === 'es' ? 'Corrector ortográfico' : 'Spell checker'}
+          aria-label={TRANSLATIONS[language].editor.spellChecker}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -860,13 +860,13 @@ export function SpellCheckSelect({ language }: { language: Language }) {
                 border: 'none', textAlign: 'left',
               }}
             >
-              <span>{language === 'es' ? 'Corrector' : 'Spell checker'}</span>
+              <span>{TRANSLATIONS[language].editor.spellChecker2}</span>
               <span className={`custom-switch ${spell?.enabled ? 'active' : ''}`} />
             </button>
             <div style={{ height: 1, background: 'var(--border)', margin: '2px 4px' }} />
             {!spell && (
               <div style={{ padding: '8px 10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
-                {language === 'es' ? 'Cargando…' : 'Loading…'}
+                {TRANSLATIONS[language].editor.loading}
               </div>
             )}
             {spell?.available.map((code) => {
@@ -1326,8 +1326,8 @@ export function FloatingFontSizeSelect({ editor, language, defaultSize = 15 }: {
         ?? defaultSize);
     },
   });
-  const label = size === null ? (language === 'es' ? 'Mixto' : 'Mixed') : String(size);
-  const title = language === 'es' ? 'Tamaño de letra' : 'Font size';
+  const label = size === null ? (TRANSLATIONS[language].editor.mixed) : String(size);
+  const title = TRANSLATIONS[language].editor.fontSize2;
   const options = [...new Set([...FONT_SIZE_OPTIONS.map(Number), ...(size === null ? [] : [size])])].sort((a, b) => a - b);
   const t = TRANSLATIONS[language];
 
@@ -1458,11 +1458,11 @@ export function ChangeCaseSelect({
   const menuStyle = useWordMenuPosition(open, anchorRef, { dropUp: false, minWidth: 230 });
   if (!editor) return null;
   const items: { kind: ChangeCaseKind; label: string }[] = [
-    { kind: 'sentence', label: language === 'es' ? 'Tipo oración.' : 'Sentence case.' },
-    { kind: 'lower', label: language === 'es' ? 'minúscula' : 'lowercase' },
-    { kind: 'upper', label: language === 'es' ? 'MAYÚSCULAS' : 'UPPERCASE' },
-    { kind: 'capitalize', label: language === 'es' ? 'Poner En Mayúsculas Cada Palabra' : 'Capitalize Each Word' },
-    { kind: 'toggle', label: language === 'es' ? 'tIPO iNVERSO' : 'tOGGLE cASE' },
+    { kind: 'sentence', label: TRANSLATIONS[language].editor.sentenceCase },
+    { kind: 'lower', label: TRANSLATIONS[language].editor.lowercase },
+    { kind: 'upper', label: TRANSLATIONS[language].editor.uPPERCASE },
+    { kind: 'capitalize', label: TRANSLATIONS[language].editor.capitalizeEachWord },
+    { kind: 'toggle', label: TRANSLATIONS[language].editor.tOGGLECASE },
   ];
   const trigger = (
     <button
@@ -1472,7 +1472,7 @@ export function ChangeCaseSelect({
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => setOpen((v) => !v)}
       className="word-combo"
-      aria-label={language === 'es' ? 'Cambiar mayúsculas' : 'Change case'}
+      aria-label={TRANSLATIONS[language].editor.changeCase}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         height: 30, padding: '0 8px',
@@ -1487,7 +1487,7 @@ export function ChangeCaseSelect({
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       {hideTooltip ? trigger : (
-        <Tooltip label={language === 'es' ? 'Cambiar mayúsculas (Mayús+F3)' : 'Change case (Shift+F3)'} placement="bottom">
+        <Tooltip label={TRANSLATIONS[language].editor.changeCaseShiftF3} placement="bottom">
           {trigger}
         </Tooltip>
       )}
@@ -1550,7 +1550,7 @@ export function TableSelect({
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => setOpen((v) => !v)}
       className={`btn-icon toolbar-btn word-combo${active || open ? ' is-active' : ''}`}
-      aria-label={language === 'es' ? 'Insertar tabla' : 'Insert table'}
+      aria-label={TRANSLATIONS[language].editor.insertTable}
       style={{ height: 30, padding: '6px 8px' }}
     >
       <TableIcon size={15} />
@@ -1560,7 +1560,7 @@ export function TableSelect({
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       {hideTooltip ? trigger : (
-        <Tooltip label={language === 'es' ? 'Insertar tabla (Ctrl+T)' : 'Insert table (Ctrl+T)'} placement="bottom">
+        <Tooltip label={TRANSLATIONS[language].editor.insertTableCtrlT} placement="bottom">
           {trigger}
         </Tooltip>
       )}
@@ -1599,7 +1599,7 @@ export function TableSelect({
                 border: 'none', fontSize: 12,
               }}
             >
-              {language === 'es' ? 'Personalizada (Ctrl+T)' : 'Custom (Ctrl+T)'}
+              {TRANSLATIONS[language].editor.customCtrlT}
             </button>
           </div>
         </>,
@@ -1611,42 +1611,42 @@ export function TableSelect({
             className="modal"
             role="dialog"
             aria-modal="true"
-            aria-label={language === 'es' ? 'Insertar tabla' : 'Insert table'}
+            aria-label={TRANSLATIONS[language].editor.insertTable}
             style={{ width: 380 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-                {language === 'es' ? 'Insertar tabla' : 'Insert table'}
+                {TRANSLATIONS[language].editor.insertTable}
               </h3>
             </div>
             <div className="modal-body" style={{ display: 'flex', gap: 12 }}>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
-                <span>{language === 'es' ? 'Filas' : 'Rows'}</span>
+                <span>{TRANSLATIONS[language].editor.rows}</span>
                 <CustomSelect
                   value={rows}
                   onChange={(val) => setRows(Number(val))}
                   options={countOptions.map((n) => ({ value: n, label: String(n) }))}
-                  ariaLabel={language === 'es' ? 'Filas' : 'Rows'}
+                  ariaLabel={TRANSLATIONS[language].editor.rows}
                 />
               </div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
-                <span>{language === 'es' ? 'Columnas' : 'Columns'}</span>
+                <span>{TRANSLATIONS[language].editor.columns}</span>
                 <CustomSelect
                   value={cols}
                   onChange={(val) => setCols(Number(val))}
                   options={countOptions.map((n) => ({ value: n, label: String(n) }))}
-                  ariaLabel={language === 'es' ? 'Columnas' : 'Columns'}
+                  ariaLabel={TRANSLATIONS[language].editor.columns}
                 />
               </div>
             </div>
             <div className="modal-actions" style={{ padding: '4px 16px 16px' }}>
               <button type="button" className="modal-action-btn is-cancel" onClick={() => setCustomOpen(false)}>
-                {language === 'es' ? 'Cancelar' : 'Cancel'}
+                {TRANSLATIONS[language].general.cancel}
                 <KeyHint>Esc</KeyHint>
               </button>
               <button type="button" className="modal-action-btn is-save" onClick={() => insert(rows, cols)}>
-                {language === 'es' ? 'Crear' : 'Create'}
+                {TRANSLATIONS[language].sidebar.create}
                 <EnterGlyph />
               </button>
             </div>
@@ -1690,13 +1690,13 @@ export function VideoInsertModal({
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-label={language === 'es' ? 'Insertar video' : 'Insert video'}
+        aria-label={TRANSLATIONS[language].editor.insertVideo}
         style={{ width: 460 }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-            {language === 'es' ? 'Insertar video' : 'Insert video'}
+            {TRANSLATIONS[language].editor.insertVideo}
           </h3>
         </div>
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1714,8 +1714,8 @@ export function VideoInsertModal({
             onKeyDown={(e) => {
               if (e.key === 'Enter') { e.preventDefault(); insert(); }
             }}
-            placeholder={language === 'es' ? 'Pega un enlace de YouTube, Vimeo, Rumble o Dailymotion…' : 'Paste a YouTube, Vimeo, Rumble or Dailymotion link…'}
-            aria-label={language === 'es' ? 'Enlace del video' : 'Video link'}
+            placeholder={TRANSLATIONS[language].editor.pasteAYouTubeVimeoRumbleOrDailymotionLink}
+            aria-label={TRANSLATIONS[language].editor.videoLink}
             spellCheck={false}
           />
           <div
@@ -1748,7 +1748,7 @@ export function VideoInsertModal({
                       border: '2px solid rgba(255,255,255,0.15)', borderTopColor: 'var(--accent-light)',
                     }} />
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                      {language === 'es' ? 'Cargando vista previa…' : 'Loading preview…'}
+                      {TRANSLATIONS[language].editor.loadingPreview}
                     </span>
                   </div>
                 )}
@@ -1756,15 +1756,15 @@ export function VideoInsertModal({
             ) : (
               <span style={{ fontSize: 12, color: 'var(--text-muted)', padding: 16, textAlign: 'center' }}>
                 {link.trim()
-                  ? (language === 'es' ? 'Enlace no soportado.' : 'Unsupported link.')
-                  : (language === 'es' ? 'Vista previa' : 'Preview')}
+                  ? (TRANSLATIONS[language].editor.unsupportedLink)
+                  : (TRANSLATIONS[language].editor.preview)}
               </span>
             )}
           </div>
         </div>
         <div className="modal-actions" style={{ padding: '4px 16px 16px' }}>
           <button type="button" className="modal-action-btn is-cancel" onClick={onClose}>
-            {language === 'es' ? 'Cancelar' : 'Cancel'}
+            {TRANSLATIONS[language].general.cancel}
             <KeyHint>Esc</KeyHint>
           </button>
           <button
@@ -1809,7 +1809,7 @@ export function VideoSelect({
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => setModalOpen(true)}
       className={`btn-icon toolbar-btn word-combo${active ? ' is-active' : ''}`}
-      aria-label={language === 'es' ? 'Insertar video' : 'Insert video'}
+      aria-label={TRANSLATIONS[language].editor.insertVideo}
       style={{ height: 30, padding: '6px 8px' }}
     >
       <MonitorPlay size={15} />
@@ -1818,7 +1818,7 @@ export function VideoSelect({
   return (
     <div style={{ position: 'relative', flexShrink: 0 }}>
       {hideTooltip ? trigger : (
-        <Tooltip label={language === 'es' ? 'Insertar video (Alt+V)' : 'Insert video (Alt+V)'} placement="bottom">
+        <Tooltip label={TRANSLATIONS[language].editor.insertVideoAltV} placement="bottom">
           {trigger}
         </Tooltip>
       )}
@@ -5002,11 +5002,11 @@ export default function NoteEditor({
 
   const exportMenu = (
     <div data-export-menu="true" style={{ position: 'relative', display: 'flex', zIndex: 40 }}>
-      <Tooltip placement="bottom" label={language === 'es' ? 'Exportar nota' : 'Export note'}>
+      <Tooltip placement="bottom" label={TRANSLATIONS[language].editor.exportNote}>
         <button
           ref={exportMenuAnchorRef}
           type="button"
-          aria-label={language === 'es' ? 'Exportar nota' : 'Export note'}
+          aria-label={TRANSLATIONS[language].editor.exportNote}
           onMouseDown={e => e.preventDefault()}
           onClick={e => {
             e.stopPropagation();
@@ -5044,11 +5044,11 @@ export default function NoteEditor({
             }}
           >
             {[
-              { icon: <FileDown size={13} />, label: language === 'es' ? 'Exportar PDF' : 'Export PDF', hint: 'Alt+P', onClick: handleExportPdf },
-              { icon: <FileText size={13} />, label: language === 'es' ? 'Exportar Markdown (.md)' : 'Export Markdown (.md)', hint: 'Alt+K', onClick: handleExportMarkdown },
-              { icon: <FileText size={13} />, label: language === 'es' ? 'Exportar texto (.txt)' : 'Export plain text (.txt)', hint: 'Alt+X', onClick: handleExportText },
-              { icon: <Globe size={13} />, label: language === 'es' ? 'Exportar HTML (.html)' : 'Export HTML (.html)', hint: 'Alt+W', onClick: handleExportHtml },
-              { icon: <Printer size={13} />, label: language === 'es' ? 'Imprimir' : 'Print', hint: 'Ctrl+P', onClick: handlePrint },
+              { icon: <FileDown size={13} />, label: TRANSLATIONS[language].editor.exportPDF, hint: 'Alt+P', onClick: handleExportPdf },
+              { icon: <FileText size={13} />, label: TRANSLATIONS[language].editor.exportMarkdownMd, hint: 'Alt+K', onClick: handleExportMarkdown },
+              { icon: <FileText size={13} />, label: TRANSLATIONS[language].editor.exportPlainTextTxt, hint: 'Alt+X', onClick: handleExportText },
+              { icon: <Globe size={13} />, label: TRANSLATIONS[language].editor.exportHTMLHtml, hint: 'Alt+W', onClick: handleExportHtml },
+              { icon: <Printer size={13} />, label: TRANSLATIONS[language].editor.print, hint: 'Ctrl+P', onClick: handlePrint },
             ].map(item => (
               <button
                 key={item.hint}
@@ -5263,13 +5263,13 @@ export default function NoteEditor({
     };
     switch (id) {
       case 'undo':
-        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={() => editor.chain().focus().undo().run()} disabled={!ui.canUndo} title={language === 'es' ? 'Deshacer (Ctrl+Z)' : 'Undo (Ctrl+Z)'}><Undo size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={() => editor.chain().focus().undo().run()} disabled={!ui.canUndo} title={TRANSLATIONS[language].editor.undoCtrlZ}><Undo size={15} /></ToolbarBtn>;
       case 'redo':
-        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={() => editor.chain().focus().redo().run()} disabled={!ui.canRedo} title={language === 'es' ? 'Rehacer (Ctrl+Y)' : 'Redo (Ctrl+Y)'}><Redo size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={() => editor.chain().focus().redo().run()} disabled={!ui.canRedo} title={TRANSLATIONS[language].editor.redoCtrlY}><Redo size={15} /></ToolbarBtn>;
       case 'copy':
-        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={handleCopySelection} disabled={ui.selectionEmpty} title={language === 'es' ? 'Copiar (Ctrl+C)' : 'Copy (Ctrl+C)'}><Copy size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={handleCopySelection} disabled={ui.selectionEmpty} title={TRANSLATIONS[language].editor.copyCtrlC}><Copy size={15} /></ToolbarBtn>;
       case 'paste':
-        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={() => { void handlePasteFromClipboard(); }} disabled={readOnly} title={language === 'es' ? 'Pegar (Ctrl+V)' : 'Paste (Ctrl+V)'}><Clipboard size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={() => { void handlePasteFromClipboard(); }} disabled={readOnly} title={TRANSLATIONS[language].editor.pasteCtrlV}><Clipboard size={15} /></ToolbarBtn>;
       case 'fontFamily':
         return (
           <span onContextMenu={onCtx} style={{ display: 'inline-flex', filter: menuHl ? 'brightness(1.3)' : undefined }}>
@@ -5289,41 +5289,41 @@ export default function NoteEditor({
           </span>
         );
       case 'bold':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleBold().run()} active={ui.bold || menuHl} title={language === 'es' ? 'Negrita (Ctrl+B)' : 'Bold (Ctrl+B)'}><Bold size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleBold().run()} active={ui.bold || menuHl} title={TRANSLATIONS[language].editor.bold}><Bold size={15} /></ToolbarBtn>;
       case 'italic':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleItalic().run()} active={ui.italic || menuHl} title={language === 'es' ? 'Cursiva (Ctrl+I)' : 'Italic (Ctrl+I)'}><Italic size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleItalic().run()} active={ui.italic || menuHl} title={TRANSLATIONS[language].editor.italic}><Italic size={15} /></ToolbarBtn>;
       case 'underline':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleUnderline().run()} active={ui.underline || menuHl} title={language === 'es' ? 'Subrayado (Ctrl+U)' : 'Underline (Ctrl+U)'}><UnderlineIcon size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleUnderline().run()} active={ui.underline || menuHl} title={TRANSLATIONS[language].editor.underline}><UnderlineIcon size={15} /></ToolbarBtn>;
       case 'strike':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleStrike().run()} active={ui.strike || menuHl} title={language === 'es' ? 'Tachado (Ctrl+D)' : 'Strikethrough (Ctrl+D)'}><Strikethrough size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleStrike().run()} active={ui.strike || menuHl} title={TRANSLATIONS[language].editor.strike}><Strikethrough size={15} /></ToolbarBtn>;
       case 'highlight':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleHighlight().run()} active={ui.highlight || menuHl} title={language === 'es' ? 'Resaltar (Ctrl+H)' : 'Highlight (Ctrl+H)'}><Highlighter size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleHighlight().run()} active={ui.highlight || menuHl} title={TRANSLATIONS[language].editor.highlight}><Highlighter size={15} /></ToolbarBtn>;
       case 'clearFormat':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()} active={menuHl} title={language === 'es' ? 'Limpiar formato (Ctrl+Espacio)' : 'Clear formatting (Ctrl+Space)'}><RemoveFormatting size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()} active={menuHl} title={TRANSLATIONS[language].editor.clearFormattingCtrlSpace}><RemoveFormatting size={15} /></ToolbarBtn>;
       case 'h1':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={ui.h1 || menuHl} title={language === 'es' ? 'Título 1 (Ctrl+1)' : 'Heading 1 (Ctrl+1)'}><Heading1 size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} active={ui.h1 || menuHl} title={TRANSLATIONS[language].editor.heading1Ctrl1}><Heading1 size={15} /></ToolbarBtn>;
       case 'h2':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={ui.h2 || menuHl} title={language === 'es' ? 'Título 2 (Ctrl+2)' : 'Heading 2 (Ctrl+2)'}><Heading2 size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={ui.h2 || menuHl} title={TRANSLATIONS[language].editor.heading2Ctrl2}><Heading2 size={15} /></ToolbarBtn>;
       case 'bullet':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleBulletList().run()} active={ui.bulletList || menuHl} title={language === 'es' ? 'Lista (Ctrl+8)' : 'Bullet List (Ctrl+8)'}><List size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleBulletList().run()} active={ui.bulletList || menuHl} title={TRANSLATIONS[language].editor.bulletListCtrl8}><List size={15} /></ToolbarBtn>;
       case 'ordered':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleOrderedList().run()} active={ui.orderedList || menuHl} title={language === 'es' ? 'Lista numerada (Ctrl+7)' : 'Numbered List (Ctrl+7)'}><ListOrdered size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleOrderedList().run()} active={ui.orderedList || menuHl} title={TRANSLATIONS[language].editor.orderedList}><ListOrdered size={15} /></ToolbarBtn>;
       case 'alignLeft':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('left').run()} active={ui.alignLeft || menuHl} title={language === 'es' ? 'Alinear a la izquierda (Ctrl+L)' : 'Align left (Ctrl+L)'}><AlignLeft size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('left').run()} active={ui.alignLeft || menuHl} title={TRANSLATIONS[language].editor.alignLeftCtrlL}><AlignLeft size={15} /></ToolbarBtn>;
       case 'alignCenter':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('center').run()} active={ui.alignCenter || menuHl} title={language === 'es' ? 'Centrar (Ctrl+E)' : 'Center (Ctrl+E)'}><AlignCenter size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('center').run()} active={ui.alignCenter || menuHl} title={TRANSLATIONS[language].editor.centerCtrlE}><AlignCenter size={15} /></ToolbarBtn>;
       case 'alignRight':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('right').run()} active={ui.alignRight || menuHl} title={language === 'es' ? 'Alinear a la derecha (Ctrl+R)' : 'Align right (Ctrl+R)'}><AlignRight size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('right').run()} active={ui.alignRight || menuHl} title={TRANSLATIONS[language].editor.alignRightCtrlR}><AlignRight size={15} /></ToolbarBtn>;
       case 'alignJustify':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('justify').run()} active={ui.alignJustify || menuHl} title={language === 'es' ? 'Justificar (Ctrl+J)' : 'Justify (Ctrl+J)'}><AlignJustify size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().setTextAlign('justify').run()} active={ui.alignJustify || menuHl} title={TRANSLATIONS[language].editor.justifyCtrlJ}><AlignJustify size={15} /></ToolbarBtn>;
       case 'quote':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleBlockquote().run()} active={ui.blockquote || menuHl} title={language === 'es' ? 'Cita (Ctrl+Q)' : 'Blockquote (Ctrl+Q)'}><Quote size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleBlockquote().run()} active={ui.blockquote || menuHl} title={TRANSLATIONS[language].editor.blockquoteCtrlQ}><Quote size={15} /></ToolbarBtn>;
       case 'code':
-        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleCodeBlock().run()} active={ui.codeBlock || menuHl} title={language === 'es' ? 'Bloque de código (Alt+C)' : 'Code block (Alt+C)'}><Code size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={() => editor.chain().focus().toggleCodeBlock().run()} active={ui.codeBlock || menuHl} title={TRANSLATIONS[language].editor.codeBlockAltC}><Code size={15} /></ToolbarBtn>;
       case 'link':
-        return <ToolbarBtn {...ctxProps} onClick={handleSetLink} active={ui.link || menuHl} title={language === 'es' ? 'Insertar link (Ctrl+K)' : 'Insert Link (Ctrl+K)'}><LinkIcon size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} onClick={handleSetLink} active={ui.link || menuHl} title={TRANSLATIONS[language].editor.insertLinkCtrlK}><LinkIcon size={15} /></ToolbarBtn>;
       case 'image':
-        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={handleInsertImage} title={language === 'es' ? 'Insertar imagen (Ctrl+G)' : 'Insert Image (Ctrl+G)'}><ImageIcon size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={menuHl} onClick={handleInsertImage} title={TRANSLATIONS[language].editor.insertImageCtrlG}><ImageIcon size={15} /></ToolbarBtn>;
       case 'table':
         return (
           <span onContextMenu={onCtx} style={{ display: 'inline-flex', filter: menuHl ? 'brightness(1.3)' : undefined }}>
@@ -5331,11 +5331,11 @@ export default function NoteEditor({
           </span>
         );
       case 'find':
-        return <ToolbarBtn {...ctxProps} active={findOpen || menuHl} onClick={() => { if (findOpen) closeFindBar(); else openFindBar(); }} title={language === 'es' ? 'Buscar en la nota (F3)' : 'Find in note (F3)'}><Search size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={findOpen || menuHl} onClick={() => { if (findOpen) closeFindBar(); else openFindBar(); }} title={TRANSLATIONS[language].editor.findInNoteF3}><Search size={15} /></ToolbarBtn>;
       case 'characters':
-        return <ToolbarBtn {...ctxProps} active={characterMapOpen || menuHl} disabled={readOnly} onClick={() => { setShowMoreMenu(false); setCharacterMapOpen(true); }} title={language === 'es' ? 'Mapa de caracteres (Alt+M)' : 'Character map (Alt+M)'}><Sigma size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={characterMapOpen || menuHl} disabled={readOnly} onClick={() => { setShowMoreMenu(false); setCharacterMapOpen(true); }} title={TRANSLATIONS[language].editor.characterMapAltM}><Sigma size={15} /></ToolbarBtn>;
       case 'emojis':
-        return <ToolbarBtn {...ctxProps} active={emojiPickerOpen || menuHl} disabled={readOnly} onClick={() => { setShowMoreMenu(false); setEmojiPickerOpen(true); }} title={language === 'es' ? 'Selector de emojis (Alt+E)' : 'Emoji picker (Alt+E)'}><Smile size={15} /></ToolbarBtn>;
+        return <ToolbarBtn {...ctxProps} active={emojiPickerOpen || menuHl} disabled={readOnly} onClick={() => { setShowMoreMenu(false); setEmojiPickerOpen(true); }} title={TRANSLATIONS[language].editor.emojiPickerAltE}><Smile size={15} /></ToolbarBtn>;
       case 'video':
         return (
           <span onContextMenu={onCtx} style={{ display: 'inline-flex', filter: menuHl ? 'brightness(1.3)' : undefined }}>
@@ -5398,7 +5398,7 @@ export default function NoteEditor({
         color: 'var(--text-secondary)',
         letterSpacing: '0.02em',
       }}>
-        {language === 'es' ? 'Cargando nota…' : 'Loading note…'}
+        {TRANSLATIONS[language].editor.loadingNote}
       </span>
     </div>
   );
@@ -5437,9 +5437,9 @@ export default function NoteEditor({
       {openNoteIds.length > 0 && (
         <div className="note-tabs-bar">
           {(tabEdges.left || tabEdges.right) && (
-            <Tooltip label={language === 'es' ? 'Mantén pulsado para desplazar las pestañas a la izquierda' : 'Hold to scroll tabs left'} placement="bottom">
+            <Tooltip label={TRANSLATIONS[language].editor.holdToScrollTabsLeft} placement="bottom">
               <button type="button" className="tab-scroll-btn is-left" disabled={!tabEdges.left}
-                aria-label={language === 'es' ? 'Desplazar pestañas a la izquierda' : 'Scroll tabs left'}
+                aria-label={TRANSLATIONS[language].editor.scrollTabsLeft}
                 onPointerDown={event => startTabScroll(event, -1)}
                 onPointerUp={stopTabScroll}
                 onPointerCancel={stopTabScroll}
@@ -5503,7 +5503,7 @@ export default function NoteEditor({
                   label={
                     draggingTabId ? '' : (
                     <>
-                      <span style={{ fontWeight: 600 }}>{displayTitle || (language === 'es' ? 'Sin título' : 'Untitled')}</span>
+                      <span style={{ fontWeight: 600 }}>{displayTitle || (TRANSLATIONS[language].main.untitled)}</span>
                       {folder?.name && (
                         <span style={{
                           display: 'inline-flex',
@@ -5654,7 +5654,7 @@ export default function NoteEditor({
 
                   <span className="editor-tab-title" style={{ fontStyle: isDirty ? 'italic' : 'normal' }}>
                     <span className="editor-tab-title-text">
-                      {displayTitle || (language === 'es' ? 'Sin título' : 'Untitled')}
+                      {displayTitle || (TRANSLATIONS[language].main.untitled)}
                     </span>
                   </span>
 
@@ -5686,9 +5686,9 @@ export default function NoteEditor({
           </div>
           <div className="tab-bar-actions">
             {(tabEdges.left || tabEdges.right) && (
-              <Tooltip label={language === 'es' ? 'Mantén pulsado para desplazar las pestañas a la derecha' : 'Hold to scroll tabs right'} placement="bottom">
+              <Tooltip label={TRANSLATIONS[language].editor.holdToScrollTabsRight} placement="bottom">
                 <button type="button" className="tab-scroll-btn" disabled={!tabEdges.right}
-                  aria-label={language === 'es' ? 'Desplazar pestañas a la derecha' : 'Scroll tabs right'}
+                  aria-label={TRANSLATIONS[language].editor.scrollTabsRight}
                   onPointerDown={event => startTabScroll(event, 1)}
                   onPointerUp={stopTabScroll}
                   onPointerCancel={stopTabScroll}
@@ -5696,9 +5696,9 @@ export default function NoteEditor({
                   onClick={event => { if (event.detail === 0) scrollTabs(1); }}><ChevronRight size={15} /></button>
               </Tooltip>
             )}
-            <Tooltip label={language === 'es' ? 'Nueva nota' : 'New note'} placement="bottom">
+            <Tooltip label={TRANSLATIONS[language].emptyState.newNote} placement="bottom">
               <button type="button" className="tab-new-btn" onClick={onCreateNote}
-                aria-label={language === 'es' ? 'Nueva nota' : 'New note'}><Plus size={14} /></button>
+                aria-label={TRANSLATIONS[language].emptyState.newNote}><Plus size={14} /></button>
             </Tooltip>
           </div>
         </div>
@@ -5761,7 +5761,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <RotateCcw size={14} />
-                  {language === 'es' ? 'Reabrir pestaña cerrada' : 'Reopen closed tab'}
+                  {TRANSLATIONS[language].editor.reopenClosedTab}
                 </button>
                 <button
                   type="button"
@@ -5771,7 +5771,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <X size={14} />
-                  {language === 'es' ? 'Cerrar pestaña' : 'Close tab'}
+                  {TRANSLATIONS[language].editor.closeTab}
                 </button>
                 <button
                   type="button"
@@ -5781,7 +5781,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <Copy size={14} />
-                  {language === 'es' ? 'Duplicar nota' : 'Duplicate note'}
+                  {TRANSLATIONS[language].editor.duplicateNote}
                 </button>
                 <button
                   type="button"
@@ -5791,7 +5791,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <Trash2 size={14} />
-                  {language === 'es' ? 'Eliminar nota' : 'Delete note'}
+                  {TRANSLATIONS[language].editor.deleteNote}
                 </button>
                 <button
                   type="button"
@@ -5802,7 +5802,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <PanelLeft size={14} />
-                  {language === 'es' ? 'Cerrar otras pestañas' : 'Close other tabs'}
+                  {TRANSLATIONS[language].editor.closeOtherTabs}
                 </button>
                 <button
                   type="button"
@@ -5813,7 +5813,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <PanelLeft size={14} style={{ transform: 'rotate(180deg)' }} />
-                  {language === 'es' ? 'Cerrar a la derecha' : 'Close tabs to the right'}
+                  {TRANSLATIONS[language].editor.closeTabsToTheRight}
                 </button>
                 <div style={{ height: 1, margin: '4px 6px', background: 'var(--border)' }} />
                 <button
@@ -5824,7 +5824,7 @@ export default function NoteEditor({
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <X size={14} />
-                  {language === 'es' ? 'Cerrar todas las pestañas' : 'Close all tabs'}
+                  {TRANSLATIONS[language].editor.closeAllTabs}
                 </button>
               </div>
             </>
@@ -5876,7 +5876,7 @@ export default function NoteEditor({
           <div className="modal-overlay character-map-overlay emoji-picker-overlay" style={{ ...modalOverlayStyle, zIndex: 10020, '--ui-scale': uiScale.toString() } as CSSProperties} role="status">
             <div className="modal emoji-picker-loading">
               <span className="character-map-title-icon"><Smile size={19} aria-hidden="true" /></span>
-              <span>{language === 'es' ? 'Cargando emojis…' : 'Loading emojis…'}</span>
+              <span>{TRANSLATIONS[language].editor.loadingEmojis}</span>
             </div>
           </div>
         )}>
@@ -5922,12 +5922,12 @@ export default function NoteEditor({
 
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
           {showBackButton && (
-            <Tooltip placement="bottom" label={language === 'es' ? 'Atrás' : 'Back'}>
+            <Tooltip placement="bottom" label={TRANSLATIONS[language].editor.back}>
               <button
                 type="button"
                 onClick={onBack}
                 className="btn-icon"
-                aria-label={language === 'es' ? 'Atrás' : 'Back'}
+                aria-label={TRANSLATIONS[language].editor.back}
                 style={{
                   width: 34, height: 34, borderRadius: 9, flexShrink: 0, marginTop: 2,
                   color: 'var(--text-muted)',
@@ -6021,7 +6021,7 @@ export default function NoteEditor({
                   marginRight: 4,
                 }}
               >
-                <Tooltip placement="bottom" label={language === 'es' ? 'Guardar nota (Ctrl+S)' : 'Save note (Ctrl+S)'}>
+                <Tooltip placement="bottom" label={TRANSLATIONS[language].editor.saveNoteCtrlS}>
                   <button
                     type="button"
                     onClick={handleManualSave}
@@ -6052,7 +6052,7 @@ export default function NoteEditor({
                     onMouseDown={(e) => e.preventDefault()}
                   >
                     <Save size={15} />
-                    <span>{language === 'es' ? 'Guardar' : 'Save'}</span>
+                    <span>{TRANSLATIONS[language].editor.saveManual}</span>
                   </button>
                 </Tooltip>
                 <div style={{ width: 1, alignSelf: 'stretch', minHeight: 18, background: 'var(--border)', margin: '4px 6px', flexShrink: 0 }} />
@@ -6061,7 +6061,7 @@ export default function NoteEditor({
 
             {/* Grupo 1: Marcadores y Estado de Nota (Favorito, Flotante, Eliminar) */}
             {/* Favorite */}
-            <Tooltip placement="bottom" label={pinned ? (language === 'es' ? 'Quitar de favoritos (Alt+S)' : 'Remove from favorites (Alt+S)') : (language === 'es' ? 'Marcar favorito (Alt+S)' : 'Add to favorites (Alt+S)')}>
+            <Tooltip placement="bottom" label={pinned ? (TRANSLATIONS[language].editor.removeFromFavoritesAltS) : (TRANSLATIONS[language].editor.addToFavoritesAltS)}>
             <button
               type="button"
               onClick={handlePin}
@@ -6116,7 +6116,7 @@ export default function NoteEditor({
 
             {/* Eliminar nota (misma confirmación que la lista) */}
             {!readOnly && note?.id && (
-              <Tooltip placement="bottom" label={language === 'es' ? 'Eliminar nota (Alt+Supr)' : 'Delete note (Alt+Del)'}>
+              <Tooltip placement="bottom" label={TRANSLATIONS[language].editor.deleteNoteAltDel}>
               <button
                 type="button"
                 onClick={() => onRequestDeleteNote?.(note.id)}
@@ -6138,7 +6138,7 @@ export default function NoteEditor({
             <div style={{ width: 1, height: 18, background: 'var(--border)', margin: '0 3px' }} />
 
             {/* Grupo 2: Vistas y Edición (HTML, Columnas) */}
-            <Tooltip placement="bottom" label={language === 'es' ? 'Vista HTML (Alt+H)' : 'HTML view (Alt+H)'}>
+            <Tooltip placement="bottom" label={TRANSLATIONS[language].editor.hTMLViewAltH}>
             <button
               type="button"
               onClick={() => setIsRaw(!isRaw)}
@@ -6159,7 +6159,7 @@ export default function NoteEditor({
             {exportMenu}
 
             {/* Historial de versiones */}
-            <Tooltip placement="bottom" label={language === 'es' ? 'Historial de versiones (Alt+R)' : 'Version history (Alt+R)'}>
+            <Tooltip placement="bottom" label={TRANSLATIONS[language].editor.versionHistoryAltR}>
             <button
               type="button"
               onClick={() => setShowHistory(true)}
@@ -6214,7 +6214,7 @@ export default function NoteEditor({
                         className={`btn-icon toolbar-btn${showMoreMenu ? ' is-active' : ''}`}
                         aria-haspopup="menu"
                         aria-expanded={showMoreMenu}
-                        aria-label={language === 'es' ? 'Más controles del editor' : 'More editor controls'}
+                        aria-label={TRANSLATIONS[language].editor.moreEditorControls}
                         style={{ position: 'relative' }}
                       >                      <MoreHorizontal size={15} />
                         <span style={{
@@ -6228,7 +6228,7 @@ export default function NoteEditor({
                       </button>
                     );
                     return moreTipOff ? moreTrigger : (
-                      <Tooltip label={language === 'es' ? `Más (${hiddenToolbarItems.length})` : `More (${hiddenToolbarItems.length})`} placement="bottom">
+                      <Tooltip label={fill(TRANSLATIONS[language].editor.moreLength, { length: hiddenToolbarItems.length })} placement="bottom">
                         {moreTrigger}
                       </Tooltip>
                     );
@@ -6291,7 +6291,7 @@ export default function NoteEditor({
                             border: 'none', textAlign: 'left',
                           }}
                         >
-                          {language === 'es' ? 'Mostrar todos los botones' : 'Show all buttons'}
+                          {TRANSLATIONS[language].editor.showAllButtons}
                         </button>
                       </div>,
                       document.body
@@ -6335,7 +6335,7 @@ export default function NoteEditor({
                   }}
                 >
                   <Eye size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
-                  <span>{language === 'es' ? 'Mostrar en la barra' : 'Show in toolbar'}</span>
+                  <span>{TRANSLATIONS[language].editor.showInToolbar}</span>
                 </button>
               ) : (
                 <button
@@ -6350,7 +6350,7 @@ export default function NoteEditor({
                   }}
                 >
                   <EyeOff size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
-                  <span>{language === 'es' ? 'Ocultar' : 'Hide'}</span>
+                  <span>{TRANSLATIONS[language].editor.hide}</span>
                 </button>
               )}
               <div role="separator" style={{ height: 1, flexShrink: 0, background: 'var(--border)', margin: '6px 4px' }} />
@@ -6366,7 +6366,7 @@ export default function NoteEditor({
                 }}
               >
                 <RotateCcw size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
-                <span>{language === 'es' ? 'Mostrar todos los botones' : 'Show all buttons'}</span>
+                <span>{TRANSLATIONS[language].editor.showAllButtons}</span>
               </button>
             </div>,
           document.body,
@@ -6419,16 +6419,16 @@ export default function NoteEditor({
                 boxShadow: 'var(--shadow-elevated, 0 10px 28px rgba(0, 0, 0, 0.5))',
               }}
             >
-              <ToolbarBtn tooltipSide="top" onClick={() => editor.chain().focus().toggleBold().run()} active={ui.bold} title={language === 'es' ? 'Negrita (Ctrl+B)' : 'Bold (Ctrl+B)'}><Bold size={14} /></ToolbarBtn>
-              <ToolbarBtn tooltipSide="top" onClick={() => editor.chain().focus().toggleItalic().run()} active={ui.italic} title={language === 'es' ? 'Cursiva (Ctrl+I)' : 'Italic (Ctrl+I)'}><Italic size={14} /></ToolbarBtn>
-              <ToolbarBtn tooltipSide="top" onClick={() => editor.chain().focus().toggleUnderline().run()} active={ui.underline} title={language === 'es' ? 'Subrayado (Ctrl+U)' : 'Underline (Ctrl+U)'}><UnderlineIcon size={14} /></ToolbarBtn>
+              <ToolbarBtn tooltipSide="top" onClick={() => editor.chain().focus().toggleBold().run()} active={ui.bold} title={TRANSLATIONS[language].editor.bold}><Bold size={14} /></ToolbarBtn>
+              <ToolbarBtn tooltipSide="top" onClick={() => editor.chain().focus().toggleItalic().run()} active={ui.italic} title={TRANSLATIONS[language].editor.italic}><Italic size={14} /></ToolbarBtn>
+              <ToolbarBtn tooltipSide="top" onClick={() => editor.chain().focus().toggleUnderline().run()} active={ui.underline} title={TRANSLATIONS[language].editor.underline}><UnderlineIcon size={14} /></ToolbarBtn>
               <div style={{ width: 1, height: 16, background: 'var(--border)', margin: '0 3px' }} />
               <FloatingFontSizeSelect editor={editor} language={language} defaultSize={Math.round(15 * uiScale)} />
-              <Tooltip label={language === 'es' ? 'Cerrar esta vez' : 'Close for now'} placement="top">
+              <Tooltip label={TRANSLATIONS[language].editor.closeForNow} placement="top">
                 <button
                   type="button"
                   className="editor-context-bar-close"
-                  aria-label={language === 'es' ? 'Ocultar barra de texto' : 'Hide text toolbar'}
+                  aria-label={TRANSLATIONS[language].editor.hideTextToolbar}
                   onClick={event => {
                     const restoreFocus = document.activeElement === event.currentTarget;
                     dismissedTextSelectionRef.current = editor.state.selection;
@@ -6469,11 +6469,11 @@ export default function NoteEditor({
                 boxShadow: 'var(--shadow-elevated, 0 4px 20px rgba(0,0,0,0.5))',
               }}
             >
-              <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase' }}>{language === 'es' ? 'Imagen:' : 'Image:'}</span>
+              <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase' }}>{TRANSLATIONS[language].editor.image}</span>
               <div style={{ display: 'flex', gap: 4 }}>
-                <ToolbarBtn onClick={() => updateSelectedImageAttributes({ align: 'left' })} active={ui.imageAlign === 'left'} title={language === 'es' ? 'Izquierda' : 'Left'}><AlignLeft size={14} /></ToolbarBtn>
-                <ToolbarBtn onClick={() => updateSelectedImageAttributes({ align: 'center' })} active={ui.imageAlign === 'center'} title={language === 'es' ? 'Centro' : 'Center'}><AlignCenter size={14} /></ToolbarBtn>
-                <ToolbarBtn onClick={() => updateSelectedImageAttributes({ align: 'right' })} active={ui.imageAlign === 'right'} title={language === 'es' ? 'Derecha' : 'Right'}><AlignRight size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => updateSelectedImageAttributes({ align: 'left' })} active={ui.imageAlign === 'left'} title={TRANSLATIONS[language].editor.left}><AlignLeft size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => updateSelectedImageAttributes({ align: 'center' })} active={ui.imageAlign === 'center'} title={TRANSLATIONS[language].editor.center}><AlignCenter size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => updateSelectedImageAttributes({ align: 'right' })} active={ui.imageAlign === 'right'} title={TRANSLATIONS[language].editor.right}><AlignRight size={14} /></ToolbarBtn>
               </div>
               <div style={{ width: 1, height: 14, background: 'var(--border)', margin: '0 4px' }} />
               <div style={{ display: 'flex', gap: 4 }}>
@@ -6494,11 +6494,11 @@ export default function NoteEditor({
                   </motion.button>
                 ))}
               </div>
-              <Tooltip label={language === 'es' ? 'Cerrar esta vez' : 'Close for now'} placement="bottom">
+              <Tooltip label={TRANSLATIONS[language].editor.closeForNow} placement="bottom">
                 <button
                   type="button"
                   className="editor-context-bar-close"
-                  aria-label={language === 'es' ? 'Ocultar barra de imagen' : 'Hide image toolbar'}
+                  aria-label={TRANSLATIONS[language].editor.hideImageToolbar}
                   onClick={event => {
                     setImageToolbarDismissed(true);
                     if (document.activeElement === event.currentTarget) editor.view.focus();
@@ -6537,40 +6537,40 @@ export default function NoteEditor({
                 boxShadow: 'var(--shadow-elevated, 0 4px 20px rgba(0,0,0,0.5))',
               }}
             >
-              <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase' }}>{language === 'es' ? 'Tabla:' : 'Table:'}</span>
+              <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase' }}>{TRANSLATIONS[language].editor.table}</span>
               <div style={{ display: 'flex', gap: 4 }}>
-                <ToolbarBtn onClick={() => editor.chain().focus().addRowBefore().run()} title={language === 'es' ? 'Insertar fila arriba' : 'Insert row above'}><ArrowUp size={14} /></ToolbarBtn>
-                <ToolbarBtn onClick={() => editor.chain().focus().addRowAfter().run()} title={language === 'es' ? 'Insertar fila debajo' : 'Insert row below'}><ArrowDown size={14} /></ToolbarBtn>
-                <ToolbarBtn onClick={() => editor.chain().focus().deleteRow().run()} title={language === 'es' ? 'Eliminar fila' : 'Delete row'}><Minus size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => editor.chain().focus().addRowBefore().run()} title={TRANSLATIONS[language].editor.insertRowAbove}><ArrowUp size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => editor.chain().focus().addRowAfter().run()} title={TRANSLATIONS[language].editor.insertRowBelow}><ArrowDown size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => editor.chain().focus().deleteRow().run()} title={TRANSLATIONS[language].editor.deleteRow}><Minus size={14} /></ToolbarBtn>
               </div>
               <div style={{ width: 1, height: 14, background: 'var(--border)', margin: '0 4px' }} />
               <div style={{ display: 'flex', gap: 4 }}>
-                <ToolbarBtn onClick={() => editor.chain().focus().addColumnBefore().run()} title={language === 'es' ? 'Insertar columna a la izquierda' : 'Insert column left'}><ArrowLeft size={14} /></ToolbarBtn>
-                <ToolbarBtn onClick={() => editor.chain().focus().addColumnAfter().run()} title={language === 'es' ? 'Insertar columna a la derecha' : 'Insert column right'}><ArrowRight size={14} /></ToolbarBtn>
-                <ToolbarBtn onClick={() => editor.chain().focus().deleteColumn().run()} title={language === 'es' ? 'Eliminar columna' : 'Delete column'}><Minus size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => editor.chain().focus().addColumnBefore().run()} title={TRANSLATIONS[language].editor.insertColumnLeft}><ArrowLeft size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => editor.chain().focus().addColumnAfter().run()} title={TRANSLATIONS[language].editor.insertColumnRight}><ArrowRight size={14} /></ToolbarBtn>
+                <ToolbarBtn onClick={() => editor.chain().focus().deleteColumn().run()} title={TRANSLATIONS[language].editor.deleteColumn}><Minus size={14} /></ToolbarBtn>
               </div>
               <div style={{ width: 1, height: 14, background: 'var(--border)', margin: '0 4px' }} />
               <ToolbarBtn
                 onClick={() => editor.chain().focus().toggleHeaderRow().run()}
                 active={isTableHeaderRow(editor)}
-                title={language === 'es' ? 'Alternar fila de encabezado' : 'Toggle header row'}
+                title={TRANSLATIONS[language].editor.toggleHeaderRow}
               >
                 <PanelTop size={14} />
               </ToolbarBtn>
               <ToolbarBtn
                 onClick={() => editor.chain().focus().toggleHeaderColumn().run()}
                 active={isTableHeaderColumn(editor)}
-                title={language === 'es' ? 'Alternar columna de encabezado' : 'Toggle header column'}
+                title={TRANSLATIONS[language].editor.toggleHeaderColumn}
               >
                 <PanelLeft size={14} />
               </ToolbarBtn>
               <div style={{ width: 1, height: 14, background: 'var(--border)', margin: '0 4px' }} />
-              <ToolbarBtn onClick={() => editor.chain().focus().deleteTable().run()} title={language === 'es' ? 'Eliminar tabla' : 'Delete table'}><Trash2 size={14} /></ToolbarBtn>
-              <Tooltip label={language === 'es' ? 'Cerrar esta vez' : 'Close for now'} placement="bottom">
+              <ToolbarBtn onClick={() => editor.chain().focus().deleteTable().run()} title={TRANSLATIONS[language].editor.deleteTable}><Trash2 size={14} /></ToolbarBtn>
+              <Tooltip label={TRANSLATIONS[language].editor.closeForNow} placement="bottom">
                 <button
                   type="button"
                   className="editor-context-bar-close"
-                  aria-label={language === 'es' ? 'Ocultar barra de tabla' : 'Hide table toolbar'}
+                  aria-label={TRANSLATIONS[language].editor.hideTableToolbar}
                   onClick={event => {
                     dismissedTablePositionRef.current = selectedTablePosition(editor);
                     setTableToolbarDismissed(true);
@@ -6613,8 +6613,8 @@ export default function NoteEditor({
                   if (e.key === 'Enter') { e.preventDefault(); stepFindMatch(e.shiftKey ? -1 : 1); }
                   else if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
                 }}
-                placeholder={language === 'es' ? 'Buscar en la nota…' : 'Find in note…'}
-                aria-label={language === 'es' ? 'Buscar en la nota' : 'Find in note'}
+                placeholder={TRANSLATIONS[language].editor.findInNote}
+                aria-label={TRANSLATIONS[language].editor.findInNote2}
                 style={{
                   width: 150, background: 'transparent', border: 'none', outline: 'none',
                   color: 'var(--text-primary)', fontSize: 12, paddingLeft: 4,
@@ -6626,23 +6626,23 @@ export default function NoteEditor({
               }}>
                 {findQuery.trim()
                   ? (findCount > 0
-                    ? (language === 'es' ? `${findCurrent + 1} de ${findCount}` : `${findCurrent + 1} of ${findCount}`)
-                    : (language === 'es' ? 'Sin resultados' : 'No results'))
+                    ? (fill(TRANSLATIONS[language].editor.value1OfFindCount, { value1: findCurrent + 1, findCount: findCount }))
+                    : (TRANSLATIONS[language].editor.noResults))
                   : ''}
               </span>
               <ToolbarBtn
                 onClick={() => stepFindMatch(-1)}
-                title={language === 'es' ? 'Anterior (Mayús+Enter)' : 'Previous (Shift+Enter)'}
+                title={TRANSLATIONS[language].editor.previousShiftEnter}
               >
                 <ArrowUp size={13} />
               </ToolbarBtn>
               <ToolbarBtn
                 onClick={() => stepFindMatch(1)}
-                title={language === 'es' ? 'Siguiente (Enter)' : 'Next (Enter)'}
+                title={TRANSLATIONS[language].editor.nextEnter}
               >
                 <ArrowDown size={13} />
               </ToolbarBtn>
-              <ToolbarBtn onClick={closeFindBar} title={language === 'es' ? 'Cerrar (Esc)' : 'Close (Esc)'}>
+              <ToolbarBtn onClick={closeFindBar} title={TRANSLATIONS[language].editor.closeEsc}>
                 <X size={13} />
               </ToolbarBtn>
             </div>
@@ -6654,8 +6654,8 @@ export default function NoteEditor({
                   if (e.key === 'Enter') { e.preventDefault(); replaceFindCurrent(); }
                   else if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
                 }}
-                placeholder={language === 'es' ? 'Reemplazar con…' : 'Replace with…'}
-                aria-label={language === 'es' ? 'Reemplazar con' : 'Replace with'}
+                placeholder={TRANSLATIONS[language].editor.replaceWith}
+                aria-label={TRANSLATIONS[language].editor.replaceWith2}
                 style={{
                   width: 150, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)',
                   borderRadius: 6, outline: 'none', color: 'var(--text-primary)', fontSize: 12,
@@ -6665,16 +6665,16 @@ export default function NoteEditor({
               <span style={{ minWidth: 44 }} />
               <ToolbarBtn
                 onClick={replaceFindCurrent}
-                title={language === 'es' ? 'Reemplazar actual' : 'Replace current'}
+                title={TRANSLATIONS[language].editor.replaceCurrent}
               >
                 <Replace size={13} />
               </ToolbarBtn>
               <ToolbarBtn
                 onClick={replaceFindAll}
-                title={language === 'es' ? 'Reemplazar todo' : 'Replace all'}
+                title={TRANSLATIONS[language].editor.replaceAll}
               >
                 <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.02em' }}>
-                  {language === 'es' ? 'Todo' : 'All'}
+                  {TRANSLATIONS[language].editor.all}
                 </span>
               </ToolbarBtn>
               <span style={{ width: 26 }} />
@@ -6899,8 +6899,8 @@ export default function NoteEditor({
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
               {showMinimap
-                ? (language === 'es' ? 'Ocultar minimapa' : 'Hide minimap')
-                : (language === 'es' ? 'Mostrar minimapa' : 'Show minimap')}
+                ? (TRANSLATIONS[language].editor.hideMinimap)
+                : (TRANSLATIONS[language].editor.showMinimap)}
             </button>
           </div>
         </>,
@@ -6948,7 +6948,7 @@ export default function NoteEditor({
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
-              {language === 'es' ? 'Ocultar barra de líneas' : 'Hide line numbers'}
+              {TRANSLATIONS[language].editor.hideLineNumbers}
             </button>
             <button
               type="button"
@@ -6967,8 +6967,8 @@ export default function NoteEditor({
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
               {showWrapGuides
-                ? (language === 'es' ? 'Ocultar guías de continuación' : 'Hide wrap guides')
-                : (language === 'es' ? 'Mostrar guías de continuación' : 'Show wrap guides')}
+                ? (TRANSLATIONS[language].editor.hideWrapGuides)
+                : (TRANSLATIONS[language].editor.showWrapGuides)}
             </button>
           </div>
         </>,
@@ -6995,7 +6995,7 @@ export default function NoteEditor({
         <div className="editor-status-group">
         {/* Escala UI — sin etiqueta textual; tooltips descriptivos */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          <Tooltip placement="top" label={language === 'es' ? 'Reducir escala de interfaz' : 'Decrease UI scale'}>
+          <Tooltip placement="top" label={TRANSLATIONS[language].editor.decreaseUIScale}>
             <button
               type="button"
               onClick={() => onScaleChange?.(Math.max(0.8, parseFloat((uiScale - 0.05).toFixed(2))))}
@@ -7011,7 +7011,7 @@ export default function NoteEditor({
             </button>
           </Tooltip>
 
-          <Tooltip placement="top" label={language === 'es' ? 'Escala de la interfaz' : 'Interface scale'}>
+          <Tooltip placement="top" label={TRANSLATIONS[language].editor.interfaceScale}>
             <input
               type="range"
               min="0.8"
@@ -7026,7 +7026,7 @@ export default function NoteEditor({
                 const next = Math.min(1.5, Math.max(0.8, parseFloat((uiScale + delta).toFixed(2))));
                 if (next !== uiScale) onScaleChange?.(next);
               }}
-              aria-label={language === 'es' ? 'Escala de interfaz' : 'UI scale'}
+              aria-label={TRANSLATIONS[language].editor.uIScale}
               style={{
                 width: 64, height: 4, background: 'var(--border)', borderRadius: 2,
                 appearance: 'none', outline: 'none', cursor: 'pointer', accentColor: 'var(--accent)',
@@ -7034,7 +7034,7 @@ export default function NoteEditor({
             />
           </Tooltip>
 
-          <Tooltip placement="top" label={language === 'es' ? 'Aumentar escala de interfaz' : 'Increase UI scale'}>
+          <Tooltip placement="top" label={TRANSLATIONS[language].editor.increaseUIScale}>
             <button
               type="button"
               onClick={() => onScaleChange?.(Math.min(1.5, parseFloat((uiScale + 0.05).toFixed(2))))}
@@ -7050,7 +7050,7 @@ export default function NoteEditor({
             </button>
           </Tooltip>
 
-          <Tooltip placement="top" label={language === 'es' ? `Escala actual: ${Math.round(uiScale * 100)}%` : `Current scale: ${Math.round(uiScale * 100)}%`}>
+          <Tooltip placement="top" label={fill(TRANSLATIONS[language].editor.currentScaleValue1, { value1: Math.round(uiScale * 100) })}>
             <span style={{ fontSize: 10, fontWeight: 700, minWidth: 30, color: 'var(--accent-light)', textAlign: 'right', cursor: 'default' }}>
               {Math.round(uiScale * 100)}%
             </span>
@@ -7173,9 +7173,7 @@ export default function NoteEditor({
               <>
                 <Tooltip
                   placement="top"
-                  label={language === 'es'
-                    ? `Línea ${lineInfo.line}, columna ${lineInfo.col}`
-                    : `Line ${lineInfo.line}, column ${lineInfo.col}`}
+                  label={fill(TRANSLATIONS[language].editor.lineLineColumnCol, { line: lineInfo.line, col: lineInfo.col })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
                     {lineInfo.line}:{lineInfo.col}
@@ -7184,9 +7182,7 @@ export default function NoteEditor({
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>
                 <Tooltip
                   placement="top"
-                  label={language === 'es'
-                    ? `${lineInfo.total} líneas en total`
-                    : `${lineInfo.total} lines total`}
+                  label={fill(TRANSLATIONS[language].editor.totalLinesTotal, { total: lineInfo.total })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
                     {lineInfo.total}L
@@ -7206,7 +7202,7 @@ export default function NoteEditor({
                     : `${textMetrics.words.toLocaleString('en-US')} words`}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
-                    {textMetrics.words}{language === 'es' ? 'p' : 'w'}
+                    {textMetrics.words}{TRANSLATIONS[language].editor.w}
                   </span>
                 </Tooltip>
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>
@@ -7223,9 +7219,7 @@ export default function NoteEditor({
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>
                 <Tooltip
                   placement="top"
-                  label={language === 'es'
-                    ? `Tiempo de lectura estimado: ~${textMetrics.readingTime} min`
-                    : `Estimated reading time: ~${textMetrics.readingTime} min`}
+                  label={fill(TRANSLATIONS[language].editor.estimatedReadingTimeReadingTimeMin, { readingTime: textMetrics.readingTime })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', color: 'var(--accent-light)', fontWeight: 600 }}>
                     ~{textMetrics.readingTime}m
@@ -7318,7 +7312,7 @@ export default function NoteEditor({
               color: 'var(--text-muted)', borderBottom: '1px solid var(--border)',
               marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
-              {language === 'es' ? 'Video' : 'Video'}
+              {TRANSLATIONS[language].editor.video}
             </div>
             <button
               type="button"
@@ -7336,7 +7330,7 @@ export default function NoteEditor({
               }}
             >
               <Pencil size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
-              <span>{language === 'es' ? 'Editar video' : 'Edit video'}</span>
+              <span>{TRANSLATIONS[language].editor.editVideo}</span>
             </button>
             <button
               type="button"
@@ -7354,7 +7348,7 @@ export default function NoteEditor({
               }}
             >
               <Copy size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
-              <span>{language === 'es' ? 'Copiar enlace' : 'Copy link'}</span>
+              <span>{TRANSLATIONS[language].editor.copyLink}</span>
             </button>
             <button
               type="button"
@@ -7372,7 +7366,7 @@ export default function NoteEditor({
               }}
             >
               <ExternalLink size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
-              <span>{language === 'es' ? 'Abrir en el navegador' : 'Open in browser'}</span>
+              <span>{TRANSLATIONS[language].editor.openInBrowser}</span>
             </button>
             <button
               type="button"
@@ -7386,7 +7380,7 @@ export default function NoteEditor({
               }}
             >
               <Trash2 size={13} style={{ flexShrink: 0 }} />
-              <span>{language === 'es' ? 'Eliminar video' : 'Delete video'}</span>
+              <span>{TRANSLATIONS[language].editor.deleteVideo}</span>
             </button>
           </div>
         </>,
@@ -7504,8 +7498,8 @@ export default function NoteEditor({
             };
 
             const copyLabel = contextMenu.imageSrc
-              ? (language === 'es' ? 'Copiar imagen' : 'Copy image')
-              : (language === 'es' ? 'Copiar' : 'Copy');
+              ? (TRANSLATIONS[language].editor.copyImage)
+              : (TRANSLATIONS[language].editor.stickyCopy);
 
             return (
               <>
@@ -7547,7 +7541,7 @@ export default function NoteEditor({
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
               >
                 <BookPlus size={13} style={{ flexShrink: 0 }} />
-                <span>{language === 'es' ? `Agregar "${contextMenu.misspelledWord}" al diccionario` : `Add "${contextMenu.misspelledWord}" to dictionary`}</span>
+                <span>{fill(TRANSLATIONS[language].editor.addMisspelledWordToDictionary, { misspelledWord: contextMenu.misspelledWord })}</span>
               </button>
               <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
             </>
@@ -7557,20 +7551,20 @@ export default function NoteEditor({
             <>
               <MenuBtn
                 icon={<ExternalLink size={13} />}
-                label={language === 'es' ? 'Abrir en navegador' : 'Open in browser'}
+                label={TRANSLATIONS[language].editor.openInBrowser2}
                 enabled
                 extraStyle={{ color: 'var(--accent-light)', fontWeight: 600 }}
                 onAction={() => { window.open(contextMenu.linkHref, '_blank'); }}
               />
               <MenuBtn
                 icon={<Pencil size={13} />}
-                label={language === 'es' ? 'Editar enlace' : 'Edit link'}
+                label={TRANSLATIONS[language].editor.editLink}
                 enabled
                 onAction={() => { setEditLinkData({ href: contextMenu.linkHref! }); }}
               />
               <MenuBtn
                 icon={<Unlink size={13} />}
-                label={language === 'es' ? 'Eliminar enlace' : 'Remove link'}
+                label={TRANSLATIONS[language].editor.removeLink}
                 enabled
                 danger
                 onAction={() => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); }}
@@ -7581,7 +7575,7 @@ export default function NoteEditor({
 
           <MenuBtn
             icon={<Undo size={13} />}
-            label={language === 'es' ? 'Deshacer' : 'Undo'}
+            label={TRANSLATIONS[language].editor.undo}
             enabled={contextMenu.canUndo}
             onAction={() => {
               if (contextMenu.target === 'title') {
@@ -7594,7 +7588,7 @@ export default function NoteEditor({
           />
           <MenuBtn
             icon={<Redo size={13} />}
-            label={language === 'es' ? 'Rehacer' : 'Redo'}
+            label={TRANSLATIONS[language].editor.redo}
             enabled={contextMenu.canRedo}
             onAction={() => {
               if (contextMenu.target === 'title') {
@@ -7610,7 +7604,7 @@ export default function NoteEditor({
 
           <MenuBtn
             icon={<Scissors size={13} />}
-            label={language === 'es' ? 'Cortar' : 'Cut'}
+            label={TRANSLATIONS[language].editor.stickyCut}
             enabled={contextMenu.hasSelection && !readOnly}
             onAction={() => {
               if (contextMenu.target === 'editor' && contextMenu.imageSrc) {
@@ -7628,7 +7622,7 @@ export default function NoteEditor({
           />
           <MenuBtn
             icon={<Clipboard size={13} />}
-            label={language === 'es' ? 'Pegar' : 'Paste'}
+            label={TRANSLATIONS[language].editor.paste}
             enabled={contextMenu.canPaste}
             onAction={() => {
               if (contextMenu.target === 'editor') {
@@ -7659,7 +7653,7 @@ export default function NoteEditor({
           
           <MenuBtn
             icon={<CheckSquare size={13} />}
-            label={language === 'es' ? 'Seleccionar todo' : 'Select all'}
+            label={TRANSLATIONS[language].editor.stickySelectAll}
             enabled={contextMenu.hasContent}
             onAction={() => {
               if (contextMenu.target === 'title') {
@@ -7723,21 +7717,21 @@ export default function NoteEditor({
 
                 <MenuBtn
                   icon={<Bold size={13} />}
-                  label={language === 'es' ? 'Negrita' : 'Bold'}
+                  label={TRANSLATIONS[language].editor.bold2}
                   enabled
                   extraStyle={{ fontWeight: 'bold' }}
                   onAction={() => { editor.chain().focus().toggleBold().run(); }}
                 />
                 <MenuBtn
                   icon={<Italic size={13} />}
-                  label={language === 'es' ? 'Cursiva' : 'Italic'}
+                  label={TRANSLATIONS[language].editor.italic2}
                   enabled
                   extraStyle={{ fontStyle: 'italic' }}
                   onAction={() => { editor.chain().focus().toggleItalic().run(); }}
                 />
                 <MenuBtn
                   icon={<UnderlineIcon size={13} />}
-                  label={language === 'es' ? 'Subrayado' : 'Underline'}
+                  label={TRANSLATIONS[language].editor.underline2}
                   enabled
                   extraStyle={{ textDecoration: 'underline' }}
                   onAction={() => { editor.chain().focus().toggleUnderline().run(); }}
@@ -7747,7 +7741,7 @@ export default function NoteEditor({
 
                 <MenuBtn
                   icon={<RemoveFormatting size={13} />}
-                  label={language === 'es' ? 'Limpiar formato' : 'Clear formatting'}
+                  label={TRANSLATIONS[language].editor.clearFormatting}
                   enabled={canClearFormatting}
                   onAction={() => { editor.chain().focus().clearNodes().unsetAllMarks().run(); }}
                 />
@@ -7773,7 +7767,7 @@ export default function NoteEditor({
             width: 400, display: 'flex', flexDirection: 'column', gap: 16, border: '1px solid var(--border)',
             boxShadow: 'var(--shadow-elevated, 0 16px 40px rgba(0,0,0,0.4))',
           }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 600 }}>{language === 'es' ? 'Editar enlace' : 'Edit link'}</h3>
+            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 600 }}>{TRANSLATIONS[language].editor.editLink}</h3>
             <input
               autoFocus
               type="url"
@@ -7942,26 +7936,24 @@ export default function NoteEditor({
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <h3 style={{ fontSize: 'calc(16px * var(--ui-scale))', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-                      {language === 'es' ? '¿Salir sin guardar?' : 'Leave without saving?'}
+                      {TRANSLATIONS[language].main.leaveWithoutSaving}
                     </h3>
                     <p style={{ fontSize: 'calc(12px * var(--ui-scale))', color: 'var(--text-muted)', margin: '4px 0 0 0', lineHeight: 1.4 }}>
-                      {language === 'es'
-                        ? 'Si sales del editor perderás los cambios sin guardar de esta nota.'
-                        : 'If you leave the editor you will lose this note’s unsaved changes.'}
+                      {TRANSLATIONS[language].editor.ifYouLeaveTheEditorYouWillLose}
                     </p>
                   </div>
                 </div>
 
                 <div className="modal-actions is-stack">
                   <button type="button" className="modal-action-btn is-save" onClick={() => { handleManualSave(); setShowLeaveEditorWarning(false); }}>
-                    {language === 'es' ? 'Guardar' : 'Save'}
+                    {TRANSLATIONS[language].editor.saveManual}
                     <EnterGlyph />
                   </button>
                   <button type="button" className="modal-action-btn is-danger" onClick={() => { handleRevertToSaved(); setShowLeaveEditorWarning(false); }}>
-                    {language === 'es' ? 'Salir sin guardar' : 'Leave without saving'}
+                    {TRANSLATIONS[language].main.leaveWithoutSaving2}
                   </button>
                   <button type="button" className="modal-action-btn is-cancel" onClick={() => { setShowLeaveEditorWarning(false); editor?.commands.focus(); }}>
-                    {language === 'es' ? 'Seguir editando' : 'Keep editing'}
+                    {TRANSLATIONS[language].editor.keepEditing}
                     <KeyHint>Esc</KeyHint>
                   </button>
                 </div>

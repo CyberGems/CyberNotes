@@ -1,7 +1,7 @@
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, memo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Note, Folder } from '../types';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import { Plus, Trash2, Star, Search, ArrowUpDown, ChevronDown, ChevronRight, Check, LayoutList, LayoutGrid, StretchHorizontal, FileText, Rows3, Pencil, FolderInput, ExternalLink, RotateCcw, AppWindow, FolderPlus, Eye, Copy, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
@@ -406,7 +406,7 @@ function NewNoteSplitButton({
         mainLabel={createNoteAriaLabel}
         mainTooltip={t.noteList.addNote}
         onMain={() => onCreateNote()}
-        chevronTooltip={language === 'es' ? 'Más opciones para crear' : 'More create options'}
+        chevronTooltip={TRANSLATIONS[language].noteList.moreCreateOptions}
         menuAlign="left"
         mainStyle={{ minWidth: 96, justifyContent: 'center' }}
         renderMenu={(close) => (
@@ -481,9 +481,9 @@ export default function NoteList({
   // Orden de ciclo al pulsar la zona izquierda del botón (el chevron abre el menú).
   const SORT_ORDER: Array<'updated' | 'created' | 'alpha' | 'alpha-desc'> = ['updated', 'created', 'alpha', 'alpha-desc'];
   const sortLabel = sortBy === 'updated'
-    ? (language === 'es' ? 'Recientes' : 'Recent')
+    ? (TRANSLATIONS[language].noteList.recent)
     : sortBy === 'created'
-      ? (language === 'es' ? 'Creadas' : 'Created')
+      ? (TRANSLATIONS[language].sidebar.recentCreated)
       : sortBy === 'alpha' ? 'A-Z' : 'Z-A';
   const cycleSort = useCallback(() => {
     setSortBy(prev => SORT_ORDER[(SORT_ORDER.indexOf(prev) + 1) % SORT_ORDER.length]);
@@ -938,7 +938,7 @@ export default function NoteList({
       const preview = document.createElement('div');
       preview.className = 'note-drag-preview';
       preview.setAttribute('aria-hidden', 'true');
-      preview.textContent = language === 'es' ? `${ids.length} notas` : `${ids.length} notes`;
+      preview.textContent = fill(TRANSLATIONS[language].noteList.lengthNotes, { length: ids.length });
       document.body.appendChild(preview);
       dragPreviewRef.current = preview;
       event.dataTransfer.setDragImage(preview, -12, -12);
@@ -1021,8 +1021,8 @@ export default function NoteList({
       <Tooltip
         placement="bottom"
         label={isCollapsed
-          ? (language === 'es' ? 'Desplegar sección' : 'Expand section')
-          : (language === 'es' ? 'Plegar sección' : 'Collapse section')}
+          ? (TRANSLATIONS[language].noteList.expandSection)
+          : (TRANSLATIONS[language].noteList.collapseSection)}
       >
       <div
         className="note-group-header"
@@ -1289,7 +1289,7 @@ export default function NoteList({
 
   const getHeaderTitle = () => {
     if (searchQuery) {
-      return language === 'es' ? `Resultados (${initialNotes.length})` : `Results (${initialNotes.length})`;
+      return fill(TRANSLATIONS[language].noteList.resultsLength, { length: initialNotes.length });
     }
     if (selectedFolder) {
       return selectedFolder.name;
@@ -1329,7 +1329,7 @@ export default function NoteList({
               }} />
               <Tooltip
                 placement="bottom"
-                label={language === 'es' ? 'Buscar notas (Esc para limpiar)' : 'Search notes (Esc to clear)'}
+                label={TRANSLATIONS[language].noteList.searchNotesEscToClear}
               >
               <input
                 type="text"
@@ -1349,11 +1349,11 @@ export default function NoteList({
               />
               </Tooltip>
               {searchQuery && (
-                <Tooltip placement="right" label={language === 'es' ? 'Limpiar búsqueda' : 'Clear search'}>
+                <Tooltip placement="right" label={TRANSLATIONS[language].noteList.clearSearch}>
                 <button
                   className="btn-icon"
                   onClick={() => onSearch?.('')}
-                  aria-label={language === 'es' ? 'Limpiar búsqueda' : 'Clear search'}
+                  aria-label={TRANSLATIONS[language].noteList.clearSearch}
                   style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', padding: 2 }}
                 >
                   <X size={12} />
@@ -1365,7 +1365,7 @@ export default function NoteList({
               value={selectedFolder?.id ?? 'all'}
               onChange={e => onSelectFolder?.(e.target.value === 'all' ? null : e.target.value)}
               className="input"
-              aria-label={language === 'es' ? 'Carpeta' : 'Folder'}
+              aria-label={TRANSLATIONS[language].noteList.newFolderShort}
               style={{ background: 'var(--bg-app)', cursor: 'pointer', fontSize: 12 }}
             >
               <option value="all">{t.sidebar.allNotes}</option>
@@ -1431,7 +1431,7 @@ export default function NoteList({
               </div>
             )}
             <span style={{ fontSize: 'calc(12px * var(--ui-scale))', color: 'var(--text-secondary)', fontWeight: 500, whiteSpace: 'nowrap' }}>
-              {sortedNotes.length} {sortedNotes.length === 1 ? (language === 'es' ? 'nota' : 'note') : (language === 'es' ? 'notas' : 'notes')}
+              {sortedNotes.length} {sortedNotes.length === 1 ? (TRANSLATIONS[language].noteList.note) : (TRANSLATIONS[language].noteList.notes)}
             </span>
           </div>
         </div>
@@ -1461,19 +1461,19 @@ export default function NoteList({
           <DualActionButton
             language={language}
             mainContent={<ArrowUpDown size={13} />}
-            mainLabel={language === 'es' ? `Ordenar por ${sortLabel}` : `Sort by ${sortLabel}`}
-            mainTooltip={language === 'es' ? `Orden: ${sortLabel} (clic para cambiar)` : `Sort: ${sortLabel} (click to change)`}
+            mainLabel={fill(TRANSLATIONS[language].noteList.sortBySortLabel, { sortLabel: sortLabel })}
+            mainTooltip={fill(TRANSLATIONS[language].noteList.sortSortLabelClickToChange, { sortLabel: sortLabel })}
             onMain={cycleSort}
-            chevronTooltip={language === 'es' ? 'Elegir orden' : 'Choose sort order'}
+            chevronTooltip={TRANSLATIONS[language].noteList.chooseSortOrder}
             menuAlign="left"
             mainStyle={{ padding: '5px 9px' }}
               renderMenu={(close) => (
                 <>
                   {([
-                    { id: 'updated', label: language === 'es' ? 'Actualización' : 'Modification' },
-                    { id: 'created', label: language === 'es' ? 'Creación' : 'Creation' },
-                    { id: 'alpha', label: language === 'es' ? 'Alfabético (A-Z)' : 'Alphabetical (A-Z)' },
-                    { id: 'alpha-desc', label: language === 'es' ? 'Alfabético (Z-A)' : 'Alphabetical (Z-A)' },
+                    { id: 'updated', label: TRANSLATIONS[language].noteList.modification },
+                    { id: 'created', label: TRANSLATIONS[language].noteList.creation },
+                    { id: 'alpha', label: TRANSLATIONS[language].noteList.alphabeticalAZ },
+                    { id: 'alpha-desc', label: TRANSLATIONS[language].noteList.alphabeticalZA },
                   ] as const).map(opt => {
                     const active = sortBy === opt.id;
                     return (
@@ -1501,7 +1501,7 @@ export default function NoteList({
                     }}
                     style={{ justifyContent: 'space-between' }}
                   >
-                    <span>{language === 'es' ? 'Agrupar por fecha' : 'Group by date'}</span>
+                    <span>{TRANSLATIONS[language].noteList.groupByDate}</span>
                     <span style={{
                       width: 14,
                       height: 14,
@@ -1529,10 +1529,10 @@ export default function NoteList({
                   : viewMode === 'dense'
                     ? <Rows3 size={14} />
                     : <LayoutGrid size={14} />}
-              mainLabel={language === 'es' ? 'Cambiar vista' : 'Switch view'}
-              mainTooltip={language === 'es' ? 'Cambiar vista (Alt+V, clic para alternar)' : 'Switch view (Alt+V, click to cycle)'}
+              mainLabel={TRANSLATIONS[language].noteList.switchView}
+              mainTooltip={TRANSLATIONS[language].noteList.switchViewAltVClickToCycle}
               onMain={() => handleToggleViewMode()}
-              chevronTooltip={language === 'es' ? 'Elegir vista' : 'Choose view'}
+              chevronTooltip={TRANSLATIONS[language].noteList.chooseView}
               menuAlign="left"
               menuMinWidth={190}
               mainStyle={{ padding: '5px 9px' }}
@@ -1573,7 +1573,7 @@ export default function NoteList({
           ref={listRef}
           data-notelist-container="true"
           role="listbox"
-          aria-label={language === 'es' ? 'Lista de notas' : 'Note list'}
+          aria-label={TRANSLATIONS[language].noteList.noteList}
           aria-multiselectable="true"
           tabIndex={0}
           onPointerDown={event => { setContextMenu(null); marquee.onPointerDown(event); }}
@@ -1596,7 +1596,7 @@ export default function NoteList({
                   justifyContent: 'center', flex: 1, minHeight: 200, gap: 12, color: 'var(--text-muted)',
                 }}>
                   {searchQuery
-                    ? <><Search size={32} strokeWidth={1.5} style={{ opacity: 0.4 }} /><span style={{ fontSize: 13 }}>{language === 'es' ? 'No se encontraron resultados' : 'No results found'}</span></>
+                    ? <><Search size={32} strokeWidth={1.5} style={{ opacity: 0.4 }} /><span style={{ fontSize: 13 }}>{TRANSLATIONS[language].noteList.noResultsFound}</span></>
                     : <><FileText size={34} strokeWidth={1.4} style={{ opacity: 0.32, color: 'var(--text-muted)' }} /><span style={{ fontSize: 13 }}>{t.noteList.noNotes}</span></>
                   }
                 </div>
@@ -1777,13 +1777,13 @@ export default function NoteList({
             }}
             onMouseDown={(e) => e.preventDefault()}
           >
-             +{hiddenCount} {language === 'es' ? 'más' : 'more'}
+             +{hiddenCount} {TRANSLATIONS[language].noteList.more}
             </button>
         </div>
         )}
         {selectedIds.size > 0 && (
-          <div className="note-selection-actions" aria-label={language === 'es' ? 'Acciones de selección' : 'Selection actions'}>
-            {selectionError && <span role="alert" className="note-selection-error">{language === 'es' ? 'No se pudo aplicar la acción a todas las notas. Puedes reintentar las restantes.' : 'Some notes could not be updated. You can retry the remaining notes.'}</span>}
+          <div className="note-selection-actions" aria-label={TRANSLATIONS[language].noteList.selectionActions}>
+            {selectionError && <span role="alert" className="note-selection-error">{TRANSLATIONS[language].noteList.someNotesCouldNotBeUpdatedYouCan}</span>}
             <div className="note-selection-actions-row">
               <span className="note-selection-count" role="status">
                 {selectedIds.size} {language === 'es' ? (selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas') : 'selected'}
@@ -1791,21 +1791,21 @@ export default function NoteList({
               {!isTrashFolder && (
                 <select
                   className="input note-selection-move"
-                  aria-label={language === 'es' ? 'Mover notas seleccionadas a' : 'Move selected notes to'}
+                  aria-label={TRANSLATIONS[language].noteList.moveSelectedNotesTo}
                   value=""
                   disabled={selectionBusy}
                   onChange={event => { void moveSelection(event.target.value === '__unfiled__' ? null : event.target.value); }}
                 >
-                  <option value="" disabled>{language === 'es' ? 'Mover a…' : 'Move to…'}</option>
+                  <option value="" disabled>{TRANSLATIONS[language].noteList.moveTo}</option>
                   <option value="__unfiled__">{t.sidebar.floatingNotes}</option>
                   {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                 </select>
               )}
-              <Tooltip label={language === 'es' ? 'Eliminar selección' : 'Delete selection'} placement="top">
-                <button type="button" className="btn-icon" disabled={selectionBusy} aria-label={language === 'es' ? 'Eliminar notas seleccionadas' : 'Delete selected notes'} onClick={() => requestDeleteSelection()}><Trash2 size={14} /></button>
+              <Tooltip label={TRANSLATIONS[language].noteList.deleteSelection} placement="top">
+                <button type="button" className="btn-icon" disabled={selectionBusy} aria-label={TRANSLATIONS[language].noteList.deleteSelectedNotes} onClick={() => requestDeleteSelection()}><Trash2 size={14} /></button>
               </Tooltip>
-              <Tooltip label={language === 'es' ? 'Limpiar selección (Esc)' : 'Clear selection (Esc)'} placement="top">
-                <button type="button" className="btn-icon" disabled={selectionBusy} aria-label={language === 'es' ? 'Limpiar selección' : 'Clear selection'} onClick={() => { clearSelection(); onDeselectNote?.(); listRef.current?.focus({ preventScroll: true }); }}><X size={14} /></button>
+              <Tooltip label={TRANSLATIONS[language].noteList.clearSelectionEsc} placement="top">
+                <button type="button" className="btn-icon" disabled={selectionBusy} aria-label={TRANSLATIONS[language].noteList.clearSelection} onClick={() => { clearSelection(); onDeselectNote?.(); listRef.current?.focus({ preventScroll: true }); }}><X size={14} /></button>
               </Tooltip>
             </div>
           </div>
@@ -1842,7 +1842,7 @@ export default function NoteList({
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <FileText size={13} style={{ flexShrink: 0 }} />
-            <span>{language === 'es' ? 'Abrir nota' : 'Open note'}</span>
+            <span>{TRANSLATIONS[language].noteList.openNote}</span>
           </button>
           {isTrashFolder && (
             <button
@@ -1886,7 +1886,7 @@ export default function NoteList({
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <Pencil size={13} style={{ flexShrink: 0 }} />
-            <span>{language === 'es' ? 'Renombrar' : 'Rename'}</span>
+            <span>{TRANSLATIONS[language].noteList.rename}</span>
           </button>
           <button
             disabled={isTrashFolder}
@@ -1896,7 +1896,7 @@ export default function NoteList({
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <Star size={13} fill={contextMenu.note.pinned ? 'currentColor' : 'none'} stroke="currentColor" color={contextMenu.note.pinned ? 'var(--accent-light)' : 'var(--text-muted)'} style={{ flexShrink: 0 }} />
-            <span>{contextMenu.note.pinned ? (language === 'es' ? 'Quitar de favoritos' : 'Remove from favorites') : (language === 'es' ? 'Marcar favorito' : 'Add to favorites')}</span>
+            <span>{contextMenu.note.pinned ? (TRANSLATIONS[language].noteList.removeFromFavorites) : (TRANSLATIONS[language].noteList.addToFavorites)}</span>
           </button>
           <button
             disabled={isTrashFolder}
@@ -1906,16 +1906,16 @@ export default function NoteList({
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <Copy size={13} style={{ flexShrink: 0 }} />
-            <span>{language === 'es' ? 'Duplicar nota' : 'Duplicate note'}</span>
+            <span>{TRANSLATIONS[language].editor.duplicateNote}</span>
           </button>
-          </> : <div className="note-selection-menu-heading">{contextTargets.length} {language === 'es' ? 'notas seleccionadas' : 'selected notes'}</div>}
+          </> : <div className="note-selection-menu-heading">{contextTargets.length} {TRANSLATIONS[language].noteList.selectedNotes}</div>}
 
           {!isTrashFolder && (folders.length > 0 || contextTargets.length > 1) && (
             <>
               <div style={{ height: 1, background: 'var(--border)', margin: '2px 0' }} />
               <div style={{ padding: '4px 10px', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FolderInput size={11} />
-                <span>{language === 'es' ? 'Mover a...' : 'Move to...'}</span>
+                <span>{TRANSLATIONS[language].noteList.moveTo2}</span>
               </div>
               <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <button
@@ -1954,7 +1954,7 @@ export default function NoteList({
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
           >
             <Trash2 size={13} color="var(--danger)" style={{ color: 'var(--danger)', flexShrink: 0 }} />
-            <span>{contextTargets.length > 1 ? (language === 'es' ? `Eliminar ${contextTargets.length} notas` : `Delete ${contextTargets.length} notes`) : (isTrashFolder ? t.noteList.permanentDelete : t.general.delete)}</span>
+            <span>{contextTargets.length > 1 ? (fill(TRANSLATIONS[language].noteList.deleteLengthNotes, { length: contextTargets.length })) : (isTrashFolder ? t.noteList.permanentDelete : t.general.delete)}</span>
           </button>
         </div>,
         document.body
@@ -1971,7 +1971,7 @@ export default function NoteList({
             width: 400, display: 'flex', flexDirection: 'column', gap: 16, border: '1px solid var(--border)',
             boxShadow: 'var(--shadow-elevated, 0 16px 40px rgba(0,0,0,0.4))',
           }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 600 }}>{language === 'es' ? 'Renombrar nota' : 'Rename note'}</h3>
+            <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 600 }}>{TRANSLATIONS[language].noteList.renameNote}</h3>
             <input
               autoFocus
               type="text"
@@ -1979,7 +1979,7 @@ export default function NoteList({
               maxLength={NOTE_TITLE_MAX_LENGTH}
               onChange={e => setRenameInput(e.target.value)}
               className="input"
-              placeholder={language === 'es' ? 'Nombre de la nota' : 'Note name'}
+              placeholder={TRANSLATIONS[language].noteList.noteName}
               onContextMenu={inputMenu.onContextMenu}
               onKeyDown={e => {
                 if (e.key === 'Enter') {
@@ -2039,15 +2039,15 @@ export default function NoteList({
                 <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 700 }}>
                   {notesToDelete!.length > 1
                     ? (isTrashFolder
-                      ? (language === 'es' ? `¿Eliminar ${notesToDelete!.length} notas definitivamente?` : `Permanently delete ${notesToDelete!.length} notes?`)
-                      : (language === 'es' ? `¿Enviar ${notesToDelete!.length} notas a la papelera?` : `Move ${notesToDelete!.length} notes to the trash?`))
-                    : (isTrashFolder ? t.noteList.permanentDeleteConfirm : (language === 'es' ? '¿Enviar esta nota a la papelera?' : 'Move this note to the trash?'))}
+                      ? (fill(TRANSLATIONS[language].noteList.permanentlyDeleteLengthNotes, { length: notesToDelete!.length }))
+                      : (fill(TRANSLATIONS[language].noteList.moveLengthNotesToTheTrash, { length: notesToDelete!.length })))
+                    : (isTrashFolder ? t.noteList.permanentDeleteConfirm : (TRANSLATIONS[language].noteList.moveThisNoteToTheTrash))}
                 </h3>
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                   {notesToDelete!.length > 1
                     ? (isTrashFolder
-                      ? (language === 'es' ? 'Esta acción no se puede deshacer.' : 'This cannot be undone.')
-                      : (language === 'es' ? 'Podrás restaurarlas desde la papelera.' : 'You can restore them from the trash.'))
+                      ? (TRANSLATIONS[language].noteList.thisCannotBeUndone)
+                      : (TRANSLATIONS[language].noteList.youCanRestoreThemFromTheTrash))
                     : (isTrashFolder ? t.noteList.permanentDeleteDesc : t.noteList.deleteToTrashDesc)}
                 </span>
               </div>
@@ -2068,7 +2068,7 @@ export default function NoteList({
                 : `"${noteToDelete.title || t.noteList.unnamedNote}"`}
             </div>
 
-            {deleteError && <p role="alert" className="note-selection-error">{language === 'es' ? 'No se pudo completar la eliminación. Puedes reintentar las notas restantes.' : 'Deletion could not be completed. You can retry the remaining notes.'}</p>}
+            {deleteError && <p role="alert" className="note-selection-error">{TRANSLATIONS[language].noteList.deletionCouldNotBeCompletedYouCanRetry}</p>}
             {!isTrashFolder && notesToDelete!.length === 1 && (
               <label style={{
                 display: 'flex',
@@ -2085,7 +2085,7 @@ export default function NoteList({
                   onChange={e => setDontAskMoveToTrash(e.target.checked)}
                   style={{ accentColor: 'var(--accent)', width: 15, height: 15, cursor: 'pointer' }}
                 />
-                {language === 'es' ? 'No volver a mostrar este aviso' : 'Do not show this warning again'}
+                {TRANSLATIONS[language].main.doNotShowThisWarningAgain}
               </label>
             )}
 
@@ -2162,7 +2162,7 @@ export default function NoteList({
 /** Hint del hotkey solo donde aplica: Alt+Supr actúa sobre la seleccionada. */
 function deleteNoteTooltip(base: string, language: Language, isSelected: boolean): string {
   if (!isSelected) return base;
-  return `${base} (Alt+${language === 'es' ? 'Supr' : 'Del'})`;
+  return `${base} (Alt+${TRANSLATIONS[language].noteList.del})`;
 }
 
 // ─── NoteItem subcomponent ─────────────────────────────────────────────────
@@ -2285,7 +2285,7 @@ const NoteItem = memo(function NoteItem({ language, note, folder, viewMode, isSe
               margin: 0,
               paddingRight: firstImage ? 0 : 28,
             }}>
-              {note.preview || (language === 'es' ? 'Sin contenido' : 'No content')}
+              {note.preview || (TRANSLATIONS[language].noteList.noContent)}
             </p>
           )}
         </div>
@@ -2327,7 +2327,7 @@ const NoteItem = memo(function NoteItem({ language, note, folder, viewMode, isSe
       }}>
         <span>{formatDate((isTrash && note.deleted_at) || note.updated_at, language)}</span>
         {folder && (isDense ? (
-          <Tooltip placement="bottom" label={language === 'es' ? `Carpeta: ${folder.name}` : `Folder: ${folder.name}`}>
+          <Tooltip placement="bottom" label={fill(TRANSLATIONS[language].noteList.folderName, { name: folder.name })}>
             <span
               className={`note-folder-badge${highlightSweep ? ' folder-badge-animating' : ''}`}
               style={{
@@ -2352,7 +2352,7 @@ const NoteItem = memo(function NoteItem({ language, note, folder, viewMode, isSe
             </span>
           </Tooltip>
         ) : (
-          <Tooltip placement="bottom" label={language === 'es' ? `Carpeta: ${folder.name}` : `Folder: ${folder.name}`}>
+          <Tooltip placement="bottom" label={fill(TRANSLATIONS[language].noteList.folderName, { name: folder.name })}>
             <span
               className={`note-folder-badge${highlightSweep ? ' folder-badge-animating' : ''}`}
               style={{
@@ -2389,7 +2389,7 @@ const NoteItem = memo(function NoteItem({ language, note, folder, viewMode, isSe
 
       <Tooltip placement="left" label={isTrash
         ? deleteNoteTooltip(t.noteList.permanentDelete, language, isSelected)
-        : deleteNoteTooltip(language === 'es' ? 'Eliminar nota' : 'Delete note', language, isSelected)}
+        : deleteNoteTooltip(TRANSLATIONS[language].editor.deleteNote, language, isSelected)}
       >
         <button
           type="button"
@@ -2398,7 +2398,7 @@ const NoteItem = memo(function NoteItem({ language, note, folder, viewMode, isSe
             e.stopPropagation();
             onDelete();
           }}
-          aria-label={isTrash ? t.noteList.permanentDelete : (language === 'es' ? 'Eliminar nota' : 'Delete note')}
+          aria-label={isTrash ? t.noteList.permanentDelete : (TRANSLATIONS[language].editor.deleteNote)}
           style={{
             top: isDense ? '50%' : viewMode === 'compact' ? 4 : 8,
             // Keep dense rows' delete button to the left of the folder badge.
@@ -2535,7 +2535,7 @@ const NoteCard = memo(function NoteCard({ language, note, folder, isSelected, is
             {formatDate((isTrash && note.deleted_at) || note.updated_at, language)}
           </span>
           {folder && (
-            <Tooltip placement="bottom" label={language === 'es' ? `Carpeta: ${folder.name}` : `Folder: ${folder.name}`}>
+            <Tooltip placement="bottom" label={fill(TRANSLATIONS[language].noteList.folderName, { name: folder.name })}>
               <span className="note-folder-badge" style={{ display: 'inline-flex', flexShrink: 0, color: folder.color || 'var(--text-secondary)' }}>
                 <FolderIcon name={folder.icon} color={folder.color} size={11} />
               </span>
@@ -2546,7 +2546,7 @@ const NoteCard = memo(function NoteCard({ language, note, folder, isSelected, is
 
       <Tooltip placement="left" label={isTrash
         ? deleteNoteTooltip(t.noteList.permanentDelete, language, isSelected)
-        : deleteNoteTooltip(language === 'es' ? 'Eliminar nota' : 'Delete note', language, isSelected)}
+        : deleteNoteTooltip(TRANSLATIONS[language].editor.deleteNote, language, isSelected)}
       >
         <button
           type="button"
@@ -2555,7 +2555,7 @@ const NoteCard = memo(function NoteCard({ language, note, folder, isSelected, is
             e.stopPropagation();
             onDelete();
           }}
-          aria-label={isTrash ? t.noteList.permanentDelete : (language === 'es' ? 'Eliminar nota' : 'Delete note')}
+          aria-label={isTrash ? t.noteList.permanentDelete : (TRANSLATIONS[language].editor.deleteNote)}
           style={{ top: 8, right: 8 }}
         >
           <Trash2 size={12} />

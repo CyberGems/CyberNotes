@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, typ
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Folder, Note } from '../types';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import {
   Plus, FolderOpen, Settings, Lock, Search, X,
   ChevronRight, Pencil, Trash2, BrushCleaning, FileText, Clock, Inbox, Star, AppWindow,
@@ -345,8 +345,8 @@ export default function Sidebar({
       <Tooltip
         placement="bottom"
         label={collapsed
-          ? (language === 'es' ? 'Desplegar sección' : 'Expand section')
-          : (language === 'es' ? 'Plegar sección' : 'Collapse section')}
+          ? (TRANSLATIONS[language].noteList.expandSection)
+          : (TRANSLATIONS[language].noteList.collapseSection)}
       >
         <button
           type="button"
@@ -625,7 +625,7 @@ export default function Sidebar({
             }} />
             <Tooltip
               placement="bottom"
-              label={language === 'es' ? 'Buscar notas (Esc para limpiar)' : 'Search notes (Esc to clear)'}
+              label={TRANSLATIONS[language].noteList.searchNotesEscToClear}
             >
             <input
               id="cybernotes-search-input"
@@ -649,12 +649,12 @@ export default function Sidebar({
             {searchQuery && (
               <Tooltip
                 placement="right"
-                label={language === 'es' ? 'Limpiar búsqueda' : 'Clear search'}
+                label={TRANSLATIONS[language].noteList.clearSearch}
               >
               <button
                 className="btn-icon"
                 onClick={() => onSearch('')}
-                aria-label={language === 'es' ? 'Limpiar búsqueda' : 'Clear search'}
+                aria-label={TRANSLATIONS[language].noteList.clearSearch}
                 style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', padding: 2 }}
               >
                 <X size={12} />
@@ -664,12 +664,12 @@ export default function Sidebar({
           </div>
           <Tooltip
             placement="bottom"
-            label={language === 'es' ? 'Colapsar columna izquierda' : 'Collapse left sidebar'}
+            label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}
           >
             <button
               type="button"
               className="btn-icon"
-              aria-label={language === 'es' ? 'Colapsar columna izquierda' : 'Collapse left sidebar'}
+              aria-label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}
               onClick={onToggleRail}
               style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 8 }}
             >
@@ -685,8 +685,8 @@ export default function Sidebar({
       {rail ? (
       <div ref={scrollRef} data-sidebar-scroll style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 6px', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
         <Tooltip placement="right" label={searchQuery
-          ? (language === 'es' ? 'Limpiar búsqueda' : 'Clear search')
-          : (language === 'es' ? 'Buscar notas (Ctrl+F)' : 'Search notes (Ctrl+F)')}>
+          ? (TRANSLATIONS[language].noteList.clearSearch)
+          : (TRANSLATIONS[language].sidebar.searchNotesCtrlF)}>
           <button
             ref={railSearchBtnRef}
             type="button"
@@ -802,7 +802,7 @@ export default function Sidebar({
           );
         })}
         {folders.length > 0 && <div role="separator" data-rail-folders-end style={{ height: 1, flexShrink: 0, width: 24, background: 'var(--border)', margin: '4px 0' }} />}
-        <Tooltip placement="right" label={language === 'es' ? 'Nueva carpeta (Ctrl+Shift+N)' : 'New folder (Ctrl+Shift+N)'}>
+        <Tooltip placement="right" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
           <button
             type="button"
             className="btn btn-ghost"
@@ -1268,7 +1268,7 @@ export default function Sidebar({
           );
         })}
 
-        <Tooltip placement="bottom" label={language === 'es' ? 'Nueva carpeta (Ctrl+Shift+N)' : 'New folder (Ctrl+Shift+N)'}>
+        <Tooltip placement="bottom" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
           <button
             className="btn btn-ghost"
             onClick={() => {
@@ -1293,7 +1293,7 @@ export default function Sidebar({
       {/* Bottom actions */}
       <div className="divider" />
       <div style={{ padding: '8px', display: 'flex', gap: 6, justifyContent: 'space-between', flexDirection: rail ? 'column' : 'row' }}>
-        <Tooltip placement="top" label={language === 'es' ? 'Notas recientes' : 'Recent notes'}>
+        <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.recentNotes}>
           <button
             ref={recentBtnRef}
             className="btn btn-ghost"
@@ -1315,10 +1315,10 @@ export default function Sidebar({
             }}
           >
             <Clock size={14} />
-            {!rail && <span>{language === 'es' ? 'Recientes' : 'Recent'}</span>}
+            {!rail && <span>{TRANSLATIONS[language].noteList.recent}</span>}
           </button>
         </Tooltip>
-        <Tooltip placement="top" label={language === 'es' ? 'Bloquear aplicación' : 'Lock application'}>
+        <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.lockApplication}>
           <button
             className="btn btn-ghost"
             onClick={onLock}
@@ -1333,18 +1333,18 @@ export default function Sidebar({
             }}
           >
             <Lock size={14} />
-            {!rail && <span>{language === 'es' ? 'Bloquear' : 'Lock'}</span>}
+            {!rail && <span>{TRANSLATIONS[language].sidebar.lock}</span>}
           </button>
         </Tooltip>
         {rail && (
           <Tooltip
             placement="top"
-            label={language === 'es' ? 'Expandir columna izquierda' : 'Expand left sidebar'}
+            label={TRANSLATIONS[language].sidebar.expandLeftSidebar}
           >
             <button
               type="button"
               className="btn btn-ghost"
-              aria-label={language === 'es' ? 'Expandir columna izquierda' : 'Expand left sidebar'}
+              aria-label={TRANSLATIONS[language].sidebar.expandLeftSidebar}
               onClick={onToggleRail}
               style={{
                 flex: 1,
@@ -1391,7 +1391,7 @@ export default function Sidebar({
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
               {t.sidebar.recentTitle}
             </span>
-            <Tooltip placement="left" label={language === 'es' ? 'Cerrar' : 'Close'}>
+            <Tooltip placement="left" label={TRANSLATIONS[language].lockScreen.close}>
             <button
               onClick={() => { setShowRecent(false); setClearConfirm(false); }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
@@ -1531,7 +1531,7 @@ export default function Sidebar({
           {clearConfirm ? (
             <div style={{ marginTop: 4, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg-hover)', borderRadius: 6, flexShrink: 0 }}>
               <span style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.5, textAlign: 'center' }}>
-                {language === 'es' ? '¿Borrar el historial de notas recientes?' : 'Clear the recent notes history?'}
+                {TRANSLATIONS[language].sidebar.clearTheRecentNotesHistory}
               </span>
               <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
                 <button
@@ -1544,7 +1544,7 @@ export default function Sidebar({
                     border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer',
                   }}
                 >
-                  {language === 'es' ? 'Cancelar' : 'Cancel'}
+                  {TRANSLATIONS[language].general.cancel}
                 </button>
                 <button
                   onClick={() => { onClearRecent?.(); setClearConfirm(false); setShowRecent(false); }}
@@ -1556,7 +1556,7 @@ export default function Sidebar({
                     border: '1px solid var(--danger)', borderRadius: 6, cursor: 'pointer',
                   }}
                 >
-                  {language === 'es' ? 'Borrar' : 'Clear'}
+                  {TRANSLATIONS[language].sidebar.clear}
                 </button>
               </div>
             </div>
@@ -1617,7 +1617,7 @@ export default function Sidebar({
             }}
           >
             <Pencil size={13} style={{ flexShrink: 0 }} />
-            <span>{language === 'es' ? 'Editar carpeta' : 'Edit folder'}</span>
+            <span>{TRANSLATIONS[language].sidebar.context.edit}</span>
           </button>
           <button
             className="btn btn-ghost"
@@ -1628,7 +1628,7 @@ export default function Sidebar({
             }}
           >
             <Trash2 size={13} color="var(--danger)" style={{ color: 'var(--danger)', flexShrink: 0 }} />
-            <span>{language === 'es' ? 'Eliminar carpeta' : 'Delete folder'}</span>
+            <span>{TRANSLATIONS[language].sidebar.context.delete}</span>
           </button>
         </div>,
         document.body
@@ -1672,7 +1672,7 @@ export default function Sidebar({
             />
 
             <label style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {language === 'es' ? 'Selecciona un icono' : 'Select an icon'}
+              {TRANSLATIONS[language].sidebar.selectAnIcon}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 6 }}>
               {FOLDER_ICONS.map(icon => {
@@ -1701,7 +1701,7 @@ export default function Sidebar({
             </div>
 
             <label style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {language === 'es' ? 'Asigna un color único de carpeta' : 'Assign a unique folder color'}
+              {TRANSLATIONS[language].sidebar.assignAUniqueFolderColor}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 6 }}>
               {FOLDER_COLORS.map((c, i) => {
@@ -1728,7 +1728,7 @@ export default function Sidebar({
                       opacity: isUsed && !isSelected ? 0.4 : 1,
                       position: 'relative',
                     }}
-                    title={isUsed && !isSelected ? (language === 'es' ? 'Color en uso' : 'Color in use') : ''}
+                    title={isUsed && !isSelected ? (TRANSLATIONS[language].sidebar.colorInUse) : ''}
                   >
                     {isUsed && !isSelected && (
                       <span style={{
@@ -1798,7 +1798,7 @@ export default function Sidebar({
             />
 
             <label style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {language === 'es' ? 'Selecciona un icono' : 'Select an icon'}
+              {TRANSLATIONS[language].sidebar.selectAnIcon}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 6 }}>
               {FOLDER_ICONS.map(icon => {
@@ -1829,7 +1829,7 @@ export default function Sidebar({
             </div>
 
             <label style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {language === 'es' ? 'Asigna un color único de carpeta' : 'Assign a unique folder color'}
+              {TRANSLATIONS[language].sidebar.assignAUniqueFolderColor}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 6 }}>
               {FOLDER_COLORS.map((c, i) => {
@@ -1856,7 +1856,7 @@ export default function Sidebar({
                       opacity: isUsed && !isSelected ? 0.4 : 1,
                       position: 'relative',
                     }}
-                    title={isUsed && !isSelected ? language === 'es' ? 'Color en uso' : 'Color in use' : ''}
+                    title={isUsed && !isSelected ? TRANSLATIONS[language].sidebar.colorInUse : ''}
                   >
                     {isUsed && !isSelected && (
                       <span style={{
@@ -1943,7 +1943,7 @@ export default function Sidebar({
                   margin: 0,
                   letterSpacing: '-0.01em',
                 }}>
-                  {language === 'es' ? '¿Eliminar carpeta?' : 'Delete Folder?'}
+                  {TRANSLATIONS[language].sidebar.deleteFolder}
                 </h3>
                 <p style={{
                   fontSize: 'calc(13px * var(--ui-scale))',
@@ -1969,7 +1969,7 @@ export default function Sidebar({
                   setFolderToDelete(null);
                 }}
               >
-                {language === 'es' ? 'Eliminar' : 'Delete'}
+                {TRANSLATIONS[language].general.delete}
                 <EnterGlyph />
               </button>
             </div>
@@ -1981,9 +1981,9 @@ export default function Sidebar({
       {notesToTrash && <ConfirmDialog
         language={language}
         title={notesToTrash.length === 1
-          ? (language === 'es' ? '¿Enviar esta nota a la papelera?' : 'Move this note to the trash?')
-          : (language === 'es' ? `¿Enviar ${notesToTrash.length} notas a la papelera?` : `Move ${notesToTrash.length} notes to the trash?`)}
-        message={language === 'es' ? 'Podrás restaurar las notas desde la papelera.' : 'You can restore the notes from the trash.'}
+          ? (TRANSLATIONS[language].noteList.moveThisNoteToTheTrash)
+          : (fill(TRANSLATIONS[language].noteList.moveLengthNotesToTheTrash, { length: notesToTrash.length }))}
+        message={TRANSLATIONS[language].sidebar.youCanRestoreTheNotesFromTheTrash}
         confirm
         confirmLabel={t.noteList.moveToTrash}
         onResolve={resolveTrashDrop}

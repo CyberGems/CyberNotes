@@ -4,7 +4,7 @@ import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
 import { THEMES, isColorfulTheme } from '../themes';
 import { EditorFontId, EDITOR_FONTS, DEFAULT_EDITOR_FONT } from '../fonts';
 import { TOOLBAR_ITEMS, type ToolbarItemDef } from './NoteEditor';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import { useUpdateNotifications } from '../hooks/useUpdateNotifications';
 import { Lock, Shield, FolderOpen, Palette, Trash2, Eye, EyeOff, Download, Upload, Languages, Volume2, Settings, SlidersHorizontal, Database, RotateCcw, BrushCleaning, X, Pin, Type, Archive, Minus, Power, Keyboard, PanelLeft, Rows3, Map, Hash, WrapText, Save, Image, Droplets, Clock3, HardDrive, LockKeyhole, ShieldCheck, StickyNote, Copy, Check, KeyRound, History, LayoutGrid, Sparkles, BarChart3, Info, Folder, Flame, Sigma, FilePlus2, Plus, Layers, BookOpen, Search, Maximize2 } from 'lucide-react';
 import { STICKY_ACCENTS } from '../../shared/sticky';
@@ -160,49 +160,49 @@ function UsageTiles({ stats, language }: { stats: UsageStats; language: Language
   const tiles = [
     {
       icon: <Layers size={14} />, value: fmt(stats.createdTotal),
-      label: language === 'es' ? 'Creadas' : 'Created',
-      tip: language === 'es' ? 'Notas creadas desde que se empezaron a contar' : 'Notes created since counting started',
+      label: TRANSLATIONS[language].sidebar.recentCreated,
+      tip: TRANSLATIONS[language].settings.notesCreatedSinceCountingStarted,
     },
     {
       icon: <Type size={14} />, value: fmt(stats.totals.words),
-      label: language === 'es' ? 'Palabras' : 'Words',
-      tip: language === 'es' ? 'Palabras en todas tus notas' : 'Words across all notes',
+      label: TRANSLATIONS[language].settings.words,
+      tip: TRANSLATIONS[language].settings.wordsAcrossAllNotes,
     },
     {
       icon: <Folder size={14} />, value: fmt(stats.totals.folders),
-      label: language === 'es' ? 'Carpetas' : 'Folders',
-      tip: language === 'es' ? 'Carpetas creadas' : 'Created folders',
+      label: TRANSLATIONS[language].sidebar.folders,
+      tip: TRANSLATIONS[language].settings.createdFolders,
     },
     {
       icon: <StickyNote size={14} />, value: fmt(stats.stickiesTotal),
-      label: language === 'es' ? 'Flotantes' : 'Floating',
-      tip: language === 'es' ? 'Notas flotantes creadas' : 'Floating notes created',
+      label: TRANSLATIONS[language].settings.floating,
+      tip: TRANSLATIONS[language].settings.floatingNotesCreated,
     },
     {
       icon: <Image size={14} />, value: fmt(stats.totals.images),
-      label: language === 'es' ? 'Imágenes' : 'Images',
-      tip: language === 'es' ? 'Imágenes en tus notas' : 'Images in your notes',
+      label: TRANSLATIONS[language].settings.images,
+      tip: TRANSLATIONS[language].settings.imagesInYourNotes,
     },
     {
       icon: <Flame size={14} />, value: fmt(stats.currentStreak),
-      label: language === 'es' ? 'Racha (días)' : 'Streak (days)',
-      sub: language === 'es' ? `récord ${fmt(stats.longestStreak)}` : `best ${fmt(stats.longestStreak)}`,
-      tip: language === 'es' ? 'Días seguidos abriendo la app' : 'Consecutive days opening the app',
+      label: TRANSLATIONS[language].settings.streakDays,
+      sub: fill(TRANSLATIONS[language].settings.bestValue1, { value1: fmt(stats.longestStreak) }),
+      tip: TRANSLATIONS[language].settings.consecutiveDaysOpeningTheApp,
     },
     {
       icon: <KeyRound size={14} />, value: fmt(stats.totalUnlocks),
-      label: language === 'es' ? 'Desbloqueos' : 'Unlocks',
-      tip: language === 'es' ? 'Veces que desbloqueaste la app' : 'Times you unlocked the app',
+      label: TRANSLATIONS[language].settings.unlocks,
+      tip: TRANSLATIONS[language].settings.timesYouUnlockedTheApp,
     },
     {
       icon: <Sigma size={14} />, value: fmt1(stats.avgWords),
-      label: language === 'es' ? 'Promedio' : 'Average',
-      tip: language === 'es' ? 'Palabras por nota en promedio' : 'Average words per note',
+      label: TRANSLATIONS[language].settings.average,
+      tip: TRANSLATIONS[language].settings.averageWordsPerNote,
     },
     {
       icon: <FilePlus2 size={14} />, value: fmt(stats.newWeek),
-      label: language === 'es' ? 'Nuevas (7 días)' : 'New (7 days)',
-      tip: language === 'es' ? 'Notas creadas en los últimos 7 días' : 'Notes created in the last 7 days',
+      label: TRANSLATIONS[language].settings.new7Days,
+      tip: TRANSLATIONS[language].settings.notesCreatedInTheLast7Days,
     },
   ];
   const firstOpen = stats.firstOpen ? new Date(`${stats.firstOpen}T12:00:00`) : null;
@@ -240,11 +240,9 @@ function UsageTiles({ stats, language }: { stats: UsageStats; language: Language
         ))}
       </div>
       <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
-        {language === 'es' ? 'En uso desde' : 'In use since'} {firstOpenText}
+        {TRANSLATIONS[language].settings.inUseSince} {firstOpenText}
         {' · '}
-        {language === 'es'
-          ? `${fmt(stats.activeDays)} días activos · ${fmt(stats.totalOpens)} aperturas`
-          : `${fmt(stats.activeDays)} active days · ${fmt(stats.totalOpens)} opens`}
+        {fill(TRANSLATIONS[language].settings.value1ActiveDaysValue2Opens, { value1: fmt(stats.activeDays), value2: fmt(stats.totalOpens) })}
       </div>
     </div>
   );
@@ -310,25 +308,23 @@ function DictionaryWordsManager({ language }: { language: Language }) {
   return (
     <div className="settings-card">
       <SettingsHeading icon={<BookOpen />}>
-        {language === 'es' ? 'Corrector ortográfico' : 'Spell checker'}
+        {TRANSLATIONS[language].editor.spellChecker}
       </SettingsHeading>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-          {language === 'es'
-            ? 'Palabras que agregaste con "Agregar al diccionario". El corrector las acepta como válidas.'
-            : 'Words you added via "Add to dictionary". The spell checker accepts them as valid.'}
+          {TRANSLATIONS[language].settings.wordsYouAddedViaAddToDictionaryThe}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input
             className="input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={language === 'es' ? 'Buscar palabra…' : 'Search words…'}
-            aria-label={language === 'es' ? 'Buscar palabra' : 'Search words'}
+            placeholder={TRANSLATIONS[language].settings.searchWords}
+            aria-label={TRANSLATIONS[language].settings.searchWords2}
             style={{ flex: 1, fontSize: 12, background: 'var(--bg-app)' }}
           />
           <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-            {language === 'es' ? `${count} palabras` : `${count} words`}
+            {fill(TRANSLATIONS[language].settings.countWords, { count: count })}
           </span>
         </div>
         <div style={{
@@ -340,17 +336,17 @@ function DictionaryWordsManager({ language }: { language: Language }) {
         }}>
           {words === null && !loadError && (
             <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {language === 'es' ? 'Cargando…' : 'Loading…'}
+              {TRANSLATIONS[language].editor.loading}
             </div>
           )}
           {loadError && (
             <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--danger)', textAlign: 'center' }}>
-              {language === 'es' ? 'No se pudo leer el diccionario.' : 'Could not read the dictionary.'}
+              {TRANSLATIONS[language].settings.couldNotReadTheDictionary}
             </div>
           )}
           {words !== null && count === 0 && !loadError && (
             <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {language === 'es' ? 'Aún no agregaste palabras.' : 'No words added yet.'}
+              {TRANSLATIONS[language].settings.noWordsAddedYet}
             </div>
           )}
           {filtered.map((word) => (
@@ -367,13 +363,13 @@ function DictionaryWordsManager({ language }: { language: Language }) {
               </span>
               <Tooltip
                 placement="left"
-                label={language === 'es' ? `Quitar "${word}" del diccionario` : `Remove "${word}" from dictionary`}
+                label={fill(TRANSLATIONS[language].settings.removeWordFromDictionary, { word: word })}
               >
                 <button
                   type="button"
                   className="btn-icon"
                   onClick={() => handleRemove(word)}
-                  aria-label={language === 'es' ? `Quitar ${word} del diccionario` : `Remove ${word} from dictionary`}
+                  aria-label={fill(TRANSLATIONS[language].settings.removeWordFromDictionary2, { word: word })}
                   style={{ padding: 4, color: 'var(--text-muted)' }}
                 >
                   <X size={13} />
@@ -383,7 +379,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
           ))}
           {words !== null && count > 0 && filtered.length === 0 && (
             <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {language === 'es' ? 'Sin resultados.' : 'No results.'}
+              {TRANSLATIONS[language].settings.noResults}
             </div>
           )}
         </div>
@@ -393,8 +389,8 @@ function DictionaryWordsManager({ language }: { language: Language }) {
             value={newWord}
             onChange={(e) => setNewWord(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
-            placeholder={language === 'es' ? 'Nueva palabra…' : 'New word…'}
-            aria-label={language === 'es' ? 'Nueva palabra' : 'New word'}
+            placeholder={TRANSLATIONS[language].settings.newWord}
+            aria-label={TRANSLATIONS[language].settings.newWord2}
             maxLength={100}
             style={{ flex: 1, fontSize: 12, background: 'var(--bg-app)' }}
           />
@@ -406,7 +402,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
             style={{ gap: 4, fontSize: 12, padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
           >
             <Plus size={14} />
-            {language === 'es' ? 'Agregar' : 'Add'}
+            {TRANSLATIONS[language].settings.add}
           </button>
         </div>
       </div>
@@ -471,17 +467,17 @@ function AccessLogCard({ language }: { language: Language }) {
     const isPin = detail === 'pin';
     switch (event) {
       case 'unlock_ok':
-        return language === 'es' ? 'Desbloqueo correcto' : 'Unlocked';
+        return TRANSLATIONS[language].settings.unlocked;
       case 'unlock_fail':
-        return language === 'es' ? 'Intento fallido' : 'Failed attempt';
+        return TRANSLATIONS[language].settings.failedAttempt;
       case 'auto_lock':
-        return language === 'es' ? 'Bloqueo automático' : 'Auto-lock';
+        return TRANSLATIONS[language].settings.autoLock;
       case 'password_changed':
         return isPin
-          ? (language === 'es' ? 'PIN actualizado' : 'PIN updated')
-          : (language === 'es' ? 'Contraseña actualizada' : 'Password updated');
+          ? (TRANSLATIONS[language].settings.pINUpdated)
+          : (TRANSLATIONS[language].settings.passwordUpdated);
       case 'password_removed':
-        return language === 'es' ? 'Protección eliminada' : 'Protection removed';
+        return TRANSLATIONS[language].settings.protectionRemoved;
       default:
         return event;
     }
@@ -513,12 +509,10 @@ function AccessLogCard({ language }: { language: Language }) {
   return (
     <div className="settings-card">
       <SettingsHeading icon={<Eye />}>
-        {language === 'es' ? 'Registro de accesos' : 'Access log'}
+        {TRANSLATIONS[language].settings.accessLog}
       </SettingsHeading>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
-        {language === 'es'
-          ? 'Últimos desbloqueos, intentos fallidos, bloqueos automáticos y cambios de clave (máx. 50).'
-          : 'Recent unlocks, failed attempts, auto-locks and credential changes (max 50).'}
+        {TRANSLATIONS[language].settings.recentUnlocksFailedAttemptsAutoLocksAndCredential}
       </p>
       <button
         type="button"
@@ -530,14 +524,12 @@ function AccessLogCard({ language }: { language: Language }) {
           color: 'var(--text-primary)',
         }}
       >
-        <span>{language === 'es' ? 'Registrar accesos' : 'Record access'}</span>
+        <span>{TRANSLATIONS[language].settings.recordAccess}</span>
         <span className={`custom-switch ${logEnabled ? 'active' : ''}`} />
       </button>
       {!logEnabled && (
         <div style={{ fontSize: 11, color: 'var(--warning, #f59e0b)', lineHeight: 1.5, margin: '-4px 0 0' }}>
-          {language === 'es'
-            ? 'Registro en pausa: no se guardan eventos nuevos.'
-            : 'Log paused: new events are not recorded.'}
+          {TRANSLATIONS[language].settings.logPausedNewEventsAreNotRecorded}
         </div>
       )}
       <div style={{
@@ -550,17 +542,17 @@ function AccessLogCard({ language }: { language: Language }) {
       }}>
         {events === null && !loadError && (
           <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-            {language === 'es' ? 'Cargando…' : 'Loading…'}
+            {TRANSLATIONS[language].editor.loading}
           </div>
         )}
         {loadError && (
           <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--danger)', textAlign: 'center' }}>
-            {language === 'es' ? 'No se pudo leer el registro.' : 'Could not read the log.'}
+            {TRANSLATIONS[language].settings.couldNotReadTheLog}
           </div>
         )}
         {events !== null && count === 0 && !loadError && (
           <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-            {language === 'es' ? 'Sin eventos todavía.' : 'No events yet.'}
+            {TRANSLATIONS[language].settings.noEventsYet}
           </div>
         )}
         {(events || []).map((entry) => (
@@ -584,26 +576,26 @@ function AccessLogCard({ language }: { language: Language }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
         <span style={{ flex: 1, fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-          {language === 'es' ? `${count} eventos` : `${count} events`}
+          {fill(TRANSLATIONS[language].settings.countEvents, { count: count })}
         </span>
-        <Tooltip label={language === 'es' ? 'Recargar' : 'Reload'} placement="top">
+        <Tooltip label={TRANSLATIONS[language].settings.reload} placement="top">
           <button
             type="button"
             className="btn-icon"
             onClick={load}
-            aria-label={language === 'es' ? 'Recargar' : 'Reload'}
+            aria-label={TRANSLATIONS[language].settings.reload}
             style={{ padding: 6 }}
           >
             <RotateCcw size={13} />
           </button>
         </Tooltip>
-        <Tooltip label={language === 'es' ? 'Limpiar registro' : 'Clear log'} placement="top">
+        <Tooltip label={TRANSLATIONS[language].settings.clearLog} placement="top">
           <button
             type="button"
             className="btn-icon"
             onClick={handleClear}
             disabled={count === 0}
-            aria-label={language === 'es' ? 'Limpiar registro' : 'Clear log'}
+            aria-label={TRANSLATIONS[language].settings.clearLog}
             style={{ padding: 6, opacity: count === 0 ? 0.4 : 1 }}
           >
             <Trash2 size={13} />
@@ -779,11 +771,9 @@ export default function SettingsModal({
     const proceed = await showDialog({
       variant: 'warning',
       confirm: true,
-      title: language === 'es' ? 'Restablecer estadísticas' : 'Reset statistics',
-      message: language === 'es'
-        ? 'Se borrarán aperturas, días, rachas y totales acumulados. Esta acción no se puede deshacer.'
-        : 'Opens, days, streaks and accumulated totals will be deleted. This cannot be undone.',
-      confirmLabel: language === 'es' ? 'Restablecer' : 'Reset',
+      title: TRANSLATIONS[language].settings.resetStatistics,
+      message: TRANSLATIONS[language].settings.opensDaysStreaksAndAccumulatedTotalsWillBe,
+      confirmLabel: TRANSLATIONS[language].settings.reset,
     });
     if (!proceed) return;
     await window.cyberNotesAPI.purgeUsageStats().catch(() => {});
@@ -884,7 +874,7 @@ export default function SettingsModal({
       if (res?.ok) {
         await showDialog({
           variant: 'success',
-          title: language === 'es' ? 'Respaldo completado' : 'Backup complete',
+          title: TRANSLATIONS[language].settings.backupComplete,
           message: language === 'es'
             ? `Copia guardada como ${res.file || 'respaldo'}. Incluye notas, carpetas e imágenes.`
             : `Backup saved as ${res.file || 'backup'}. It includes notes, folders, and images.`,
@@ -892,10 +882,8 @@ export default function SettingsModal({
       } else {
         await showDialog({
           variant: 'warning',
-          title: language === 'es' ? 'Respaldo fallido' : 'Backup failed',
-          message: language === 'es'
-            ? 'No se pudo crear la copia. Revisa el registro para más detalles.'
-            : 'Could not create the backup. Check the log for details.',
+          title: TRANSLATIONS[language].settings.backupFailed,
+          message: TRANSLATIONS[language].settings.couldNotCreateTheBackupCheckTheLog,
         });
       }
     } finally {
@@ -914,10 +902,8 @@ export default function SettingsModal({
     if (!list.length) {
       await showDialog({
         variant: 'info',
-        title: language === 'es' ? 'Restaurar desde respaldo' : 'Restore from backup',
-        message: language === 'es'
-          ? 'Todavía no hay respaldos en la carpeta de respaldos. Crea uno con "Respaldar ahora".'
-          : 'There are no backups in the backups folder yet. Create one with "Back up now".',
+        title: TRANSLATIONS[language].settings.restoreFromBackup,
+        message: TRANSLATIONS[language].settings.thereAreNoBackupsInTheBackupsFolder,
       });
       return;
     }
@@ -940,10 +926,8 @@ export default function SettingsModal({
       setRestorePickerOpen(false);
       await showDialog({
         variant: 'warning',
-        title: language === 'es' ? 'Restaurar desde respaldo' : 'Restore from backup',
-        message: language === 'es'
-          ? `No se pudo restaurar el respaldo. Tus datos actuales no fueron modificados.${res?.error ? ` (${res.error})` : ''}`
-          : `The backup could not be restored. Your current data was not modified.${res?.error ? ` (${res.error})` : ''}`,
+        title: TRANSLATIONS[language].settings.restoreFromBackup,
+        message: fill(TRANSLATIONS[language].settings.theBackupCouldNotBeRestoredYourCurrent, { value1: res?.error ? ` (${res.error})` : '' }),
       });
     } finally {
       setRestoreBusy(false);
@@ -967,7 +951,7 @@ export default function SettingsModal({
   }, [restorePickerOpen, restoreSelected]);
 
   const formatBackupDate = (iso: string | null): string => {
-    if (!iso) return language === 'es' ? 'Nunca' : 'Never';
+    if (!iso) return TRANSLATIONS[language].settings.never;
     try {
       return new Intl.DateTimeFormat(language === 'es' ? 'es-ES' : 'en-US', {
         day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
@@ -1177,12 +1161,12 @@ export default function SettingsModal({
   }, [onClose, isCapturingHotkey, isCapturingStickyHotkey, dialog, restorePickerOpen, showRecDialog]);
 
   const navItems: { id: Tab; label: string; icon: ReactNode; separator?: boolean }[] = [
-    { id: 'general', label: language === 'es' ? 'General' : 'General', icon: <SlidersHorizontal size={13} /> },
-    { id: 'appearance', label: language === 'es' ? 'Apariencia' : 'Appearance', icon: <Palette size={13} /> },
-    { id: 'floating', label: language === 'es' ? 'Notas Flotantes' : 'Floating Notes', icon: <StickyNote size={13} /> },
-    { id: 'security', label: language === 'es' ? 'Seguridad' : 'Security', icon: <Shield size={13} /> },
-    { id: 'maintenance', label: language === 'es' ? 'Respaldo y Datos' : 'Backup & Data', icon: <Database size={13} /> },
-    { id: 'stats', label: language === 'es' ? 'Estadísticas' : 'Statistics', icon: <BarChart3 size={13} />, separator: true },
+    { id: 'general', label: TRANSLATIONS[language].settings.tabs.general, icon: <SlidersHorizontal size={13} /> },
+    { id: 'appearance', label: TRANSLATIONS[language].settings.appearance, icon: <Palette size={13} /> },
+    { id: 'floating', label: TRANSLATIONS[language].settings.floatingNotes, icon: <StickyNote size={13} /> },
+    { id: 'security', label: TRANSLATIONS[language].settings.tabs.security, icon: <Shield size={13} /> },
+    { id: 'maintenance', label: TRANSLATIONS[language].maintenance.title, icon: <Database size={13} /> },
+    { id: 'stats', label: TRANSLATIONS[language].settings.statistics, icon: <BarChart3 size={13} />, separator: true },
   ];
 
   const getTabLabel = (tabId: Tab) => navItems.find((item) => item.id === tabId)?.label ?? '';
@@ -1274,18 +1258,14 @@ export default function SettingsModal({
     const hasStrongModifier = e.ctrlKey || e.altKey || e.metaKey;
     const isNonPrintable = /^(F\d{1,2}|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Tab|Enter|Space)$/.test(key);
     if (!hasStrongModifier && !isNonPrintable) {
-      setHotkeyError(language === 'es'
-        ? 'Agrega Ctrl, Alt o Win: Shift solo no vale para un atajo global.'
-        : 'Add Ctrl, Alt or Win: Shift alone is not valid for a global shortcut.');
+      setHotkeyError(TRANSLATIONS[language].settings.addCtrlAltOrWinShiftAloneIs);
       return;
     }
 
     const parts = mods.concat(key);
     const acc = parts.join('+');
     if (stickyToggleHotkey && acc.toLowerCase() === stickyToggleHotkey.toLowerCase()) {
-      setHotkeyError(language === 'es'
-        ? 'Este atajo ya está en uso para las notas flotantes.'
-        : 'This shortcut is already used for floating notes.');
+      setHotkeyError(TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForFloatingNotes);
       return;
     }
 
@@ -1357,18 +1337,14 @@ export default function SettingsModal({
     const hasStrongModifier = e.ctrlKey || e.altKey || e.metaKey;
     const isNonPrintable = /^(F\d{1,2}|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Tab|Enter|Space)$/.test(key);
     if (!hasStrongModifier && !isNonPrintable) {
-      setStickyHotkeyError(language === 'es'
-        ? 'Agrega Ctrl, Alt o Win: Shift solo no vale para un atajo global.'
-        : 'Add Ctrl, Alt or Win: Shift alone is not valid for a global shortcut.');
+      setStickyHotkeyError(TRANSLATIONS[language].settings.addCtrlAltOrWinShiftAloneIs);
       return;
     }
 
     const parts = mods.concat(key);
     const acc = parts.join('+');
     if (toggleHotkey && acc.toLowerCase() === toggleHotkey.toLowerCase()) {
-      setStickyHotkeyError(language === 'es'
-        ? 'Este atajo ya está en uso para la ventana principal.'
-        : 'This shortcut is already used for the main window.');
+      setStickyHotkeyError(TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForTheMain);
       return;
     }
 
@@ -1388,17 +1364,17 @@ export default function SettingsModal({
     const isPin = authMethod === 'pin';
     if (isPin) {
       if (!/^\d{4,8}$/.test(newPwd.trim())) {
-        setPwdMessage(language === 'es' ? 'El PIN debe tener de 4 a 8 dígitos' : 'PIN must be 4 to 8 digits');
+        setPwdMessage(TRANSLATIONS[language].lockScreen.pINMustBe4To8Digits);
         setPwdError(true);
         return;
       }
     } else if (newPwd.length < 4) {
-      setPwdMessage(language === 'es' ? 'La contraseña debe tener al menos 4 caracteres' : 'Password must be at least 4 characters long');
+      setPwdMessage(TRANSLATIONS[language].lockScreen.recoveryWeakPassword);
       setPwdError(true);
       return;
     }
     if (newPwd !== confirmPwd) {
-      setPwdMessage(language === 'es' ? 'Las contraseñas no coinciden' : 'Passwords do not match');
+      setPwdMessage(TRANSLATIONS[language].lockScreen.recoveryMismatch);
       setPwdError(true);
       return;
     }
@@ -1409,13 +1385,13 @@ export default function SettingsModal({
       const hasPassword = await window.cyberNotesAPI.hasPassword();
       if (hasPassword) {
         if (!currentPwd) {
-          setPwdMessage(language === 'es' ? 'Ingresa tu contraseña actual' : 'Enter your current password');
+          setPwdMessage(TRANSLATIONS[language].settings.enterYourCurrentPassword);
           setPwdError(true);
           return;
         }
         const ok = await window.cyberNotesAPI.verifyPassword(currentPwd);
         if (!ok) {
-          setPwdMessage(language === 'es' ? 'Contraseña actual incorrecta' : 'Incorrect current password');
+          setPwdMessage(TRANSLATIONS[language].settings.incorrectCurrentPassword);
           setPwdError(true);
           return;
         }
@@ -1426,8 +1402,8 @@ export default function SettingsModal({
       const candidate = authMethod === 'pin' ? newPwd.trim() : newPwd;
       if (storedMethod === authMethod && hasPassword && await window.cyberNotesAPI.verifyPassword(candidate)) {
         setPwdMessage(authMethod === 'pin'
-          ? (language === 'es' ? 'Ya estás usando este PIN' : 'Already using this PIN')
-          : (language === 'es' ? 'Ya estás usando esta contraseña' : 'Already using this password'));
+          ? (TRANSLATIONS[language].settings.alreadyUsingThisPIN)
+          : (TRANSLATIONS[language].settings.alreadyUsingThisPassword));
         setPwdError(false);
         setCurrentPwd('');
         setNewPwd('');
@@ -1438,13 +1414,13 @@ export default function SettingsModal({
 
       const saved = await window.cyberNotesAPI.setPassword(newPwd, authMethod);
       if (!saved) {
-        setPwdMessage(language === 'es' ? 'No se pudo guardar (revisa el formato)' : 'Could not save (check the format)');
+        setPwdMessage(TRANSLATIONS[language].settings.couldNotSaveCheckTheFormat);
         setPwdError(true);
         return;
       }
       setStoredMethod(authMethod);
       setHasPassword(true);
-      setPwdMessage(language === 'es' ? '✓ Contraseña guardada correctamente' : '✓ Password saved successfully');
+      setPwdMessage(TRANSLATIONS[language].settings.passwordSavedSuccessfully);
       markSaved();
       setPwdError(false);
       setCurrentPwd('');
@@ -1465,7 +1441,7 @@ export default function SettingsModal({
         }
       }
     } catch {
-      setPwdMessage(language === 'es' ? 'Error al guardar la contraseña' : 'Error saving password');
+      setPwdMessage(TRANSLATIONS[language].settings.errorSavingPassword);
       setPwdError(true);
     } finally {
       setPwdLoading(false);
@@ -1476,14 +1452,14 @@ export default function SettingsModal({
     const proceed = await showDialog({
       variant: 'warning',
       confirm: true,
-      title: language === 'es' ? 'Eliminar contraseña' : 'Remove password',
-      message: language === 'es' ? '¿Eliminar la contraseña de acceso? La app quedará sin protección.' : 'Remove lock password? The app will no longer be protected.',
-      confirmLabel: language === 'es' ? 'Eliminar' : 'Remove',
+      title: TRANSLATIONS[language].settings.removePassword,
+      message: TRANSLATIONS[language].settings.removeLockPasswordTheAppWillNoLonger,
+      confirmLabel: TRANSLATIONS[language].settings.remove,
     });
     if (!proceed) return;
     const ok = await window.cyberNotesAPI.verifyPassword(currentPwd);
     if (!ok) {
-      setPwdMessage(language === 'es' ? 'Contraseña actual incorrecta' : 'Incorrect current password');
+      setPwdMessage(TRANSLATIONS[language].settings.incorrectCurrentPassword);
       setPwdError(true);
       return;
     }
@@ -1494,7 +1470,7 @@ export default function SettingsModal({
     setRecCode(null);
     setRecAck(false);
     setRecHint('');
-    setPwdMessage(language === 'es' ? '✓ Contraseña eliminada' : '✓ Password removed');
+    setPwdMessage(TRANSLATIONS[language].settings.passwordRemoved);
     markSaved();
     setPwdError(false);
     setCurrentPwd('');
@@ -1506,13 +1482,13 @@ export default function SettingsModal({
     // El código abre la app entera: si hay contraseña, exigirla primero.
     if (hasPassword) {
       if (!currentPwd) {
-        setRecMessage(language === 'es' ? 'Ingresa tu contraseña actual primero' : 'Enter your current password first');
+        setRecMessage(TRANSLATIONS[language].settings.enterYourCurrentPasswordFirst);
         setRecError(true);
         return;
       }
       const ok = await window.cyberNotesAPI.verifyPassword(currentPwd);
       if (!ok) {
-        setRecMessage(language === 'es' ? 'Contraseña actual incorrecta' : 'Incorrect current password');
+        setRecMessage(TRANSLATIONS[language].settings.incorrectCurrentPassword);
         setRecError(true);
         return;
       }
@@ -1525,7 +1501,7 @@ export default function SettingsModal({
       setRecDialogMode(recHas ? 'regen' : 'first');
       setShowRecDialog(true);
     } catch {
-      setRecMessage(language === 'es' ? 'No se pudo generar el código' : 'Could not generate the code');
+      setRecMessage(TRANSLATIONS[language].settings.couldNotGenerateTheCode);
       setRecError(true);
     } finally {
       setRecLoading(false);
@@ -1541,12 +1517,12 @@ export default function SettingsModal({
       setRecHas(true);
       setRecCode(null);
       setRecAck(false);
-      setRecMessage(language === 'es' ? '✓ Código de recuperación guardado' : '✓ Recovery code saved');
+      setRecMessage(TRANSLATIONS[language].settings.recoveryCodeSaved);
       setRecError(false);
       markSaved();
       return true;
     } catch {
-      setRecMessage(language === 'es' ? 'Error al guardar el código' : 'Error saving the code');
+      setRecMessage(TRANSLATIONS[language].settings.errorSavingTheCode);
       setRecError(true);
       return false;
     } finally {
@@ -1558,7 +1534,7 @@ export default function SettingsModal({
     if (!recCode) return;
     try {
       await navigator.clipboard.writeText(recCode);
-      setRecMessage(language === 'es' ? '✓ Código copiado' : '✓ Code copied');
+      setRecMessage(TRANSLATIONS[language].settings.codeCopied);
       setRecError(false);
     } catch {
       /* portapapeles no disponible: el código sigue visible para copiarlo a mano */
@@ -1585,11 +1561,11 @@ export default function SettingsModal({
     setRecLoading(true);
     try {
       await window.cyberNotesAPI.setSetting('password_hint', recHint.trim());
-      setRecMessage(language === 'es' ? '✓ Pista guardada' : '✓ Hint saved');
+      setRecMessage(TRANSLATIONS[language].settings.hintSaved);
       setRecError(false);
       markSaved();
     } catch {
-      setRecMessage(language === 'es' ? 'Error al guardar la pista' : 'Error saving the hint');
+      setRecMessage(TRANSLATIONS[language].settings.errorSavingTheHint);
       setRecError(true);
     } finally {
       setRecLoading(false);
@@ -1611,19 +1587,19 @@ export default function SettingsModal({
         }}
         role="dialog"
         aria-modal="true"
-        aria-label={language === 'es' ? 'Configuración' : 'Settings'}
+        aria-label={TRANSLATIONS[language].settings.settings}
       >
         <div className="settings-header">
           <div className="settings-header-title">
             <Settings size={15} />
-            <span>{language === 'es' ? 'Configuración' : 'Settings'}</span>
+            <span>{TRANSLATIONS[language].settings.settings}</span>
           </div>
-          <Tooltip label={language === 'es' ? 'Cerrar' : 'Close'} placement="bottom">
+          <Tooltip label={TRANSLATIONS[language].lockScreen.close} placement="bottom">
           <button
             type="button"
             className="settings-header-close"
             onClick={onClose}
-            aria-label={language === 'es' ? 'Cerrar' : 'Close'}
+            aria-label={TRANSLATIONS[language].lockScreen.close}
           >
             <X size={15} />
           </button>
@@ -1637,8 +1613,8 @@ export default function SettingsModal({
                 ref={searchInputRef}
                 type="search"
                 value={searchQuery}
-                placeholder={language === 'es' ? 'Buscar ajustes…' : 'Search settings…'}
-                aria-label={language === 'es' ? 'Buscar en todos los ajustes' : 'Search all settings'}
+                placeholder={TRANSLATIONS[language].settings.searchSettings}
+                aria-label={TRANSLATIONS[language].settings.searchAllSettings}
                 onChange={event => setSearchQuery(event.target.value)}
                 onKeyDown={event => {
                   if (event.key === 'Escape' && searchQuery) {
@@ -1652,7 +1628,7 @@ export default function SettingsModal({
                 <button
                   type="button"
                   className="settings-header-close"
-                  aria-label={language === 'es' ? 'Limpiar búsqueda' : 'Clear search'}
+                  aria-label={TRANSLATIONS[language].noteList.clearSearch}
                   onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }}
                 ><X size={12} /></button>
               )}
@@ -1681,25 +1657,25 @@ export default function SettingsModal({
               {hasSavedChanges && (
                 <div className="config-autosave-pill" aria-live="polite">
                   <span className="config-autosave-dot" aria-hidden="true" />
-                  <span>{language === 'es' ? 'Guardado' : 'Saved'}</span>
+                  <span>{TRANSLATIONS[language].editor.saved}</span>
                 </div>
               )}
               <button type="button" className="settings-nav-close" onClick={onClose}>
-                <span>{language === 'es' ? 'Cerrar' : 'Close'}</span>
+                <span>{TRANSLATIONS[language].lockScreen.close}</span>
                 <EscHint />
               </button>
             </div>
           </aside>
 
           <div className="settings-content" ref={settingsContentRef}>
-          <SettingsSearch query={searchQuery} optionContent={SettingsOptionCopy} emptyMessage={language === 'es' ? 'No se encontraron ajustes.' : 'No matching settings found.'}>
+          <SettingsSearch query={searchQuery} optionContent={SettingsOptionCopy} emptyMessage={TRANSLATIONS[language].settings.noMatchingSettingsFound}>
 
           {/* ── GENERAL ── */}
           {(searching || tab === 'general') && (
             <SettingsSearchGroup label={getTabLabel('general')}>
             <div className="settings-card settings-general-card">
                 <SettingsHeading icon={<SlidersHorizontal />}>
-                  {language === 'es' ? 'Preferencias' : 'Preferences'}
+                  {TRANSLATIONS[language].settings.behavior}
                 </SettingsHeading>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {/* Language Selector Dropdown */}
@@ -1715,10 +1691,10 @@ export default function SettingsModal({
                   }}>
                     <SettingsOptionCopy icon={<Languages />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Idioma de la interfaz' : 'Interface Language'}
+                        {TRANSLATIONS[language].settings.languageSelect}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {language === 'es' ? 'Selecciona tu idioma preferido para toda la aplicación' : 'Select your preferred language for the application UI'}
+                        {TRANSLATIONS[language].settings.selectYourPreferredLanguageForTheApplicationUI}
                       </span>
                     </SettingsOptionCopy>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
@@ -1730,7 +1706,7 @@ export default function SettingsModal({
                           { value: 'es', label: 'Español' },
                           { value: 'en', label: 'English' },
                         ]}
-                        ariaLabel={language === 'es' ? 'Idioma de la interfaz' : 'Interface Language'}
+                        ariaLabel={TRANSLATIONS[language].settings.languageSelect}
                         shellStyle={{ width: 130 }}
                       />
                     </div>
@@ -1749,12 +1725,10 @@ export default function SettingsModal({
                   }}>
                     <SettingsOptionCopy icon={<Type />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Nombre para saludos' : 'Greeting name'}
+                        {TRANSLATIONS[language].settings.greetingName}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {language === 'es'
-                          ? 'Se usará para personalizar los saludos de CyberNotes'
-                          : 'Used to personalize CyberNotes greetings'}
+                        {TRANSLATIONS[language].settings.usedToPersonalizeCyberNotesGreetings}
                       </span>
                     </SettingsOptionCopy>
                     <div style={{ flex: '0 0 auto', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
@@ -1762,8 +1736,8 @@ export default function SettingsModal({
                       className="input"
                       value={displayName || ''}
                       onChange={event => { void onDisplayNameChange?.(event.target.value); }}
-                      placeholder={language === 'es' ? 'Tu nombre' : 'Your name'}
-                      aria-label={language === 'es' ? 'Nombre para saludos' : 'Greeting name'}
+                      placeholder={TRANSLATIONS[language].settings.yourName}
+                      aria-label={TRANSLATIONS[language].settings.greetingName}
                       style={{
                         width: 180,
                         maxWidth: '100%',
@@ -1792,8 +1766,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleTray(!closeToTray)}>
                     <SettingsOptionCopy icon={<Archive />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Cerrar a la bandeja de sistema' : 'Close to system tray'}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'Al presionar X, la app se mantendrá activa en la bandeja' : 'Pressing X keeps the app active in the system tray'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.closeToSystemTray}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.pressingXKeepsTheAppActiveInThe}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${closeToTray ? 'active' : ''}`} />
                   </label>
@@ -1809,8 +1783,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleMinimizeToTray(!minimizeToTray)}>
                     <SettingsOptionCopy icon={<Minus />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Minimizar a la bandeja de sistema' : 'Minimize to system tray'}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'Al minimizar, ocultar la app de la barra de tareas' : 'Minimizing hides the app from the taskbar'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.minimizeToSystemTray}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.minimizingHidesTheAppFromTheTaskbar}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${minimizeToTray ? 'active' : ''}`} />
                   </label>
@@ -1826,8 +1800,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleSuitePromo(!showSuitePromo)}>
                     <SettingsOptionCopy icon={<Sparkles />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Recomendaciones de la suite' : 'Suite recommendations'}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'Tira en Acerca de y entrada en el menú de bandeja' : 'About strip and tray menu entry'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.suiteRecommendations}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.aboutStripAndTrayMenuEntry}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${showSuitePromo ? 'active' : ''}`} />
                   </label>
@@ -1848,7 +1822,7 @@ export default function SettingsModal({
                       }}
                     >
                       <Pin size={14} style={{ color: 'var(--accent)' }} />
-                      <span>{language === 'es' ? 'Mantener visible en la bandeja del sistema...' : 'Keep visible in the system tray...'}</span>
+                      <span>{TRANSLATIONS[language].settings.keepVisibleInTheSystemTray}</span>
                     </button>
                   )}
 
@@ -1863,8 +1837,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleAutoStart(!autoStart)}>
                     <SettingsOptionCopy icon={<Power />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Iniciar con Windows (minimizado)' : 'Start with Windows (minimized)'}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'La app se abrirá en la bandeja al arrancar el equipo' : 'The app starts minimized to tray on system boot'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.startWithWindows}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.theAppStartsMinimizedToTrayOnSystem}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${autoStart ? 'active' : ''}`} />
                   </label>
@@ -1903,12 +1877,10 @@ export default function SettingsModal({
                   }}>
                     <SettingsOptionCopy icon={<ShieldCheck />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Avisos omitidos' : 'Dismissed warnings'}
+                        {TRANSLATIONS[language].settings.dismissedWarnings}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {language === 'es'
-                          ? 'Vuelve a mostrar las confirmaciones omitidas y la elección al cerrar'
-                          : 'Show dismissed confirmations and the close-window choice again'}
+                        {TRANSLATIONS[language].settings.showDismissedConfirmationsAndTheCloseWindowChoice}
                       </span>
                     </SettingsOptionCopy>
                     <button
@@ -1936,8 +1908,8 @@ export default function SettingsModal({
                     >
                       {restoreNoticesFeedback ? <Check size={14} /> : <RotateCcw size={14} />}
                       {restoreNoticesFeedback
-                        ? (language === 'es' ? 'Avisos restaurados' : 'Warnings restored')
-                        : (language === 'es' ? 'Restaurar avisos' : 'Restore warnings')}
+                        ? (TRANSLATIONS[language].settings.warningsRestored)
+                        : (TRANSLATIONS[language].settings.restoreWarnings)}
                     </button>
                   </div>
 
@@ -1953,12 +1925,10 @@ export default function SettingsModal({
                   }}>
                     <SettingsOptionCopy icon={<Keyboard />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Atajo global de ventana' : 'Global window shortcut'}
+                        {TRANSLATIONS[language].settings.globalWindowShortcut}
                       </span>
                       <span style={{ fontSize: 11, color: hotkeyError ? 'var(--danger)' : 'var(--text-muted)' }}>
-                        {hotkeyError ?? (language === 'es'
-                          ? 'Atajo global para mostrar/ocultar CyberNotes. Clic para asignar, Esc para cancelar.'
-                          : 'Global shortcut to show/hide CyberNotes. Click to set, Esc to cancel.')}
+                        {hotkeyError ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideCyberNotesClickTo)}
                       </span>
                     </SettingsOptionCopy>
                     <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -1969,8 +1939,8 @@ export default function SettingsModal({
                         value={isCapturingHotkey ? (hotkeyPreview ?? '') : (toggleHotkey || '')}
                         placeholder={
                           isCapturingHotkey
-                            ? (language === 'es' ? 'Pulsa las teclas…' : 'Press keys…')
-                            : (toggleHotkey ? toggleHotkey : (language === 'es' ? 'Desactivado' : 'Disabled'))
+                            ? (TRANSLATIONS[language].settings.pressKeys)
+                            : (toggleHotkey ? toggleHotkey : (TRANSLATIONS[language].settings.disabled))
                         }
                         onClick={() => { setHotkeyError(null); setHotkeyPreview(null); setIsCapturingHotkey(true); }}
                         onKeyDown={handleHotkeyKeyDown}
@@ -1994,15 +1964,15 @@ export default function SettingsModal({
                           transition: 'all 0.15s ease',
                         }}
                       />
-                      <Tooltip label={`${language === 'es' ? 'Restaurar atajo predeterminado' : 'Restore default shortcut'} (${DEFAULT_TOGGLE_HOTKEY})`} placement="top">
+                      <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_TOGGLE_HOTKEY})`} placement="top">
                         <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleRestoreHotkey}
-                          aria-label={language === 'es' ? 'Restaurar atajo predeterminado' : 'Restore default shortcut'}>
+                          aria-label={TRANSLATIONS[language].settings.restoreDefaultShortcut}>
                           <RotateCcw size={14} aria-hidden="true" />
                         </button>
                       </Tooltip>
-                      <Tooltip label={language === 'es' ? 'Limpiar atajo' : 'Clear shortcut'} placement="top">
+                      <Tooltip label={TRANSLATIONS[language].settings.clearShortcut} placement="top">
                         <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleClearHotkey}
-                          aria-label={language === 'es' ? 'Limpiar atajo' : 'Clear shortcut'}>
+                          aria-label={TRANSLATIONS[language].settings.clearShortcut}>
                           <BrushCleaning size={14} aria-hidden="true" />
                         </button>
                       </Tooltip>
@@ -2020,8 +1990,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => onRememberLastNoteChange(!rememberLastNote)}>
                     <SettingsOptionCopy icon={<Rows3 />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Restaurar sesión de pestañas' : 'Restore latest tabs session'}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'La app se reabrirá con todas tus pestañas y la nota activa de la sesión anterior' : 'The app reopens with all your tabs and active note from the last session'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.restoreLatestTabsSession}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.theAppReopensWithAllYourTabsAnd}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${rememberLastNote ? 'active' : ''}`} />
                   </label>
@@ -2037,8 +2007,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => onAutosaveEnabledChange(!autosaveEnabled)}>
                     <SettingsOptionCopy icon={<Save />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Autoguardado' : 'Autosave'}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'Guardar automáticamente al editar. Si se desactiva, usa el botón Guardar en el editor.' : 'Save changes automatically as you type. If disabled, save changes manually.'}</span>
+                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.autosave}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.saveChangesAutomaticallyAsYouTypeIfDisabled}</span>
                     </SettingsOptionCopy>
                     <div 
                       className={`custom-switch ${autosaveEnabled ? 'active' : ''}`}
@@ -2059,8 +2029,8 @@ export default function SettingsModal({
                       onClick={() => onAutoUnlockCapsLockChange(!autoUnlockCapsLock)}
                     >
                       <SettingsOptionCopy icon={<Keyboard />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Desactivar Bloq Mayús por inactividad' : 'Auto-unlock Caps Lock on inactivity'}</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'Desactiva físicamente el Bloq Mayús tras un periodo ajustable de inactividad de teclado en el editor' : 'Physically turns off Caps Lock after a configurable period of keyboard inactivity in the editor'}</span>
+                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}</span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}</span>
                       </SettingsOptionCopy>
                       <div
                         className={`custom-switch ${autoUnlockCapsLock ? 'active' : ''}`}
@@ -2085,7 +2055,7 @@ export default function SettingsModal({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
                             <Clock3 size={13} aria-hidden="true" />
-                            {language === 'es' ? 'Tiempo de inactividad' : 'Inactivity timeout'}
+                            {TRANSLATIONS[language].settings.inactivityTimeout}
                           </span>
                           <span style={{ fontSize: 11, color: 'var(--accent-light)', fontWeight: 700 }}>
                             {(() => {
@@ -2121,7 +2091,7 @@ export default function SettingsModal({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
                             <Volume2 size={13} aria-hidden="true" />
-                            {language === 'es' ? 'Sonido de Bloq Mayús' : 'Caps Lock Sound'}
+                            {TRANSLATIONS[language].settings.capsLockSound}
                           </span>
                         </div>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -2129,13 +2099,13 @@ export default function SettingsModal({
                             value={capsLockSound}
                             onChange={(val) => onCapsLockSoundChange(val)}
                             options={[
-                              { value: 'off', label: language === 'es' ? 'Silenciar (Sin sonido)' : 'Muted (No sound)' },
-                              { value: 'mechanical-click', label: language === 'es' ? 'Click Mecánico ⌨️' : 'Mechanical Click ⌨️' },
-                              { value: 'cyber-beep', label: language === 'es' ? 'Chirp Cyber-Beep 🔊' : 'Cyber-Beep Chirp 🔊' },
-                              { value: 'digital-chime', label: language === 'es' ? 'Chime Digital 🎵' : 'Digital Chime 🎵' },
-                              { value: 'glitch-blip', label: language === 'es' ? 'Blip de Glitch ⚡' : 'Glitch Blip ⚡' },
+                              { value: 'off', label: TRANSLATIONS[language].settings.soundPresets.off },
+                              { value: 'mechanical-click', label: TRANSLATIONS[language].settings.soundPresets.click },
+                              { value: 'cyber-beep', label: TRANSLATIONS[language].settings.soundPresets.beep },
+                              { value: 'digital-chime', label: TRANSLATIONS[language].settings.soundPresets.chime },
+                              { value: 'glitch-blip', label: TRANSLATIONS[language].settings.soundPresets.glitch },
                             ]}
-                            ariaLabel={language === 'es' ? 'Sonido de Bloq Mayús' : 'Caps Lock Sound'}
+                            ariaLabel={TRANSLATIONS[language].settings.capsLockSound}
                             shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
                           />
                           <button
@@ -2144,7 +2114,7 @@ export default function SettingsModal({
                             style={{ gap: 4, fontSize: 12, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', flexShrink: 0 }}
                           >
                             <Volume2 size={14} />
-                            {language === 'es' ? 'Escuchar' : 'Preview'}
+                            {TRANSLATIONS[language].settings.soundPreview}
                           </button>
                         </div>
 
@@ -2152,7 +2122,7 @@ export default function SettingsModal({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
                             <Volume2 size={13} aria-hidden="true" />
-                            {language === 'es' ? 'Ámbito del sonido' : 'Sound Scope'}
+                            {TRANSLATIONS[language].settings.soundScope}
                           </span>
                         </div>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -2160,10 +2130,10 @@ export default function SettingsModal({
                             value={capsLockSoundScope}
                             onChange={(val) => onCapsLockSoundScopeChange(val)}
                             options={[
-                              { value: 'app', label: language === 'es' ? 'Solo dentro de la app 📱' : 'Only inside the app 📱' },
-                              { value: 'global', label: language === 'es' ? 'Global en el sistema 🌍' : 'Global in the system 🌍' },
+                              { value: 'app', label: TRANSLATIONS[language].settings.scopeApp },
+                              { value: 'global', label: TRANSLATIONS[language].settings.scopeGlobal },
                             ]}
-                            ariaLabel={language === 'es' ? 'Ámbito del sonido' : 'Sound Scope'}
+                            ariaLabel={TRANSLATIONS[language].settings.soundScope}
                             shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
                           />
                         </div>
@@ -2172,7 +2142,7 @@ export default function SettingsModal({
                   </div>
                 </div>
             </div>
-            <SettingsSearchItem searchText={language === 'es' ? 'Diccionario personal corrector ortográfico palabras' : 'Personal dictionary spell checker words'}>
+            <SettingsSearchItem searchText={TRANSLATIONS[language].settings.personalDictionarySpellCheckerWords}>
               <DictionaryWordsManager language={language} />
             </SettingsSearchItem>
             </SettingsSearchGroup>
@@ -2182,8 +2152,8 @@ export default function SettingsModal({
           {(searching || tab === 'appearance') && (
             <SettingsSearchGroup label={getTabLabel('appearance')}>
             <div className="settings-card settings-theme-card">
-                <h3 className="settings-theme-heading">{language === 'es' ? 'Tema' : 'Theme'}</h3>
-                <div className="settings-theme-grid" role="radiogroup" aria-label={language === 'es' ? 'Tema' : 'Theme'}>
+                <h3 className="settings-theme-heading">{TRANSLATIONS[language].onboarding.theme}</h3>
+                <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
                   {THEMES.map((theme, index) => {
                     const isCurrent = currentTheme === theme.id;
                     const themeName = language === 'es' ? (theme.nameEs || theme.name) : (theme.nameEn || theme.name);
@@ -2220,7 +2190,7 @@ export default function SettingsModal({
 
             <div className="settings-card">
                 <SettingsHeading icon={<Droplets />}>
-                  {language === 'es' ? 'Intensidad de color' : 'Color Intensity'}
+                  {TRANSLATIONS[language].settings.intensity}
                 </SettingsHeading>
               <div style={{
                 opacity: isColorfulTheme(currentTheme) ? 1 : 0.4,
@@ -2228,7 +2198,7 @@ export default function SettingsModal({
                 transition: 'opacity var(--transition)',
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Intensidad' : 'Intensity'}</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.intensity2}</span>
                   <span style={{ fontSize: 13, color: 'var(--accent-light)', fontWeight: 700, background: 'var(--accent-dim)', padding: '2px 8px', borderRadius: 4 }}>
                     {colorIntensity}%
                   </span>
@@ -2240,8 +2210,8 @@ export default function SettingsModal({
                   style={{ width: '100%', accentColor: 'var(--accent)' }}
                 />
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                  <span>{language === 'es' ? 'Suave' : 'Soft'}</span>
-                  <span>{language === 'es' ? 'Intenso' : 'Vibrant'}</span>
+                  <span>{TRANSLATIONS[language].settings.intensitySoft}</span>
+                  <span>{TRANSLATIONS[language].settings.vibrant}</span>
                 </div>
                 {!isColorfulTheme(currentTheme) && (
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, fontStyle: 'italic' }}>
@@ -2253,7 +2223,7 @@ export default function SettingsModal({
 
             <div className="settings-card">
                 <SettingsHeading icon={<Image />}>
-                  {language === 'es' ? 'Fondo Personalizado' : 'Custom Background'}
+                  {TRANSLATIONS[language].settings.customBg}
                 </SettingsHeading>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -2276,7 +2246,7 @@ export default function SettingsModal({
                           if (url) onBgImageChange(url);
                         }}
                       >
-                        {language === 'es' ? 'Cambiar imagen' : 'Change image'}
+                        {TRANSLATIONS[language].settings.changeImage2}
                       </button>
                       {bgImage && (
                         <button 
@@ -2293,7 +2263,7 @@ export default function SettingsModal({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{language === 'es' ? 'Efecto Glass (Desenfoque)' : 'Glass Blur Effect'}</span>
+                        <span style={{ color: 'var(--text-primary)' }}>{TRANSLATIONS[language].settings.glassBlurEffect}</span>
                         <span style={{ color: 'var(--accent-light)' }}>{glassBlur}px</span>
                       </div>
                       <input 
@@ -2305,7 +2275,7 @@ export default function SettingsModal({
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{language === 'es' ? 'Opacidad del Overlay' : 'Overlay Opacity'}</span>
+                        <span style={{ color: 'var(--text-primary)' }}>{TRANSLATIONS[language].settings.opacityOverlay}</span>
                         <span style={{ color: 'var(--accent-light)' }}>{Math.round(bgOpacity * 100)}%</span>
                       </div>
                       <input 
@@ -2320,26 +2290,26 @@ export default function SettingsModal({
 
             <div className="settings-card settings-editor-card">
               <SettingsHeading icon={<PanelLeft />}>
-                {language === 'es' ? 'Editor' : 'Editor'}
+                {TRANSLATIONS[language].settings.editor}
               </SettingsHeading>
               <div className="settings-option-stack">
                 <div className="settings-option-row">
                   <SettingsOptionCopy icon={<PanelLeft />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Ancho de pestañas' : 'Tab Width'}
+                      {TRANSLATIONS[language].settings.tabWidth}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Elige el tamaño horizontal de las pestañas en el editor' : 'Choose the horizontal size of tabs in the editor'}
+                      {TRANSLATIONS[language].settings.chooseTheHorizontalSizeOfTabsInThe}
                     </span>
                   </SettingsOptionCopy>
                   <CustomSelect
                     value={tabsWidthMode}
                     onChange={(val) => onTabsWidthModeChange(val as 'normal' | 'wide')}
                     options={[
-                      { value: 'normal', label: language === 'es' ? 'Normal' : 'Normal' },
-                      { value: 'wide', label: language === 'es' ? 'Ancho (+30%)' : 'Wide (+30%)' },
+                      { value: 'normal', label: TRANSLATIONS[language].settings.normal },
+                      { value: 'wide', label: TRANSLATIONS[language].settings.wide30 },
                     ]}
-                    ariaLabel={language === 'es' ? 'Ancho de pestañas' : 'Tab Width'}
+                    ariaLabel={TRANSLATIONS[language].settings.tabWidth}
                     className="settings-option-select"
                   />
                 </div>
@@ -2347,10 +2317,10 @@ export default function SettingsModal({
                 <label className="settings-option-row" onClick={() => onShowLineCounterChange(!showLineCounter)}>
                   <SettingsOptionCopy icon={<Rows3 />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Mostrar contador de líneas' : 'Show line counter'}
+                      {TRANSLATIONS[language].settings.showLineCounter2}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra la línea y columna actual en el editor' : 'Display current line and column in the editor'}
+                      {TRANSLATIONS[language].settings.displayCurrentLineAndColumnInTheEditor}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showLineCounter ? 'active' : ''}`} />
@@ -2359,10 +2329,10 @@ export default function SettingsModal({
                 <label className="settings-option-row" onClick={() => onShowLineGutterChange(!showLineGutter)}>
                   <SettingsOptionCopy icon={<Hash />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Líneas numeradas (gutter)' : 'Line numbers (gutter)'}
+                      {TRANSLATIONS[language].settings.lineNumbersGutter}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra la numeración de líneas al costado izquierdo del editor' : 'Show line numbers on the left side of the editor'}
+                      {TRANSLATIONS[language].settings.showLineNumbersOnTheLeftSideOf}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showLineGutter ? 'active' : ''}`} />
@@ -2371,10 +2341,10 @@ export default function SettingsModal({
                 <label className="settings-option-row" onClick={() => onShowWrapGuidesChange(!showWrapGuides)}>
                   <SettingsOptionCopy icon={<WrapText />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Guías de continuación de línea' : 'Wrapped line guides'}
+                      {TRANSLATIONS[language].settings.wrappedLineGuides}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Marca los renglones de continuación en el gutter' : 'Mark wrapped continuation rows in the gutter'}
+                      {TRANSLATIONS[language].settings.markWrappedContinuationRowsInTheGutter}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showWrapGuides ? 'active' : ''}`} />
@@ -2383,10 +2353,10 @@ export default function SettingsModal({
                 <label className="settings-option-row" onClick={() => onShowMinimapChange(!showMinimap)}>
                   <SettingsOptionCopy icon={<Map />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Minimapa' : 'Minimap'}
+                      {TRANSLATIONS[language].settings.minimap}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra un minimapa del documento para navegación rápida' : 'Show a document minimap for quick navigation'}
+                      {TRANSLATIONS[language].settings.showADocumentMinimapForQuickNavigation}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showMinimap ? 'active' : ''}`} />
@@ -2395,10 +2365,10 @@ export default function SettingsModal({
                 <label className="settings-option-row" onClick={() => onShowWordCounterChange(!showWordCounter)}>
                   <SettingsOptionCopy icon={<Hash />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Contador de palabras' : 'Word counter'}
+                      {TRANSLATIONS[language].settings.wordCounter}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra palabras, caracteres y tiempo de lectura en la barra de estado' : 'Show words, characters and reading time in the status bar'}
+                      {TRANSLATIONS[language].settings.showWordsCharactersAndReadingTimeInThe}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showWordCounter ? 'active' : ''}`} />
@@ -2407,10 +2377,10 @@ export default function SettingsModal({
                 <label className="settings-option-row" onClick={() => onShowKeyboardIndicatorsChange(!showKeyboardIndicators)}>
                   <SettingsOptionCopy icon={<Keyboard />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Indicadores de teclado' : 'Keyboard indicators'}
+                      {TRANSLATIONS[language].settings.keyboardIndicators}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra CAPS, NUM e INS en el pie del editor' : 'Show CAPS, NUM and INS in the editor footer'}
+                      {TRANSLATIONS[language].settings.showCAPSNUMAndINSInTheEditor}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showKeyboardIndicators ? 'active' : ''}`} />
@@ -2419,10 +2389,10 @@ export default function SettingsModal({
                 <button type="button" role="switch" aria-checked={showFloatingToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowFloatingToolbarChange(!showFloatingToolbar)}>
                   <SettingsOptionCopy icon={<Sparkles />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Barra flotante de texto' : 'Floating text toolbar'}
+                      {TRANSLATIONS[language].settings.floatingTextToolbar}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra la mini barra al seleccionar texto en el editor' : 'Show the mini toolbar when selecting text in the editor'}
+                      {TRANSLATIONS[language].settings.showTheMiniToolbarWhenSelectingTextIn}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showFloatingToolbar ? 'active' : ''}`} />
@@ -2430,10 +2400,10 @@ export default function SettingsModal({
                 <button type="button" role="switch" aria-checked={showImageToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowImageToolbarChange(!showImageToolbar)}>
                   <SettingsOptionCopy icon={<Image />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Barra de imagen' : 'Image toolbar'}
+                      {TRANSLATIONS[language].settings.imageToolbar}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra la barra de alineación y tamaño al seleccionar una imagen' : 'Show alignment and size controls when selecting an image'}
+                      {TRANSLATIONS[language].settings.showAlignmentAndSizeControlsWhenSelectingAn}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showImageToolbar ? 'active' : ''}`} />
@@ -2441,10 +2411,10 @@ export default function SettingsModal({
                 <button type="button" role="switch" aria-checked={showTableToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowTableToolbarChange(!showTableToolbar)}>
                   <SettingsOptionCopy icon={<LayoutGrid />}>
                     <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {language === 'es' ? 'Barra de tablas' : 'Table toolbar'}
+                      {TRANSLATIONS[language].settings.tableToolbar}
                     </span>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {language === 'es' ? 'Muestra los controles de filas, columnas y encabezados al editar una tabla' : 'Show row, column and header controls when editing a table'}
+                      {TRANSLATIONS[language].settings.showRowColumnAndHeaderControlsWhenEditing}
                     </span>
                   </SettingsOptionCopy>
                   <div className={`custom-switch ${showTableToolbar ? 'active' : ''}`} />
@@ -2454,11 +2424,9 @@ export default function SettingsModal({
 
             <div className="settings-card settings-toolbar-card">
               <SettingsHeading icon={<SlidersHorizontal />}>
-                {language === 'es' ? 'Barra de herramientas' : 'Toolbar'}
+                {TRANSLATIONS[language].settings.toolbar}
               </SettingsHeading>
-              <p className="settings-toolbar-help">{language === 'es'
-                ? 'Marca los botones que quieres en la barra. Los demás siguen disponibles en Más (···). También puedes ocultarlos con clic derecho en el editor.'
-                : 'Check the buttons you want in the toolbar. The rest stay available in More (···). You can also hide them by right-clicking in the editor.'}</p>
+              <p className="settings-toolbar-help">{TRANSLATIONS[language].settings.checkTheButtonsYouWantInTheToolbar}</p>
               {(() => {
                 const hidden = new Set(hiddenToolbarIds.filter((id): id is ToolbarItemDef['id'] => TOOLBAR_ITEMS.some(item => item.id === id)));
                 const groups: { es: string; en: string; ids: ToolbarItemDef['id'][] }[] = [
@@ -2471,11 +2439,9 @@ export default function SettingsModal({
                 ];
                 return <>
                   <div className="settings-toolbar-summary">
-                    <span role="status">{language === 'es'
-                      ? `En la barra: ${TOOLBAR_ITEMS.length - hidden.size} · En Más: ${hidden.size}`
-                      : `In toolbar: ${TOOLBAR_ITEMS.length - hidden.size} · In More: ${hidden.size}`}</span>
+                    <span role="status">{fill(TRANSLATIONS[language].settings.inToolbarSizeInMoreValue2, { size: TOOLBAR_ITEMS.length - hidden.size, value2: hidden.size })}</span>
                     <button type="button" className="btn btn-ghost" disabled={!hidden.size} onClick={() => onHiddenToolbarIdsChange([])}>
-                      <RotateCcw size={13} />{language === 'es' ? 'Mostrar todos' : 'Show all'}
+                      <RotateCcw size={13} />{TRANSLATIONS[language].settings.showAll}
                     </button>
                   </div>
                   <div className="settings-toolbar-groups">
@@ -2499,18 +2465,16 @@ export default function SettingsModal({
 
             <div className="settings-card">
               <SettingsHeading icon={<Type />}>
-                {language === 'es' ? 'Tipografía del Editor' : 'Editor Typography'}
+                {TRANSLATIONS[language].settings.editorTypography}
               </SettingsHeading>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
-                {language === 'es'
-                  ? 'Fuente base de todo el editor. Aplica a las notas completas, salvo el texto con fuente elegida desde la barra.'
-                  : 'Base font for the whole editor. Applies to entire notes, except text with a font picked from the toolbar.'}
+                {TRANSLATIONS[language].settings.baseFontForTheWholeEditorAppliesTo}
               </p>
               {(() => {
                 const activeFont = EDITOR_FONTS.find(f => f.id === (editorFont || DEFAULT_EDITOR_FONT)) || EDITOR_FONTS[0];
                 return (
                   <>
-                    <div role="radiogroup" aria-label={language === 'es' ? 'Tipografía del Editor' : 'Editor Typography'} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div role="radiogroup" aria-label={TRANSLATIONS[language].settings.editorTypography} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {EDITOR_FONTS.map(font => {
                         const isCurrent = (editorFont || DEFAULT_EDITOR_FONT) === font.id;
                         const fontName = language === 'es' ? font.nameEs : font.nameEn;
@@ -2578,7 +2542,7 @@ export default function SettingsModal({
                               {categoryLabel}
                             </span>
                             <span style={{ flexShrink: 0, fontSize: 11, color: isCurrent ? 'var(--accent-light)' : 'var(--text-muted)' }}>
-                              {isCurrent ? (language === 'es' ? '● Activa' : '● Active') : (language === 'es' ? 'Elegir' : 'Select')}
+                              {isCurrent ? (TRANSLATIONS[language].settings.active2) : (TRANSLATIONS[language].settings.select)}
                             </span>
                           </button>
                         );
@@ -2616,16 +2580,16 @@ export default function SettingsModal({
                 {/* Card 1: Comportamiento / Behavior */}
                 <div className="settings-card settings-floating-card">
                   <SettingsHeading icon={<StickyNote />}>
-                    {language === 'es' ? 'Comportamiento de notas flotantes' : 'Floating notes behavior'}
+                    {TRANSLATIONS[language].settings.floatingNotesBehavior}
                   </SettingsHeading>
                   <div className="settings-option-stack">
                     <label className="settings-option-row" onClick={() => handleToggleStickyRestore(!stickyRestoreOnStartup)}>
                       <SettingsOptionCopy icon={<History />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Restaurar notas flotantes al iniciar' : 'Restore floating notes on startup'}
+                          {TRANSLATIONS[language].settings.stickyRestoreOnStartup}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es' ? 'Vuelve a abrir en el escritorio las notas flotantes que estaban activas al cerrar' : 'Reopens active desktop floating notes when CyberNotes starts'}
+                          {TRANSLATIONS[language].settings.reopensActiveDesktopFloatingNotesWhenCyberNotesStarts}
                         </span>
                       </SettingsOptionCopy>
                       <div className={`custom-switch ${stickyRestoreOnStartup ? 'active' : ''}`} />
@@ -2634,10 +2598,10 @@ export default function SettingsModal({
                     <label className="settings-option-row" onClick={() => handleToggleStickySkipTaskbar(!stickySkipTaskbar)}>
                       <SettingsOptionCopy icon={<LayoutGrid />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Notas flotantes en modo widget' : 'Floating notes as desktop widgets'}
+                          {TRANSLATIONS[language].settings.stickySkipTaskbar}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es' ? 'Oculta las notas flotantes de la barra de tareas para no saturarla' : 'Hides floating notes from the taskbar to avoid cluttering it'}
+                          {TRANSLATIONS[language].settings.stickySkipTaskbarDesc}
                         </span>
                       </SettingsOptionCopy>
                       <div className={`custom-switch ${stickySkipTaskbar ? 'active' : ''}`} />
@@ -2646,22 +2610,20 @@ export default function SettingsModal({
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<ShieldCheck />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Bloqueo de notas flotantes' : 'Floating notes session lock action'}
+                          {TRANSLATIONS[language].settings.stickyLockAction}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es'
-                            ? 'Elige si las notas se ocultan o permanecen visibles con una capa opaca desenfocada mientras CyberNotes está bloqueado.'
-                            : 'Choose whether notes are hidden or remain visible behind an opaque, blurred layer while CyberNotes is locked.'}
+                          {TRANSLATIONS[language].settings.chooseWhetherNotesAreHiddenOrRemainVisible}
                         </span>
                       </SettingsOptionCopy>
                       <CustomSelect
                         value={stickyLockAction}
                         onChange={(val) => handleChangeStickyLockAction(val as 'hide' | 'shield')}
                         options={[
-                          { value: 'hide', label: language === 'es' ? 'Ocultar mientras esté bloqueado' : 'Hide while locked' },
-                          { value: 'shield', label: language === 'es' ? 'Mantener visibles con una capa opaca desenfocada' : 'Keep visible with an opaque, blurred layer' },
+                          { value: 'hide', label: TRANSLATIONS[language].settings.hideWhileLocked },
+                          { value: 'shield', label: TRANSLATIONS[language].settings.keepVisibleWithAnOpaqueBlurredLayer },
                         ]}
-                        ariaLabel={language === 'es' ? 'Bloqueo de notas flotantes' : 'Floating notes session lock action'}
+                        ariaLabel={TRANSLATIONS[language].settings.stickyLockAction}
                         className="settings-option-select"
                       />
                     </div>
@@ -2670,12 +2632,10 @@ export default function SettingsModal({
                     <div className="settings-option-row" style={{ alignItems: 'center' }}>
                       <SettingsOptionCopy icon={<Keyboard />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Atajo global de notas flotantes' : 'Global floating notes shortcut'}
+                          {TRANSLATIONS[language].settings.globalFloatingNotesShortcut}
                         </span>
                         <span style={{ fontSize: 11, color: stickyHotkeyError ? 'var(--danger)' : 'var(--text-muted)' }}>
-                          {stickyHotkeyError ?? (language === 'es'
-                            ? 'Atajo global para mostrar u ocultar todas las notas flotantes activas. Clic para asignar, Esc para cancelar.'
-                            : 'Global shortcut to show/hide all active floating notes. Click to set, Esc to cancel.')}
+                          {stickyHotkeyError ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideAllActiveFloating)}
                         </span>
                       </SettingsOptionCopy>
                       <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -2686,8 +2646,8 @@ export default function SettingsModal({
                           value={isCapturingStickyHotkey ? (stickyHotkeyPreview ?? '') : (stickyToggleHotkey || '')}
                           placeholder={
                             isCapturingStickyHotkey
-                              ? (language === 'es' ? 'Pulsa las teclas…' : 'Press keys…')
-                              : (stickyToggleHotkey ? stickyToggleHotkey : (language === 'es' ? 'Desactivado' : 'Disabled'))
+                              ? (TRANSLATIONS[language].settings.pressKeys)
+                              : (stickyToggleHotkey ? stickyToggleHotkey : (TRANSLATIONS[language].settings.disabled))
                           }
                           onClick={() => { setStickyHotkeyError(null); setStickyHotkeyPreview(null); setIsCapturingStickyHotkey(true); }}
                           onKeyDown={handleStickyHotkeyKeyDown}
@@ -2711,15 +2671,15 @@ export default function SettingsModal({
                             transition: 'all 0.15s ease',
                           }}
                         />
-                        <Tooltip label={`${language === 'es' ? 'Restaurar atajo predeterminado' : 'Restore default shortcut'} (${DEFAULT_STICKY_TOGGLE_HOTKEY})`} placement="top">
+                        <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_STICKY_TOGGLE_HOTKEY})`} placement="top">
                           <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleRestoreStickyHotkey}
-                            aria-label={language === 'es' ? 'Restaurar atajo predeterminado' : 'Restore default shortcut'}>
+                            aria-label={TRANSLATIONS[language].settings.restoreDefaultShortcut}>
                             <RotateCcw size={14} aria-hidden="true" />
                           </button>
                         </Tooltip>
-                        <Tooltip label={language === 'es' ? 'Limpiar atajo' : 'Clear shortcut'} placement="top">
+                        <Tooltip label={TRANSLATIONS[language].settings.clearShortcut} placement="top">
                           <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleClearStickyHotkey}
-                            aria-label={language === 'es' ? 'Limpiar atajo' : 'Clear shortcut'}>
+                            aria-label={TRANSLATIONS[language].settings.clearShortcut}>
                             <BrushCleaning size={14} aria-hidden="true" />
                           </button>
                         </Tooltip>
@@ -2731,24 +2691,20 @@ export default function SettingsModal({
                 {/* Card 2: Valores predeterminados / Defaults for new notes */}
                 <div className="settings-card">
                   <SettingsHeading icon={<Sparkles />}>
-                    {language === 'es' ? 'Predeterminados para nuevas notas' : 'Defaults for new notes'}
+                    {TRANSLATIONS[language].settings.defaultsForNewNotes}
                   </SettingsHeading>
                   <p className="setting-desc" style={{ marginBottom: 16 }}>
-                    {language === 'es'
-                      ? 'Configura la apariencia inicial y comportamiento de las nuevas notas flotantes al crearlas.'
-                      : 'Configure the initial appearance and behavior for newly created floating notes.'}
+                    {TRANSLATIONS[language].settings.configureTheInitialAppearanceAndBehaviorForNewly}
                   </p>
                   <div className="settings-option-stack">
                     {/* Default Color */}
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Palette />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Color predeterminado' : 'Default note color'}
+                          {TRANSLATIONS[language].settings.stickyDefaultColor}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es'
-                            ? 'Color aplicado automáticamente al crear nuevas notas flotantes'
-                            : 'Color applied automatically when creating new floating notes'}
+                          {TRANSLATIONS[language].settings.stickyDefaultColorDesc}
                         </span>
                       </SettingsOptionCopy>
                       <CustomSelect
@@ -2757,7 +2713,7 @@ export default function SettingsModal({
                         options={[
                           {
                             value: 'random',
-                            label: language === 'es' ? 'Aleatorio (Random)' : 'Random',
+                            label: TRANSLATIONS[language].settings.stickyColorRandom,
                             icon: <span style={{ fontSize: 13, lineHeight: 1 }}>🎲</span>,
                           },
                           {
@@ -2811,7 +2767,7 @@ export default function SettingsModal({
                             icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['cyber-red'], boxShadow: `0 0 5px ${STICKY_ACCENTS['cyber-red']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
                           },
                         ]}
-                        ariaLabel={language === 'es' ? 'Color predeterminado' : 'Default note color'}
+                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultColor}
                         className="settings-option-select"
                       />
                     </div>
@@ -2820,25 +2776,23 @@ export default function SettingsModal({
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Droplets />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Opacidad predeterminada' : 'Default note opacity'}
+                          {TRANSLATIONS[language].settings.stickyDefaultOpacity}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es'
-                            ? 'Nivel de opacidad o transparencia inicial para nuevas notas flotantes'
-                            : 'Initial opacity and transparency level for newly created floating notes'}
+                          {TRANSLATIONS[language].settings.stickyDefaultOpacityDesc}
                         </span>
                       </SettingsOptionCopy>
                       <CustomSelect
                         value={String(stickyDefaultOpacity)}
                         onChange={(val) => handleChangeStickyDefaultOpacity(Number(val))}
                         options={[
-                          { value: '1', label: `100% (${language === 'es' ? 'Opaca / Por defecto' : 'Opaque / Default'})` },
+                          { value: '1', label: `100% (${TRANSLATIONS[language].settings.opaqueDefault})` },
                           { value: '0.9', label: '90%' },
                           { value: '0.8', label: '80%' },
                           { value: '0.7', label: '70%' },
-                          { value: '0.6', label: `60% (${language === 'es' ? 'Máx. transparencia' : 'Max transparency'})` },
+                          { value: '0.6', label: `60% (${TRANSLATIONS[language].settings.maxTransparency})` },
                         ]}
-                        ariaLabel={language === 'es' ? 'Opacidad predeterminada' : 'Default note opacity'}
+                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultOpacity}
                         className="settings-option-select"
                       />
                     </div>
@@ -2847,12 +2801,10 @@ export default function SettingsModal({
                     <label className="settings-option-row" onClick={() => handleToggleStickyDefaultPinned(!stickyDefaultPinned)}>
                       <SettingsOptionCopy icon={<Pin />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Fijar al frente por defecto' : 'Always on top by default'}
+                          {TRANSLATIONS[language].settings.stickyDefaultPinned}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es'
-                            ? 'Mantiene las nuevas notas flotantes siempre visibles sobre otras ventanas (📌)'
-                            : 'Keeps newly created floating notes always visible above other windows (📌)'}
+                          {TRANSLATIONS[language].settings.stickyDefaultPinnedDesc}
                         </span>
                       </SettingsOptionCopy>
                       <div className={`custom-switch ${stickyDefaultPinned ? 'active' : ''}`} />
@@ -2862,12 +2814,10 @@ export default function SettingsModal({
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<SlidersHorizontal />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Zoom predeterminado' : 'Default zoom level'}
+                          {TRANSLATIONS[language].settings.stickyDefaultZoom}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es'
-                            ? 'Escala inicial de texto para nuevas notas flotantes'
-                            : 'Initial text display scale for newly created floating notes'}
+                          {TRANSLATIONS[language].settings.stickyDefaultZoomDesc}
                         </span>
                       </SettingsOptionCopy>
                       <CustomSelect
@@ -2875,12 +2825,12 @@ export default function SettingsModal({
                         onChange={(val) => handleChangeStickyDefaultZoom(Number(val))}
                         options={[
                           { value: '0.9', label: '90%' },
-                          { value: '1', label: `100% (${language === 'es' ? 'Normal / Por defecto' : 'Normal / Default'})` },
+                          { value: '1', label: `100% (${TRANSLATIONS[language].settings.normalDefault})` },
                           { value: '1.1', label: '110%' },
                           { value: '1.2', label: '120%' },
                           { value: '1.3', label: '130%' },
                         ]}
-                        ariaLabel={language === 'es' ? 'Zoom predeterminado' : 'Default zoom level'}
+                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultZoom}
                         className="settings-option-select"
                       />
                     </div>
@@ -2889,23 +2839,21 @@ export default function SettingsModal({
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Maximize2 />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Tamaño predeterminado' : 'Default window size'}
+                          {TRANSLATIONS[language].settings.stickyDefaultSize}
                         </span>
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {language === 'es'
-                            ? 'Dimensiones iniciales de la ventana al crear nuevas notas flotantes'
-                            : 'Initial window dimensions when creating new floating notes'}
+                          {TRANSLATIONS[language].settings.stickyDefaultSizeDesc}
                         </span>
                       </SettingsOptionCopy>
                       <CustomSelect
                         value={stickyDefaultSize}
                         onChange={(val) => handleChangeStickyDefaultSize(val)}
                         options={[
-                          { value: 'compact', label: language === 'es' ? 'Compacto (280 × 300)' : 'Compact (280 × 300)' },
-                          { value: 'standard', label: language === 'es' ? 'Estándar (320 × 360) · Recomendado' : 'Standard (320 × 360) · Default' },
-                          { value: 'large', label: language === 'es' ? 'Amplio (400 × 450)' : 'Large (400 × 450)' },
+                          { value: 'compact', label: TRANSLATIONS[language].settings.stickySizeCompact },
+                          { value: 'standard', label: TRANSLATIONS[language].settings.standard320360Default },
+                          { value: 'large', label: TRANSLATIONS[language].settings.stickySizeLarge },
                         ]}
-                        ariaLabel={language === 'es' ? 'Tamaño predeterminado' : 'Default window size'}
+                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultSize}
                         className="settings-option-select"
                       />
                     </div>
@@ -2920,29 +2868,25 @@ export default function SettingsModal({
             <SettingsSearchGroup label={getTabLabel('security')}>
             <div className="settings-card">
               <SettingsHeading icon={<LockKeyhole />}>
-                {language === 'es' ? 'Contraseña' : 'Password'}
+                {TRANSLATIONS[language].lockScreen.placeholderPassword}
               </SettingsHeading>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
                 {hasPassword
-                  ? (language === 'es' 
-                      ? 'La contraseña protege el acceso a la app. Ingresa tu contraseña actual para cambiarla o quitarla.' 
-                      : 'The password protects access to the app. Enter your current password to change or remove it.')
-                  : (language === 'es' 
-                      ? 'La contraseña protege el acceso a la app. Define una contraseña para habilitar la protección.' 
-                      : 'The password protects access to the app. Set a password to enable protection.')}
+                  ? (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppEnter)
+                  : (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppSet)}
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
-                  <span>{language === 'es' ? 'Método de desbloqueo' : 'Unlock method'}</span>
+                  <span>{TRANSLATIONS[language].settings.unlockMethod}</span>
                   <CustomSelect
                     value={authMethod}
                     onChange={(val) => setAuthMethod(val === 'pin' ? 'pin' : 'password')}
                     options={[
-                      { value: 'password', label: language === 'es' ? 'Contraseña' : 'Password' },
-                      { value: 'pin', label: language === 'es' ? 'PIN (4 a 8 dígitos)' : 'PIN (4 to 8 digits)' },
+                      { value: 'password', label: TRANSLATIONS[language].lockScreen.placeholderPassword },
+                      { value: 'pin', label: TRANSLATIONS[language].settings.pIN4To8Digits },
                     ]}
-                    ariaLabel={language === 'es' ? 'Método de desbloqueo' : 'Unlock method'}
+                    ariaLabel={TRANSLATIONS[language].settings.unlockMethod}
                   />
                 </div>
                 {hasPassword && (
@@ -2953,8 +2897,8 @@ export default function SettingsModal({
                       onChange={e => setCurrentPwd(storedMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
                       inputMode={storedMethod === 'pin' ? 'numeric' : undefined}
                       placeholder={storedMethod === 'pin'
-                        ? (language === 'es' ? 'PIN actual' : 'Current PIN')
-                        : (language === 'es' ? 'Contraseña actual' : 'Current password')}
+                        ? (TRANSLATIONS[language].settings.currentPIN)
+                        : (TRANSLATIONS[language].settings.currentPassword)}
                       className="input"
                       style={{ paddingRight: 36 }}
                       onContextMenu={inputMenu.onContextMenu}
@@ -2977,8 +2921,8 @@ export default function SettingsModal({
                   onChange={e => setNewPwd(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
                   inputMode={authMethod === 'pin' ? 'numeric' : undefined}
                   placeholder={authMethod === 'pin'
-                    ? (language === 'es' ? 'Nuevo PIN (4 a 8 dígitos)' : 'New PIN (4 to 8 digits)')
-                    : (language === 'es' ? 'Nueva contraseña' : 'New password')}
+                    ? (TRANSLATIONS[language].lockScreen.newPIN4To8Digits)
+                    : (TRANSLATIONS[language].lockScreen.recoveryNewPassword)}
                   className="input"
                   onContextMenu={inputMenu.onContextMenu}
                 />
@@ -2989,8 +2933,8 @@ export default function SettingsModal({
                   onChange={e => setConfirmPwd(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
                   inputMode={authMethod === 'pin' ? 'numeric' : undefined}
                   placeholder={authMethod === 'pin'
-                    ? (language === 'es' ? 'Confirmar PIN' : 'Confirm PIN')
-                    : (language === 'es' ? 'Confirmar nueva contraseña' : 'Confirm new password')}
+                    ? (TRANSLATIONS[language].lockScreen.confirmPIN)
+                    : (TRANSLATIONS[language].lockScreen.recoveryConfirmPassword)}
                   className="input"
                   onKeyDown={e => { if (e.key === 'Enter') handleSetPassword(); }}
                   onContextMenu={inputMenu.onContextMenu}
@@ -3017,24 +2961,24 @@ export default function SettingsModal({
                   >
                     <Lock size={14} />
                     {pwdLoading
-                      ? (language === 'es' ? 'Guardando...' : 'Saving...')
+                      ? (TRANSLATIONS[language].editor.saving)
                       : (authMethod === 'pin'
-                        ? (language === 'es' ? 'Guardar PIN' : 'Save PIN')
-                        : (language === 'es' ? 'Guardar contraseña' : 'Save password'))}
+                        ? (TRANSLATIONS[language].settings.savePIN)
+                        : (TRANSLATIONS[language].security.savePassword))}
                   </button>
                   {hasPassword && (
                     <Tooltip
-                      label={language === 'es' ? 'Eliminar contraseña' : 'Delete password'}
+                      label={TRANSLATIONS[language].settings.deletePassword}
                       placement="top"
                     >
                     <button
                       className="btn btn-danger"
                       onClick={handleRemovePassword}
-                      aria-label={language === 'es' ? 'Eliminar contraseña' : 'Delete password'}
+                      aria-label={TRANSLATIONS[language].settings.deletePassword}
                       style={{ gap: 6 }}
                     >
                       <Trash2 size={14} />
-                      {language === 'es' ? 'Quitar' : 'Remove'}
+                      {TRANSLATIONS[language].security.removePassword}
                     </button>
                     </Tooltip>
                   )}
@@ -3051,7 +2995,7 @@ export default function SettingsModal({
                     style={{ gap: 8, fontSize: 'calc(13px * var(--ui-scale))', justifyContent: 'flex-start', width: '100%', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
                   >
                     <Lock size={14} />
-                    {language === 'es' ? 'Bloquear ahora' : 'Lock now'}
+                    {TRANSLATIONS[language].security.lockAppNow}
                   </button>
                 </>
               )}
@@ -3059,20 +3003,16 @@ export default function SettingsModal({
 
             <div className="settings-card">
               <SettingsHeading icon={<KeyRound />}>
-                {language === 'es' ? 'Código de recuperación' : 'Recovery code'}
+                {TRANSLATIONS[language].lockScreen.recoveryCodePlaceholder}
               </SettingsHeading>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
-                {language === 'es'
-                  ? 'Si olvidas tu contraseña, este código es la única forma de volver a entrar. Guárdalo fuera de este equipo.'
-                  : 'If you forget your password, this code is the only way back in. Store it away from this computer.'}
+                {TRANSLATIONS[language].settings.ifYouForgetYourPasswordThisCodeIs}
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {!hasPassword && (
                   <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
-                    {language === 'es'
-                      ? 'Define primero una contraseña o PIN arriba para poder generar un código.'
-                      : 'Set a password or PIN above first to generate a code.'}
+                    {TRANSLATIONS[language].settings.setAPasswordOrPINAboveFirstTo}
                   </p>
                 )}
 
@@ -3084,7 +3024,7 @@ export default function SettingsModal({
                     style={{ gap: 6, justifyContent: 'flex-start', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
                   >
                     <KeyRound size={14} />
-                    {language === 'es' ? 'Generar código de recuperación' : 'Generate recovery code'}
+                    {TRANSLATIONS[language].settings.generateRecoveryCode}
                   </button>
                 )}
 
@@ -3092,7 +3032,7 @@ export default function SettingsModal({
                   <>
                     <div style={{ fontSize: 12, color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Check size={14} />
-                      {language === 'es' ? 'Código de recuperación configurado' : 'Recovery code configured'}
+                      {TRANSLATIONS[language].settings.recoveryCodeConfigured}
                     </div>
                     <button
                       className="btn btn-ghost"
@@ -3101,7 +3041,7 @@ export default function SettingsModal({
                       style={{ gap: 6, justifyContent: 'flex-start', fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
                     >
                       <RotateCcw size={14} />
-                      {language === 'es' ? 'Regenerar código' : 'Regenerate code'}
+                      {TRANSLATIONS[language].settings.regenerateCode}
                     </button>
                   </>
                 )}
@@ -3112,8 +3052,8 @@ export default function SettingsModal({
                   value={recHint}
                   onChange={e => setRecHint(e.target.value)}
                   maxLength={120}
-                  placeholder={language === 'es' ? 'Pista opcional (visible en el login)' : 'Optional hint (shown at login)'}
-                  aria-label={language === 'es' ? 'Pista de contraseña' : 'Password hint'}
+                  placeholder={TRANSLATIONS[language].settings.optionalHintShownAtLogin}
+                  aria-label={TRANSLATIONS[language].settings.passwordHint}
                   className="input"
                   onContextMenu={inputMenu.onContextMenu}
                 />
@@ -3124,7 +3064,7 @@ export default function SettingsModal({
                   style={{ gap: 6, alignSelf: 'flex-start', fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
                 >
                   <Save size={14} />
-                  {language === 'es' ? 'Guardar pista' : 'Save hint'}
+                  {TRANSLATIONS[language].settings.saveHint}
                 </button>
 
                 {recMessage && (
@@ -3141,13 +3081,13 @@ export default function SettingsModal({
               </div>
             </div>
 
-            <SettingsSearchItem searchText={language === 'es' ? 'Registro de accesos historial bloqueos desbloqueos seguridad' : 'Access log history locks unlocks security'}>
+            <SettingsSearchItem searchText={TRANSLATIONS[language].settings.accessLogHistoryLocksUnlocksSecurity}>
               <AccessLogCard language={language} />
             </SettingsSearchItem>
 
             <div className="settings-card">
                 <SettingsHeading icon={<ShieldCheck />}>
-                  {language === 'es' ? 'Auto-bloqueo por inactividad' : 'Auto-lock on inactivity'}
+                  {TRANSLATIONS[language].security.autoLockTitle}
                 </SettingsHeading>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -3156,26 +3096,24 @@ export default function SettingsModal({
                       value={autoLockMinutes}
                       onChange={(val) => onAutoLockChange(parseInt(val, 10))}
                       options={[
-                        { value: '0', label: language === 'es' ? 'Nunca (Desactivado)' : 'Never (Disabled)' },
-                        { value: '1', label: language === 'es' ? 'Después de 1 minuto' : 'After 1 minute' },
-                        { value: '5', label: language === 'es' ? 'Después de 5 minutos' : 'After 5 minutes' },
-                        { value: '15', label: language === 'es' ? 'Después de 15 minutos' : 'After 15 minutes' },
-                        { value: '30', label: language === 'es' ? 'Después de 30 minutos' : 'After 30 minutes' },
-                        { value: '60', label: language === 'es' ? 'Después de 1 hora' : 'After 1 hour' },
-                        { value: '120', label: language === 'es' ? 'Después de 2 horas' : 'After 2 hours' },
-                        { value: '240', label: language === 'es' ? 'Después de 4 horas' : 'After 4 hours' },
-                        { value: '480', label: language === 'es' ? 'Después de 8 horas' : 'After 8 hours' },
-                        { value: '720', label: language === 'es' ? 'Después de 12 horas' : 'After 12 hours' },
-                        { value: '1440', label: language === 'es' ? 'Después de 24 horas' : 'After 24 hours' },
+                        { value: '0', label: TRANSLATIONS[language].security.autoLockOptions.never },
+                        { value: '1', label: TRANSLATIONS[language].security.autoLockOptions.m1 },
+                        { value: '5', label: TRANSLATIONS[language].security.autoLockOptions.m5 },
+                        { value: '15', label: TRANSLATIONS[language].security.autoLockOptions.m15 },
+                        { value: '30', label: TRANSLATIONS[language].security.autoLockOptions.m30 },
+                        { value: '60', label: TRANSLATIONS[language].security.autoLockOptions.h1 },
+                        { value: '120', label: TRANSLATIONS[language].security.autoLockOptions.h2 },
+                        { value: '240', label: TRANSLATIONS[language].security.autoLockOptions.h4 },
+                        { value: '480', label: TRANSLATIONS[language].security.autoLockOptions.h8 },
+                        { value: '720', label: TRANSLATIONS[language].security.autoLockOptions.h12 },
+                        { value: '1440', label: TRANSLATIONS[language].security.autoLockOptions.h24 },
                       ]}
-                      ariaLabel={language === 'es' ? 'Auto-bloqueo por inactividad' : 'Auto-lock on inactivity'}
+                      ariaLabel={TRANSLATIONS[language].security.autoLockTitle}
                       shellStyle={{ flex: 1 }}
                     />
                   </div>
                   <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
-                    {language === 'es' 
-                      ? 'La aplicación se bloqueará automáticamente si no detecta actividad del ratón o teclado durante el tiempo seleccionado.' 
-                      : 'The application will lock automatically if no mouse or keyboard activity is detected for the selected period.'}
+                    {TRANSLATIONS[language].settings.theApplicationWillLockAutomaticallyIfNoMouse}
                   </p>
                 </div>
             </div>
@@ -3187,11 +3125,9 @@ export default function SettingsModal({
             <SettingsSearchGroup label={getTabLabel('stats')}>
             <div className="settings-card">
               <SettingsHeading icon={<BarChart3 />}>
-                {language === 'es' ? 'Estadísticas de uso' : 'Usage statistics'}
+                {TRANSLATIONS[language].settings.usageStatistics}
                 <Tooltip
-                  label={language === 'es'
-                    ? 'Tus estadísticas nunca salen de esta app: sin cuentas, sin red, sin telemetría.'
-                    : 'Your stats never leave this app: no accounts, no network, no telemetry.'}
+                  label={TRANSLATIONS[language].settings.yourStatsNeverLeaveThisAppNoAccounts}
                   placement="top"
                 >
                   <span
@@ -3215,8 +3151,8 @@ export default function SettingsModal({
                 marginBottom: 10,
               }} onClick={() => handleToggleUsageStats(!usageStatsOn)}>
                 <SettingsOptionCopy icon={<BarChart3 />}>
-                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{language === 'es' ? 'Contar estadísticas' : 'Count statistics'}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{language === 'es' ? 'Aperturas y días activos' : 'Opens and active days'}</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.countStatistics}</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.opensAndActiveDays}</span>
                 </SettingsOptionCopy>
                 <div className={`custom-switch ${usageStatsOn ? 'active' : ''}`} />
               </label>
@@ -3233,15 +3169,15 @@ export default function SettingsModal({
                     >
                       <BarChart3 size={14} />
                       {usageLoading
-                        ? (language === 'es' ? 'Calculando...' : 'Calculating...')
-                        : (language === 'es' ? 'Mostrar estadísticas' : 'Show statistics')}
+                        ? (TRANSLATIONS[language].settings.calculating)
+                        : (TRANSLATIONS[language].settings.showStatistics)}
                     </button>
                     {usageError && (
                       <div style={{
                         padding: '8px 12px', borderRadius: 'var(--radius-sm)',
                         background: 'var(--danger-dim)', color: 'var(--danger)', fontSize: 12,
                       }}>
-                        {language === 'es' ? 'No se pudieron calcular' : 'Could not calculate'}
+                        {TRANSLATIONS[language].settings.couldNotCalculate}
                       </div>
                     )}
                   </div>
@@ -3255,7 +3191,7 @@ export default function SettingsModal({
                         onClick={handleHideUsageStats}
                         style={{ gap: 6, fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
                       >
-                        {language === 'es' ? 'Ocultar' : 'Hide'}
+                        {TRANSLATIONS[language].editor.hide}
                       </button>
                       <button
                         type="button"
@@ -3264,7 +3200,7 @@ export default function SettingsModal({
                         style={{ gap: 6, fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
                       >
                         <RotateCcw size={14} />
-                        {language === 'es' ? 'Restablecer estadísticas' : 'Reset statistics'}
+                        {TRANSLATIONS[language].settings.resetStatistics}
                       </button>
                     </div>
                   </>
@@ -3273,9 +3209,7 @@ export default function SettingsModal({
 
               {!usageStatsOn && (
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
-                  {language === 'es'
-                    ? 'Desactivado: no se registra nada y se borró el historial guardado.'
-                    : 'Disabled: nothing is recorded and saved history was deleted.'}
+                  {TRANSLATIONS[language].settings.disabledNothingIsRecordedAndSavedHistoryWas}
                 </p>
               )}
             </div>
@@ -3288,12 +3222,10 @@ export default function SettingsModal({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>              {/* Card 1: Copias de seguridad (Exportar / Importar) */}
               <div className="settings-card">
                 <SettingsHeading icon={<Database />}>
-                  {language === 'es' ? 'Respaldo manual' : 'Manual Backup'}
+                  {TRANSLATIONS[language].settings.manualBackup}
                 </SettingsHeading>
                 <p className="setting-desc" style={{ marginBottom: 16 }}>
-                  {language === 'es'
-                    ? 'Exporta o restaura todas tus notas, carpetas y configuraciones en formato JSON estándar.'
-                    : 'Export or restore all your notes, folders, and settings in standard JSON format.'}
+                  {TRANSLATIONS[language].settings.exportOrRestoreAllYourNotesFoldersAnd}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -3310,12 +3242,10 @@ export default function SettingsModal({
                   }}>
                     <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                       <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {language === 'es' ? 'Exportar copia de seguridad' : 'Export backup'}
+                        {TRANSLATIONS[language].settings.exportBackup2}
                       </span>
                       <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
-                        {language === 'es'
-                          ? 'Genera un archivo JSON portátil con notas, carpetas e imágenes incluidas.'
-                          : 'Create a portable JSON file with notes, folders, and images included.'}
+                        {TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
                       </span>
                     </div>
                     <button
@@ -3324,16 +3254,14 @@ export default function SettingsModal({
                         const ok = await window.cyberNotesAPI.exportData();
                         if (ok) await showDialog({
                           variant: 'success',
-                          title: language === 'es' ? 'Exportación completada' : 'Export complete',
-                          message: language === 'es'
-                            ? 'Datos exportados exitosamente, incluyendo las imágenes.'
-                            : 'Data successfully exported, including the images.',
+                          title: TRANSLATIONS[language].settings.exportComplete,
+                          message: TRANSLATIONS[language].settings.dataSuccessfullyExportedIncludingTheImages,
                         });
                       }}
                       style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px', color: 'var(--warning)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
                     >
                       <Upload size={15} />
-                      {language === 'es' ? 'Exportar' : 'Export'}
+                      {TRANSLATIONS[language].settings.export}
                     </button>
                   </div>
 
@@ -3350,12 +3278,10 @@ export default function SettingsModal({
                   }}>
                     <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                       <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {language === 'es' ? 'Importar copia de seguridad' : 'Import backup'}
+                        {TRANSLATIONS[language].settings.importBackup2}
                       </span>
                       <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
-                        {language === 'es'
-                          ? 'Combina notas y carpetas desde un archivo JSON previo.'
-                          : 'Merge notes and folders from a previous JSON file.'}
+                        {TRANSLATIONS[language].settings.mergeNotesAndFoldersFromAPreviousJSON}
                       </span>
                     </div>
                     <button
@@ -3365,27 +3291,23 @@ export default function SettingsModal({
                         const proceed = await showDialog({
                           variant: 'warning',
                           confirm: true,
-                          title: language === 'es' ? 'Importar backup' : 'Import backup',
-                          message: language === 'es'
-                            ? 'Importar un backup mezclará los datos con los actuales. ¿Deseas continuar?'
-                            : 'Importing a backup will merge data with current notes. Do you want to continue?',
+                          title: TRANSLATIONS[language].settings.importBackup3,
+                          message: TRANSLATIONS[language].settings.importingABackupWillMergeDataWithCurrent,
                         });
                         if (!proceed) return;
                         const ok = await window.cyberNotesAPI.importData();
                         if (ok) {
                           await showDialog({
                             variant: 'success',
-                            title: language === 'es' ? 'Importación completada' : 'Import complete',
-                            message: language === 'es'
-                              ? 'Datos importados correctamente. La aplicación se recargará.'
-                              : 'Data successfully imported. The application will reload.',
+                            title: TRANSLATIONS[language].settings.importComplete,
+                            message: TRANSLATIONS[language].settings.dataSuccessfullyImportedTheApplicationWillReload,
                           });
                           window.location.reload();
                         }
                       }}
                     >
                       <Download size={15} />
-                      {language === 'es' ? 'Importar' : 'Import'}
+                      {TRANSLATIONS[language].settings.import}
                     </button>
                   </div>
                 </div>
@@ -3394,12 +3316,10 @@ export default function SettingsModal({
               {/* Card 2: Respaldo automático programado */}
               <div className="settings-card">
                 <SettingsHeading icon={<Archive />}>
-                  {language === 'es' ? 'Respaldos automáticos' : 'Automatic Backups'}
+                  {TRANSLATIONS[language].settings.automaticBackups}
                 </SettingsHeading>
                 <p className="setting-desc" style={{ marginBottom: 16 }}>
-                  {language === 'es'
-                    ? 'Crea copias automáticas en la carpeta de respaldos y conserva las más recientes. Cada respaldo es un archivo JSON único con notas, carpetas, uso e imágenes dentro: portable y restaurable desde aquí, incluso en otro equipo.'
-                    : 'Creates backups in the backups folder on a schedule and keeps the most recent ones. Each backup is a single JSON file with notes, folders, usage, and images inside: portable and restorable from here, even on another computer.'}
+                  {TRANSLATIONS[language].settings.createsBackupsInTheBackupsFolderOnA}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -3415,10 +3335,10 @@ export default function SettingsModal({
                   }} onClick={() => handleToggleAutoBackup(!autoBackupEnabled)}>
                     <SettingsOptionCopy icon={<Archive />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Respaldo programado' : 'Scheduled backup'}
+                        {TRANSLATIONS[language].settings.scheduledBackup}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {language === 'es' ? 'Crear copias automáticamente en segundo plano' : 'Create copies automatically in the background'}
+                        {TRANSLATIONS[language].settings.createCopiesAutomaticallyInTheBackground}
                       </span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${autoBackupEnabled ? 'active' : ''}`} />
@@ -3435,21 +3355,21 @@ export default function SettingsModal({
                   }}>
                     <SettingsOptionCopy icon={<Clock3 />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Frecuencia' : 'Frequency'}
+                        {TRANSLATIONS[language].settings.frequency}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {language === 'es' ? 'Cada cuánto se crea una copia' : 'How often a copy is created'}
+                        {TRANSLATIONS[language].settings.howOftenACopyIsCreated}
                       </span>
                     </SettingsOptionCopy>
                     <CustomSelect
-                      ariaLabel={language === 'es' ? 'Frecuencia de respaldo' : 'Backup frequency'}
+                      ariaLabel={TRANSLATIONS[language].settings.backupFrequency}
                       value={autoBackupHours}
                       onChange={(val) => handleAutoBackupHours(val)}
                       options={[
-                        { value: '6', label: language === 'es' ? 'Cada 6 horas' : 'Every 6 hours' },
-                        { value: '12', label: language === 'es' ? 'Cada 12 horas' : 'Every 12 hours' },
-                        { value: '24', label: language === 'es' ? 'Cada día' : 'Every day' },
-                        { value: '168', label: language === 'es' ? 'Cada semana' : 'Every week' },
+                        { value: '6', label: TRANSLATIONS[language].settings.every6Hours },
+                        { value: '12', label: TRANSLATIONS[language].settings.every12Hours },
+                        { value: '24', label: TRANSLATIONS[language].settings.everyDay },
+                        { value: '168', label: TRANSLATIONS[language].settings.everyWeek },
                       ]}
                       disabled={!autoBackupEnabled}
                       className="settings-row-select"
@@ -3467,14 +3387,14 @@ export default function SettingsModal({
                   }}>
                     <SettingsOptionCopy icon={<Database />}>
                       <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                        {language === 'es' ? 'Copias conservadas' : 'Copies kept'}
+                        {TRANSLATIONS[language].settings.copiesKept}
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {language === 'es' ? 'Las más antiguas se eliminan solas' : 'Oldest ones are deleted automatically'}
+                        {TRANSLATIONS[language].settings.oldestOnesAreDeletedAutomatically}
                       </span>
                     </SettingsOptionCopy>
                     <CustomSelect
-                      ariaLabel={language === 'es' ? 'Copias conservadas' : 'Copies kept'}
+                      ariaLabel={TRANSLATIONS[language].settings.copiesKept}
                       value={autoBackupKeep}
                       onChange={(val) => handleAutoBackupKeep(val)}
                       options={[
@@ -3500,7 +3420,7 @@ export default function SettingsModal({
                   }}>
                     <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                       <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {language === 'es' ? 'Último respaldo' : 'Last backup'}
+                        {TRANSLATIONS[language].settings.lastBackup}
                       </span>
                       <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
                         {formatBackupDate(autoBackupLast)}
@@ -3515,8 +3435,8 @@ export default function SettingsModal({
                       >
                         <Upload size={15} />
                         {backupBusy
-                          ? (language === 'es' ? 'Respaldando...' : 'Backing up...')
-                          : (language === 'es' ? 'Respaldar ahora' : 'Back up now')}
+                          ? (TRANSLATIONS[language].settings.backingUp)
+                          : (TRANSLATIONS[language].settings.backUpNow)}
                       </button>
                       <button
                       className="btn btn-ghost"
@@ -3526,8 +3446,8 @@ export default function SettingsModal({
                       >
                         <History size={15} />
                         {restoreBusy
-                          ? (language === 'es' ? 'Restaurando...' : 'Restoring...')
-                          : (language === 'es' ? 'Restaurar…' : 'Restore…')}
+                          ? (TRANSLATIONS[language].settings.restoring)
+                          : (TRANSLATIONS[language].settings.restore)}
                       </button>
                     </div>
                   </div>
@@ -3545,14 +3465,14 @@ export default function SettingsModal({
                       <div style={{ color: 'var(--accent)', opacity: 0.8 }}><FolderOpen size={18} /></div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {language === 'es' ? 'Carpeta de respaldos' : 'Backups folder'}
+                          {TRANSLATIONS[language].settings.backupsFolder}
                         </span>
                         <span
                           style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}
                         >
                           {backupFolder
                             ? backupFolder
-                            : (language === 'es' ? 'Predeterminada (datos de CyberNotes)' : 'Default (CyberNotes data folder)')}
+                            : (TRANSLATIONS[language].settings.defaultCyberNotesDataFolder)}
                         </span>
                       </div>
                     </div>
@@ -3564,7 +3484,7 @@ export default function SettingsModal({
                         style={{ gap: 6, fontSize: 'calc(12px * var(--ui-scale))', padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
                       >
                         <FolderOpen size={13} style={{ color: 'var(--accent)' }} />
-                        {language === 'es' ? 'Abrir carpeta' : 'Open folder'}
+                        {TRANSLATIONS[language].settings.openFolder}
                       </button>
                       <button
                         type="button"
@@ -3573,7 +3493,7 @@ export default function SettingsModal({
                         style={{ gap: 6, fontSize: 'calc(12px * var(--ui-scale))', padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
                       >
                         <FolderOpen size={13} />
-                        {language === 'es' ? 'Cambiar…' : 'Change…'}
+                        {TRANSLATIONS[language].settings.change}
                       </button>
                       {backupFolder && (
                         <button
@@ -3582,7 +3502,7 @@ export default function SettingsModal({
                           onClick={handleResetBackupFolder}
                           style={{ gap: 6, fontSize: 'calc(12px * var(--ui-scale))', padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-app)', color: 'var(--text-muted)' }}
                         >
-                          {language === 'es' ? 'Predeterminada' : 'Use default'}
+                          {TRANSLATIONS[language].settings.useDefault}
                         </button>
                       )}
                     </div>
@@ -3593,12 +3513,10 @@ export default function SettingsModal({
               {/* Card 3: Almacenamiento Local */}
               <div className="settings-card">
                 <SettingsHeading icon={<HardDrive />}>
-                  {language === 'es' ? 'Almacenamiento Local' : 'Local Storage'}
+                  {TRANSLATIONS[language].settings.localStorage}
                 </SettingsHeading>
                 <p className="setting-desc" style={{ marginBottom: 16 }}>
-                  {language === 'es'
-                    ? 'CyberNotes almacena toda tu información localmente en tu equipo sin sincronización en la nube.'
-                    : 'CyberNotes stores all your information locally on your computer with no cloud syncing.'}
+                  {TRANSLATIONS[language].settings.cyberNotesStoresAllYourInformationLocallyOnYour}
                 </p>
 
                 <div className="settings-data-row" style={{
@@ -3613,12 +3531,10 @@ export default function SettingsModal({
                 }}>
                   <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                     <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {language === 'es' ? 'Carpeta de datos de la aplicación' : 'Application data folder'}
+                      {TRANSLATIONS[language].settings.applicationDataFolder}
                     </span>
                     <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
-                      {language === 'es'
-                        ? 'Accede directamente a los archivos de base de datos SQLite y directorio de imágenes locales.'
-                        : 'Directly access SQLite database files and local images directory.'}
+                      {TRANSLATIONS[language].settings.directlyAccessSQLiteDatabaseFilesAndLocalImages}
                     </span>
                   </div>
                   <button
@@ -3627,7 +3543,7 @@ export default function SettingsModal({
                     style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
                   >
                     <FolderOpen size={15} />
-                    {language === 'es' ? 'Abrir carpeta' : 'Open folder'}
+                    {TRANSLATIONS[language].settings.openFolder}
                   </button>
                 </div>
               </div>
@@ -3635,12 +3551,10 @@ export default function SettingsModal({
               {/* Card 4: Danger Zone */}
               <div className="settings-card">
                 <SettingsHeading icon={<RotateCcw />} tone="danger">
-                  {language === 'es' ? 'Zona de peligro' : 'Danger Zone'}
+                  {TRANSLATIONS[language].settings.dangerZone}
                 </SettingsHeading>
                 <p className="setting-desc" style={{ marginBottom: 16 }}>
-                  {language === 'es'
-                    ? 'Acciones irreversibles: restablecer las preferencias de la app o borrar permanentemente todos tus datos.'
-                    : 'Irreversible actions: reset app preferences or permanently delete all your data.'}
+                  {TRANSLATIONS[language].settings.irreversibleActionsResetAppPreferencesOrPermanentlyDelete}
                 </p>
 
                 <div style={{
@@ -3660,12 +3574,10 @@ export default function SettingsModal({
                 }}>
                   <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                     <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {language === 'es' ? 'Restablecer a valores de fábrica' : 'Reset to factory defaults'}
+                      {TRANSLATIONS[language].settings.resetToFactoryDefaults}
                     </span>
                     <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
-                      {language === 'es'
-                        ? 'Tema, interfaz, atajos y preferencias volverán a su estado inicial. Tus notas se conservan.'
-                        : 'Theme, interface, shortcuts, and preferences will return to initial state. Your notes are kept.'}
+                      {TRANSLATIONS[language].settings.themeInterfaceShortcutsAndPreferencesWillReturnTo}
                     </span>
                   </div>
                   <button
@@ -3674,10 +3586,8 @@ export default function SettingsModal({
                       const proceed = await showDialog({
                         variant: 'warning',
                         confirm: true,
-                        title: language === 'es' ? 'Restablecer ajustes' : 'Reset settings',
-                        message: language === 'es'
-                          ? '¿Estás seguro de restablecer todos los ajustes de fábrica? Tus notas y carpetas se conservarán intactas.'
-                          : 'Are you sure you want to reset all settings to factory defaults? Your notes and folders will remain intact.',
+                        title: TRANSLATIONS[language].settings.resetSettings,
+                        message: TRANSLATIONS[language].settings.areYouSureYouWantToResetAll,
                       });
                       if (!proceed) return;
                       await window.cyberNotesAPI.resetSettings?.();
@@ -3686,7 +3596,7 @@ export default function SettingsModal({
                     style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px' }}
                   >
                     <RotateCcw size={15} />
-                    {language === 'es' ? 'Restablecer' : 'Reset'}
+                    {TRANSLATIONS[language].settings.reset}
                   </button>
                 </div>
 
@@ -3702,12 +3612,10 @@ export default function SettingsModal({
                 }}>
                   <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                     <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {language === 'es' ? 'Borrar todos los datos' : 'Delete all data'}
+                      {TRANSLATIONS[language].settings.deleteAllData}
                     </span>
                     <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
-                      {language === 'es'
-                        ? 'Elimina notas, carpetas, notas adhesivas, imágenes, estadísticas y ajustes, incluida la contraseña de acceso. Los respaldos automáticos se conservan. No se puede deshacer.'
-                        : 'Deletes notes, folders, sticky notes, images, statistics, and settings, including the access password. Automatic backups are kept. This cannot be undone.'}
+                      {TRANSLATIONS[language].settings.deletesNotesFoldersStickyNotesImagesStatisticsAnd}
                     </span>
                   </div>
                   <button
@@ -3716,21 +3624,17 @@ export default function SettingsModal({
                       const proceed = await showDialog({
                         variant: 'warning',
                         confirm: true,
-                        confirmLabel: language === 'es' ? 'Sí, borrar todo' : 'Yes, delete everything',
-                        title: language === 'es' ? 'Borrar todos los datos' : 'Delete all data',
-                        message: language === 'es'
-                          ? '¿Seguro que quieres borrar PERMANENTEMENTE todas tus notas, carpetas y datos? Se eliminará también la contraseña de acceso. Esta acción no se puede deshacer.'
-                          : 'Are you sure you want to PERMANENTLY delete all your notes, folders, and data? The access password will also be removed. This action cannot be undone.',
+                        confirmLabel: TRANSLATIONS[language].settings.yesDeleteEverything,
+                        title: TRANSLATIONS[language].settings.deleteAllData,
+                        message: TRANSLATIONS[language].settings.areYouSureYouWantToPERMANENTLYDelete,
                       });
                       if (!proceed) return;
                       const result = await window.cyberNotesAPI.wipeAllData?.();
                       if (!result?.ok) {
                         await showDialog({
                           variant: 'warning',
-                          title: language === 'es' ? 'Borrar todos los datos' : 'Delete all data',
-                          message: language === 'es'
-                            ? `No se pudieron borrar los datos.${result?.error ? ` (${result.error})` : ''}`
-                            : `The data could not be deleted.${result?.error ? ` (${result.error})` : ''}`,
+                          title: TRANSLATIONS[language].settings.deleteAllData,
+                          message: fill(TRANSLATIONS[language].settings.theDataCouldNotBeDeletedValue1, { value1: result?.error ? ` (${result.error})` : '' }),
                         });
                         return;
                       }
@@ -3739,7 +3643,7 @@ export default function SettingsModal({
                     style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px' }}
                   >
                     <Trash2 size={15} />
-                    {language === 'es' ? 'Borrar todo' : 'Delete all'}
+                    {TRANSLATIONS[language].settings.deleteAll}
                   </button>
                 </div>
                 </div>
@@ -3752,7 +3656,7 @@ export default function SettingsModal({
           </div>
         </div>
         <Tooltip
-          label={language === 'es' ? 'Acerca de CyberNotes' : 'About CyberNotes'}
+          label={TRANSLATIONS[language].about.title}
           placement="top"
         >
         <button
@@ -3762,7 +3666,7 @@ export default function SettingsModal({
             onClose();
             onOpenAbout?.();
           }}
-          aria-label={language === 'es' ? 'Acerca de CyberNotes' : 'About CyberNotes'}
+          aria-label={TRANSLATIONS[language].about.title}
         >
           <div className="config-brand-line">
             <img className="config-brand-icon" src="icon.png" alt="" aria-hidden="true" draggable={false} />
@@ -3777,34 +3681,34 @@ export default function SettingsModal({
       <DialogHost language={language} options={dialog} onResolve={resolveDialog} />
       {showRecDialog && recCode && createPortal(
         <div className="settings-secondary-overlay" role="dialog" aria-modal="true"
-          aria-label={language === 'es' ? 'Código de recuperación' : 'Recovery code'}
+          aria-label={TRANSLATIONS[language].lockScreen.recoveryCodePlaceholder}
           onClick={event => { event.stopPropagation(); closeRecoveryDialog(); }}>
           <div className="settings-secondary-card" ref={recoveryDialogRef} tabIndex={-1}
             onClick={event => event.stopPropagation()}>
             <div className="settings-secondary-heading">
               <span className="settings-secondary-icon"><KeyRound size={17} /></span>
-              <h3>{language === 'es' ? 'Guarda tu código de recuperación' : 'Save your recovery code'}</h3>
+              <h3>{TRANSLATIONS[language].settings.saveYourRecoveryCode}</h3>
             </div>
             <div className="settings-secondary-body">
               <p>{recDialogMode === 'regen'
-                ? (language === 'es' ? 'Este código reemplazará al anterior al continuar.' : 'This code will replace the previous one on continue.')
-                : (language === 'es' ? 'Es la única forma de volver a entrar si olvidas tu contraseña. No se volverá a mostrar.' : 'It is the only way back in if you forget your password. It will not be shown again.')}</p>
+                ? (TRANSLATIONS[language].settings.thisCodeWillReplaceThePreviousOneOn)
+                : (TRANSLATIONS[language].settings.itIsTheOnlyWayBackInIf)}</p>
               <div className="settings-recovery-code">{recCode}</div>
               <button type="button" className="btn btn-ghost settings-recovery-copy" onClick={handleCopyRecoveryCode}>
-                <Copy size={14} />{language === 'es' ? 'Copiar' : 'Copy'}
+                <Copy size={14} />{TRANSLATIONS[language].editor.stickyCopy}
               </button>
               {recMessage && <p role="status" style={{ color: recError ? 'var(--danger)' : 'var(--success)' }}>{recMessage}</p>}
               <label className="settings-recovery-ack">
                 <input type="checkbox" checked={recAck} onChange={event => setRecAck(event.target.checked)} />
-                <span>{language === 'es' ? 'Lo guardé en un lugar seguro fuera de este equipo.' : 'I stored it somewhere safe away from this computer.'}</span>
+                <span>{TRANSLATIONS[language].settings.iStoredItSomewhereSafeAwayFromThis}</span>
               </label>
             </div>
             <div className="modal-actions">
               {recDialogMode === 'regen' && <button type="button" className="modal-action-btn is-cancel" disabled={recLoading} onClick={closeRecoveryDialog}>
-                {language === 'es' ? 'Cancelar' : 'Cancel'}<KeyHint>Esc</KeyHint>
+                {TRANSLATIONS[language].general.cancel}<KeyHint>Esc</KeyHint>
               </button>}
               <button type="button" className="modal-action-btn is-save" disabled={!recAck || recLoading} onClick={() => void confirmRecoveryDialog()}>
-                {language === 'es' ? 'Continuar' : 'Continue'}<EnterGlyph />
+                {TRANSLATIONS[language].dialog.continue}<EnterGlyph />
               </button>
             </div>
           </div>
@@ -3814,7 +3718,7 @@ export default function SettingsModal({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={language === 'es' ? 'Restaurar desde respaldo' : 'Restore from backup'}
+          aria-label={TRANSLATIONS[language].settings.restoreFromBackup}
           onClick={e => {
             e.stopPropagation();
             if (!restoreBusy) setRestorePickerOpen(false);
@@ -3829,13 +3733,11 @@ export default function SettingsModal({
           >
             <div className="settings-secondary-heading">
               <span className="settings-secondary-icon"><History size={17} /></span>
-              <h3>{language === 'es' ? 'Restaurar desde respaldo' : 'Restore from backup'}</h3>
+              <h3>{TRANSLATIONS[language].settings.restoreFromBackup}</h3>
             </div>
             <div className="settings-secondary-body">
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              {language === 'es'
-                ? 'Tus datos actuales se reemplazarán por los del respaldo elegido. Antes se guardará un respaldo de seguridad con el estado actual y, al terminar, la aplicación se recargará con los datos restaurados.'
-                : 'Your current data will be replaced with the selected backup. A safety backup of the current state is saved first and, when done, the application reloads with the restored data.'}
+              {TRANSLATIONS[language].settings.yourCurrentDataWillBeReplacedWithThe}
             </p>
             <div className="settings-restore-list">
               {restoreList.map(entry => {
@@ -3868,7 +3770,7 @@ export default function SettingsModal({
                         {formatBackupDate(entry.mtime)}
                         {legacy && (
                           <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
-                            {' · '}{language === 'es' ? 'solo base de datos' : 'database only'}
+                            {' · '}{TRANSLATIONS[language].settings.databaseOnly}
                           </span>
                         )}
                       </span>
@@ -3891,7 +3793,7 @@ export default function SettingsModal({
                 disabled={restoreBusy}
                 onClick={() => setRestorePickerOpen(false)}
               >
-                {language === 'es' ? 'Cancelar' : 'Cancel'}
+                {TRANSLATIONS[language].general.cancel}
                 <KeyHint>Esc</KeyHint>
               </button>
               <button
@@ -3902,8 +3804,8 @@ export default function SettingsModal({
                 onClick={() => void handleRestoreConfirm()}
               >
                 {restoreBusy
-                  ? (language === 'es' ? 'Restaurando...' : 'Restoring...')
-                  : (language === 'es' ? 'Restaurar' : 'Restore')}
+                  ? (TRANSLATIONS[language].settings.restoring)
+                  : (TRANSLATIONS[language].lockScreen.restore)}
                 <EnterGlyph />
               </button>
             </div>
