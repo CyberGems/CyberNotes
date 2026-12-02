@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OnboardingModal from './OnboardingModal';
+import { LANGUAGES, TRANSLATIONS } from '../languages';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,6 +73,24 @@ describe('first-run setup', () => {
     expect(windowForceClose).toHaveBeenCalledOnce();
     expect(finishOnboarding).not.toHaveBeenCalled();
   });
+
+  // The primary button is the one place a screenshot caught an English label in
+  // a non-English run, so assert it per locale rather than trusting one image.
+  it.each(LANGUAGES.map((language) => [language.code, language.nativeName] as const))(
+    'labels its actions in %s',
+    async (code, nativeName) => {
+      await act(async () => button(nativeName).click());
+      const text = container.textContent ?? '';
+      expect(text).toContain(TRANSLATIONS[code].onboarding.getStarted);
+      expect(text).toContain(TRANSLATIONS[code].onboarding.skip);
+      // A locale that kept the English label would pass the checks above only
+      // for `en` itself; for the rest, the English wording must be gone.
+      if (code !== 'en') {
+        expect(text).not.toContain(TRANSLATIONS.en.onboarding.getStarted);
+        expect(text).not.toContain(TRANSLATIONS.en.onboarding.skip);
+      }
+    }
+  );
 
   it.each(['start', 'skip', 'escape', 'close'])('closes the preview with %s without saving', async action => {
     const onClosePreview = vi.fn();
