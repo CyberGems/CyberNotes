@@ -3,6 +3,7 @@ import { ChevronUp, Pin, X, ExternalLink, Check } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import { KeyHint } from './ModalActions';
 import Tooltip from './Tooltip';
+import { TrayPinAnimation } from './TrayPinAnimation';
 
 interface Props {
   language: Language;
@@ -178,6 +179,8 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
               {afterMarker}
             </p>
           </div>
+
+          <TrayPinAnimation />
 
           {/* Steps */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
