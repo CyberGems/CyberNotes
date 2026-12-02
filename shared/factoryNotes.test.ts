@@ -5,9 +5,10 @@ import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import { SEED_NOTE_IDS } from './dataFolder';
 import { getFactoryNotes } from './factoryNotes';
+import { LANGUAGE_CODES } from '../src/languages';
 
 describe('factory notes', () => {
-  it.each(['es', 'en'] as const)('keeps stable identities and valid rich text in %s', language => {
+  it.each(LANGUAGE_CODES)('keeps stable identities and valid rich text in %s', language => {
     const notes = getFactoryNotes(language);
     expect(notes.map(note => note.id).sort()).toEqual([...SEED_NOTE_IDS].sort());
     expect(notes.filter(note => note.floating).map(note => note.id)).toEqual(['floating-demo-note']);

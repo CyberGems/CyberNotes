@@ -273,6 +273,63 @@ function readCatalog(locale, problems) {
   }
 }
 
+/**
+ * The seeded example notes are content, not chrome, so they live beside the
+ * seed code in `shared/factoryNotes.<locale>.json`. They are still user-facing
+ * and still must exist for every shipped language, which is what this check
+ * enforces: a new locale without its notes would fall back to English without
+ * anyone noticing.
+ */
+function factoryNotesProblems(problems) {
+  const sharedDir = path.join(root, 'shared');
+  const reference = path.join(sharedDir, `factoryNotes.${DEFAULT_LOCALE}.json`);
+  let referenceIds;
+  try {
+    referenceIds = Object.keys(JSON.parse(fs.readFileSync(reference, 'utf8'))).sort();
+  } catch (error) {
+    console.error(`i18n:check: cannot read factoryNotes.${DEFAULT_LOCALE}.json: ${error.message}`);
+    problems.push(['Missing example notes', `${DEFAULT_LOCALE} example notes are unreadable`]);
+    return;
+  }
+
+  const missingLocales = [];
+  for (const locale of LOCALES) {
+    const file = path.join(sharedDir, `factoryNotes.${locale}.json`);
+    let notes;
+    try {
+      notes = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (error) {
+      missingLocales.push(`${locale} (${error.code === 'ENOENT' ? 'absent' : 'unreadable'})`);
+      continue;
+    }
+    const ids = Object.keys(notes).sort();
+    const missingIds = referenceIds.filter((id) => !ids.includes(id));
+    const extraIds = ids.filter((id) => !referenceIds.includes(id));
+    if (missingIds.length > 0) {
+      console.error(`i18n:check: factoryNotes.${locale}.json is missing ${missingIds.join(', ')}`);
+      problems.push(['Example note keys', missingIds.length]);
+    }
+    if (extraIds.length > 0) {
+      console.error(`i18n:check: factoryNotes.${locale}.json has unknown ${extraIds.join(', ')}`);
+      problems.push(['Example note keys', extraIds.length]);
+    }
+    for (const note of Object.values(notes)) {
+      const blank = ['title', 'preview', 'content'].filter(
+        (field) => typeof note[field] !== 'string' || note[field].trim() === ''
+      );
+      if (blank.length > 0) {
+        console.error(`i18n:check: factoryNotes.${locale}.json has an empty ${blank.join('/')} in a note`);
+        problems.push(['Example note text', blank.length]);
+      }
+    }
+  }
+
+  if (missingLocales.length > 0) {
+    console.error(`i18n:check: no example notes for ${missingLocales.join(', ')}`);
+    problems.push(['Missing example notes', missingLocales.length]);
+  }
+}
+
 function main() {
   const problems = [];
   const catalog = {};
@@ -383,6 +440,8 @@ function main() {
   for (const [category, problem] of inlineAttributeProblems()) {
     problems.push([category, problem]);
   }
+
+  factoryNotesProblems(problems);
 
   const pluralProblems = pluralCategoryProblems(catalog);
   for (const [category, problem] of pluralProblems) {

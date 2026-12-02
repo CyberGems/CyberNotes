@@ -1,5 +1,9 @@
 import en from './factoryNotes.en.json';
 import es from './factoryNotes.es.json';
+import de from './factoryNotes.de.json';
+import fr from './factoryNotes.fr.json';
+import it from './factoryNotes.it.json';
+import pt from './factoryNotes.pt.json';
 
 /**
  * Seeded notes for a new profile. Content is stored per language as plain data
@@ -19,7 +23,7 @@ export interface FactoryNoteSeed extends FactoryNoteText {
   floating?: boolean;
 }
 
-const CATALOGS: Record<string, Record<string, FactoryNoteText>> = { en, es };
+const CATALOGS: Record<string, Record<string, FactoryNoteText>> = { en, es, de, fr, it, pt };
 
 /** Seeded notes for a language, falling back to the default catalog. */
 export function factoryNoteTexts(language: string): Record<string, FactoryNoteText> {
