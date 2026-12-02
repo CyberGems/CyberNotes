@@ -2,6 +2,7 @@ import registry from './languages.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import de from './locales/de.json';
+import fr from './locales/fr.json';
 import it from './locales/it.json';
 import pt from './locales/pt.json';
 
@@ -54,7 +55,7 @@ export function fill(template: string, values: Record<string, unknown>): string 
 }
 
 /** Catalogs keyed by shipped code, so they always match the registry. */
-export const TRANSLATIONS = { en, es, de, it, pt } as const;
+export const TRANSLATIONS = { en, es, de, fr, it, pt } as const;
 
 /** Bare lowercase language subtag, with the region dropped ("es-419" -> "es"). */
 export function baseCode(value?: string | null): string {

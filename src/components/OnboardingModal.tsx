@@ -13,7 +13,6 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [error, setError] = useState(false);
-  const es = language === 'es';
   const finish = async (skip = false) => {
     if (onClosePreview) { onClosePreview(); return; }
     if (savingRef.current) return;
@@ -57,7 +56,7 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
           {THEMES.map(item => <button type="button" key={item.id} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)}>
             <span className="settings-theme-preview" aria-hidden="true" style={{ background: item.vars['--bg-app'], borderColor: item.vars['--border'], color: item.vars['--accent'] }}>
               <i style={{ background: item.vars['--bg-surface'] }} /><i /><i />
-            </span><span>{es ? item.nameEs || item.name : item.nameEn || item.name}</span>
+            </span><span>{(TRANSLATIONS[language].settings.themeNames as Record<string, string>)[item.id] || item.name}</span>
           </button>)}
         </div></fieldset>
         <label className="onboarding-name"><span>{TRANSLATIONS[language].onboarding.yourNameOptional}</span>

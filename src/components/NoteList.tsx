@@ -1,7 +1,7 @@
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, memo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Note, Folder } from '../types';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { Plus, Trash2, Star, Search, ArrowUpDown, ChevronDown, ChevronRight, Check, LayoutList, LayoutGrid, StretchHorizontal, FileText, Rows3, Pencil, FolderInput, ExternalLink, RotateCcw, AppWindow, FolderPlus, Eye, Copy, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
@@ -52,17 +52,13 @@ function formatDate(iso: string, language: Language): string {
   yesterday.setDate(now.getDate() - 1);
   const isYesterday = d.toDateString() === yesterday.toDateString();
 
-  const isEn = language === 'en';
-  const locale = isEn ? 'en-US' : 'es-ES';
+  const locale = intlLocale(language);
   const timeStr = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
+  const dayNames = TRANSLATIONS[language].noteList.dayNames;
 
-  if (isToday) {
-    return isEn ? `Today, ${timeStr}` : `Hoy, ${timeStr}`;
-  } else if (isYesterday) {
-    return isEn ? `Yesterday, ${timeStr}` : `Ayer, ${timeStr}`;
-  } else {
-    return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) + `, ${timeStr}`;
-  }
+  if (isToday) return fill(dayNames.today, { time: timeStr });
+  if (isYesterday) return fill(dayNames.yesterday, { time: timeStr });
+  return `${d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${timeStr}`;
 }
 
 export interface NoteGroup {
@@ -83,25 +79,24 @@ function getDateGroupKeyAndLabel(
   language: Language
 ): { key: string; label: string } {
   const d = new Date(dateIso);
-  const isEn = language === 'en';
   if (isNaN(d.getTime())) {
-    return { key: 'other', label: isEn ? 'Other' : 'Otras' };
+    return { key: 'other', label: TRANSLATIONS[language].noteList.dateGroups.other };
   }
 
   if (d >= startOfToday) {
-    return { key: 'today', label: isEn ? 'Today' : 'Hoy' };
+    return { key: 'today', label: TRANSLATIONS[language].noteList.dateGroups.today };
   }
   if (d >= startOfYesterday) {
-    return { key: 'yesterday', label: isEn ? 'Yesterday' : 'Ayer' };
+    return { key: 'yesterday', label: TRANSLATIONS[language].noteList.dateGroups.yesterday };
   }
   if (d >= startOf7Days) {
-    return { key: 'prev7', label: isEn ? 'Previous 7 Days' : 'Últimos 7 días' };
+    return { key: 'prev7', label: TRANSLATIONS[language].noteList.dateGroups.previous7 };
   }
   if (d >= startOf30Days) {
-    return { key: 'prev30', label: isEn ? 'Previous 30 Days' : 'Últimos 30 días' };
+    return { key: 'prev30', label: TRANSLATIONS[language].noteList.dateGroups.previous30 };
   }
 
-  const locale = isEn ? 'en-US' : 'es-ES';
+  const locale = intlLocale(language);
   if (d.getFullYear() === now.getFullYear()) {
     const monthStr = d.toLocaleDateString(locale, { month: 'long' });
     const capitalizedMonth = monthStr.charAt(0).toUpperCase() + monthStr.slice(1);

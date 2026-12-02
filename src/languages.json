@@ -16,6 +16,11 @@
       "htmlLang": "de",
       "intlLocale": "de-DE"
     },
+    "fr": {
+      "nativeName": "Français",
+      "htmlLang": "fr",
+      "intlLocale": "fr-FR"
+    },
     "it": {
       "nativeName": "Italiano",
       "htmlLang": "it",

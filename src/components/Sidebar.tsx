@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, typ
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Folder, Note } from '../types';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import {
   Plus, FolderOpen, Settings, Lock, Search, X,
   ChevronRight, Pencil, Trash2, BrushCleaning, FileText, Clock, Inbox, Star, AppWindow,
@@ -84,18 +84,21 @@ function specialFilterBadgeStyle(isSelected: boolean, tint?: string): CSSPropert
 }
 
 function timeAgo(iso: string, language: Language): string {
-  let diff = Date.now() - new Date(iso).getTime();
-  let mins = Math.round(diff / 60000);
-  const isEn = language === 'en';
-  if (mins < 1) return isEn ? 'Just now' : 'Ahora';
-  if (mins < 60) return isEn ? `${mins}m ago` : `hace ${mins} min`;
-  let hours = Math.floor(mins / 60);
-  if (hours < 24) return isEn ? `${hours}h ago` : `hace ${hours}h`;
-  let days = Math.floor(hours / 24);
-  if (days < 7) return isEn ? `${days}d ago` : `hace ${days} día${days > 1 ? 's' : ''}`;
-  let weeks = Math.floor(days / 7);
-  if (weeks < 5) return isEn ? `${weeks}w ago` : `hace ${weeks} sem`;
-  return new Date(iso).toLocaleDateString(isEn ? 'en-US' : 'es-ES', { month: 'short', day: 'numeric' });
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  const text = TRANSLATIONS[language].sidebar.timeAgo;
+  if (minutes < 1) return text.justNow;
+  if (minutes < 60) return fill(text.minutes, { minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return fill(text.hours, { hours });
+  const days = Math.floor(hours / 24);
+  if (days < 7) {
+    // English says "1d ago", Spanish "hace 1 día"; the plural form is a
+    // property of the language, so each catalog carries both.
+    return fill(days === 1 ? text.day : text.days, { days });
+  }
+  const weeks = Math.floor(days / 7);
+  if (weeks < 5) return fill(text.weeks, { weeks });
+  return new Date(iso).toLocaleDateString(intlLocale(language), { month: 'short', day: 'numeric' });
 }
 
 function RailIconBtn({

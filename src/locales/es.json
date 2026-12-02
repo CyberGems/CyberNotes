@@ -49,7 +49,15 @@
     "assignAUniqueFolderColor": "Asigna un color único de carpeta",
     "colorInUse": "Color en uso",
     "deleteFolder": "¿Eliminar carpeta?",
-    "youCanRestoreTheNotesFromTheTrash": "Podrás restaurar las notas desde la papelera."
+    "youCanRestoreTheNotesFromTheTrash": "Podrás restaurar las notas desde la papelera.",
+    "timeAgo": {
+      "justNow": "Ahora",
+      "minutes": "hace {minutes} min",
+      "hours": "hace {hours}h",
+      "day": "hace 1 día",
+      "days": "hace {days} días",
+      "weeks": "hace {weeks} sem"
+    }
   },
   "noteList": {
     "recent": "Recientes",
@@ -138,7 +146,18 @@
       "grid": "Tarjetas"
     },
     "selectedOne": "seleccionada",
-    "selectedMany": "seleccionadas"
+    "selectedMany": "seleccionadas",
+    "dayNames": {
+      "today": "Hoy, {time}",
+      "yesterday": "Ayer, {time}"
+    },
+    "dateGroups": {
+      "other": "Otras",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "previous7": "Últimos 7 días",
+      "previous30": "Últimos 30 días"
+    }
   },
   "editor": {
     "placeholderTitle": "Título de la nota...",

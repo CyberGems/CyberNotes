@@ -3,7 +3,6 @@ import { FileText, PanelLeft, Plus } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 
 export default function EditorEmptyState({ language, onCreateNote, onShowNotes }: { language: Language; onCreateNote?: () => void; onShowNotes?: () => void }) {
-  const isEs = language === 'es';
   const titleId = useId();
   return (
     <section className="editor-empty-state" aria-labelledby={titleId}>

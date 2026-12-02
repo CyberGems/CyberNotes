@@ -11,7 +11,6 @@ interface Props {
 
 export default function WelcomeNameModal({ language, initialName, onSave, onSkip }: Props) {
   const [name, setName] = useState(initialName || '');
-  const isSpanish = language === 'es';
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();

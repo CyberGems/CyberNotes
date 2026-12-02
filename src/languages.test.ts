@@ -3,6 +3,7 @@ import registry from './languages.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import de from './locales/de.json';
+import fr from './locales/fr.json';
 import itCatalog from './locales/it.json';
 import pt from './locales/pt.json';
 
@@ -12,7 +13,7 @@ import pt from './locales/pt.json';
  * read directly. When a locale is added it joins this map and the
  * parity assertion below covers it without another edit.
  */
-const CATALOGS: Record<string, unknown> = { en, es, de, it: itCatalog, pt };
+const CATALOGS: Record<string, unknown> = { en, es, de, fr, it: itCatalog, pt };
 const SHIPPED = Object.keys(registry.languages);
 
 function keysOf(obj: unknown, prefix = ''): string[] {

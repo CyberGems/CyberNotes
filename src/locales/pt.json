@@ -49,7 +49,15 @@
     "assignAUniqueFolderColor": "Atribua uma cor exclusiva à pasta",
     "colorInUse": "Cor em uso",
     "deleteFolder": "Excluir pasta?",
-    "youCanRestoreTheNotesFromTheTrash": "Você pode restaurar as notas da lixeira."
+    "youCanRestoreTheNotesFromTheTrash": "Você pode restaurar as notas da lixeira.",
+    "timeAgo": {
+      "justNow": "Agora",
+      "minutes": "há {minutes} min",
+      "hours": "há {hours} h",
+      "day": "há 1 dia",
+      "days": "há {days} dias",
+      "weeks": "há {weeks} sem"
+    }
   },
   "noteList": {
     "recent": "Recentes",
@@ -138,7 +146,18 @@
       "grid": "Grade"
     },
     "selectedOne": "selecionada",
-    "selectedMany": "selecionadas"
+    "selectedMany": "selecionadas",
+    "dayNames": {
+      "today": "Hoje, {time}",
+      "yesterday": "Ontem, {time}"
+    },
+    "dateGroups": {
+      "other": "Outras",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "previous7": "Últimos 7 dias",
+      "previous30": "Últimos 30 dias"
+    }
   },
   "editor": {
     "placeholderTitle": "Título da nota...",

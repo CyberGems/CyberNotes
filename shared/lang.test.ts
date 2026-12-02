@@ -14,8 +14,8 @@ describe('preferred app language', () => {
     expect(preferredAppLanguage(languages)).toBe(expected);
   });
 
-  it('skips a language the app does not ship yet', () => {
-    // French is queued; until its catalog lands the next shipped code wins.
-    expect(preferredAppLanguage(['fr-FR', 'es-MX'])).toBe('es');
+  it('skips a language the app does not ship', () => {
+    // Japanese is not in the registry, so the next shipped code wins.
+    expect(preferredAppLanguage(['ja-JP', 'fr-FR'])).toBe('fr');
   });
 });

@@ -29,7 +29,6 @@ export function dismissTrayPinReminder(): void {
 }
 
 export default function TrayPinModal({ language, onClose, isAutomatic = false }: Props) {
-  const isEs = language === 'es';
   const [dontShowAgain, setDontShowAgain] = useState(isAutomatic);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 

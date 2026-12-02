@@ -49,7 +49,15 @@
     "assignAUniqueFolderColor": "Assign a unique folder color",
     "colorInUse": "Color in use",
     "deleteFolder": "Delete Folder?",
-    "youCanRestoreTheNotesFromTheTrash": "You can restore the notes from the trash."
+    "youCanRestoreTheNotesFromTheTrash": "You can restore the notes from the trash.",
+    "timeAgo": {
+      "justNow": "Just now",
+      "minutes": "{minutes}m ago",
+      "hours": "{hours}h ago",
+      "day": "1d ago",
+      "days": "{days}d ago",
+      "weeks": "{weeks}w ago"
+    }
   },
   "noteList": {
     "recent": "Recent",
@@ -138,7 +146,18 @@
       "grid": "Grid"
     },
     "selectedOne": "selected",
-    "selectedMany": "selected"
+    "selectedMany": "selected",
+    "dayNames": {
+      "today": "Today, {time}",
+      "yesterday": "Yesterday, {time}"
+    },
+    "dateGroups": {
+      "other": "Other",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "previous7": "Previous 7 Days",
+      "previous30": "Previous 30 Days"
+    }
   },
   "editor": {
     "placeholderTitle": "Note Title...",

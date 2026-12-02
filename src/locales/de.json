@@ -49,7 +49,15 @@
     "assignAUniqueFolderColor": "Eine eindeutige Ordnerfarbe zuweisen",
     "colorInUse": "Farbe wird verwendet",
     "deleteFolder": "Ordner löschen?",
-    "youCanRestoreTheNotesFromTheTrash": "Du kannst die Notizen aus dem Papierkorb wiederherstellen."
+    "youCanRestoreTheNotesFromTheTrash": "Du kannst die Notizen aus dem Papierkorb wiederherstellen.",
+    "timeAgo": {
+      "justNow": "Gerade eben",
+      "minutes": "vor {minutes} Min.",
+      "hours": "vor {hours} Std.",
+      "day": "vor 1 Tag",
+      "days": "vor {days} Tagen",
+      "weeks": "vor {weeks} Wo."
+    }
   },
   "noteList": {
     "recent": "Zuletzt",
@@ -138,7 +146,18 @@
       "grid": "Karten"
     },
     "selectedOne": "ausgewählt",
-    "selectedMany": "ausgewählt"
+    "selectedMany": "ausgewählt",
+    "dayNames": {
+      "today": "Heute, {time}",
+      "yesterday": "Gestern, {time}"
+    },
+    "dateGroups": {
+      "other": "Andere",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "previous7": "Letzte 7 Tage",
+      "previous30": "Letzte 30 Tage"
+    }
   },
   "editor": {
     "placeholderTitle": "Notiztitel...",
