@@ -330,6 +330,66 @@ function factoryNotesProblems(problems) {
   }
 }
 
+/**
+ * Two keys in the same section carrying the same text in every shipped locale
+ * are usually one string copied under a second name, which is how
+ * `closeToTray`/`closeToSystemTray` survived until an audit found them.
+ *
+ * Being identical in every locale is the part that makes this safe to report:
+ * one key here is gender or number agreement (`selectedOne`/`selectedMany`),
+ * which a single language cannot tell apart but six can, because at least one
+ * of them inflects. Duplicates are a warning, not a failure, so a legitimate
+ * pair does not block a release.
+ */
+function duplicateValueProblems(catalog, referenceValues, problems) {
+  const bySection = new Map();
+  for (const [key, value] of referenceValues) {
+    if (typeof value !== 'string' || value.trim() === '') continue;
+    const cut = key.lastIndexOf('.');
+    if (cut === -1) continue;
+    const section = key.slice(0, cut);
+    const entries = bySection.get(section);
+    if (entries) entries.push([key, value]);
+    else bySection.set(section, [[key, value]]);
+  }
+
+  const duplicates = [];
+  for (const entries of bySection.values()) {
+    const byValue = new Map();
+    for (const [key, value] of entries) {
+      const same = byValue.get(value);
+      if (same) same.push(key);
+      else byValue.set(value, [key]);
+    }
+    for (const [value, keys] of byValue) {
+      if (keys.length < 2) continue;
+      // Keep only the group whose keys carry the same text as each other in
+      // every locale. That is what separates a copied string from a pair that
+      // exists because a language needs agreement (`selectedOne`/`selectedMany`
+      // read the same in English but not in the languages that inflect).
+      const identical = keys.filter((key) => {
+        if (!DEFAULT_LOCALE) return false;
+        return LOCALES.every((locale) => {
+          const values = catalog[locale];
+          if (!values) return false;
+          const perLocale = flattenValues(values);
+          const peer = keys.find((other) => other !== key);
+          return perLocale.get(key) !== undefined && perLocale.get(key) === perLocale.get(peer);
+        });
+      });
+      if (identical.length > 1) duplicates.push({ value, keys: identical.sort() });
+    }
+  }
+
+  if (duplicates.length > 0) {
+    console.warn(`i18n:check: ${duplicates.length} value(s) appear under several keys in every locale (warning):`);
+    for (const duplicate of duplicates.slice(0, 20)) {
+      console.warn(`  - ${JSON.stringify(duplicate.value)}: ${duplicate.keys.join(', ')}`);
+    }
+    if (duplicates.length > 20) console.warn(`  ... and ${duplicates.length - 20} more`);
+  }
+}
+
 function main() {
   const problems = [];
   const catalog = {};
@@ -442,6 +502,8 @@ function main() {
   }
 
   factoryNotesProblems(problems);
+
+  duplicateValueProblems(catalog, referenceValues, problems);
 
   const pluralProblems = pluralCategoryProblems(catalog);
   for (const [category, problem] of pluralProblems) {
