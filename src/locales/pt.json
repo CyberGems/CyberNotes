@@ -410,6 +410,20 @@
     "charactersCount": "{chars} caracteres"
   },
   "settings": {
+    "accent": "Cor de destaque",
+    "accentDescription": "Escolha uma cor de destaque para os temas CyberNotes e Claro.",
+    "accentGray": "Cinza mantém o destaque neutro. Sua escolha é mantida para os outros temas.",
+    "accentNames": {
+      "default": "Original",
+      "indigo": "Índigo",
+      "pink": "Rosa",
+      "green": "Verde",
+      "orange": "Laranja",
+      "violet": "Violeta",
+      "blue": "Azul",
+      "red": "Vermelho",
+      "mint": "Menta"
+    },
     "tabs": {
       "general": "Geral",
       "security": "Segurança",

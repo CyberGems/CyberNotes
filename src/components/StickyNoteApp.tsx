@@ -589,12 +589,13 @@ export default function StickyNoteApp({ noteId }: Props) {
         const s = await window.cyberNotesAPI.getSettings([
           'theme',
           'colorIntensity',
+          'accent',
           'language',
           'editor_font',
         ]);
         if (mounted) {
           if (s.language === 'en' || s.language === 'es') setLanguage(s.language);
-          applyThemeVars((s.theme as ThemeId) || 'cyber-dark', s.colorIntensity ? parseInt(s.colorIntensity) : 50);
+          applyThemeVars((s.theme as ThemeId) || 'cyber-dark', s.colorIntensity ? parseInt(s.colorIntensity) : 50, s.accent);
           applyEditorFont(s.editor_font || DEFAULT_EDITOR_FONT);
           if (typeof s.editor_font === 'string' && s.editor_font) {
             setEditorFontId(s.editor_font as EditorFontId);

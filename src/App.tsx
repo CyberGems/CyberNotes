@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ThemeId } from './types';
-import { applyThemeVars, normalizeThemeId } from './themes';
+import { applyThemeVars, normalizeThemeId, normalizeAccentId, type AccentId } from './themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT } from './fonts';
 import { Language, resolveLanguage } from './languages';
 import LockScreen from './components/LockScreen';
@@ -23,6 +23,7 @@ export default function App() {
 
   const [view, setView] = useState<AppView>('loading');
   const [theme, setTheme] = useState<ThemeId>(() => normalizeThemeId(document.documentElement.dataset.theme));
+  const [accent, setAccent] = useState<AccentId>('default');
   const [colorIntensity, setColorIntensity] = useState(50);
   const [language, setLanguage] = useState<Language>(() => resolveLanguage(document.documentElement.lang));
   const [bgImage, setBgImage] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export default function App() {
       try {
         const [s, systemUserName] = await Promise.all([
           window.cyberNotesAPI.getSettings([
-            'theme', 'colorIntensity', 'language',
+            'theme', 'accent', 'colorIntensity', 'language',
             'bg_image', 'glass_blur', 'bg_opacity',
             'auto_lock_minutes', 'editor_font',
             'welcome_name', 'welcome_name_prompt_dismissed', 'onboarding_pending',
@@ -111,6 +112,7 @@ export default function App() {
         let l = s.language ? (s.language as Language) : 'en';
         let autoLock = s.auto_lock_minutes ? parseInt(s.auto_lock_minutes) : 0;
 
+        setAccent(normalizeAccentId(s.accent));
         setTheme(t);
         setColorIntensity(i);
         setLanguage(l);
@@ -119,7 +121,7 @@ export default function App() {
         setOnboardingPending(s.onboarding_pending === 'true');
         setShowWelcomeNameSetup(s.onboarding_pending !== 'true' && !hasCustomName && s.welcome_name_prompt_dismissed !== 'true');
         setAutoLockMinutes(Number.isFinite(autoLock) ? autoLock : 0);
-        applyThemeVars(t, i);
+        applyThemeVars(t, i, s.accent);
         if (s.theme && s.theme !== t) {
           void window.cyberNotesAPI.setSetting('theme', t).catch(error => {
             console.warn('Could not save the migrated theme:', error);
@@ -256,15 +258,21 @@ export default function App() {
 
   const handleThemeChange = useCallback(async (t: ThemeId) => {
     setTheme(t);
-    applyThemeVars(t, colorIntensity);
+    applyThemeVars(t, colorIntensity, accent);
     await window.cyberNotesAPI.setSetting('theme', t);
-  }, [colorIntensity]);
+  }, [colorIntensity, accent]);
 
   const handleIntensityChange = useCallback(async (v: number) => {
     setColorIntensity(v);
-    applyThemeVars(theme, v);
+    applyThemeVars(theme, v, accent);
     await window.cyberNotesAPI.setSetting('colorIntensity', v.toString());
-  }, [theme]);
+  }, [theme, accent]);
+
+  const handleAccentChange = useCallback(async (value: AccentId) => {
+    setAccent(value);
+    applyThemeVars(theme, colorIntensity, value);
+    await window.cyberNotesAPI.setSetting('accent', value);
+  }, [theme, colorIntensity]);
 
   const handleLanguageChange = useCallback(async (lang: Language) => {
     setLanguage(lang);
@@ -315,7 +323,7 @@ export default function App() {
     );
   }
 
-  if (onboardingPending) return <OnboardingModal initialLanguage={language} initialTheme={theme} colorIntensity={colorIntensity} />;
+  if (onboardingPending) return <OnboardingModal initialLanguage={language} initialTheme={theme} accent={accent} colorIntensity={colorIntensity} />;
 
   return (
     <>
@@ -324,6 +332,8 @@ export default function App() {
         displayName={displayName}
         onDisplayNameChange={handleDisplayNameChange}
         onLanguageChange={handleLanguageChange}
+        accent={accent}
+        onAccentChange={handleAccentChange}
         currentTheme={theme}
         onThemeChange={handleThemeChange}
         colorIntensity={colorIntensity}
@@ -341,7 +351,7 @@ export default function App() {
           onSkip={handleWelcomeNameSkip}
         />
       )}
-      {showOnboardingPreview && <OnboardingModal initialLanguage={language} initialTheme={theme} colorIntensity={colorIntensity} onClosePreview={() => setShowOnboardingPreview(false)} />}
+      {showOnboardingPreview && <OnboardingModal initialLanguage={language} initialTheme={theme} accent={accent} colorIntensity={colorIntensity} onClosePreview={() => setShowOnboardingPreview(false)} />}
       {privacyShield && (
         <AppLoader isShield={true} language={language} />
       )}

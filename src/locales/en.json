@@ -410,6 +410,20 @@
     "charactersCount": "{chars} characters"
   },
   "settings": {
+    "accent": "Accent color",
+    "accentDescription": "Choose an accent for the CyberNotes and Light themes.",
+    "accentGray": "Gray keeps its neutral accent. Your choice is preserved for the other themes.",
+    "accentNames": {
+      "default": "Original",
+      "indigo": "Indigo",
+      "pink": "Pink",
+      "green": "Green",
+      "orange": "Orange",
+      "violet": "Violet",
+      "blue": "Blue",
+      "red": "Red",
+      "mint": "Mint"
+    },
     "tabs": {
       "general": "General",
       "security": "Security",

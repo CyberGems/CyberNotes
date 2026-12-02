@@ -410,6 +410,20 @@
     "charactersCount": "{chars} Zeichen"
   },
   "settings": {
+    "accent": "Akzentfarbe",
+    "accentDescription": "Wähle einen Akzent für die Designs CyberNotes und Hell.",
+    "accentGray": "Grau behält seinen neutralen Akzent. Deine Auswahl bleibt für die anderen Designs gespeichert.",
+    "accentNames": {
+      "default": "Original",
+      "indigo": "Indigo",
+      "pink": "Rosa",
+      "green": "Grün",
+      "orange": "Orange",
+      "violet": "Violett",
+      "blue": "Blau",
+      "red": "Rot",
+      "mint": "Mint"
+    },
     "tabs": {
       "general": "Allgemein",
       "security": "Sicherheit",

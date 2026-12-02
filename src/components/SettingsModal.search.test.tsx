@@ -64,6 +64,20 @@ describe('settings search', () => {
     await act(async () => root.render(<SettingsModal {...props} />));
   }
 
+  it('selects an accent and disables the choices only in Gray', async () => {
+    props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'mint';
+    await render();
+    const choices = [...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')];
+    expect(choices).toHaveLength(9);
+    expect(choices[8].getAttribute('aria-pressed')).toBe('true');
+    await act(async () => choices[1].click());
+    expect(props.onAccentChange).toHaveBeenCalledWith('indigo');
+    props.currentTheme = 'light'; await render();
+    expect(container.querySelector<HTMLButtonElement>('.settings-accent-option')!.disabled).toBe(false);
+    props.currentTheme = 'graphite'; await render();
+    expect([...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')].every(button => button.disabled)).toBe(true);
+  });
+
   it.each(['es', 'en'] as const)('lists only the three suite themes in appearance (%s)', async language => {
     props.language = language;
     props.initialTab = 'appearance';

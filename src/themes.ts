@@ -19,7 +19,7 @@ export const THEMES: ThemeColors[] = [
     nameEs: 'CyberNotes',
     nameEn: 'CyberNotes',
     emoji: '🌌',
-    preview: '#6c63e6',
+    preview: '#00d4ff',
     colorScheme: 'dark',
     vars: {
       '--bg-app': '#0c0c12',
@@ -289,6 +289,23 @@ export const THEMES: ThemeColors[] = [
   },
 ];
 
+export const ACCENTS = [
+  { id: 'default', color: '#00d4ff' },
+  { id: 'indigo', color: '#6c63e6' },
+  { id: 'pink', color: '#ff2d78' },
+  { id: 'green', color: '#a8ff3e' },
+  { id: 'orange', color: '#ffae00' },
+  { id: 'violet', color: '#b967ff' },
+  { id: 'blue', color: '#4d8dff' },
+  { id: 'red', color: '#ff5c6c' },
+  { id: 'mint', color: '#45e0c0' },
+] as const;
+export type AccentId = typeof ACCENTS[number]['id'];
+export function normalizeAccentId(value: unknown): AccentId {
+  if (value === 'cyan') return 'default';
+  return ACCENTS.some(accent => accent.id === value) ? value as AccentId : 'default';
+}
+
 export const DEFAULT_THEME: ThemeId = 'cyber-dark';
 
 export function normalizeThemeId(value: unknown): ThemeId {
@@ -363,7 +380,7 @@ export function getPreviewColor(themeId: string, intensity: number = 50): string
   return isColorfulTheme(theme.id) ? scaleColor(theme.preview, 0.35 + (intensity / 100) * 1.3) : theme.preview;
 }
 
-/** Keep the violet hue, darkening only as far as white button labels require. */
+/** Keep the accent hue, darkening only as far as white button labels require. */
 function withReadableWhiteText(hex: string): string {
   const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
   for (let step = 100; step >= 0; step--) {
@@ -381,24 +398,39 @@ function withReadableWhiteText(hex: string): string {
 }
 
 /** Shared palette for renderer surfaces and the independent tray window. */
-export function getThemeVars(themeId: string, intensity: number = 50): Record<string, string> {
+export function getThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'default'): Record<string, string> {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
+  const palette = { ...theme.vars };
+  const accent = ACCENTS.find(item => item.id === normalizeAccentId(accentId))!;
+  if (accent.id !== 'indigo' && theme.id !== 'graphite') {
+    const { h, s } = hexToHsl(accent.color);
+    const ink = hslToHex(h, s, theme.colorScheme === 'light' ? 32 : 72);
+    const base = theme.colorScheme === 'light' ? ink : accent.color;
+    const rgb = [1, 3, 5].map(index => parseInt(base.slice(index, index + 2), 16)).join(',');
+    Object.assign(palette, {
+      '--accent': base, '--accent-light': ink, '--text-accent': ink,
+      '--border-focus': base, '--accent-dim': `rgba(${rgb},0.14)`,
+      '--accent-glow': `rgba(${rgb},0.22)`, '--bg-active': `rgba(${rgb},0.18)`,
+      '--minimap-viewport-bg': `rgba(${rgb},0.12)`, '--minimap-viewport-border': base,
+      '--pulse-1': base, '--pulse-2': ink, '--pulse-3': base,
+    });
+  }
   const mult = 0.35 + (intensity / 100) * 1.3;
-  const vars = Object.fromEntries(Object.entries(theme.vars).map(([key, value]) => [
+  const vars = Object.fromEntries(Object.entries(palette).map(([key, value]) => [
     // These controls used fixed colors before themes were consolidated.
     key, isColorfulTheme(theme.id) && !/^--(?:switch-|danger|loader-|preloader-)/.test(key) ? scaleColor(value, mult) : value,
   ]));
-  if (isColorfulTheme(theme.id)) {
+  if (isColorfulTheme(theme.id) || theme.id === 'light') {
     vars['--primary-fill'] = withReadableWhiteText(vars['--accent']);
     vars['--primary-fill-hover'] = withReadableWhiteText(vars['--accent-light']);
   }
   return vars;
 }
 
-export function applyThemeVars(themeId: string, intensity: number = 50) {
+export function applyThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'default') {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
   const root = document.documentElement;
-  for (const [key, value] of Object.entries(getThemeVars(theme.id, intensity))) {
+  for (const [key, value] of Object.entries(getThemeVars(theme.id, intensity, accentId))) {
     root.style.setProperty(key, value);
   }
   root.dataset.theme = theme.id;

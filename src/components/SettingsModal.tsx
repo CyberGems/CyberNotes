@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
-import { THEMES, isColorfulTheme } from '../themes';
+import { THEMES, isColorfulTheme, getThemeVars, ACCENTS, type AccentId } from '../themes';
 import { EditorFontId, EDITOR_FONTS, DEFAULT_EDITOR_FONT } from '../fonts';
 import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
 import { Language, TRANSLATIONS, fill, intlLocale, LANGUAGE_OPTIONS } from '../languages';
@@ -22,6 +22,8 @@ interface Props {
   displayName?: string | null;
   onDisplayNameChange?: (name: string) => void | Promise<void>;
   onLanguageChange: (lang: Language) => void;
+  accent?: AccentId;
+  onAccentChange?: (accent: AccentId) => void;
   currentTheme: ThemeId;
   onThemeChange: (t: ThemeId) => void;
   colorIntensity: number;
@@ -608,7 +610,7 @@ function AccessLogCard({ language }: { language: Language }) {
 
 export default function SettingsModal({
   language, displayName, onDisplayNameChange, onLanguageChange,
-  currentTheme, onThemeChange, colorIntensity, onIntensityChange, 
+  accent = 'default', onAccentChange, currentTheme, onThemeChange, colorIntensity, onIntensityChange,
   bgImage, onBgImageChange, glassBlur, onBlurChange, bgOpacity, onOpacityChange,
   autoLockMinutes, onAutoLockChange,
   rememberLastNote, onRememberLastNoteChange,
@@ -1065,7 +1067,7 @@ export default function SettingsModal({
       setBackupFolder(backupSettings.backup_folder || '');
 
       initialSnapshotRef.current = JSON.stringify({
-        language, currentTheme, colorIntensity, bgImage, glassBlur, bgOpacity,
+        language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
         autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
         autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
         capsLockSound, capsLockSoundScope, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
@@ -1088,7 +1090,7 @@ export default function SettingsModal({
   useEffect(() => {
     if (!loaded || !initialSnapshotRef.current) return;
     const currentSnapshot = JSON.stringify({
-      language, currentTheme, colorIntensity, bgImage, glassBlur, bgOpacity,
+      language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
       autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
       autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
       capsLockSound, capsLockSoundScope, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
@@ -1103,7 +1105,7 @@ export default function SettingsModal({
     }
   }, [
     loaded,
-    language, currentTheme, colorIntensity, bgImage, glassBlur, bgOpacity,
+    language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
     autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
     autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
     capsLockSound, capsLockSoundScope, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
@@ -2152,6 +2154,7 @@ export default function SettingsModal({
                 <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
                   {THEMES.map((theme) => {
                     const isCurrent = currentTheme === theme.id;
+                    const palette = getThemeVars(theme.id, colorIntensity, accent);
                     const index = THEMES.findIndex((entry) => entry.id === theme.id);
                     const themeName = (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[theme.id] || theme.name;
                     const description = (TRANSLATIONS[language].settings.themeDescriptions as Record<string, string>)[theme.id] || '';
@@ -2170,7 +2173,7 @@ export default function SettingsModal({
                           event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
                         }}>
                         <span className="settings-theme-preview" aria-hidden="true"
-                          style={{ background: theme.vars['--bg-app'], borderColor: theme.vars['--border'], color: theme.vars['--accent'] }}>
+                          style={{ background: palette['--bg-app'], borderColor: palette['--border'], color: palette['--accent'] }}>
                           <i style={{ background: theme.vars['--bg-surface'] }} />
                           <i style={theme.id === 'light' ? { background: '#bac3d2' } : undefined} />
                           <i />
@@ -2181,6 +2184,24 @@ export default function SettingsModal({
                     );
                   })}
                 </div>
+            </div>
+
+            <div className="settings-card">
+              <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
+              <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
+              <div className="settings-accent-options" role="group" aria-label={TRANSLATIONS[language].settings.accent}>
+                {ACCENTS.map(option => (
+                  <button type="button" key={option.id} className="settings-accent-option"
+                    aria-pressed={accent === option.id} disabled={currentTheme === 'graphite'}
+                    onClick={() => onAccentChange?.(option.id)}>
+                    <span className="settings-accent-swatch" style={{ background: option.color }} aria-hidden="true">
+                      {accent === option.id && <Check size={14} />}
+                    </span>
+                    <span>{TRANSLATIONS[language].settings.accentNames[option.id]}</span>
+                  </button>
+                ))}
+              </div>
+              {currentTheme === 'graphite' && <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentGray}</p>}
             </div>
 
             <div className="settings-card">

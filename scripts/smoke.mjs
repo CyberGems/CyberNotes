@@ -203,3 +203,6 @@ if (problems.length) {
 console.log(`SMOKE PASS ${APP} (${cfg.files.length} paths, ${cfg.keywords.length} keywords)`);
 
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
+
+// Exercise appearance settings and the palette shared by startup and tray windows.
+execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/components/SettingsModal.search.test.tsx'], { stdio: 'inherit' });

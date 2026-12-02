@@ -1737,7 +1737,7 @@ function readAppearanceSettings() {
   const savedIntensity = Number(queryGet('SELECT value FROM settings WHERE key = ?', ['colorIntensity'])?.value ?? 50);
   const intensity = Number.isFinite(savedIntensity) ? Math.max(0, Math.min(100, savedIntensity)) : 50;
   const language = activeLanguage();
-  return { theme, vars: getThemeVars(theme, intensity), colorScheme: theme === 'light' ? 'light' as const : 'dark' as const, language };
+  return { theme, vars: getThemeVars(theme, intensity, queryGet('SELECT value FROM settings WHERE key = ?', ['accent'])?.value), colorScheme: theme === 'light' ? 'light' as const : 'dark' as const, language };
 }
 
 function buildTrayMenuState() {
@@ -3193,7 +3193,7 @@ ipcMain.handle('stats:purgeUsage', () => {
 // (auto_start, is_maximized, window_bounds) are excluded: they have
 // dedicated IPC channels and must never be reachable from the renderer.
 const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
-  'theme', 'colorIntensity', 'language', 'editor_font',
+  'theme', 'accent', 'colorIntensity', 'language', 'editor_font',
   'welcome_name', 'welcome_name_prompt_dismissed',
   'auto_lock_minutes', 'auto_check_updates',
   'last_note_id', 'open_note_ids', 'opened_history', 'recent_cleared_at',
@@ -3385,7 +3385,8 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
     key === 'sticky_toggle_hotkey' ||
     key === 'sticky_toggle_hotkey_enabled' ||
     key === 'theme' ||
-    key === 'colorIntensity'
+    key === 'colorIntensity' ||
+    key === 'accent'
   ) {
     if (
       key === 'toggle_hotkey_enabled' ||

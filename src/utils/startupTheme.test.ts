@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import script from '../../public/startup-theme.js?raw';
-import { getThemeVars, THEMES } from '../themes';
+import { ACCENTS, getThemeVars, THEMES } from '../themes';
 
 afterEach(() => {
   document.documentElement.removeAttribute('style');
@@ -14,8 +14,8 @@ afterEach(() => {
 it.each(THEMES)('applies the saved $name palette before React starts, including after a reload', theme => {
   const getStartupAppearance = vi.fn();
   Object.assign(window, { cyberNotesAPI: { getStartupAppearance } });
-  for (const language of ['es', 'en'] as const) {
-    const vars = getThemeVars(theme.id, 75);
+  for (const language of ['es', 'en'] as const) for (const accent of ACCENTS) {
+    const vars = getThemeVars(theme.id, 75, accent.id);
     getStartupAppearance.mockReturnValue({ theme: theme.id, vars, language, colorScheme: theme.colorScheme });
     new Function('window', 'document', script)(window, document);
     expect(document.documentElement.dataset.theme).toBe(theme.id);
@@ -25,7 +25,7 @@ it.each(THEMES)('applies the saved $name palette before React starts, including 
       expect(document.documentElement.style.getPropertyValue(key), key).toBe(value);
     }
   }
-  expect(getStartupAppearance).toHaveBeenCalledTimes(2);
+  expect(getStartupAppearance).toHaveBeenCalledTimes(2 * ACCENTS.length);
 });
 
 it('reports a failed preference read instead of silently hiding it', () => {

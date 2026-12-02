@@ -2,11 +2,11 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { Sparkles, Minus, Maximize2, X } from 'lucide-react';
 import { Language, TRANSLATIONS, LANGUAGE_OPTIONS } from '../languages';
 import type { ThemeId } from '../types';
-import { getThemeVars, THEMES } from '../themes';
+import { getThemeVars, THEMES, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
 import Tooltip from './Tooltip';
 
-export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; onClosePreview?: () => void }) {
+export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'default', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [name, setName] = useState('');
@@ -25,7 +25,7 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
     } catch { savingRef.current = false; setError(true); setSaving(false); }
   };
   useModalKeys({ enabled: !saving, onEsc: () => void finish(true), onEnter: () => void finish() });
-  const themeStyle = { ...getThemeVars(theme, colorIntensity), colorScheme: THEMES.find(item => item.id === theme)?.colorScheme } as CSSProperties;
+  const themeStyle = { ...getThemeVars(theme, colorIntensity, accent), colorScheme: THEMES.find(item => item.id === theme)?.colorScheme } as CSSProperties;
   return <div className="onboarding-overlay" data-theme={theme} style={themeStyle}>
     <div className="onboarding-titlebar">
       <span className="onboarding-brand"><img src="icon.png" alt="" />CyberNotes</span>

@@ -5958,3 +5958,15 @@ body.sticky-is-dragging * {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+/* Accent choices share the current theme's surfaces and focus treatment. */
+.settings-accent-description { color: var(--text-secondary); font-size: 12px; margin: 8px 0 12px; }
+.settings-accent-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-accent-option { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 12px; cursor: pointer; }
+.settings-accent-option:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--accent); }
+.settings-accent-option[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+.settings-accent-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-accent-option:disabled { opacity: .45; cursor: default; }
+.settings-accent-swatch { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: var(--text-primary); flex: none; }
+
+.settings-accent-swatch svg { background: var(--bg-surface); border-radius: 50%; }

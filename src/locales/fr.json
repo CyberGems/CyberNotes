@@ -410,6 +410,20 @@
     "charactersCount": "{chars} caractères"
   },
   "settings": {
+    "accent": "Couleur d’accent",
+    "accentDescription": "Choisissez un accent pour les thèmes CyberNotes et Clair.",
+    "accentGray": "Gris conserve son accent neutre. Votre choix est conservé pour les autres thèmes.",
+    "accentNames": {
+      "default": "Original",
+      "indigo": "Indigo",
+      "pink": "Rose",
+      "green": "Vert",
+      "orange": "Orange",
+      "violet": "Violet",
+      "blue": "Bleu",
+      "red": "Rouge",
+      "mint": "Menthe"
+    },
     "tabs": {
       "general": "Général",
       "security": "Sécurité",

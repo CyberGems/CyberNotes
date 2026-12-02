@@ -410,6 +410,20 @@
     "charactersCount": "{chars} caracteres"
   },
   "settings": {
+    "accent": "Color de acento",
+    "accentDescription": "Elige un acento para los temas CyberNotes y Claro.",
+    "accentGray": "Gris mantiene su acento neutro. Tu elección se conserva para los otros temas.",
+    "accentNames": {
+      "default": "Original",
+      "indigo": "Índigo",
+      "pink": "Rosa",
+      "green": "Verde",
+      "orange": "Naranja",
+      "violet": "Violeta",
+      "blue": "Azul",
+      "red": "Rojo",
+      "mint": "Menta"
+    },
     "tabs": {
       "general": "General",
       "security": "Seguridad",

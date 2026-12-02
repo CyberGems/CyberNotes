@@ -1,3 +1,4 @@
+import type { AccentId } from '../themes';
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { Folder, Note, NoteDraft, ThemeId } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
@@ -109,6 +110,8 @@ interface Props {
   displayName?: string | null;
   onDisplayNameChange?: (name: string) => void | Promise<void>;
   onLanguageChange: (l: Language) => void;
+  accent?: AccentId;
+  onAccentChange?: (accent: AccentId) => void;
   currentTheme: ThemeId;
   onThemeChange: (t: ThemeId) => void;
   colorIntensity: number;
@@ -129,6 +132,7 @@ export default function MainApp({
   displayName,
   onDisplayNameChange,
   onLanguageChange,
+  accent, onAccentChange,
   currentTheme,
   onThemeChange,
   colorIntensity,
@@ -2257,6 +2261,8 @@ export default function MainApp({
           displayName={displayName}
           onDisplayNameChange={onDisplayNameChange}
           onLanguageChange={onLanguageChange}
+          accent={accent}
+          onAccentChange={onAccentChange}
           currentTheme={currentTheme}
           onThemeChange={onThemeChange}
           colorIntensity={colorIntensity}
