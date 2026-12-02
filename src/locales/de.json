@@ -172,8 +172,6 @@
     "stickyClose": "In normale Notiz umwandeln",
     "stickyColor": "Notizfarbe",
     "stickyOpacity": "Deckkraft",
-    "stickyUndo": "Rückgängig",
-    "stickyRedo": "Wiederholen",
     "stickyCut": "Ausschneiden",
     "stickyCopy": "Kopieren",
     "stickyPaste": "Text oder Bild einfügen",
@@ -406,7 +404,6 @@
     "numLockOffHint": "Num-Taste aus (zum Ändern klicken)",
     "overtypeOnHint": "Überschreiben an (zum Ändern klicken)",
     "insertOnHint": "Einfügen (zum Ändern klicken)",
-    "wordsCount": "{words} Wörter",
     "charactersCount": "{chars} Zeichen"
   },
   "settings": {

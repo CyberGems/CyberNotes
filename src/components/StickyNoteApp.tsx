@@ -1543,7 +1543,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             onMouseDown={() => { void handleStickyContextAction('undo'); }}
           >
             <Undo2 size={13} />
-            <span>{t.editor.stickyUndo}</span>
+            <span>{t.editor.undo}</span>
             <kbd>Ctrl+Z</kbd>
           </button>
           <button
@@ -1553,7 +1553,7 @@ export default function StickyNoteApp({ noteId }: Props) {
             onMouseDown={() => { void handleStickyContextAction('redo'); }}
           >
             <Redo2 size={13} />
-            <span>{t.editor.stickyRedo}</span>
+            <span>{t.editor.redo}</span>
             <kbd>Ctrl+Y</kbd>
           </button>
           <div className="sticky-context-separator" />
@@ -1818,14 +1818,14 @@ export default function StickyNoteApp({ noteId }: Props) {
         >
           <div ref={stickyToolbarScrollRef} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <StickyFooterBtn
-              label={t.editor.stickyUndo}
+              label={t.editor.undo}
               onClick={() => editor.chain().focus().undo().run()}
               disabled={!editor.can().undo()}
             >
               <Undo2 size={12} />
             </StickyFooterBtn>
             <StickyFooterBtn
-              label={t.editor.stickyRedo}
+              label={t.editor.redo}
               onClick={() => editor.chain().focus().redo().run()}
               disabled={!editor.can().redo()}
             >

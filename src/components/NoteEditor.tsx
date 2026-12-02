@@ -7202,7 +7202,7 @@ export default function NoteEditor({
               <>
                 <Tooltip
                   placement="top"
-                  label={fill(TRANSLATIONS[language].editor.wordsCount, { words: textMetrics.words.toLocaleString(intlLocale(language)) })}
+                  label={fill(TRANSLATIONS[language].editor.wordCount, { words: textMetrics.words.toLocaleString(intlLocale(language)) })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
                     {textMetrics.words}{TRANSLATIONS[language].editor.w}

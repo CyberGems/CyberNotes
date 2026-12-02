@@ -172,8 +172,6 @@
     "stickyClose": "Convertir a nota normal",
     "stickyColor": "Color de la nota",
     "stickyOpacity": "Opacidad",
-    "stickyUndo": "Deshacer",
-    "stickyRedo": "Rehacer",
     "stickyCut": "Cortar",
     "stickyCopy": "Copiar",
     "stickyPaste": "Pegar texto o imagen",
@@ -406,7 +404,6 @@
     "numLockOffHint": "Bloq Num desactivado (clic para cambiar)",
     "overtypeOnHint": "Sobreescritura activada (clic para cambiar)",
     "insertOnHint": "Inserción (clic para cambiar)",
-    "wordsCount": "{words} palabras",
     "charactersCount": "{chars} caracteres"
   },
   "settings": {

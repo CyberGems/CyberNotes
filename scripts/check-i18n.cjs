@@ -340,8 +340,43 @@ function factoryNotesProblems(problems) {
  * which a single language cannot tell apart but six can, because at least one
  * of them inflects. Duplicates are a warning, not a failure, so a legitimate
  * pair does not block a release.
+ *
+ * Some sections are lookup tables keyed by an identifier from code rather than
+ * by a message name: `fontNames`, `fontCategories` and `fontDescriptions` all
+ * carry the same font ids, and two fonts can legitimately share a category.
+ * Recognise them by shape: two or more sibling sections with the exact same set
+ * of leaf names are per-identifier tables, so a repeated value there is data,
+ * not a copied string.
  */
+function identifierSections(referenceValues) {
+  const sectionKeys = new Map();
+  for (const key of referenceValues.keys()) {
+    const cut = key.lastIndexOf('.');
+    if (cut === -1) continue;
+    const section = key.slice(0, cut);
+    const leaf = key.slice(cut + 1);
+    const leaves = sectionKeys.get(section);
+    if (leaves) leaves.push(leaf);
+    else sectionKeys.set(section, [leaf]);
+  }
+
+  const byShape = new Map();
+  for (const [section, leaves] of sectionKeys) {
+    const signature = [...leaves].sort().join('\u0000');
+    const siblings = byShape.get(signature);
+    if (siblings) siblings.push(section);
+    else byShape.set(signature, [section]);
+  }
+
+  const identifiers = new Set();
+  for (const siblings of byShape.values()) {
+    if (siblings.length > 1) for (const section of siblings) identifiers.add(section);
+  }
+  return identifiers;
+}
+
 function duplicateValueProblems(catalog, referenceValues, problems) {
+  const identifierTables = identifierSections(referenceValues);
   const bySection = new Map();
   for (const [key, value] of referenceValues) {
     if (typeof value !== 'string' || value.trim() === '') continue;
@@ -354,7 +389,9 @@ function duplicateValueProblems(catalog, referenceValues, problems) {
   }
 
   const duplicates = [];
-  for (const entries of bySection.values()) {
+  for (const [section, entries] of bySection) {
+    // A per-identifier table (fonts, themes) repeats values by design.
+    if (identifierTables.has(section)) continue;
     const byValue = new Map();
     for (const [key, value] of entries) {
       const same = byValue.get(value);
