@@ -30,7 +30,9 @@ const REGISTRY = JSON.parse(fs.readFileSync(path.join(srcDir, 'languages.json'),
 const LOCALES = Object.keys(REGISTRY.languages);
 const DEFAULT_LOCALE = REGISTRY.defaultLanguage;
 
-const STATIC_KEY_RE = /TRANSLATIONS\[\s*(?:language|lang)\s*\]((?:\.\w+)+)/g;
+// The index is not always the bare `language` variable: the main process calls
+// `TRANSLATIONS[activeLanguage()].main.selectImage`. Accept any expression.
+const STATIC_KEY_RE = /TRANSLATIONS\[\s*[^\]]+\s*\]((?:\.[A-Za-z_$][\w$]*)+)/g;
 const DYNAMIC_KEY_RE = /\[([^\]]+)\]/;
 
 /**
@@ -117,23 +119,29 @@ function* sourceFiles(dir, extensions) {
 }
 
 /**
- * Dotted keys the source reads through the catalog, in both shapes the code
- * uses:
- *  - an inline access, `TRANSLATIONS[language].sidebar.folders`
- *  - a local alias, `const t = TRANSLATIONS[language]` then `t.sidebar.folders`
- * The alias form is why a plain `TRANSLATIONS[` scan reported most of the
- * catalog as unwired.
- */
-/**
  * Register a dotted access as used. The regex cannot tell a catalog path from a
  * method call (`t.version.replace(...)`), so shorten the path to the longest
  * prefix that exists in the reference catalog and register that.
+ *
+ * A section is registered only when the source named it exactly, as in
+ * `suiteShort[slug]` or `TRANSLATIONS[...].main.suiteShort`. Shortening down to
+ * a section means the remaining segment is not a catalog key (`t.openFolder`),
+ * and recording `about` there would hide a dead key behind a parent that the
+ * source never actually indexed dynamically.
  */
-function recordAccess(used, fullPath, referenceKeys) {
+function recordAccess(used, fullPath, referencePaths, referenceKeys) {
   let path = fullPath;
   while (path) {
+    // A leaf named exactly is read, whatever its parent does.
     if (referenceKeys.has(path)) {
       used.add(path);
+      return;
+    }
+    if (referencePaths.has(path)) {
+      // The path names a section. It counts as read only when the source named
+      // it exactly (`suiteShort[slug]`); a shortened miss such as `t.openFolder`
+      // means that key does not exist, not that the whole section is dynamic.
+      if (path === fullPath) used.add(path);
       return;
     }
     const cut = path.lastIndexOf('.');
@@ -142,8 +150,40 @@ function recordAccess(used, fullPath, referenceKeys) {
   }
 }
 
+/**
+ * A key counts as read when the source names it, or when a proper prefix of it
+ * is named: the prefix means the parent object is passed to a dynamic index
+ * (`toolbar[id]`, `themeNames[theme.id]`, `suiteShort[slug]`).
+ */
+function isRead(key, used) {
+  if (used.has(key)) return true;
+  let cut = key.lastIndexOf('.');
+  while (cut !== -1) {
+    if (used.has(key.slice(0, cut))) return true;
+    cut = key.lastIndexOf('.', cut - 1);
+  }
+  return false;
+}
+
+/**
+ * Every path in the catalog, leaves and sections alike. `recordAccess` needs the
+ * sections because a whole object can be read through a dynamic index.
+ */
+function catalogPaths(referenceKeys) {
+  const paths = new Set();
+  for (const key of referenceKeys) {
+    let cut = key.lastIndexOf('.');
+    while (cut !== -1) {
+      paths.add(key.slice(0, cut));
+      cut = key.lastIndexOf('.', cut - 1);
+    }
+  }
+  return paths;
+}
+
 function collectUsedKeys(referenceKeys) {
   const used = new Set();
+  const referencePaths = catalogPaths(referenceKeys);
   const files = SCAN_DIRS.flatMap((dir) => [...sourceFiles(dir, ['.ts', '.tsx'])]).sort();
   for (const file of files) {
     if (/\.test\.(ts|tsx)$/.test(file)) continue;
@@ -151,11 +191,13 @@ function collectUsedKeys(referenceKeys) {
     for (const match of source.matchAll(STATIC_KEY_RE)) {
       used.add(match[1].slice(1));
     }
-    // Aliases: `const t = TRANSLATIONS[language]` and a section alias such as
-    // `const copy = TRANSLATIONS[language].about`.
+    // Aliases: `const t = TRANSLATIONS[language]`, a section alias such as
+    // `const copy = TRANSLATIONS[language].about`, and an alias indexed by any
+    // expression (`const trayText = TRANSLATIONS[appearance.language]`). The
+    // index is not always the bare `language` variable.
     const aliases = new Map();
     for (const match of source.matchAll(
-      /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*TRANSLATIONS\[\s*(?:language|lang)\s*\]((?:\.[A-Za-z_$][\w$]*)*)/g
+      /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*TRANSLATIONS\[\s*[^\]]+\s*\]((?:\.[A-Za-z_$][\w$]*)*)/g
     )) {
       aliases.set(match[1], match[2].replace(/^\./, ''));
     }
@@ -170,7 +212,7 @@ function collectUsedKeys(referenceKeys) {
         const before = source[(match.index ?? 0) - 1] ?? ' ';
         if (/[A-Za-z0-9_$]/.test(before)) continue;
         const suffix = match[2].slice(1);
-        recordAccess(used, prefix ? `${prefix}.${suffix}` : suffix, referenceKeys);
+        recordAccess(used, prefix ? `${prefix}.${suffix}` : suffix, referencePaths, referenceKeys);
         // A section alias also resolves its parent key (`t.version`), which is
         // itself a catalog value, so record the first segment as well.
         if (prefix) used.add(prefix);
@@ -195,7 +237,7 @@ function collectUsedKeys(referenceKeys) {
         if (use[1] !== prop) continue;
         const before = source[(use.index ?? 0) - 1] ?? ' ';
         if (/[A-Za-z0-9_$]/.test(before)) continue;
-        recordAccess(used, `${prefix}${use[2]}`, referenceKeys);
+        recordAccess(used, `${prefix}${use[2]}`, referencePaths, referenceKeys);
       }
     }
 
@@ -323,12 +365,19 @@ function main() {
   // failure on purpose: the scan is pattern-based, so a key read through a shape
   // it does not model would be a false positive, and a guard that fails on those
   // stops being trusted. The count is printed every run so the debt cannot grow
-  // unnoticed.
-  const unwired = [...referenceKeys].filter((key) => !used.has(key)).sort();
+  // unnoticed. `--list-unread` prints the whole list for an audit.
+  //
+  // A key also counts as read when a proper prefix of it is read, because that
+  // means the parent object is handed to a dynamic index: `toolbar[id]`,
+  // `spellLanguages[key]`, `settings.themeNames[theme.id]`, `suiteShort[slug]`.
+  const unwired = [...referenceKeys]
+    .filter((key) => !isRead(key, used))
+    .sort();
   if (unwired.length > 0) {
+    const listAll = process.argv.includes('--list-unread');
     console.warn(`i18n:check: ${unwired.length} key(s) no scanned source reads (warning):`);
-    for (const key of unwired.slice(0, 20)) console.warn(`  - ${key}`);
-    if (unwired.length > 20) console.warn(`  ... and ${unwired.length - 20} more`);
+    for (const key of listAll ? unwired : unwired.slice(0, 20)) console.warn(`  - ${key}`);
+    if (!listAll && unwired.length > 20) console.warn(`  ... and ${unwired.length - 20} more`);
   }
 
   for (const [category, problem] of inlineAttributeProblems()) {
