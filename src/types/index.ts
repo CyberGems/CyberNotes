@@ -1,5 +1,7 @@
 // ─── Tipos compartidos de CyberNotes ──────────────────────────────────────
 
+import type { Language } from '../languages';
+
 export interface UsageStats {
   firstOpen: string | null;
   totalOpens: number;
@@ -102,7 +104,7 @@ declare global {
       getStartupAppearance?: () => {
         theme: ThemeId;
         colorScheme: 'dark' | 'light';
-        language: 'es' | 'en';
+        language: Language;
         vars: Record<string, string>;
       };
       // Ventana
@@ -145,7 +147,7 @@ declare global {
       // Settings
       getSetting: (key: string) => Promise<string | null>;
       getSettings: (keys: string[]) => Promise<Record<string, string | null>>;
-      finishOnboarding: (options: { language: 'es' | 'en'; theme: string; name: string }) => Promise<{ ok: boolean }>;
+      finishOnboarding: (options: { language: Language; theme: string; name: string }) => Promise<{ ok: boolean }>;
       setSetting: (key: string, value: string) => Promise<boolean>;
       resetSettings: () => Promise<boolean>;
       wipeAllData: () => Promise<{ ok: boolean; error?: string }>;

@@ -384,7 +384,7 @@ export default function LockScreen({
                 height: 56,
                 display: 'block',
               }}
-              alt="Logo"
+              alt=""
             />
           </div>
           <div style={{ textAlign: 'center' }}>

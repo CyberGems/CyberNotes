@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Scissors, Copy, Clipboard, CheckSquare, Trash2 } from 'lucide-react';
-import { Language } from '../languages';
+import { Language, TRANSLATIONS } from '../languages';
 
 interface MenuState {
   x: number;
@@ -64,7 +64,6 @@ export function useInputContextMenu(language: Language) {
       .finally(close);
   };
 
-  const t = (es: string, en: string) => (language === 'es' ? es : en);
 
   const itemStyle = (enabled: boolean): CSSProperties => ({
     textAlign: 'left', padding: '6px 10px', fontSize: 13,
@@ -115,12 +114,12 @@ export function useInputContextMenu(language: Language) {
         onMouseDown={e => e.preventDefault()}  // mantiene el campo enfocado
         onClick={e => e.stopPropagation()}
       >
-        <Item icon={<Scissors size={13} />} label={t('Cortar', 'Cut')} enabled={menu.hasSelection && !menu.isPassword} onClick={() => exec('cut')} />
-        <Item icon={<Copy size={13} />} label={t('Copiar', 'Copy')} enabled={menu.hasSelection && !menu.isPassword} onClick={() => exec('copy')} />
-        <Item icon={<Clipboard size={13} />} label={t('Pegar', 'Paste')} enabled={true} onClick={paste} />
+        <Item icon={<Scissors size={13} />} label={TRANSLATIONS[language].editor.stickyCut} enabled={menu.hasSelection && !menu.isPassword} onClick={() => exec('cut')} />
+        <Item icon={<Copy size={13} />} label={TRANSLATIONS[language].editor.stickyCopy} enabled={menu.hasSelection && !menu.isPassword} onClick={() => exec('copy')} />
+        <Item icon={<Clipboard size={13} />} label={TRANSLATIONS[language].editor.paste} enabled={true} onClick={paste} />
         <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
-        <Item icon={<CheckSquare size={13} />} label={t('Seleccionar todo', 'Select all')} enabled={menu.hasValue} onClick={selectAll} />
-        <Item icon={<Trash2 size={13} />} label={t('Eliminar', 'Delete')} enabled={menu.hasSelection} onClick={() => exec('delete')} danger />
+        <Item icon={<CheckSquare size={13} />} label={TRANSLATIONS[language].editor.stickySelectAll} enabled={menu.hasValue} onClick={selectAll} />
+        <Item icon={<Trash2 size={13} />} label={TRANSLATIONS[language].general.delete} enabled={menu.hasSelection} onClick={() => exec('delete')} danger />
       </div>
     </>,
     document.body

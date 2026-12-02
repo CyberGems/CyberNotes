@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { ThemeId } from './types';
 import { applyThemeVars, normalizeThemeId } from './themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT } from './fonts';
-import { Language } from './languages';
+import { Language, resolveLanguage } from './languages';
 import LockScreen from './components/LockScreen';
 import MainApp from './components/MainApp';
 import AppLoader from './components/AppLoader';
@@ -24,7 +24,7 @@ export default function App() {
   const [view, setView] = useState<AppView>('loading');
   const [theme, setTheme] = useState<ThemeId>(() => normalizeThemeId(document.documentElement.dataset.theme));
   const [colorIntensity, setColorIntensity] = useState(50);
-  const [language, setLanguage] = useState<Language>(() => document.documentElement.lang === 'es' ? 'es' : 'en');
+  const [language, setLanguage] = useState<Language>(() => resolveLanguage(document.documentElement.lang));
   const [bgImage, setBgImage] = useState<string | null>(null);
   const [glassBlur, setGlassBlur] = useState(0);
   const [bgOpacity, setBgOpacity] = useState(0.5);

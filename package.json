@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:menu": "node scripts/test-more-menu.cjs",
     "installer-graphics": "python scripts/generate-installer-art.py public/icon.png public installerSidebar --small",
-    "postinstall": "electron-builder install-app-deps"
+    "postinstall": "electron-builder install-app-deps",
+    "i18n:check": "node scripts/check-i18n.cjs"
   },
   "build": {
     "artifactBuildStarted": "./scripts/fix-nsis-process-close.mjs",

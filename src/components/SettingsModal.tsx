@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
 import { THEMES, isColorfulTheme } from '../themes';
 import { EditorFontId, EDITOR_FONTS, DEFAULT_EDITOR_FONT } from '../fonts';
-import { TOOLBAR_ITEMS, type ToolbarItemDef } from './NoteEditor';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
+import { Language, TRANSLATIONS, fill, intlLocale, LANGUAGE_OPTIONS } from '../languages';
 import { useUpdateNotifications } from '../hooks/useUpdateNotifications';
 import { Lock, Shield, FolderOpen, Palette, Trash2, Eye, EyeOff, Download, Upload, Languages, Volume2, Settings, SlidersHorizontal, Database, RotateCcw, BrushCleaning, X, Pin, Type, Archive, Minus, Power, Keyboard, PanelLeft, Rows3, Map, Hash, WrapText, Save, Image, Droplets, Clock3, HardDrive, LockKeyhole, ShieldCheck, StickyNote, Copy, Check, KeyRound, History, LayoutGrid, Sparkles, BarChart3, Info, Folder, Flame, Sigma, FilePlus2, Plus, Layers, BookOpen, Search, Maximize2 } from 'lucide-react';
 import { STICKY_ACCENTS } from '../../shared/sticky';
@@ -154,7 +154,7 @@ function SettingsOptionCopy({
 }
 
 function UsageTiles({ stats, language }: { stats: UsageStats; language: Language }) {
-  const locale = language === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(language);
   const fmt = (n: number) => new Intl.NumberFormat(locale).format(n);
   const fmt1 = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
   const tiles = [
@@ -207,7 +207,7 @@ function UsageTiles({ stats, language }: { stats: UsageStats; language: Language
   ];
   const firstOpen = stats.firstOpen ? new Date(`${stats.firstOpen}T12:00:00`) : null;
   const firstOpenText = firstOpen && !Number.isNaN(firstOpen.getTime())
-    ? firstOpen.toLocaleDateString(language === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? firstOpen.toLocaleDateString(intlLocale(language), { day: 'numeric', month: 'short', year: 'numeric' })
     : '—';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -499,7 +499,7 @@ function AccessLogCard({ language }: { language: Language }) {
   const formatWhen = (iso: string): string => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString(language === 'es' ? 'es-ES' : 'en-US', {
+    return d.toLocaleString(intlLocale(language), {
       day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
     });
   };
@@ -953,7 +953,7 @@ export default function SettingsModal({
   const formatBackupDate = (iso: string | null): string => {
     if (!iso) return TRANSLATIONS[language].settings.never;
     try {
-      return new Intl.DateTimeFormat(language === 'es' ? 'es-ES' : 'en-US', {
+      return new Intl.DateTimeFormat(intlLocale(language), {
         day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
       }).format(new Date(iso));
     } catch {
@@ -1702,10 +1702,7 @@ export default function SettingsModal({
                       <CustomSelect
                         value={language}
                         onChange={(val) => onLanguageChange(val as Language)}
-                        options={[
-                          { value: 'es', label: 'Español' },
-                          { value: 'en', label: 'English' },
-                        ]}
+                        options={[...LANGUAGE_OPTIONS]}
                         ariaLabel={TRANSLATIONS[language].settings.languageSelect}
                         shellStyle={{ width: 130 }}
                       />
@@ -2154,12 +2151,11 @@ export default function SettingsModal({
             <div className="settings-card settings-theme-card">
                 <h3 className="settings-theme-heading">{TRANSLATIONS[language].onboarding.theme}</h3>
                 <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
-                  {THEMES.map((theme, index) => {
+                  {THEMES.map((theme) => {
                     const isCurrent = currentTheme === theme.id;
-                    const themeName = language === 'es' ? (theme.nameEs || theme.name) : (theme.nameEn || theme.name);
-                    const descriptions = language === 'es'
-                      ? ['Interfaz oscura con acento de color.', 'Escala de grises sobria, sin color.', 'Interfaz clara con acento de color.']
-                      : ['Dark interface with a colour accent.', 'Refined grayscale, no colour.', 'Light interface with a colour accent.'];
+                    const index = THEMES.findIndex((entry) => entry.id === theme.id);
+                    const themeName = (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[theme.id] || theme.name;
+                    const description = (TRANSLATIONS[language].settings.themeDescriptions as Record<string, string>)[theme.id] || '';
                     return (
                       <button type="button" key={theme.id} role="radio" aria-checked={isCurrent}
                         aria-labelledby={`settings-theme-${theme.id}`} aria-describedby={`settings-theme-${theme.id}-desc`}
@@ -2181,7 +2177,7 @@ export default function SettingsModal({
                           <i />
                         </span>
                         <span className="settings-theme-name" id={`settings-theme-${theme.id}`}>{themeName}</span>
-                        <span className="settings-theme-desc" id={`settings-theme-${theme.id}-desc`}>{descriptions[index]}</span>
+                        <span className="settings-theme-desc" id={`settings-theme-${theme.id}-desc`}>{description}</span>
                       </button>
                     );
                   })}
@@ -2454,7 +2450,7 @@ export default function SettingsModal({
                           <input type="checkbox" checked={!hidden.has(id)} onChange={event => onHiddenToolbarIdsChange(event.target.checked
                             ? hiddenToolbarIds.filter(value => value !== id) : [...hiddenToolbarIds, id])} />
                           <Icon size={15} aria-hidden="true" />
-                          <span>{language === 'es' ? item.labelEs : item.labelEn}</span>
+                          <span>{toolbarLabel(item.id, language)}</span>
                         </label>;
                       })}
                     </fieldset>)}
@@ -2477,8 +2473,8 @@ export default function SettingsModal({
                     <div role="radiogroup" aria-label={TRANSLATIONS[language].settings.editorTypography} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {EDITOR_FONTS.map(font => {
                         const isCurrent = (editorFont || DEFAULT_EDITOR_FONT) === font.id;
-                        const fontName = language === 'es' ? font.nameEs : font.nameEn;
-                        const categoryLabel = language === 'es' ? font.categoryLabelEs : font.categoryLabelEn;
+                        const fontName = (TRANSLATIONS[language].settings.fontNames as Record<string,string>)[font.id] || font.name;
+                        const categoryLabel = (TRANSLATIONS[language].settings.fontCategories as Record<string,string>)[font.id] || '';
 
                         return (
                           <button
@@ -2563,7 +2559,7 @@ export default function SettingsModal({
                         {activeFont.sample}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4, marginTop: 6 }}>
-                        {language === 'es' ? activeFont.descriptionEs : activeFont.descriptionEn}
+                        {(TRANSLATIONS[language].settings.fontDescriptions as Record<string,string>)[activeFont.id] || ''}
                       </div>
                     </div>
                   </>

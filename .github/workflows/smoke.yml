@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - name: Translation parity
         run: npx vitest run src/languages.test.ts
+      - name: Localization guard
+        run: npm run i18n:check
       - run: node scripts/smoke.mjs
 
   unit:

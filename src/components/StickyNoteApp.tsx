@@ -16,7 +16,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Note, ThemeId } from '../types';
 import { DEFAULT_STICKY_COLOR, type StickyColorId } from '../../shared/sticky';
 import { DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_OPACITY_OPTIONS, normalizeStickyOpacity } from '../../shared/sticky';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { applyThemeVars } from '../themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -382,7 +382,7 @@ export default function StickyNoteApp({ noteId }: Props) {
     ? saveDate!.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
     : '';
   const fullSaveTimestamp = hasValidSaveDate
-    ? saveDate!.toLocaleString(language === 'es' ? 'es-CR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    ? saveDate!.toLocaleString(intlLocale(language), { dateStyle: 'medium', timeStyle: 'short' })
     : '';
   const saveStatusTooltip = hasValidSaveDate
     ? `${saveStatusLabel} · ${t.editor.lastSavedAt}: ${fullSaveTimestamp}`

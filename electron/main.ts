@@ -13,6 +13,7 @@ import { initLogger, writeLog, logRendererError } from './logger';
 import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_COLOR_IDS, asStickyColorId, normalizeStickyOpacity, type StickyColorId } from '../shared/sticky';
 import { extractThumbFromContent } from '../shared/notes';
 import { isSpanish, preferredAppLanguage } from '../shared/lang';
+import { TRANSLATIONS, resolveLanguage, type Language } from '../src/languages';
 import { getThemeVars, normalizeThemeId } from '../src/themes';
 import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune } from '../shared/backup';
 import { DATA_FOLDER_NAME, LEGACY_DATA_FOLDER_NAME, DATA_MIGRATION_MARKER, isPristineSeedProfile, buildFileUrlRewrite } from '../shared/dataFolder';
@@ -541,12 +542,14 @@ async function initDatabase() {
 
 function seedInitialDemoContent() {
   const langVal = queryGet('SELECT value FROM settings WHERE key = ?', ['language']);
-  const language = isSpanish(langVal?.value) || (!langVal && isSpanish(app.getLocale() || '')) ? 'es' : 'en';
+  // The first profile is seeded before the renderer applies the stored value,
+  // so resolve from it and fall back to the OS locale.
+  const language: Language = langVal ? resolveLanguage(langVal.value) : resolveLanguage(app.getLocale());
   const now = new Date().toISOString();
   // INSERT OR IGNORE also makes an explicit restoration safe for existing notes.
   db.transaction(() => {
     for (const [id, name, icon, color, order] of [
-      ['folder-getting-started', language === 'es' ? 'Primeros pasos' : 'Getting started', 'rocket', '#7c3aed', 0],
+      ['folder-getting-started', TRANSLATIONS[language].main.gettingStartedFolder, 'rocket', '#7c3aed', 0],
       ['folder-cybergems', 'CyberGems Suite', 'layers', '#06b6d4', 1],
     ]) {
       runQuery('INSERT OR IGNORE INTO folders (id, name, icon, color, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)', [id, name, icon, color, order, now]);
@@ -1554,10 +1557,10 @@ function toggleAllStickyNotes(forceShow?: boolean): boolean {
 
 function createAndOpenStickyNote(centerOnMainWindow = false): string {
   const langVal = queryGet('SELECT value FROM settings WHERE key = ?', ['language']);
-  const isEs = isSpanish(langVal?.value);
+  const language = resolveLanguage(langVal?.value);
   const newId = uuidv4();
   const now = new Date().toISOString();
-  const defaultTitle = isEs ? 'Nota flotante' : 'Floating note';
+  const defaultTitle = TRANSLATIONS[language].main.floatingNoteTitle;
 
   runQuery(
     'INSERT INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -1733,13 +1736,13 @@ function readAppearanceSettings() {
   const theme = normalizeThemeId(queryGet('SELECT value FROM settings WHERE key = ?', ['theme'])?.value);
   const savedIntensity = Number(queryGet('SELECT value FROM settings WHERE key = ?', ['colorIntensity'])?.value ?? 50);
   const intensity = Number.isFinite(savedIntensity) ? Math.max(0, Math.min(100, savedIntensity)) : 50;
-  const language = isSpanish(queryGet('SELECT value FROM settings WHERE key = ?', ['language'])?.value || 'en') ? 'es' : 'en';
+  const language = activeLanguage();
   return { theme, vars: getThemeVars(theme, intensity), colorScheme: theme === 'light' ? 'light' as const : 'dark' as const, language };
 }
 
 function buildTrayMenuState() {
   const appearance = readAppearanceSettings();
-  const isEs = appearance.language === 'es';
+  const trayText = TRANSLATIONS[appearance.language];
   const visible = isWindowShown();
   const activeHotkey = getActiveToggleHotkey();
   const hasPwd = hasPasswordHash();
@@ -1756,54 +1759,52 @@ function buildTrayMenuState() {
     head: 'CyberNotes v' + app.getVersion(),
     theme: appearance.theme,
     themeVars: appearance.vars,
-    lang: isEs ? 'es' : 'en',
+    lang: appearance.language,
     flyoutSide: trayMenuFlyoutSide,
     verticalAlign: trayMenuVerticalAlign,
     visible,
     canLock,
     stickyCount,
     anyStickyVisible,
-    showLabel: visible ? (isEs ? 'Ocultar CyberNotes' : 'Hide CyberNotes') : (isEs ? 'Mostrar CyberNotes' : 'Show CyberNotes'),
-    newStickyLabel: isEs ? 'Nueva nota flotante' : 'New floating note',
-    toggleStickyLabel: anyStickyVisible
-      ? (isEs ? 'Ocultar notas flotantes' : 'Hide floating notes')
-      : (isEs ? 'Mostrar notas flotantes' : 'Show floating notes'),
-    lockLabel: isEs ? 'Bloquear' : 'Lock',
-    settingsLabel: isEs ? 'Configuración...' : 'Settings...',
-    aboutLabel: isEs ? 'Acerca de CyberNotes...' : 'About CyberNotes...',
-    exitLabel: isEs ? 'Salir' : 'Exit',
+    showLabel: visible ? trayText.main.hideCyberNotes : trayText.main.showCyberNotes,
+    newStickyLabel: trayText.main.newFloatingNote,
+    toggleStickyLabel: anyStickyVisible ? trayText.main.hideFloatingNotes : trayText.main.showFloatingNotes,
+    lockLabel: trayText.main.lock,
+    settingsLabel: trayText.main.settings,
+    aboutLabel: trayText.main.aboutCyberNotes,
+    exitLabel: trayText.main.exit,
     shortcut: activeHotkey,
     stickyShortcut: getActiveStickyToggleHotkey(),
     ...(queryGet('SELECT value FROM settings WHERE key = ?', ['show_suite_promo'])?.value !== 'false'
       ? {
           suite: {
-            label: isEs ? 'Más de CyberGems' : 'More from CyberGems',
-            viewAllLabel: isEs ? 'Más detalles online…' : 'More details online…',
+            label: trayText.main.moreFromCyberGems,
+            viewAllLabel: trayText.main.moreDetailsOnline,
             apps: loadSuiteApps()
               .filter((a) => a.slug !== SELF_SLUG)
               .map((a) => ({
               name: a.name,
               action: `suite-${a.slug}`,
               img: suiteIconFile(a.slug),
-              desc: (SUITE_SHORT[a.slug] || { es: '', en: '' })[isEs ? 'es' : 'en'],
+              desc: (trayText.main.suiteShort as Record<string, string>)[a.slug] || '',
             })),
           },
         }
       : {}),
     help: {
-      label: isEs ? 'Ayuda' : 'Help',
-      backLabel: isEs ? 'Volver' : 'Back',
+      label: trayText.main.help,
+      backLabel: trayText.main.back,
       setPasswordLabel: hasPwd
-        ? (isEs ? 'Cambiar contraseña...' : 'Change password...')
-        : (isEs ? 'Configurar contraseña...' : 'Set password...'),
-      pinLabel: isEs ? 'Mantener visible en la bandeja del sistema' : 'Keep visible in the system tray',
-      docsLabel: isEs ? 'Documentación online' : 'Online documentation',
-      faqLabel: isEs ? 'Preguntas frecuentes' : 'FAQ',
-      changelogLabel: isEs ? 'Registro de cambios' : 'Changelog',
-      websiteLabel: isEs ? 'Sitio web' : 'Website',
-      donateLabel: isEs ? 'Donar' : 'Donate',
-      aboutLabel: isEs ? 'Acerca de CyberNotes...' : 'About CyberNotes...',
-      updatesLabel: isEs ? 'Buscar actualizaciones...' : 'Check for updates...',
+        ? trayText.main.changePassword
+        : trayText.main.setPassword,
+      pinLabel: trayText.main.keepVisibleInTray,
+      docsLabel: trayText.main.onlineDocumentation,
+      faqLabel: trayText.main.faq,
+      changelogLabel: trayText.main.changelog,
+      websiteLabel: trayText.main.website,
+      donateLabel: trayText.main.donate,
+      aboutLabel: trayText.main.aboutCyberNotes,
+      updatesLabel: trayText.main.checkForUpdates,
     },
   };
 }
@@ -3887,15 +3888,15 @@ ipcMain.handle('notes:search', (_e: any, query: string) => {
 
 // -- Images --
 /** Titulo de dialogo nativo segun el idioma guardado (por defecto ingles). */
-function dialogTitle(es: string, en: string): string {
-  const langVal = queryGet('SELECT value FROM settings WHERE key = ?', ['language']);
-  return isSpanish(langVal?.value) ? es : en;
+/** Stored UI language, used for native dialogs the renderer cannot label. */
+function activeLanguage(): Language {
+  return resolveLanguage(queryGet('SELECT value FROM settings WHERE key = ?', ['language'])?.value);
 }
 
 ipcMain.handle('images:selectAndSave', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
-    title: dialogTitle('Seleccionar imagen', 'Select image'),
-    filters: [{ name: dialogTitle('Imágenes', 'Images'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] }],
+    title: TRANSLATIONS[activeLanguage()].main.selectImage,
+    filters: [{ name: TRANSLATIONS[activeLanguage()].main.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] }],
     properties: ['openFile'],
   });
   if (result.canceled || !result.filePaths.length) return null;
@@ -3949,7 +3950,7 @@ ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string;
     .replace(/[<>:"/\\|?*]/g, '-')
     .trim() || 'cybernotes-note';
   const result = await dialog.showSaveDialog(mainWindow!, {
-    title: dialogTitle('Exportar nota como PDF', 'Export note as PDF'),
+    title: TRANSLATIONS[activeLanguage()].main.exportNoteAsPdf,
     defaultPath: `${title}.pdf`,
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
@@ -4185,7 +4186,7 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
 
 ipcMain.handle('data:export', async () => {
   const result = await dialog.showSaveDialog(mainWindow!, {
-    title: dialogTitle('Exportar datos de CyberNotes', 'Export CyberNotes data'),
+    title: TRANSLATIONS[activeLanguage()].main.exportData,
     defaultPath: 'cybernotes-export.json',
     filters: [{ name: 'JSON', extensions: ['json'] }]
   });
@@ -4197,7 +4198,7 @@ ipcMain.handle('data:export', async () => {
 
 ipcMain.handle('data:import', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
-    title: dialogTitle('Importar datos a CyberNotes', 'Import CyberNotes data'),
+    title: TRANSLATIONS[activeLanguage()].main.importData,
     filters: [{ name: 'JSON', extensions: ['json'] }],
     properties: ['openFile']
   });
@@ -4279,7 +4280,7 @@ ipcMain.handle('backup:openFolder', () => {
 /** Selector nativo de carpeta para personalizar el destino de los respaldos. */
 ipcMain.handle('backup:pickFolder', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
-    title: dialogTitle('Elegir carpeta de respaldos', 'Choose backups folder'),
+    title: TRANSLATIONS[activeLanguage()].main.chooseBackupsFolder,
     defaultPath: getBackupsDir(),
     properties: ['openDirectory', 'createDirectory'],
   });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { Language } from '../languages';
+import { TRANSLATIONS, type Language } from '../languages';
 
 interface GlobalErrorToastProps {
   language: Language;
@@ -60,7 +60,7 @@ export default function GlobalErrorToast({ language }: GlobalErrorToastProps) {
     };
   }, []);
 
-  const t = STRINGS[language];
+  const t = TRANSLATIONS[language].errors;
 
   return (
     <AnimatePresence>
@@ -109,7 +109,7 @@ export default function GlobalErrorToast({ language }: GlobalErrorToastProps) {
           >
             <AlertTriangle size={15} />
           </span>
-          <span style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>{t.message}</span>
+          <span style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>{t.unexpected}</span>
           <button
             type="button"
             onClick={() => setVisible(false)}

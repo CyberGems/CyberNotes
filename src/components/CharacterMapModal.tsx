@@ -157,19 +157,24 @@ const CHARACTER_GROUPS: { id: CharacterCategory; es: string; en: string; entries
   ] },
 ];
 
-const CATEGORY_LABELS: Record<CharacterFilter, { es: string; en: string }> = {
-  all: { es: 'Todos', en: 'All' },
-  recent: { es: 'Recientes', en: 'Recent' },
-  latin: { es: 'Letras', en: 'Letters' },
-  punctuation: { es: 'Puntuación', en: 'Punctuation' },
-  brackets: { es: 'Paréntesis', en: 'Brackets' },
-  math: { es: 'Matemáticas', en: 'Math' },
-  currency: { es: 'Monedas', en: 'Currency' },
-  arrows: { es: 'Flechas', en: 'Arrows' },
-  greek: { es: 'Griego', en: 'Greek' },
-  super: { es: 'Super/subíndices', en: 'Super/subscript' },
-  shapes: { es: 'Formas', en: 'Shapes' },
-  emoji: { es: 'Emoji', en: 'Emoji' },
+/**
+ * Category labels come from `characterMap.groups`; every filter maps to one of
+ * its keys, so the tab label is a single lookup.
+ */
+type CharacterGroupKey = keyof typeof TRANSLATIONS.en.characterMap.groups;
+const CATEGORY_KEYS: Record<CharacterFilter, CharacterGroupKey> = {
+  all: 'all',
+  recent: 'recent',
+  latin: 'letters',
+  punctuation: 'punctuation',
+  brackets: 'brackets',
+  math: 'math',
+  currency: 'currency',
+  arrows: 'arrows',
+  greek: 'greek',
+  super: 'superAndSubscript',
+  shapes: 'shapesAndMarks',
+  emoji: 'emoji',
 };
 
 const CHARACTER_ENTRIES: CharacterEntry[] = CHARACTER_GROUPS.flatMap(group =>
@@ -552,7 +557,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
                     setActiveIndex(0);
                   }}
                 >
-                  {CATEGORY_LABELS[filter][isSpanish ? 'es' : 'en']}
+                  {TRANSLATIONS[language].characterMap.groups[CATEGORY_KEYS[filter]]}
                 </button>
               ))}
             </div>

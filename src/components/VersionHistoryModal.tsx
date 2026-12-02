@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { History, RotateCcw, X } from 'lucide-react';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import type { Note, NoteRevision, NoteRevisionMeta } from '../types';
 import { useModalKeys } from './ModalActions';
 import Tooltip from './Tooltip';
@@ -25,7 +25,7 @@ function excerptOf(html: string, max = 1500): string {
 function formatWhen(iso: string, language: Language): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const locale = language === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(language);
   return d.toLocaleString(locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   });

@@ -1,4 +1,4 @@
-import { TRANSLATIONS, fill } from '../languages';
+import { TRANSLATIONS, fill, type Language } from '../languages';
 import { Fragment, useState, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Minus, Square, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown } from 'lucide-react';
@@ -7,7 +7,7 @@ import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
 
 interface Props {
-  language?: 'es' | 'en';
+  language?: Language;
   uiScale?: number;
   displayName?: string | null;
   onLock?: () => void;
@@ -294,7 +294,6 @@ export default function TitleBar({
     return () => { unsub?.(); };
   }, []);
 
-  const t = (es: string, en: string) => language === 'es' ? es : en;
   const capsOn = !!capsStatus?.active;
   const activateMenuItem = (event: React.KeyboardEvent, action: () => void) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -441,7 +440,7 @@ export default function TitleBar({
     {
       id: 'save',
       icon: <Save size={13} style={{ opacity: 0.7 }} />,
-      label: t('Guardar nota', 'Save note'),
+      label: TRANSLATIONS[language].titleBar.saveNote,
       shortcut: 'Ctrl+S',
       keyshortcuts: 'Control+S',
       disabled: !currentNoteId,
@@ -450,7 +449,7 @@ export default function TitleBar({
     {
       id: 'duplicate',
       icon: <Copy size={13} style={{ opacity: 0.7 }} />,
-      label: t('Duplicar nota', 'Duplicate note'),
+      label: TRANSLATIONS[language].editor.duplicateNote,
       shortcut: 'Ctrl+D',
       keyshortcuts: 'Control+D',
       disabled: !currentNoteId,
@@ -459,7 +458,7 @@ export default function TitleBar({
     {
       id: 'favorite',
       icon: <Star size={13} style={{ opacity: 0.7 }} />,
-      label: currentNotePinned ? t('Quitar de favoritos', 'Remove from favorites') : t('Marcar favorita', 'Add to favorites'),
+      label: currentNotePinned ? TRANSLATIONS[language].noteList.removeFromFavorites : TRANSLATIONS[language].titleBar.addToFavorites,
       shortcut: 'Alt+S',
       keyshortcuts: 'Alt+S',
       disabled: !currentNoteId,
@@ -468,7 +467,7 @@ export default function TitleBar({
     {
       id: 'sticky',
       icon: <AppWindow size={13} style={{ opacity: 0.7 }} />,
-      label: isCurrentNoteSticky ? t('Mostrar flotante', 'Show floating note') : t('Abrir flotante', 'Open floating note'),
+      label: isCurrentNoteSticky ? TRANSLATIONS[language].titleBar.showFloatingNote : TRANSLATIONS[language].titleBar.openFloatingNote,
       shortcut: 'Alt+A',
       keyshortcuts: 'Alt+A',
       disabled: !currentNoteId,
@@ -477,7 +476,7 @@ export default function TitleBar({
     {
       id: 'raw',
       icon: <Braces size={13} style={{ opacity: 0.7 }} />,
-      label: t('Vista HTML', 'HTML view'),
+      label: TRANSLATIONS[language].titleBar.hTMLView,
       shortcut: 'Alt+H',
       keyshortcuts: 'Alt+H',
       disabled: !currentNoteId,
@@ -486,7 +485,7 @@ export default function TitleBar({
     {
       id: 'layout',
       icon: <PanelLeft size={13} style={{ opacity: 0.7 }} />,
-      label: t('Cambiar vista', 'Switch view'),
+      label: TRANSLATIONS[language].noteList.switchView,
       shortcut: 'Alt+L',
       keyshortcuts: 'Alt+L',
       disabled: !onCycleLayout,
@@ -495,7 +494,7 @@ export default function TitleBar({
     {
       id: 'history',
       icon: <History size={13} style={{ opacity: 0.7 }} />,
-      label: t('Historial de versiones', 'Version history'),
+      label: TRANSLATIONS[language].versionHistory.versionHistory,
       shortcut: 'Alt+R',
       keyshortcuts: 'Alt+R',
       disabled: !currentNoteId,
@@ -504,7 +503,7 @@ export default function TitleBar({
     {
       id: 'delete',
       icon: <Trash2 size={13} style={{ color: 'var(--danger)', opacity: 0.9 }} />,
-      label: t('Eliminar nota', 'Delete note'),
+      label: TRANSLATIONS[language].editor.deleteNote,
       shortcut: TRANSLATIONS[language].titleBar.altDel,
       keyshortcuts: 'Alt+Delete',
       disabled: !currentNoteId,
@@ -513,97 +512,97 @@ export default function TitleBar({
   ];
 
   const exportRows: MoreMenuEntry[] = [
-    { id: 'pdf', icon: <FileDown size={13} style={{ opacity: 0.7 }} />, label: t('Exportar PDF', 'Export PDF'), shortcut: 'Alt+P', keyshortcuts: 'Alt+P', run: () => { setMenuOpen(false); onExportPdf?.(); } },
-    { id: 'markdown', icon: <FileText size={13} style={{ opacity: 0.7 }} />, label: t('Markdown (.md)', 'Markdown (.md)'), shortcut: 'Alt+K', keyshortcuts: 'Alt+K', run: () => { setMenuOpen(false); onExportMarkdown?.(); } },
-    { id: 'text', icon: <FileText size={13} style={{ opacity: 0.7 }} />, label: t('Texto plano (.txt)', 'Plain text (.txt)'), shortcut: 'Alt+X', keyshortcuts: 'Alt+X', run: () => { setMenuOpen(false); onExportText?.(); } },
-    { id: 'html', icon: <Globe size={13} style={{ opacity: 0.7 }} />, label: t('HTML (.html)', 'HTML (.html)'), shortcut: 'Alt+W', keyshortcuts: 'Alt+W', run: () => { setMenuOpen(false); onExportHtml?.(); } },
-    { id: 'print', icon: <Printer size={13} style={{ opacity: 0.7 }} />, label: t('Imprimir', 'Print'), shortcut: 'Ctrl+P', keyshortcuts: 'Control+P', run: () => { setMenuOpen(false); onPrint?.(); } },
+    { id: 'pdf', icon: <FileDown size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].editor.exportPDF, shortcut: 'Alt+P', keyshortcuts: 'Alt+P', run: () => { setMenuOpen(false); onExportPdf?.(); } },
+    { id: 'markdown', icon: <FileText size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.markdownMd, shortcut: 'Alt+K', keyshortcuts: 'Alt+K', run: () => { setMenuOpen(false); onExportMarkdown?.(); } },
+    { id: 'text', icon: <FileText size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.plainTextTxt, shortcut: 'Alt+X', keyshortcuts: 'Alt+X', run: () => { setMenuOpen(false); onExportText?.(); } },
+    { id: 'html', icon: <Globe size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.hTMLHtml, shortcut: 'Alt+W', keyshortcuts: 'Alt+W', run: () => { setMenuOpen(false); onExportHtml?.(); } },
+    { id: 'print', icon: <Printer size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].editor.print, shortcut: 'Ctrl+P', keyshortcuts: 'Control+P', run: () => { setMenuOpen(false); onPrint?.(); } },
   ];
 
   const optionRows: MoreMenuEntry[] = [
     {
       id: 'autosave',
       icon: <Save size={14} style={{ opacity: 0.7 }} />,
-      label: t('Autoguardado', 'Autosave'),
-      tooltip: t('Guarda los cambios automáticamente mientras escribes.', 'Saves changes automatically as you type.'),
+      label: TRANSLATIONS[language].settings.autosave,
+      tooltip: TRANSLATIONS[language].titleBar.savesChangesAutomaticallyAsYouType,
       toggle: { value: autosaveEnabled, onChange: () => onAutosaveChange?.(!autosaveEnabled) },
     },
     {
       id: 'auto-caps',
       icon: <span style={{ fontSize: 13, lineHeight: 1, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 14, opacity: 0.7 }}>⇪</span>,
-      label: t('Auto-apagar Bloq Mayús', 'Auto-unlock Caps Lock'),
-      tooltip: t('Desactiva Bloq Mayús automáticamente tras un periodo de inactividad (Alt+C)', 'Turns Caps Lock off automatically after a period of inactivity (Alt+C)'),
+      label: TRANSLATIONS[language].titleBar.autoUnlockCapsLock,
+      tooltip: TRANSLATIONS[language].titleBar.turnsCapsLockOffAutomaticallyAfterAPeriod,
       toggle: { value: autoUnlockCapsLock, onChange: () => onAutoUnlockCapsLockChange?.(!autoUnlockCapsLock) },
     },
     {
       id: 'minimap',
       icon: <Map size={14} style={{ opacity: 0.7 }} />,
-      label: t('Minimapa', 'Minimap'),
-      tooltip: t('Muestra una vista general del documento junto al editor.', 'Shows an overview of the document beside the editor.'),
+      label: TRANSLATIONS[language].settings.minimap,
+      tooltip: TRANSLATIONS[language].titleBar.showsAnOverviewOfTheDocumentBesideThe,
       toggle: { value: showMinimap, onChange: () => onShowMinimapChange?.(!showMinimap) },
     },
     {
       id: 'line-counter',
       icon: <BarChart3 size={14} style={{ opacity: 0.7 }} />,
-      label: t('Contador líneas', 'Line counter'),
-      tooltip: t('Muestra el total de líneas en la barra de estado.', 'Shows the line total in the status bar.'),
+      label: TRANSLATIONS[language].titleBar.lineCounter,
+      tooltip: TRANSLATIONS[language].titleBar.showsTheLineTotalInTheStatusBar,
       toggle: { value: showLineCounter, onChange: () => onShowLineCounterChange?.(!showLineCounter) },
     },
     {
       id: 'line-gutter',
       icon: <List size={14} style={{ opacity: 0.7 }} />,
-      label: t('Líneas numeradas', 'Line gutter'),
-      tooltip: t('Muestra los números junto a cada línea.', 'Shows line numbers beside each line.'),
+      label: TRANSLATIONS[language].titleBar.lineGutter,
+      tooltip: TRANSLATIONS[language].titleBar.showsLineNumbersBesideEachLine,
       toggle: { value: showLineGutter, onChange: () => onShowLineGutterChange?.(!showLineGutter) },
     },
     {
       id: 'keyboard-indicators',
       icon: <Keyboard size={14} style={{ opacity: 0.7 }} />,
-      label: t('Indicadores de teclado', 'Keyboard indicators'),
-      tooltip: t('Muestra los estados de Bloq Mayús, Num y Insert.', 'Shows Caps Lock, Num Lock, and Insert states.'),
+      label: TRANSLATIONS[language].settings.keyboardIndicators,
+      tooltip: TRANSLATIONS[language].titleBar.showsCapsLockNumLockAndInsertStates,
       toggle: { value: showKeyboardIndicators, onChange: () => onShowKeyboardIndicatorsChange?.(!showKeyboardIndicators) },
     },
     {
       id: 'word-counter',
       icon: <Hash size={14} style={{ opacity: 0.7 }} />,
-      label: t('Contador palabras', 'Word counter'),
-      tooltip: t('Muestra el recuento de palabras en la barra de estado.', 'Shows the word count in the status bar.'),
+      label: TRANSLATIONS[language].titleBar.wordCounter,
+      tooltip: TRANSLATIONS[language].titleBar.showsTheWordCountInTheStatusBar,
       toggle: { value: showWordCounter, onChange: () => onShowWordCounterChange?.(!showWordCounter) },
     },
     {
       id: 'floating-toolbar',
       icon: <Sparkles size={14} style={{ opacity: 0.7 }} />,
-      label: t('Barra flotante', 'Floating toolbar'),
-      tooltip: t('Muestra una barra de formato al seleccionar texto.', 'Shows a formatting toolbar when you select text.'),
+      label: TRANSLATIONS[language].titleBar.floatingToolbar,
+      tooltip: TRANSLATIONS[language].titleBar.showsAFormattingToolbarWhenYouSelectText,
       toggle: { value: showFloatingToolbar, onChange: () => onShowFloatingToolbarChange?.(!showFloatingToolbar) },
     },
     {
       id: 'remember-session',
       icon: <Pin size={14} style={{ opacity: 0.7 }} />,
-      label: t('Recordar sesión', 'Remember session'),
-      tooltip: t('Reabre la última nota al iniciar la aplicación.', 'Reopens your last note when the app starts.'),
+      label: TRANSLATIONS[language].titleBar.rememberSession,
+      tooltip: TRANSLATIONS[language].titleBar.reopensYourLastNoteWhenTheAppStarts,
       toggle: { value: rememberLastNote, onChange: () => onRememberLastNoteChange?.(!rememberLastNote) },
     },
   ];
 
   const helpRows: MoreMenuEntry[] = [
-    { id: 'github-star', icon: <Star size={13} style={{ opacity: 0.7 }} />, label: t('Dar una estrella en GitHub', 'Star on GitHub'), run: () => { setMenuOpen(false); void window.cyberNotesAPI.starRepository().catch(console.error); } },
+    { id: 'github-star', icon: <Star size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.starOnGitHub, run: () => { setMenuOpen(false); void window.cyberNotesAPI.starRepository().catch(console.error); } },
     { id: 'github-star-divider', divider: true },
-    { id: 'docs', icon: <BookOpen size={13} style={{ opacity: 0.7 }} />, label: t('Documentación online', 'Online documentation'), run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/wiki'); } },
-    { id: 'faq', icon: <HelpCircle size={13} style={{ opacity: 0.7 }} />, label: t('Preguntas frecuentes', 'Frequently Asked Questions'), run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/wiki/FAQ'); } },
-    { id: 'changelog', icon: <Tag size={13} style={{ opacity: 0.7 }} />, label: t('Historial de cambios', 'Changelog'), run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/releases'); } },
-    { id: 'website', icon: <Globe size={13} style={{ opacity: 0.7 }} />, label: t('Sitio web', 'Website'), run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://cybergems.org'); } },
+    { id: 'docs', icon: <BookOpen size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.onlineDocumentation, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/wiki'); } },
+    { id: 'faq', icon: <HelpCircle size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.frequentlyAskedQuestions, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/wiki/FAQ'); } },
+    { id: 'changelog', icon: <Tag size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.changelog, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/releases'); } },
+    { id: 'website', icon: <Globe size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.website, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://cybergems.org'); } },
     { id: 'help-divider', divider: true },
-    { id: 'about', icon: <Info size={13} style={{ opacity: 0.7 }} />, label: t('Acerca de', 'About'), run: () => { setMenuOpen(false); onOpenAbout?.(); } },
-    { id: 'updates', icon: <Download size={13} style={{ opacity: 0.7 }} />, label: t('Buscar actualizaciones', 'Check for updates'), run: () => { setMenuOpen(false); onCheckForUpdates?.(); } },
-    { id: 'tray-pin', icon: <Pin size={13} style={{ opacity: 0.7 }} />, label: t('Mantener visible en la bandeja', 'Keep visible in system tray'), run: () => { setMenuOpen(false); onOpenTrayPin?.(); } },
+    { id: 'about', icon: <Info size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].settings.tabs.about, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
+    { id: 'updates', icon: <Download size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].about.checkUpdates, run: () => { setMenuOpen(false); onCheckForUpdates?.(); } },
+    { id: 'tray-pin', icon: <Pin size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.keepVisibleInSystemTray, run: () => { setMenuOpen(false); onOpenTrayPin?.(); } },
   ];
 
   const sections: { id: MoreSectionId; label: string; rows: MoreMenuEntry[] }[] = [
-    { id: 'note', label: t('Nota actual', 'Current note'), rows: noteRows },
-    { id: 'export', label: t('Exportar', 'Export'), rows: exportRows },
-    { id: 'options', label: t('Ajustes rápidos', 'Quick settings'), rows: optionRows },
-    { id: 'help', label: t('Ayuda', 'Help'), rows: helpRows },
+    { id: 'note', label: TRANSLATIONS[language].titleBar.currentNote, rows: noteRows },
+    { id: 'export', label: TRANSLATIONS[language].settings.export, rows: exportRows },
+    { id: 'options', label: TRANSLATIONS[language].titleBar.quickSettings, rows: optionRows },
+    { id: 'help', label: TRANSLATIONS[language].titleBar.help, rows: helpRows },
   ];
 
   const activeFlyout = openFlyout ? sections.find(section => section.id === openFlyout) ?? null : null;
@@ -669,7 +668,7 @@ export default function TitleBar({
             justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <img src="icon.png" style={{ width: 22, height: 22, borderRadius: 4 }} alt="Logo" />
+            <img src="icon.png" style={{ width: 22, height: 22, borderRadius: 4 }} alt="" />
           </div>
           <span className="branding-text" style={{
             fontSize: 'calc(13px * var(--ui-scale))',
@@ -726,10 +725,10 @@ export default function TitleBar({
                 color: 'var(--text-secondary)',
               };
           const tooltip = !capsOn
-            ? t('Bloq Mayús apagado (Alt+C)', 'Caps Lock is off (Alt+C)')
+            ? TRANSLATIONS[language].titleBar.capsLockIsOffAltC
             : autoOn
-              ? t('El Bloq Mayús se apagará solo si dejas de escribir (Alt+C)', 'Caps Lock will turn off if you stop typing (Alt+C)')
-              : t('Bloq Mayús encendido: auto-apagar desactivado (Alt+C)', 'Caps Lock is on: auto-disable off (Alt+C)');
+              ? TRANSLATIONS[language].titleBar.capsLockWillTurnOffIfYouStop
+              : TRANSLATIONS[language].titleBar.capsLockIsOnAutoDisableOffAlt;
 
           return capsOn && autoOn ? (
             <Tooltip placement="bottom" label={tooltip}>
@@ -755,7 +754,7 @@ export default function TitleBar({
               >
                 <span style={{ fontSize: 13, lineHeight: 1, opacity: capsOn ? 1 : 0.7, fontWeight: 700 }} aria-hidden>⇪</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span>{t('Bloq Mayús', 'Caps Lock')}</span>
+                  <span>{TRANSLATIONS[language].titleBar.capsLock}</span>
                   <span
                     style={{
                       display: 'inline-block',
@@ -770,7 +769,7 @@ export default function TitleBar({
                   {capsOn && autoOn && timeLeft > 0 && (
                     <span style={{ opacity: 0.95, fontWeight: 500 }}>
                       {' · '}
-                      {t('se apaga en', 'turns off in')}{' '}
+                      {TRANSLATIONS[language].titleBar.turnsOffIn}{' '}
                       <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
                         {formatCapsTime(timeLeft)}
                       </span>
@@ -778,7 +777,7 @@ export default function TitleBar({
                   )}
                   {capsOn && autoOn && timeLeft === 0 && (
                     <span style={{ opacity: 0.95, fontWeight: 500 }}>
-                      {' · '}{t('apagando…', 'turning off…')}
+                      {' · '}{TRANSLATIONS[language].titleBar.turningOff}
                     </span>
                   )}
                 </span>
@@ -836,7 +835,7 @@ export default function TitleBar({
           </Tooltip>
         )}
         {/* Settings Button */}
-        <Tooltip placement="bottom" label={t('Configuración general (Ctrl+,)', 'General settings (Ctrl+,)')}>
+        <Tooltip placement="bottom" label={TRANSLATIONS[language].titleBar.generalSettingsCtrl}>
           <button
             className="btn-icon titlebar-btn"
             onClick={onOpenSettings}
@@ -848,7 +847,7 @@ export default function TitleBar({
 
         {/* More Menu */}
         <div style={{ position: 'relative' }}>
-          <Tooltip placement="bottom" label={t('Más opciones (Alt+M)', 'More options (Alt+M)')}>
+          <Tooltip placement="bottom" label={TRANSLATIONS[language].titleBar.moreOptionsAltM}>
           <button
             ref={burgerRef}
             className={`btn-icon titlebar-btn${menuOpen ? ' is-open' : ''}`}
@@ -868,7 +867,7 @@ export default function TitleBar({
           </Tooltip>
 
           {menuOpen && createPortal(
-            <div ref={menuRef} role="menu" aria-label={t('Más opciones', 'More options')} className="glass-effect more-menu" style={{
+            <div ref={menuRef} role="menu" aria-label={TRANSLATIONS[language].titleBar.moreOptions} className="glass-effect more-menu" style={{
               position: 'fixed',
               top: menuPos.top,
               right: menuPos.right,
@@ -895,7 +894,7 @@ export default function TitleBar({
                 style={{ padding: '4px 10px', fontSize: 11 }}
               >
                 <Heart size={13} style={{ color: 'color-mix(in srgb, #F43F5E var(--status-color-share, 100%), var(--accent-light))', opacity: 1 }} fill="currentColor" stroke="none" />
-                <span>{t('Donar', 'Donate')}</span>
+                <span>{TRANSLATIONS[language].titleBar.donate}</span>
               </button>
               <div style={{ height: 1, background: 'var(--border)', margin: '4px 8px' }} />
               {sections.map((section, index) => (
@@ -913,7 +912,7 @@ export default function TitleBar({
                   onClick={() => { setMenuOpen(false); window.cyberNotesAPI.windowMinimize(); }}
                 >
                   <Minimize2 size={14} style={{ opacity: 0.7 }} />
-                  <span>{t('Ocultar en la bandeja', 'Hide to tray')}</span>
+                  <span>{TRANSLATIONS[language].titleBar.hideToTray}</span>
                 </button>
               )}
               <button
@@ -921,7 +920,7 @@ export default function TitleBar({
                 onClick={() => { setMenuOpen(false); onLock?.(); }}
               >
                 <Lock size={14} style={{ opacity: 0.8 }} />
-                <span>{t('Bloquear', 'Lock')}</span>
+                <span>{TRANSLATIONS[language].sidebar.lock}</span>
               </button>
 
               <div style={{ height: 1, background: 'var(--border)', margin: '4px 8px' }} />
@@ -930,7 +929,7 @@ export default function TitleBar({
               {exitConfirm ? (
                 <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <span style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                    {t('¿Cerrar CyberNotes completamente?', 'Close CyberNotes completely?')}
+                    {TRANSLATIONS[language].titleBar.closeCyberNotesCompletely}
                   </span>
                   <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                     <button
@@ -938,14 +937,14 @@ export default function TitleBar({
                       onClick={() => setExitConfirm(false)}
                       style={{ padding: '4px 10px', fontSize: 11, width: 'auto' }}
                     >
-                      {t('Cancelar', 'Cancel')}
+                      {TRANSLATIONS[language].general.cancel}
                     </button>
                     <button
                       className="menu-item"
                       onClick={() => { setMenuOpen(false); setExitConfirm(false); window.cyberNotesAPI.windowForceClose(); }}
                       style={{ padding: '4px 10px', fontSize: 11, width: 'auto', color: 'var(--danger)', fontWeight: 600 }}
                     >
-                      {t('Cerrar', 'Close')}
+                      {TRANSLATIONS[language].lockScreen.close}
                     </button>
                   </div>
                 </div>
@@ -955,7 +954,7 @@ export default function TitleBar({
                   onClick={() => setExitConfirm(true)}
                 >
                   <Power size={14} style={{ color: 'var(--danger)' }} />
-                  <span>{t('Salir de CyberNotes', 'Exit CyberNotes')}</span>
+                  <span>{TRANSLATIONS[language].titleBar.exitCyberNotes}</span>
                 </button>
               )}
             </div>,
@@ -1007,7 +1006,7 @@ export default function TitleBar({
 
         <Tooltip placement="bottom" label={
           <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <span>{minimizeToTray ? t('Minimizar a la bandeja', 'Minimize to tray') : t('Minimizar', 'Minimize')}</span>
+            <span>{minimizeToTray ? TRANSLATIONS[language].main.minimizeToTray : TRANSLATIONS[language].lockScreen.minimize}</span>
             {!isMaximized && <TooltipShortcut>Win+↓</TooltipShortcut>}
           </span>
         }>
@@ -1021,7 +1020,7 @@ export default function TitleBar({
         </Tooltip>
         <Tooltip placement="bottom" label={
           <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <span>{isMaximized ? t('Restaurar', 'Restore') : t('Maximizar', 'Maximize')}</span>
+            <span>{isMaximized ? TRANSLATIONS[language].lockScreen.restore : TRANSLATIONS[language].titleBar.maximize}</span>
             <TooltipShortcut>{isMaximized ? 'Win+↓' : 'Win+↑'}</TooltipShortcut>
           </span>
         }>
@@ -1050,7 +1049,7 @@ export default function TitleBar({
         </Tooltip>
         <Tooltip placement="bottom" label={
           <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-            <span>{closeToTray ? t('Cerrar a la bandeja', 'Close to tray') : t('Cerrar', 'Close')}</span>
+            <span>{closeToTray ? TRANSLATIONS[language].titleBar.closeToTray : TRANSLATIONS[language].lockScreen.close}</span>
             <TooltipShortcut>Alt+F4</TooltipShortcut>
           </span>
         }>

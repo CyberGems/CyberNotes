@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Coffee, Sun, MoonStar } from 'lucide-react';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, intlLocale } from '../languages';
 
 interface WelcomeGreetingProps {
   language: Language;
@@ -41,7 +41,7 @@ export function getWelcomeGreeting(language: Language, name?: string | null, sho
 }
 
 function getDateTimeParts(language: Language, now: Date, dateFormat: 'full' | 'short' = 'full'): { time: string; date: string } {
-  const locale = language === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(language);
   const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
   if (dateFormat === 'short') {
     const rawDate = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(now);

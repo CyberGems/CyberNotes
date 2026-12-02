@@ -3,10 +3,10 @@ import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type ReactNode
 import Blockquote from '@tiptap/extension-blockquote';
 import CodeBlock from '@tiptap/extension-code-block';
 import { Check, Copy } from 'lucide-react';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, resolveLanguage } from '../languages';
 
 function useDocumentLanguage(): Language {
-  const readLanguage = (): Language => document.documentElement.lang === 'es' ? 'es' : 'en';
+  const readLanguage = (): Language => resolveLanguage(document.documentElement.lang);
   const [language, setLanguage] = useState<Language>(readLanguage);
 
   useEffect(() => {

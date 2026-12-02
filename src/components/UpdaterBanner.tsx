@@ -8,10 +8,6 @@ const SKIP_KEY = 'cybernotes_skipped_update_version';
 const PREVIEW_KEY = 'cybernotes_update_preview_enabled';
 const PREVIEW_VERSION = '0.0.0-preview';
 const PREVIEW_SIZE_BYTES = 92000000;
-const PREVIEW_NOTES: Record<Language, string> = {
-  es: '- Vista previa del aviso de actualización.\n- Comprueba el botón, el diseño y los controles sin una actualización real.\n- Descargar y reiniciar solo simulan sus estados, sin modificar la app.',
-  en: '- Update notice preview.\n- Check the button, layout and controls without a real update.\n- Download and restart only simulate their states without changing the app.',
-};
 const RELEASES_REPO = 'CyberGems/CyberNotes';
 
 function readPreviewEnabled(): boolean {
@@ -293,7 +289,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     setActionError(null);
   }, [status?.state, currentVersion]);
 
-  const releaseNotes = previewEnabled ? PREVIEW_NOTES[language] : status?.releaseNotes;
+  const releaseNotes = previewEnabled ? TRANSLATIONS[language].updater.previewNotes : status?.releaseNotes;
   const { items: peekItems, totalCount } = useMemo(
     () => parseChangelogPeek(releaseNotes, language),
     [releaseNotes, language],

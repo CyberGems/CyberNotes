@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { TRANSLATIONS } from './languages';
+import registry from './languages.json';
+import en from './locales/en.json';
+import es from './locales/es.json';
+import de from './locales/de.json';
+
+/**
+ * The catalogs are assembled in `src/languages.ts`; importing them through the
+ * module would drag the whole registry into this check, so the two shipped
+ * files are read directly. When a locale is added it joins this map and the
+ * parity assertion below covers it without another edit.
+ */
+const CATALOGS: Record<string, unknown> = { en, es, de };
+const SHIPPED = Object.keys(registry.languages);
 
 function keysOf(obj: unknown, prefix = ''): string[] {
   if (typeof obj !== 'object' || obj === null) return [prefix];
@@ -9,11 +21,17 @@ function keysOf(obj: unknown, prefix = ''): string[] {
 }
 
 describe('TRANSLATIONS parity', () => {
-  it('es and en share exactly the same keys', () => {
-    const es = new Set(keysOf(TRANSLATIONS.es));
-    const en = new Set(keysOf(TRANSLATIONS.en));
-    const missingInEn = [...es].filter((k) => !en.has(k));
-    const missingInEs = [...en].filter((k) => !es.has(k));
-    expect({ missingInEn, missingInEs }).toEqual({ missingInEn: [], missingInEs: [] });
+  it('checks every shipped locale', () => {
+    expect(Object.keys(CATALOGS).sort()).toEqual([...SHIPPED].sort());
+  });
+
+  it('every locale shares exactly the same keys as English', () => {
+    const en = new Set(keysOf(CATALOGS.en));
+    for (const code of SHIPPED) {
+      const other = new Set(keysOf(CATALOGS[code]));
+      const missing = [...en].filter((k) => !other.has(k));
+      const extra = [...other].filter((k) => !en.has(k));
+      expect({ code, missing, extra }).toEqual({ code, missing: [], extra: [] });
+    }
   });
 });

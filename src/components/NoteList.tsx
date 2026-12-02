@@ -1539,10 +1539,10 @@ export default function NoteList({
               renderMenu={(close) => (
                 <>
                   {([
-                    { id: 'normal', icon: <LayoutList size={14} />, es: 'Normal', en: 'Standard' },
-                    { id: 'compact', icon: <StretchHorizontal size={14} />, es: 'Compacta', en: 'Compact' },
-                    { id: 'dense', icon: <Rows3 size={14} />, es: 'Densa', en: 'Dense' },
-                    { id: 'grid', icon: <LayoutGrid size={14} />, es: 'Tarjetas', en: 'Grid' },
+                    { id: 'normal', icon: <LayoutList size={14} /> },
+                    { id: 'compact', icon: <StretchHorizontal size={14} /> },
+                    { id: 'dense', icon: <Rows3 size={14} /> },
+                    { id: 'grid', icon: <LayoutGrid size={14} /> },
                   ] as const).map((item) => {
                     const active = viewMode === item.id;
                     return (
@@ -1555,7 +1555,7 @@ export default function NoteList({
                         style={active ? { color: 'var(--accent-light)', background: 'var(--accent-dim)' } : undefined}
                       >
                         {item.icon}
-                        <span style={{ flex: 1 }}>{language === 'es' ? item.es : item.en}</span>
+                        <span style={{ flex: 1 }}>{(TRANSLATIONS[language].noteList.viewModes as Record<string, string>)[item.id]}</span>
                         {active && <Check size={13} style={{ flexShrink: 0 }} />}
                       </button>
                     );
@@ -2303,7 +2303,7 @@ const NoteItem = memo(function NoteItem({ language, note, folder, viewMode, isSe
           }}>
             <img
               src={firstImage}
-              alt="Preview"
+              alt=""
               loading="lazy"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}

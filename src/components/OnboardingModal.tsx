@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { Sparkles, Minus, Maximize2, X } from 'lucide-react';
-import { Language, TRANSLATIONS } from '../languages';
+import { Language, TRANSLATIONS, LANGUAGE_OPTIONS } from '../languages';
 import type { ThemeId } from '../types';
 import { getThemeVars, THEMES } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
@@ -43,9 +43,15 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
       </div>
       <div className="onboarding-body">
         {onClosePreview && <p className="onboarding-preview-notice">{TRANSLATIONS[language].onboarding.previewYourChoicesWillNotBeSaved}</p>}
-        <fieldset><legend>Idioma / Language</legend><div className="onboarding-languages">
-          <button type="button" aria-pressed={language === 'es'} onClick={() => setLanguage('es')}>Español</button>
-          <button type="button" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
+        <fieldset><legend>{TRANSLATIONS[language].onboarding.languageLegend}</legend><div className="onboarding-languages">
+          {LANGUAGE_OPTIONS.map(option => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={language === option.value}
+              onClick={() => setLanguage(option.value as Language)}
+            >{option.label}</button>
+          ))}
         </div><p>{TRANSLATIONS[language].onboarding.theWelcomeNotesWillBeCreatedInThis}</p></fieldset>
         <fieldset><legend>{TRANSLATIONS[language].onboarding.theme}</legend><div className="onboarding-themes">
           {THEMES.map(item => <button type="button" key={item.id} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)}>

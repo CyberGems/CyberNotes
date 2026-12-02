@@ -1,0 +1,456 @@
+#!/usr/bin/env node
+/**
+ * i18n guard: fails when a shipped locale drifts from the English reference.
+ *
+ * Checks, for every locale in `src/languages.json`:
+ *   - missing keys     a catalog key the other locales do not have
+ *   - orphaned keys    a key no other locale has, or from a renamed feature
+ *   - empty values     a key that resolves to an empty string
+ *   - placeholder drift  the same `{name}` set on both sides
+ *   - plural categories  every category `Intl.PluralRules` can select
+ *   - inline UI text   `title` / `aria-label` / `placeholder` / `alt` literals
+ *   - wired catalog    a key that exists but nothing in src/ reads
+ *
+ * The catalog list comes from the app's own registry, so this guard and the
+ * runtime cannot disagree about which languages exist.
+ *
+ * Usage: npm run i18n:check
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const srcDir = path.join(root, 'src');
+const localesDir = path.join(srcDir, 'locales');
+// The main process renders the tray menu and the native dialogs, so it reads
+// the same catalog. Scanning only `src/` would report those keys as unwired.
+const SCAN_DIRS = [srcDir, path.join(root, 'electron'), path.join(root, 'shared')];
+const REGISTRY = JSON.parse(fs.readFileSync(path.join(srcDir, 'languages.json'), 'utf8'));
+const LOCALES = Object.keys(REGISTRY.languages);
+const DEFAULT_LOCALE = REGISTRY.defaultLanguage;
+
+const STATIC_KEY_RE = /TRANSLATIONS\[\s*(?:language|lang)\s*\]((?:\.\w+)+)/g;
+const DYNAMIC_KEY_RE = /\[([^\]]+)\]/;
+
+/**
+ * Per-category failure counts. Each check records what it found, so the run
+ * ends with one summary instead of a dozen scattered messages. The exit code is
+ * driven by the checks, never by this table.
+ *
+ * Shared contract with the suite's other guards: "Localization: N problem(s)
+ * found:" followed by "  <category padded to 32> N", most frequent first.
+ */
+const failures = new Map();
+
+function recordFailure(category, count = 1) {
+  if (count <= 0) return;
+  failures.set(category, (failures.get(category) ?? 0) + count);
+}
+
+function printFailureSummary() {
+  if (failures.size === 0) return;
+  const total = [...failures.values()].reduce((sum, count) => sum + count, 0);
+  console.error(`\nLocalization: ${total} problem(s) found:`);
+  for (const [category, count] of [...failures.entries()].sort((a, b) => b[1] - a[1])) {
+    console.error(`  ${category.padEnd(32)} ${count}`);
+  }
+}
+
+function flatten(value, prefix = '', acc = new Set()) {
+  for (const [key, child] of Object.entries(value)) {
+    if (child && typeof child === 'object') flatten(child, `${prefix}${key}.`, acc);
+    else acc.add(`${prefix}${key}`);
+  }
+  return acc;
+}
+
+function flattenValues(value, prefix = '', acc = new Map()) {
+  for (const [key, child] of Object.entries(value)) {
+    if (child && typeof child === 'object') flattenValues(child, `${prefix}${key}.`, acc);
+    else acc.set(`${prefix}${key}`, String(child));
+  }
+  return acc;
+}
+
+const PLACEHOLDER_RE = /\{(\w+)\}/g;
+
+function placeholders(value) {
+  return [...String(value).matchAll(PLACEHOLDER_RE)].map((match) => match[1]).sort().join(',');
+}
+
+// CLDR plural categories. A locale may ship forms English does not have, and
+// those must not be reported as orphaned strings.
+const PLURAL_SUFFIX_RE = /^(.*)_(zero|one|two|few|many|other)$/;
+
+function pluralBase(key) {
+  const match = PLURAL_SUFFIX_RE.exec(key);
+  return match ? match[1] : null;
+}
+
+function isExtraPluralForm(key, reference) {
+  const base = pluralBase(key);
+  if (base === null) return false;
+  return [...reference.keys()].some((referenceKey) => pluralBase(referenceKey) === base);
+}
+
+function pluralReference(reference, base, category) {
+  const family = [...reference.entries()].filter(([key]) => pluralBase(key) === base);
+  if (family.length === 0) return undefined;
+  const exact = family.find(([key]) => key.endsWith(`_${category}`));
+  if (exact) return exact[1];
+  const other = family.find(([key]) => key.endsWith('_other'));
+  if (other) return other[1];
+  return family[0][1];
+}
+
+function* sourceFiles(dir, extensions) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'locales') continue;
+      yield* sourceFiles(full, extensions);
+    } else if (extensions.some((ext) => entry.name.endsWith(ext))) {
+      yield full;
+    }
+  }
+}
+
+/**
+ * Dotted keys the source reads through the catalog, in both shapes the code
+ * uses:
+ *  - an inline access, `TRANSLATIONS[language].sidebar.folders`
+ *  - a local alias, `const t = TRANSLATIONS[language]` then `t.sidebar.folders`
+ * The alias form is why a plain `TRANSLATIONS[` scan reported most of the
+ * catalog as unwired.
+ */
+/**
+ * Register a dotted access as used. The regex cannot tell a catalog path from a
+ * method call (`t.version.replace(...)`), so shorten the path to the longest
+ * prefix that exists in the reference catalog and register that.
+ */
+function recordAccess(used, fullPath, referenceKeys) {
+  let path = fullPath;
+  while (path) {
+    if (referenceKeys.has(path)) {
+      used.add(path);
+      return;
+    }
+    const cut = path.lastIndexOf('.');
+    if (cut === -1) break;
+    path = path.slice(0, cut);
+  }
+}
+
+function collectUsedKeys(referenceKeys) {
+  const used = new Set();
+  const files = SCAN_DIRS.flatMap((dir) => [...sourceFiles(dir, ['.ts', '.tsx'])]).sort();
+  for (const file of files) {
+    if (/\.test\.(ts|tsx)$/.test(file)) continue;
+    const source = fs.readFileSync(file, 'utf8');
+    for (const match of source.matchAll(STATIC_KEY_RE)) {
+      used.add(match[1].slice(1));
+    }
+    // Aliases: `const t = TRANSLATIONS[language]` and a section alias such as
+    // `const copy = TRANSLATIONS[language].about`.
+    const aliases = new Map();
+    for (const match of source.matchAll(
+      /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*TRANSLATIONS\[\s*(?:language|lang)\s*\]((?:\.[A-Za-z_$][\w$]*)*)/g
+    )) {
+      aliases.set(match[1], match[2].replace(/^\./, ''));
+    }
+    for (const [alias, prefix] of aliases) {
+      // `matchAll` over a bare identifier would also hit `it`, `format` and
+      // `setTimeout`, so check the access shape explicitly and skip a match
+      // that is part of a longer identifier. A static regex avoids the double
+      // escaping a dynamically built one needs.
+      const accessRe = /([A-Za-z_$][\w$]*)((?:\.[A-Za-z_$][\w$]*)+)/g;
+      for (const match of source.matchAll(accessRe)) {
+        if (match[1] !== alias) continue;
+        const before = source[(match.index ?? 0) - 1] ?? ' ';
+        if (/[A-Za-z0-9_$]/.test(before)) continue;
+        const suffix = match[2].slice(1);
+        recordAccess(used, prefix ? `${prefix}.${suffix}` : suffix, referenceKeys);
+        // A section alias also resolves its parent key (`t.version`), which is
+        // itself a catalog value, so record the first segment as well.
+        if (prefix) used.add(prefix);
+      }
+    }
+
+    // A section can also arrive as a typed prop, for example a helper that
+    // takes `t: (typeof TRANSLATIONS)['en']['about']`. The type names the
+    // section, so every bare `prop.key` in the file belongs to it.
+    for (const match of source.matchAll(
+      /([A-Za-z_$][\w$]*)\s*:\s*\(typeof TRANSLATIONS\)((?:\[[^\]]+\]|\.\w+)+)(?!\s*as\b)/g
+    )) {
+      const [, prop, pathText] = match;
+      // `['en']['about']` and `.en.about` both name the same section.
+      const segments = [...pathText.matchAll(/\[['"]?([\w$]+)['"]?\]|\.([\w$]+)/g)].map(
+        (segment) => segment[1] ?? segment[2]
+      );
+      const prefix = segments.filter((segment) => segment !== DEFAULT_LOCALE).join('.');
+      if (!prefix) continue;
+      const propAccessRe = /([A-Za-z_$][\w$]*)((?:\.[A-Za-z_$][\w$]*)+)/g;
+      for (const use of source.matchAll(propAccessRe)) {
+        if (use[1] !== prop) continue;
+        const before = source[(use.index ?? 0) - 1] ?? ' ';
+        if (/[A-Za-z0-9_$]/.test(before)) continue;
+        recordAccess(used, `${prefix}${use[2]}`, referenceKeys);
+      }
+    }
+
+    // A dynamic index over a small literal map still names resolvable keys:
+    // `TRANSLATIONS[language].characterMap.groups[CATEGORY_KEYS[filter]]` with
+    // `CATEGORY_KEYS = { latin: 'letters' }` means every value of that map is a
+    // key under the same prefix.
+    for (const match of source.matchAll(
+      /TRANSLATIONS\[\s*(?:language|lang)\s*\]((?:\.[A-Za-z_$][\w$]*)*)\[([A-Za-z_$][\w$]*)\[/g
+    )) {
+      const [, prefixText, mapName] = match;
+      const prefix = prefixText.replace(/^\./, '');
+      const mapMatch = new RegExp(
+        `(?:const|let|var)\\s+${mapName}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`
+      ).exec(source);
+      if (!mapMatch) continue;
+      for (const entry of mapMatch[1].matchAll(/:\s*'([^']+)'/g)) {
+        used.add(prefix ? `${prefix}.${entry[1]}` : entry[1]);
+      }
+    }
+  }
+  return used;
+}
+
+function readCatalog(locale, problems) {
+  const file = path.join(localesDir, `${locale}.json`);
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    console.error(`i18n:check: cannot parse ${locale}.json: ${error.message}`);
+    problems.push(['Missing catalogs', `${locale}.json is unreadable or absent`]);
+    return null;
+  }
+}
+
+function main() {
+  const problems = [];
+  const catalog = {};
+  for (const locale of LOCALES) {
+    const parsed = readCatalog(locale, problems);
+    if (parsed) catalog[locale] = parsed;
+  }
+
+  // A catalog with no keys passes every comparison below, because there is
+  // nothing to compare. That is a broken read, not a clean run.
+  const reference = catalog[DEFAULT_LOCALE];
+  if (!reference || flatten(reference).size === 0) {
+    console.error(`i18n:check: ${DEFAULT_LOCALE}.json is empty, so nothing was checked`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const referenceValues = flattenValues(reference);
+  const referenceKeys = new Set(referenceValues.keys());
+
+  // "A guard must prove it checked something": a source scan that finds no key
+  // means the renderer moved or the call pattern changed.
+  const used = collectUsedKeys(referenceKeys);
+  if (used.size === 0) {
+    console.error(
+      `i18n:check: no catalog key is read under ${path.relative(root, srcDir)}. ` +
+        'The renderer moved or the access pattern changed, so the guard checked nothing.'
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  for (const locale of Object.keys(catalog)) {
+    const values = flattenValues(catalog[locale]);
+    const available = new Set(values.keys());
+
+    const missing = [...referenceKeys].filter((key) => !available.has(key)).sort();
+    if (missing.length > 0) {
+      console.error(`i18n:check: ${missing.length} key(s) missing in ${locale}.json:`);
+      for (const key of missing.slice(0, 40)) console.error(`  - ${key}`);
+      problems.push(['Missing keys', missing.length]);
+    } else {
+      console.log(`i18n:check: ${locale}.json covers all ${referenceKeys.size} keys`);
+    }
+
+    if (locale !== DEFAULT_LOCALE) {
+      const orphaned = [...available]
+        .filter((key) => !referenceKeys.has(key) && !isExtraPluralForm(key, referenceValues))
+        .sort();
+      if (orphaned.length > 0) {
+        console.error(`i18n:check: ${orphaned.length} orphaned key(s) in ${locale}.json:`);
+        for (const key of orphaned.slice(0, 40)) console.error(`  - ${key}`);
+        problems.push(['Orphaned keys', orphaned.length]);
+      }
+    }
+
+    const empty = [...values.entries()].filter(([, value]) => value === '').map(([key]) => key);
+    if (empty.length > 0) {
+      console.error(`i18n:check: ${empty.length} empty value(s) in ${locale}.json:`);
+      for (const key of empty.slice(0, 40)) console.error(`  - ${key}`);
+      problems.push(['Empty values', empty.length]);
+    }
+
+    const mismatched = [...values.entries()]
+      .map(([key, value]) => {
+        if (referenceValues.has(key)) {
+          return { key, expected: referenceValues.get(key), actual: value };
+        }
+        const base = pluralBase(key);
+        if (base !== null) {
+          const sibling = pluralReference(referenceValues, base, key.slice(base.length + 1));
+          if (sibling !== undefined) return { key, expected: sibling, actual: value };
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .filter((entry) => placeholders(entry.expected) !== placeholders(entry.actual));
+    if (mismatched.length > 0) {
+      console.error(`i18n:check: ${mismatched.length} placeholder mismatch(es) in ${locale}.json:`);
+      for (const entry of mismatched.slice(0, 40)) {
+        console.error(
+          `  - ${entry.key}: en has [${placeholders(entry.expected)}], ${locale} has [${placeholders(entry.actual)}]`
+        );
+      }
+      problems.push(['Placeholder mismatches', mismatched.length]);
+    }
+  }
+
+  // A key nobody reads is dead weight. It is reported as a warning instead of a
+  // failure on purpose: the scan is pattern-based, so a key read through a shape
+  // it does not model would be a false positive, and a guard that fails on those
+  // stops being trusted. The count is printed every run so the debt cannot grow
+  // unnoticed.
+  const unwired = [...referenceKeys].filter((key) => !used.has(key)).sort();
+  if (unwired.length > 0) {
+    console.warn(`i18n:check: ${unwired.length} key(s) no scanned source reads (warning):`);
+    for (const key of unwired.slice(0, 20)) console.warn(`  - ${key}`);
+    if (unwired.length > 20) console.warn(`  ... and ${unwired.length - 20} more`);
+  }
+
+  for (const [category, problem] of inlineAttributeProblems()) {
+    problems.push([category, problem]);
+  }
+
+  const pluralProblems = pluralCategoryProblems(catalog);
+  for (const [category, problem] of pluralProblems) {
+    problems.push([category, problem]);
+  }
+
+  if (problems.length > 0) {
+    for (const [category, detail] of problems) {
+      if (typeof detail === 'number') recordFailure(category, detail);
+      else {
+        console.error(`i18n:check: ${detail}`);
+        recordFailure(category);
+      }
+    }
+    printFailureSummary();
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log(
+    `i18n:check passed (${LOCALES.length} languages, ${referenceKeys.size} keys, ${used.size} wired)`
+  );
+}
+
+/**
+ * Plural families must cover every category `Intl.PluralRules` can select for
+ * the language. A missing category silently shows the wrong form, and the
+ * categories come from the runtime so they stay right if a language is added.
+ */
+function pluralCategoryProblems(catalog) {
+  const problems = [];
+  for (const locale of Object.keys(catalog)) {
+    const values = flattenValues(catalog[locale]);
+    const keys = [...values.keys()];
+    // `String.replace` would return the empty replacement, not the captured
+    // family, so read the capture directly.
+    const families = new Set(
+      keys
+        .map((key) => PLURAL_SUFFIX_RE.exec(key)?.[1])
+        .filter((family) => family !== undefined && family !== '')
+    );
+    if (families.size === 0) continue;
+
+    const rules = new Intl.PluralRules(locale);
+    const reachable = new Set();
+    for (const sample of [0, 1, 2, 5, 1000000, 2000000]) reachable.add(rules.select(sample));
+
+    for (const family of families) {
+      const present = new Set(
+        keys.filter((key) => key.startsWith(`${family}_`)).map((key) => key.slice(family.length + 1))
+      );
+      for (const category of reachable) {
+        if (!present.has(category)) {
+          problems.push([
+            'Plural categories',
+            `${locale}.json: ${family}_${category} is missing (the language selects it)`,
+          ]);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * User-facing text written inline instead of through the catalog. The key
+ * checks only see strings that already have a key, so an English literal in
+ * JSX would ship untranslated and nothing would notice.
+ *
+ * A value is accepted when it is an expression (already localized) or an exact
+ * catalog value (a translation that exists but was not wired up). Empty
+ * `alt=""` is deliberate decoration and is skipped.
+ */
+function inlineAttributeProblems() {
+  const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'alt'];
+  const attributePattern = new RegExp(`\\b(${ATTRIBUTES.join('|')})="([^"]*)"`, 'g');
+  const BRAND_ONLY = /^(CyberNotes|CyberGems)( Logo)?$/;
+  // A URL scheme, a file extension or a code token is shown verbatim in every
+  // language, so it is not a translatable string.
+  const SYNTAX_ONLY = /^(https?:\/\/|www\.|\.\w+|[\w.-]+\/)$/;
+  const referenceValues = new Set(
+    flattenValues(JSON.parse(fs.readFileSync(path.join(localesDir, `${DEFAULT_LOCALE}.json`), 'utf8'))).values()
+  );
+
+  const problems = [];
+  for (const file of sourceFiles(srcDir, ['.tsx'])) {
+    if (/\.test\.tsx$/.test(file)) continue;
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^\s*(\/\/|\*)/.test(line)) continue;
+      for (const match of line.matchAll(attributePattern)) {
+        const [, attribute, value] = match;
+        if (value === '') continue;
+        if (!/[A-Za-zÀ-ÿ]/.test(value)) continue;
+        if (BRAND_ONLY.test(value) || SYNTAX_ONLY.test(value)) continue;
+        const kind = referenceValues.has(value) ? 'key exists but not wired' : 'no catalog key';
+        problems.push([
+          'Inline UI strings',
+          `${path.relative(root, file)}:${i + 1}  ${attribute}  ${kind}  "${value}"`,
+        ]);
+      }
+    }
+  }
+  return problems;
+}
+
+module.exports = {
+  placeholders,
+  pluralBase,
+  isExtraPluralForm,
+  pluralReference,
+  flatten,
+  flattenValues,
+  collectUsedKeys,
+  recordFailure,
+  printFailureSummary,
+};
+
+if (require.main === module) main();

@@ -1,39 +1,48 @@
 import registry from './languages.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
+import de from './locales/de.json';
 
 /**
  * Single source of truth for the languages the UI can render.
  *
- * `languages.json` is read by the renderer and by the Node guards, so adding a
- * language is one registry entry plus its locale file. `code` is the bare ISO
- * 639-1 code used as the stored setting value and the locale file name;
- * `intlLocale` drives Intl formatting and `htmlLang` goes to `document.lang`.
+ * `languages.json` is keyed by the shipped codes, so both the runtime and the
+ * Node guards read one list, and the `Language` type is derived from it instead
+ * of being repeated by hand. Adding a language is one registry entry plus its
+ * locale file.
+ *
+ * `htmlLang` goes to `document.lang`; `intlLocale` drives Intl formatting for
+ * numbers, dates and plural rules.
  */
 export interface LanguageEntry {
-  code: string;
   nativeName: string;
   htmlLang: string;
   intlLocale: string;
 }
 
-interface Registry {
-  defaultLanguage: string;
-  languages: LanguageEntry[];
+/** Every language this build ships, derived from the registry. */
+export type Language = keyof typeof registry.languages;
+
+/** Registry entry with its code attached. */
+export interface LanguageInfo extends LanguageEntry {
+  code: Language;
 }
 
-const registryData = registry as unknown as Registry;
-
-/** Every language this build ships today. Widened when a locale lands. */
-export type Language = 'en' | 'es';
-
 /** Language used when the setting is missing, unknown or unsupported. */
-export const DEFAULT_LANGUAGE = registryData.defaultLanguage as Language;
+export const DEFAULT_LANGUAGE = registry.defaultLanguage as Language;
 
-export const LANGUAGES: readonly LanguageEntry[] = registryData.languages;
+/** Shipped languages, in registry order. */
+export const LANGUAGES: readonly LanguageInfo[] = (Object.keys(registry.languages) as Language[]).map(
+  (code) => ({ code, ...registry.languages[code] })
+);
 
 /** Shipped codes, in registry order. */
-export const LANGUAGE_CODES: readonly string[] = LANGUAGES.map((language) => language.code);
+export const LANGUAGE_CODES: readonly Language[] = LANGUAGES.map((language) => language.code);
+
+/** Picker options for the shipped languages, labelled in their own language. */
+export const LANGUAGE_OPTIONS: readonly { value: Language; label: string }[] = LANGUAGES.map(
+  (language) => ({ value: language.code, label: language.nativeName })
+);
 
 /** Replace `{name}` placeholders in a catalog value. */
 export function fill(template: string, values: Record<string, unknown>): string {
@@ -42,7 +51,8 @@ export function fill(template: string, values: Record<string, unknown>): string 
   );
 }
 
-export const TRANSLATIONS = { en, es } as const;
+/** Catalogs keyed by shipped code, so they always match the registry. */
+export const TRANSLATIONS = { en, es, de } as const;
 
 /** Bare lowercase language subtag, with the region dropped ("es-419" -> "es"). */
 export function baseCode(value?: string | null): string {
@@ -52,13 +62,13 @@ export function baseCode(value?: string | null): string {
 
 /** True when `value` names a language the UI ships translations for. */
 export function isSupportedLanguage(value?: string | null): boolean {
-  return LANGUAGE_CODES.includes(baseCode(value));
+  return (LANGUAGE_CODES as readonly string[]).includes(baseCode(value));
 }
 
 /** Shipped bare code for `value`, or '' when it is not one of ours. */
 export function normalizeLanguage(value?: string | null): string {
   const base = baseCode(value);
-  return LANGUAGE_CODES.includes(base) ? base : '';
+  return (LANGUAGE_CODES as readonly string[]).includes(base) ? base : '';
 }
 
 /** Resolve a stored setting into a shipped code, falling back to the default. */
@@ -67,7 +77,7 @@ export function resolveLanguage(value?: string | null, systemLanguage?: string |
 }
 
 /** Entry for a code, or the default entry when the code is unknown. */
-export function languageInfo(value?: string | null): LanguageEntry {
+export function languageInfo(value?: string | null): LanguageInfo {
   return (
     LANGUAGES.find((language) => language.code === normalizeLanguage(value)) ||
     LANGUAGES.find((language) => language.code === DEFAULT_LANGUAGE) ||

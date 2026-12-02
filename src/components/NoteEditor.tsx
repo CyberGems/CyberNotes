@@ -21,7 +21,7 @@ import TableCell from '@tiptap/extension-table-cell';
 import TableHeader from '@tiptap/extension-table-header';
 import { Table as TableIcon } from 'lucide-react';
 import { Note, Folder, type NoteRevision } from '../types';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { EDITOR_FONTS, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { playSynthSound } from '../utils/audio';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -712,46 +712,47 @@ declare module '@tiptap/core' {
   }
 }
 
-/** Nombres amables para los códigos de diccionario más comunes. */
-const SPELL_LANG_NAMES: Record<string, { es: string; en: string }> = {
-  'es': { es: 'Español', en: 'Spanish' },
-  'es-es': { es: 'Español (España)', en: 'Spanish (Spain)' },
-  'es-mx': { es: 'Español (México)', en: 'Spanish (Mexico)' },
-  'es-cr': { es: 'Español (Costa Rica)', en: 'Spanish (Costa Rica)' },
-  'en': { es: 'Inglés', en: 'English' },
-  'en-us': { es: 'Inglés (EE. UU.)', en: 'English (US)' },
-  'en-gb': { es: 'Inglés (Reino Unido)', en: 'English (UK)' },
-  'fr': { es: 'Francés', en: 'French' },
-  'de': { es: 'Alemán', en: 'German' },
-  'it': { es: 'Italiano', en: 'Italian' },
-  'pt': { es: 'Portugués', en: 'Portuguese' },
-  'pt-br': { es: 'Portugués (Brasil)', en: 'Portuguese (Brazil)' },
-  'nl': { es: 'Neerlandés', en: 'Dutch' },
-  'ru': { es: 'Ruso', en: 'Russian' },
-  'pl': { es: 'Polaco', en: 'Polish' },
-  'ca': { es: 'Catalán', en: 'Catalan' },
+/** Friendly names for the most common dictionary codes. */
+const SPELL_LANG_KEYS: Record<string, keyof typeof TRANSLATIONS.en.editor.spellLanguages> = {
+  'es': 'spanish',
+  'es-es': 'spanishSpain',
+  'es-mx': 'spanishMexico',
+  'es-cr': 'spanishCostaRica',
+  'en': 'english',
+  'en-us': 'englishUS',
+  'en-gb': 'englishUK',
+  'fr': 'french',
+  'de': 'german',
+  'it': 'italian',
+  'pt': 'portuguese',
+  'pt-br': 'portugueseBrazil',
+  'nl': 'dutch',
+  'ru': 'russian',
+  'pl': 'polish',
+  'ca': 'catalan',
 };
 
-let spellDisplayNamesEs: Intl.DisplayNames | null = null;
-let spellDisplayNamesEn: Intl.DisplayNames | null = null;
+let spellDisplayNamesByLocale: Record<string, Intl.DisplayNames | null> = {};
 
 function spellLangName(code: string, language: Language): string {
-  // Nombres curados primero (los más usados, tal cual ya se mostraban).
-  const hit = SPELL_LANG_NAMES[code.toLowerCase()];
-  if (hit) return language === 'es' ? hit.es : hit.en;
-  // Chromium anuncia ~150 idiomas; Intl.DisplayNames los nombra todos en el
-  // idioma de la UI sin mapa manual (p. ej. "sk" -> "Eslovaco" / "Slovak").
+  // Curated names first for the common dictionaries.
+  const hit = SPELL_LANG_KEYS[code.toLowerCase()];
+  if (hit) return TRANSLATIONS[language].editor.spellLanguages[hit];
+  // Chromium reports ~150 languages; Intl.DisplayNames names them all in the
+  // UI language instead of growing a hand-written map ("sk" -> "Slovak").
   try {
-    const dict = language === 'es'
-      ? (spellDisplayNamesEs ??= new Intl.DisplayNames(['es'], { type: 'language' }))
-      : (spellDisplayNamesEn ??= new Intl.DisplayNames(['en'], { type: 'language' }));
+    const locale = intlLocale(language);
+    const dict = (spellDisplayNamesByLocale[locale] ??= new Intl.DisplayNames([locale], { type: 'language' }));
     const parts = code.split('-');
     const tag = parts.length > 1
       ? `${parts[0].toLowerCase()}-${parts.slice(1).join('-').toUpperCase()}`
       : code.toLowerCase();
     const name = dict.of(tag);
     if (name && name.toLowerCase() !== tag.toLowerCase()) {
-      return language === 'es' ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+      // Some languages tag the value as a common noun and return it lowercase,
+      // while English already titles it. Capitalizing the first letter matches
+      // the curated names above and is a no-op for words already capitalized.
+      return name.charAt(0).toUpperCase() + name.slice(1);
     }
   } catch {
     /* código no válido: respaldo de abajo */
@@ -1664,7 +1665,7 @@ export function VideoInsertModal({
 }: {
   language: Language;
   initialLink?: string;
-  submitLabel: { es: string; en: string };
+  submitLabel: keyof typeof TRANSLATIONS.en.editor.dialogActions;
   onClose: () => void;
   onInsert: (parsed: ParsedVideo, href: string) => void;
 }) {
@@ -1774,7 +1775,7 @@ export function VideoInsertModal({
             onClick={insert}
             style={{ opacity: parsed ? 1 : 0.45 }}
           >
-            {language === 'es' ? submitLabel.es : submitLabel.en}
+            {TRANSLATIONS[language].editor.dialogActions[submitLabel]}
             <EnterGlyph />
           </button>
         </div>
@@ -1825,7 +1826,7 @@ export function VideoSelect({
       {modalOpen && (
         <VideoInsertModal
           language={language}
-          submitLabel={{ es: 'Insertar', en: 'Insert' }}
+          submitLabel="insert"
           onClose={() => setModalOpen(false)}
           onInsert={insert}
         />
@@ -1932,42 +1933,46 @@ export type ToolbarItemId =
 
 export interface ToolbarItemDef {
   id: ToolbarItemId;
-  labelEs: string;
-  labelEn: string;
   icon: LucideIcon;
 }
 
+
+/** Toolbar control label from the catalog, never from a parallel table. */
+export function toolbarLabel(id: ToolbarItemId, language: Language): string {
+  return (TRANSLATIONS[language].editor.toolbar as Record<string, string>)[id] ?? id;
+}
+
 export const TOOLBAR_ITEMS: ToolbarItemDef[] = [
-  { id: 'undo', labelEs: 'Deshacer', labelEn: 'Undo', icon: Undo },
-  { id: 'redo', labelEs: 'Rehacer', labelEn: 'Redo', icon: Redo },
-  { id: 'copy', labelEs: 'Copiar', labelEn: 'Copy', icon: Copy },
-  { id: 'paste', labelEs: 'Pegar', labelEn: 'Paste', icon: Clipboard },
-  { id: 'fontFamily', labelEs: 'Fuente', labelEn: 'Font', icon: Type },
-  { id: 'fontSize', labelEs: 'Tamaño de letra', labelEn: 'Font size', icon: ALargeSmall },
-  { id: 'changeCase', labelEs: 'Cambiar mayúsculas', labelEn: 'Change case', icon: CaseUpper },
-  { id: 'bold', labelEs: 'Negrita', labelEn: 'Bold', icon: Bold },
-  { id: 'italic', labelEs: 'Cursiva', labelEn: 'Italic', icon: Italic },
-  { id: 'underline', labelEs: 'Subrayado', labelEn: 'Underline', icon: UnderlineIcon },
-  { id: 'strike', labelEs: 'Tachado', labelEn: 'Strikethrough', icon: Strikethrough },
-  { id: 'highlight', labelEs: 'Resaltar', labelEn: 'Highlight', icon: Highlighter },
-  { id: 'clearFormat', labelEs: 'Limpiar formato', labelEn: 'Clear formatting', icon: RemoveFormatting },
-  { id: 'h1', labelEs: 'Título 1', labelEn: 'Heading 1', icon: Heading1 },
-  { id: 'h2', labelEs: 'Título 2', labelEn: 'Heading 2', icon: Heading2 },
-  { id: 'bullet', labelEs: 'Lista de viñetas', labelEn: 'Bullet list', icon: List },
-  { id: 'ordered', labelEs: 'Lista numerada', labelEn: 'Numbered list', icon: ListOrdered },
-  { id: 'alignLeft', labelEs: 'Alinear a la izquierda', labelEn: 'Align left', icon: AlignLeft },
-  { id: 'alignCenter', labelEs: 'Centrar', labelEn: 'Center', icon: AlignCenter },
-  { id: 'alignRight', labelEs: 'Alinear a la derecha', labelEn: 'Align right', icon: AlignRight },
-  { id: 'alignJustify', labelEs: 'Justificar', labelEn: 'Justify', icon: AlignJustify },
-  { id: 'quote', labelEs: 'Cita', labelEn: 'Blockquote', icon: Quote },
-  { id: 'code', labelEs: 'Bloque de código', labelEn: 'Code block', icon: Code },
-  { id: 'link', labelEs: 'Insertar enlace', labelEn: 'Insert link', icon: LinkIcon },
-  { id: 'image', labelEs: 'Insertar imagen', labelEn: 'Insert image', icon: ImageIcon },
-  { id: 'table', labelEs: 'Insertar tabla', labelEn: 'Insert table', icon: TableIcon },
-  { id: 'video', labelEs: 'Insertar video', labelEn: 'Insert video', icon: MonitorPlay },
-  { id: 'find', labelEs: 'Buscar en la nota', labelEn: 'Find in note', icon: Search },
-  { id: 'characters', labelEs: 'Mapa de caracteres', labelEn: 'Character map', icon: Sigma },
-  { id: 'emojis', labelEs: 'Emojis', labelEn: 'Emoji picker', icon: Smile },
+  { id: 'undo', icon: Undo },
+  { id: 'redo', icon: Redo },
+  { id: 'copy', icon: Copy },
+  { id: 'paste', icon: Clipboard },
+  { id: 'fontFamily', icon: Type },
+  { id: 'fontSize', icon: ALargeSmall },
+  { id: 'changeCase', icon: CaseUpper },
+  { id: 'bold', icon: Bold },
+  { id: 'italic', icon: Italic },
+  { id: 'underline', icon: UnderlineIcon },
+  { id: 'strike', icon: Strikethrough },
+  { id: 'highlight', icon: Highlighter },
+  { id: 'clearFormat', icon: RemoveFormatting },
+  { id: 'h1', icon: Heading1 },
+  { id: 'h2', icon: Heading2 },
+  { id: 'bullet', icon: List },
+  { id: 'ordered', icon: ListOrdered },
+  { id: 'alignLeft', icon: AlignLeft },
+  { id: 'alignCenter', icon: AlignCenter },
+  { id: 'alignRight', icon: AlignRight },
+  { id: 'alignJustify', icon: AlignJustify },
+  { id: 'quote', icon: Quote },
+  { id: 'code', icon: Code },
+  { id: 'link', icon: LinkIcon },
+  { id: 'image', icon: ImageIcon },
+  { id: 'table', icon: TableIcon },
+  { id: 'video', icon: MonitorPlay },
+  { id: 'find', icon: Search },
+  { id: 'characters', icon: Sigma },
+  { id: 'emojis', icon: Smile },
 ];
 
 /** Grupos de la barra, en orden. El separador solo se pinta entre grupos visibles. */
@@ -5217,7 +5222,7 @@ export default function NoteEditor({
     ? saveDate!.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
     : '';
   const fullSaveTimestamp = hasValidSaveDate
-    ? saveDate!.toLocaleString(language === 'es' ? 'es-CR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    ? saveDate!.toLocaleString(intlLocale(language), { dateStyle: 'medium', timeStyle: 'short' })
     : '';
   const saveStatusTooltip = hasValidSaveDate
     ? `${saveStatusLabel} · ${t.editor.lastSavedAt}: ${fullSaveTimestamp}`
@@ -5245,7 +5250,7 @@ export default function NoteEditor({
   const hiddenToolbarItems = TOOLBAR_ITEMS.filter((d) => hiddenToolbarSet.has(d.id));
   const toolbarItemLabel = (id: ToolbarItemId): string => {
     const def = TOOLBAR_ITEMS.find((d) => d.id === id);
-    return def ? (language === 'es' ? def.labelEs : def.labelEn) : id;
+    return def ? toolbarLabel(def.id, language) : id;
   };
 
   /** Renderiza un control de la barra por id (barra y menú "Más" comparten nodos). */
@@ -6275,7 +6280,7 @@ export default function NoteEditor({
                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                               }}
                             >
-                              {language === 'es' ? def.labelEs : def.labelEn}
+                              {toolbarLabel(def.id, language)}
                             </span>
                           </div>
                         ))}
@@ -7390,7 +7395,7 @@ export default function NoteEditor({
         <VideoInsertModal
           language={language}
           initialLink={videoEdit.href}
-          submitLabel={{ es: 'Guardar', en: 'Save' }}
+          submitLabel="save"
           onClose={() => setVideoEdit(null)}
           onInsert={(parsed, href) => applyVideoEdit(videoEdit.pos, parsed, href)}
         />

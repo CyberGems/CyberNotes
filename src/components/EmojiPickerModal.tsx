@@ -19,16 +19,16 @@ interface EmojiEntry { value: string; es: string; en: string; group: EmojiGroup;
 interface EmojiCatalog { entries: EmojiTuple[]; }
 interface QueuedEmoji extends EmojiEntry { queueId: number; }
 
-const EMOJI_GROUPS: { id: EmojiGroup; es: string; en: string }[] = [
-  { id: 0, es: 'Caras y emociones', en: 'Smileys & emotion' },
-  { id: 1, es: 'Personas y cuerpo', en: 'People & body' },
-  { id: 2, es: 'Animales y naturaleza', en: 'Animals & nature' },
-  { id: 3, es: 'Comida y bebida', en: 'Food & drink' },
-  { id: 4, es: 'Viajes y lugares', en: 'Travel & places' },
-  { id: 5, es: 'Actividades', en: 'Activities' },
-  { id: 6, es: 'Objetos', en: 'Objects' },
-  { id: 7, es: 'Símbolos', en: 'Symbols' },
-  { id: 8, es: 'Banderas', en: 'Flags' },
+const EMOJI_GROUPS: { id: EmojiGroup; label: keyof typeof TRANSLATIONS.en.emojiPicker.groups }[] = [
+  { id: 0, label: 'smileysAndEmotion' },
+  { id: 1, label: 'peopleAndBody' },
+  { id: 2, label: 'animalsAndNature' },
+  { id: 3, label: 'foodAndDrink' },
+  { id: 4, label: 'travelAndPlaces' },
+  { id: 5, label: 'activities' },
+  { id: 6, label: 'objects' },
+  { id: 7, label: 'symbols' },
+  { id: 8, label: 'flags' },
 ];
 const EMOJI_CATALOG_ENTRIES = [
   ...(emojiCatalogJson as unknown as EmojiCatalog).entries,
@@ -264,7 +264,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
     ? (TRANSLATIONS[language].emojiPicker.all)
     : filter === 'recent'
       ? (TRANSLATIONS[language].noteList.recent)
-      : EMOJI_GROUPS.find(group => group.id === filter)?.[isSpanish ? 'es' : 'en'];
+      : TRANSLATIONS[language].emojiPicker.groups[EMOJI_GROUPS.find(group => group.id === filter)!.label];
 
   const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;

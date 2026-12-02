@@ -130,7 +130,13 @@
     "deletionCouldNotBeCompletedYouCanRetry": "No se pudo completar la eliminación. Puedes reintentar las notas restantes.",
     "del": "Supr",
     "noContent": "Sin contenido",
-    "folderName": "Carpeta: {name}"
+    "folderName": "Carpeta: {name}",
+    "viewModes": {
+      "normal": "Normal",
+      "compact": "Compacta",
+      "dense": "Densa",
+      "grid": "Tarjetas"
+    }
   },
   "editor": {
     "placeholderTitle": "Título de la nota...",
@@ -350,7 +356,61 @@
     "underline2": "Subrayado",
     "clearFormatting": "Limpiar formato",
     "ifYouLeaveTheEditorYouWillLose": "Si sales del editor perderás los cambios sin guardar de esta nota.",
-    "keepEditing": "Seguir editando"
+    "keepEditing": "Seguir editando",
+    "spellLanguages": {
+      "spanish": "Español",
+      "spanishSpain": "Español (España)",
+      "spanishMexico": "Español (México)",
+      "spanishCostaRica": "Español (Costa Rica)",
+      "english": "Inglés",
+      "french": "Francés",
+      "german": "Alemán",
+      "italian": "Italiano",
+      "portuguese": "Portugués",
+      "portugueseBrazil": "Portugués (Brasil)",
+      "dutch": "Neerlandés",
+      "russian": "Ruso",
+      "polish": "Polaco",
+      "catalan": "Catalán",
+      "englishUS": "Inglés (EE. UU.)",
+      "englishUK": "Inglés (Reino Unido)"
+    },
+    "toolbar": {
+      "undo": "Deshacer",
+      "redo": "Rehacer",
+      "copy": "Copiar",
+      "paste": "Pegar",
+      "fontFamily": "Fuente",
+      "fontSize": "Tamaño de letra",
+      "changeCase": "Cambiar mayúsculas",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "underline": "Subrayado",
+      "strike": "Tachado",
+      "highlight": "Resaltar",
+      "clearFormat": "Limpiar formato",
+      "h1": "Título 1",
+      "h2": "Título 2",
+      "bullet": "Lista de viñetas",
+      "ordered": "Lista numerada",
+      "alignLeft": "Alinear a la izquierda",
+      "alignCenter": "Centrar",
+      "alignRight": "Alinear a la derecha",
+      "alignJustify": "Justificar",
+      "quote": "Cita",
+      "code": "Bloque de código",
+      "link": "Insertar enlace",
+      "image": "Insertar imagen",
+      "table": "Insertar tabla",
+      "video": "Insertar video",
+      "find": "Buscar en la nota",
+      "characters": "Mapa de caracteres",
+      "emojis": "Emojis"
+    },
+    "dialogActions": {
+      "insert": "Insertar",
+      "save": "Guardar"
+    }
   },
   "settings": {
     "title": "⚙️ Ajustes",
@@ -672,7 +732,44 @@
     "itIsTheOnlyWayBackInIf": "Es la única forma de volver a entrar si olvidas tu contraseña. No se volverá a mostrar.",
     "iStoredItSomewhereSafeAwayFromThis": "Lo guardé en un lugar seguro fuera de este equipo.",
     "yourCurrentDataWillBeReplacedWithThe": "Tus datos actuales se reemplazarán por los del respaldo elegido. Antes se guardará un respaldo de seguridad con el estado actual y, al terminar, la aplicación se recargará con los datos restaurados.",
-    "databaseOnly": "solo base de datos"
+    "databaseOnly": "solo base de datos",
+    "themeNames": {
+      "cyber-dark": "CyberNotes",
+      "graphite": "Gris",
+      "light": "Claro"
+    },
+    "themeDescriptions": {
+      "cyber-dark": "Interfaz oscura con acento de color.",
+      "graphite": "Escala de grises sobria, sin color.",
+      "light": "Interfaz clara con acento de color."
+    },
+    "fontNames": {
+      "arial": "Arial (Conocida)",
+      "montserrat": "Montserrat (Geométrica)",
+      "inter": "Inter (Sans-serif)",
+      "jetbrains-mono": "JetBrains Mono (Código)",
+      "merriweather": "Merriweather (Serif)",
+      "outfit": "Outfit (Geométrica)",
+      "system": "Nativa del Sistema (Segoe UI)"
+    },
+    "fontCategories": {
+      "arial": "Sans-serif",
+      "montserrat": "Geométrica",
+      "inter": "Sans-serif",
+      "jetbrains-mono": "Monoespacio",
+      "merriweather": "Serif editorial",
+      "outfit": "Geométrica",
+      "system": "Nativa del SO"
+    },
+    "fontDescriptions": {
+      "arial": "La clásica de siempre, disponible en todos los equipos. Predeterminada de CyberNotes.",
+      "montserrat": "Geométrica y expresiva, incluida en la app (funciona offline).",
+      "inter": "Limpia, moderna y neutra.",
+      "jetbrains-mono": "Espaciado fijo de alta legibilidad, ideal para notas técnicas y markdown.",
+      "merriweather": "Estilo editorial y literario, descansada para largas sesiones de redacción.",
+      "outfit": "Trazos circulares modernos y estética estilizada de alta definición.",
+      "system": "Integración nativa con la apariencia tipográfica de Windows."
+    }
   },
   "maintenance": {
     "title": "Respaldo y Datos"
@@ -703,7 +800,8 @@
     "moreInFullNotes": "+{count} más en las notas completas",
     "installedVersion": "Versión instalada {version}",
     "availableVersion": "Versión disponible {version}",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "previewNotes": "- Vista previa del aviso de actualización.\n- Comprueba el botón, el diseño y los controles sin una actualización real.\n- Descargar y reiniciar solo simulan sus estados, sin modificar la app."
   },
   "about": {
     "title": "Acerca de CyberNotes",
@@ -825,7 +923,21 @@
     "noSupportedCharactersFound": "No se encontraron caracteres compatibles.",
     "selectASymbolFromTheResults": "Selecciona un símbolo de los resultados.",
     "insert": "Insertar",
-    "resizeCharacterMapHeight": "Cambiar altura del mapa de caracteres"
+    "resizeCharacterMapHeight": "Cambiar altura del mapa de caracteres",
+    "groups": {
+      "letters": "Letras",
+      "punctuation": "Puntuación",
+      "brackets": "Paréntesis",
+      "math": "Matemáticas",
+      "currency": "Monedas",
+      "arrows": "Flechas",
+      "greek": "Griego",
+      "superAndSubscript": "Super y subíndices",
+      "shapesAndMarks": "Formas y signos",
+      "emoji": "Emoji",
+      "all": "Todos",
+      "recent": "Recientes"
+    }
   },
   "dialog": {
     "continue": "Continuar",
@@ -856,7 +968,18 @@
     "checkingEmojiCompatibility": "Comprobando compatibilidad de emojis…",
     "emojisYouInsertWillAppearHere": "Los emojis que insertes aparecerán aquí.",
     "noEmojisFound": "No se encontraron emojis.",
-    "selectAnEmojiFromTheResults": "Selecciona un emoji de los resultados."
+    "selectAnEmojiFromTheResults": "Selecciona un emoji de los resultados.",
+    "groups": {
+      "smileysAndEmotion": "Caras y emociones",
+      "peopleAndBody": "Personas y cuerpo",
+      "animalsAndNature": "Animales y naturaleza",
+      "foodAndDrink": "Comida y bebida",
+      "travelAndPlaces": "Viajes y lugares",
+      "activities": "Actividades",
+      "objects": "Objetos",
+      "symbols": "Símbolos",
+      "flags": "Banderas"
+    }
   },
   "main": {
     "copy": "(copia)",
@@ -891,7 +1014,49 @@
     "doNotShowThisWarningAgain": "No volver a mostrar este aviso",
     "saveContinue": "Guardar y continuar",
     "leaveWithoutSaving2": "Salir sin guardar",
-    "stayHere": "Seguir aquí"
+    "stayHere": "Seguir aquí",
+    "gettingStartedFolder": "Primeros pasos",
+    "floatingNoteTitle": "Nota flotante",
+    "selectImage": "Seleccionar imagen",
+    "images": "Imágenes",
+    "exportNoteAsPdf": "Exportar nota como PDF",
+    "exportData": "Exportar datos de CyberNotes",
+    "importData": "Importar datos a CyberNotes",
+    "chooseBackupsFolder": "Elegir carpeta de respaldos",
+    "help": "Ayuda",
+    "back": "Volver",
+    "changePassword": "Cambiar contraseña...",
+    "setPassword": "Configurar contraseña...",
+    "keepVisibleInTray": "Mantener visible en la bandeja del sistema",
+    "onlineDocumentation": "Documentación online",
+    "faq": "Preguntas frecuentes",
+    "changelog": "Registro de cambios",
+    "website": "Sitio web",
+    "donate": "Donar",
+    "aboutCyberNotes": "Acerca de CyberNotes...",
+    "moreFromCyberGems": "Más de CyberGems",
+    "suiteShort": {
+      "cyberclock": "Reloj de escritorio",
+      "cyberfeeds": "Lector RSS",
+      "cyberlauncher": "Lanzador de apps",
+      "cybermanager": "Administrador de tareas",
+      "cybernotes": "Notas",
+      "cyberpaste": "Portapapeles",
+      "cybersnap": "Captura de pantalla",
+      "cybertray": "Accesos directos",
+      "cyberviewer": "Visor de imágenes",
+      "cyberwall": "Firewall"
+    },
+    "hideCyberNotes": "Ocultar CyberNotes",
+    "showCyberNotes": "Mostrar CyberNotes",
+    "newFloatingNote": "Nueva nota flotante",
+    "hideFloatingNotes": "Ocultar notas flotantes",
+    "showFloatingNotes": "Mostrar notas flotantes",
+    "lock": "Bloquear",
+    "settings": "Configuración...",
+    "exit": "Salir",
+    "moreDetailsOnline": "Más detalles online…",
+    "checkForUpdates": "Buscar actualizaciones..."
   },
   "onboarding": {
     "maximizeOrRestore": "Maximizar o restaurar",
@@ -905,7 +1070,8 @@
     "usedForPersonalizedGreetings": "Se utiliza para saludos personalizados.",
     "couldNotSaveYourSettingsPleaseTryAgain": "No se pudo guardar la configuración. Inténtalo de nuevo.",
     "skip": "Omitir",
-    "getStarted": "Comenzar"
+    "getStarted": "Comenzar",
+    "languageLegend": "Idioma / Language"
   },
   "picker": {
     "multiple": "Varios",
@@ -928,7 +1094,54 @@
   "titleBar": {
     "altDel": "Alt+Supr",
     "aboutCyberNotesF1": "Acerca de CyberNotes (F1)",
-    "switchViewModeLayoutModeAltL": "Cambiar vista: modo {layoutMode} (Alt+L)"
+    "switchViewModeLayoutModeAltL": "Cambiar vista: modo {layoutMode} (Alt+L)",
+    "saveNote": "Guardar nota",
+    "addToFavorites": "Marcar favorita",
+    "showFloatingNote": "Mostrar flotante",
+    "openFloatingNote": "Abrir flotante",
+    "hTMLView": "Vista HTML",
+    "markdownMd": "Markdown (.md)",
+    "plainTextTxt": "Texto plano (.txt)",
+    "hTMLHtml": "HTML (.html)",
+    "savesChangesAutomaticallyAsYouType": "Guarda los cambios automáticamente mientras escribes.",
+    "autoUnlockCapsLock": "Auto-apagar Bloq Mayús",
+    "turnsCapsLockOffAutomaticallyAfterAPeriod": "Desactiva Bloq Mayús automáticamente tras un periodo de inactividad (Alt+C)",
+    "showsAnOverviewOfTheDocumentBesideThe": "Muestra una vista general del documento junto al editor.",
+    "lineCounter": "Contador líneas",
+    "showsTheLineTotalInTheStatusBar": "Muestra el total de líneas en la barra de estado.",
+    "lineGutter": "Líneas numeradas",
+    "showsLineNumbersBesideEachLine": "Muestra los números junto a cada línea.",
+    "showsCapsLockNumLockAndInsertStates": "Muestra los estados de Bloq Mayús, Num y Insert.",
+    "wordCounter": "Contador palabras",
+    "showsTheWordCountInTheStatusBar": "Muestra el recuento de palabras en la barra de estado.",
+    "floatingToolbar": "Barra flotante",
+    "showsAFormattingToolbarWhenYouSelectText": "Muestra una barra de formato al seleccionar texto.",
+    "rememberSession": "Recordar sesión",
+    "reopensYourLastNoteWhenTheAppStarts": "Reabre la última nota al iniciar la aplicación.",
+    "starOnGitHub": "Dar una estrella en GitHub",
+    "onlineDocumentation": "Documentación online",
+    "frequentlyAskedQuestions": "Preguntas frecuentes",
+    "changelog": "Historial de cambios",
+    "website": "Sitio web",
+    "keepVisibleInSystemTray": "Mantener visible en la bandeja",
+    "currentNote": "Nota actual",
+    "quickSettings": "Ajustes rápidos",
+    "help": "Ayuda",
+    "capsLockIsOffAltC": "Bloq Mayús apagado (Alt+C)",
+    "capsLockWillTurnOffIfYouStop": "El Bloq Mayús se apagará solo si dejas de escribir (Alt+C)",
+    "capsLockIsOnAutoDisableOffAlt": "Bloq Mayús encendido: auto-apagar desactivado (Alt+C)",
+    "capsLock": "Bloq Mayús",
+    "turnsOffIn": "se apaga en",
+    "turningOff": "apagando…",
+    "generalSettingsCtrl": "Configuración general (Ctrl+,)",
+    "moreOptionsAltM": "Más opciones (Alt+M)",
+    "moreOptions": "Más opciones",
+    "donate": "Donar",
+    "hideToTray": "Ocultar en la bandeja",
+    "closeCyberNotesCompletely": "¿Cerrar CyberNotes completamente?",
+    "exitCyberNotes": "Salir de CyberNotes",
+    "maximize": "Maximizar",
+    "closeToTray": "Cerrar a la bandeja"
   },
   "trayPin": {
     "couldNotOpenWindowsTrayIconSettings": "No se pudo abrir la configuración de iconos de Windows.",
@@ -954,5 +1167,9 @@
     "forExampleCarlos": "Por ejemplo, Carlos",
     "notNow": "Más tarde",
     "saveName": "Guardar nombre"
+  },
+  "errors": {
+    "unexpected": "Ocurrió un error inesperado. Los detalles se guardaron en el registro.",
+    "dismiss": "Descartar"
   }
 }

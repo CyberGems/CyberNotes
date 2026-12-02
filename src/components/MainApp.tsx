@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import { Folder, Note, NoteDraft, ThemeId } from '../types';
-import { Language, TRANSLATIONS, fill } from '../languages';
+import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { EditorFontId, applyEditorFont, DEFAULT_EDITOR_FONT } from '../fonts';
 import TitleBar from './TitleBar';
 import Sidebar from './Sidebar';
@@ -98,7 +98,7 @@ function countWordsOf(text: string): number {
 function formatRecoveryWhen(iso: string, language: Language): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  const locale = language === 'es' ? 'es-ES' : 'en-US';
+  const locale = intlLocale(language);
   return d.toLocaleString(locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   });
@@ -1997,7 +1997,7 @@ export default function MainApp({
         <div className="app-bg-layer">
           <img 
             src={bgImage} 
-            alt="App Background" 
+            alt="" 
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} 
           />
         </div>
