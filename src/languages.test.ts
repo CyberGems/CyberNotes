@@ -3,14 +3,16 @@ import registry from './languages.json';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import de from './locales/de.json';
+import itCatalog from './locales/it.json';
+import pt from './locales/pt.json';
 
 /**
  * The catalogs are assembled in `src/languages.ts`; importing them through the
- * module would drag the whole registry into this check, so the two shipped
- * files are read directly. When a locale is added it joins this map and the
+ * module would drag the whole registry into this check, so the catalogs are
+ * read directly. When a locale is added it joins this map and the
  * parity assertion below covers it without another edit.
  */
-const CATALOGS: Record<string, unknown> = { en, es, de };
+const CATALOGS: Record<string, unknown> = { en, es, de, it: itCatalog, pt };
 const SHIPPED = Object.keys(registry.languages);
 
 function keysOf(obj: unknown, prefix = ''): string[] {

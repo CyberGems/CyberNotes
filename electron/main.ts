@@ -13,7 +13,7 @@ import { initLogger, writeLog, logRendererError } from './logger';
 import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_COLOR_IDS, asStickyColorId, normalizeStickyOpacity, type StickyColorId } from '../shared/sticky';
 import { extractThumbFromContent } from '../shared/notes';
 import { isSpanish, preferredAppLanguage } from '../shared/lang';
-import { TRANSLATIONS, resolveLanguage, type Language } from '../src/languages';
+import { TRANSLATIONS, resolveLanguage, isSupportedLanguage, type Language } from '../src/languages';
 import { getThemeVars, normalizeThemeId } from '../src/themes';
 import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune } from '../shared/backup';
 import { DATA_FOLDER_NAME, LEGACY_DATA_FOLDER_NAME, DATA_MIGRATION_MARKER, isPristineSeedProfile, buildFileUrlRewrite } from '../shared/dataFolder';
@@ -3249,7 +3249,7 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
 ipcMain.handle('onboarding:finish', (_event, options: unknown) => {
   if (!options || typeof options !== 'object') return { ok: false };
   const { language, theme, name } = options as { language?: unknown; theme?: unknown; name?: unknown };
-  if ((language !== 'es' && language !== 'en') || !['cyber-dark', 'graphite', 'light'].includes(String(theme)) || typeof name !== 'string' || name.length > 80) return { ok: false };
+  if (!isSupportedLanguage(String(language)) || !['cyber-dark', 'graphite', 'light'].includes(String(theme)) || typeof name !== 'string' || name.length > 80) return { ok: false };
   if (queryGet('SELECT value FROM settings WHERE key = ?', ['onboarding_pending'])?.value !== 'true') return { ok: false };
   try {
     db.transaction(() => {

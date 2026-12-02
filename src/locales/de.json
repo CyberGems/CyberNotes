@@ -745,45 +745,45 @@
     "databaseOnly": "nur Datenbank",
     "themeNames": {
       "cyber-dark": "CyberNotes",
-      "graphite": "Gray",
-      "light": "Light"
+      "graphite": "Grau",
+      "light": "Hell"
     },
     "themeDescriptions": {
-      "cyber-dark": "Dark interface with a colour accent.",
-      "graphite": "Refined grayscale, no colour.",
-      "light": "Light interface with a colour accent."
+      "cyber-dark": "Dunkle Oberfläche mit Farbakzent.",
+      "graphite": "Feine Graustufen, ganz ohne Farbe.",
+      "light": "Helle Oberfläche mit Farbakzent."
     },
     "fontNames": {
-      "arial": "Arial (Familiar)",
-      "montserrat": "Montserrat (Geometric)",
+      "arial": "Arial (Vertraut)",
+      "montserrat": "Montserrat (Geometrisch)",
       "inter": "Inter (Sans-serif)",
       "jetbrains-mono": "JetBrains Mono (Code)",
-      "merriweather": "Merriweather (Serif)",
-      "outfit": "Outfit (Geometric)",
-      "system": "System Native (Segoe UI)"
+      "merriweather": "Merriweather (Serife)",
+      "outfit": "Outfit (Geometrisch)",
+      "system": "Systemschrift (Segoe UI)"
     },
     "fontCategories": {
       "arial": "Sans-serif",
-      "montserrat": "Geometric",
+      "montserrat": "Geometrisch",
       "inter": "Sans-serif",
-      "jetbrains-mono": "Monospace",
-      "merriweather": "Editorial Serif",
-      "outfit": "Geometric",
-      "system": "OS Native"
+      "jetbrains-mono": "Festbreitenschrift",
+      "merriweather": "Redaktionelle Serife",
+      "outfit": "Geometrisch",
+      "system": "Systemschrift"
     },
     "fontDescriptions": {
-      "arial": "The classic everyone knows, available on every machine. CyberNotes default.",
-      "montserrat": "Geometric and expressive, bundled with the app (works offline).",
-      "inter": "Clean, modern and neutral.",
-      "jetbrains-mono": "Fixed-width clarity, ideal for technical notes and markdown.",
-      "merriweather": "Editorial and literary style, comfortable for extended writing.",
-      "outfit": "Modern circular curves and sleek high-definition aesthetics.",
-      "system": "Native integration with Windows typography."
+      "arial": "Der Klassiker, den alle kennen, auf jedem Rechner verfügbar. Standard in CyberNotes.",
+      "montserrat": "Geometrisch und ausdrucksstark, in der App enthalten (funktioniert offline).",
+      "inter": "Klar, modern und neutral.",
+      "jetbrains-mono": "Feste Zeichenbreite für klare Lesbarkeit, ideal für technische Notizen und Markdown.",
+      "merriweather": "Redaktioneller, literarischer Stil, angenehm für längeres Schreiben.",
+      "outfit": "Moderne kreisrunde Formen und eine elegante High-Definition-Ästhetik.",
+      "system": "Nahtlose Integration in die Windows-Typografie."
     },
     "backupSavedAs": "Sicherung als {file} gespeichert. Sie enthält Notizen, Ordner und Bilder.",
     "backupFallbackName": "Sicherung",
     "notApplicableFor": "Nicht verfügbar für {theme}",
-    "intensityWarningLight": "Nicht verfügbar für Graphite oder Light",
+    "intensityWarningLight": "Nicht verfügbar für Grau oder Hell",
     "toolbarGroups": {
       "editing": "Bearbeiten",
       "text": "Text",

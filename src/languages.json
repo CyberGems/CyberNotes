@@ -15,6 +15,16 @@
       "nativeName": "Deutsch",
       "htmlLang": "de",
       "intlLocale": "de-DE"
+    },
+    "it": {
+      "nativeName": "Italiano",
+      "htmlLang": "it",
+      "intlLocale": "it-IT"
+    },
+    "pt": {
+      "nativeName": "Português (Brasil)",
+      "htmlLang": "pt-BR",
+      "intlLocale": "pt-BR"
     }
   }
 }
