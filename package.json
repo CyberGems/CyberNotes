@@ -19,7 +19,9 @@
     "test:menu": "node scripts/test-more-menu.cjs",
     "installer-graphics": "python scripts/generate-installer-art.py public/icon.png public installerSidebar --small",
     "postinstall": "electron-builder install-app-deps",
-    "i18n:check": "node scripts/check-i18n.cjs"
+    "i18n:check": "node scripts/check-i18n.cjs",
+    "shots": "node scripts/capture-shots.mjs",
+    "demo": "node scripts/record-demo.mjs"
   },
   "build": {
     "artifactBuildStarted": "./scripts/fix-nsis-process-close.mjs",
@@ -104,6 +106,7 @@
     "uuid": "^11.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

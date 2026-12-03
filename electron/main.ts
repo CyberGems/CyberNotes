@@ -103,6 +103,7 @@ const bcrypt = require('bcryptjs');
 // junto a una instalación de producción sin pelear por el single-instance.
 if (process.env.CYBERNOTES_USER_DATA_DIR) {
   app.setPath('userData', path.resolve(process.env.CYBERNOTES_USER_DATA_DIR));
+  app.setName('CyberNotes Media');
 } else if (isOnboardingTestProfile({
   isDev,
   hasEnvironmentOverride: false,

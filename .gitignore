@@ -24,3 +24,7 @@ release/
 
 # Local environment
 *.local
+
+# Playwright reports and captures
+test-results/
+playwright-report/
