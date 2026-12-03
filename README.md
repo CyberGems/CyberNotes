@@ -161,7 +161,6 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Export**: Markdown, HTML (styled), or full JSON backup
 - **Import**: Restore from JSON backup (with automatic safety backup)
 - **Six-language UI**: English, Español, Deutsch, Français, Italiano and Português (Brasil) with instant switching
-- **Translation status**: English and Spanish are reviewed. German, French, Italian and Portuguese have no native reviewer on record, so treat their wording as unverified until a speaker revises it
 
 ---
 

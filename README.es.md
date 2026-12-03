@@ -161,7 +161,6 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Exportación**: Markdown, HTML (con estilo) o copia de seguridad JSON completa
 - **Importación**: restaura desde una copia JSON (con copia de seguridad automática)
 - **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil) con cambio instantáneo
-- **Estado de las traducciones**: inglés y español están revisados. El alemán, el francés, el italiano y el portugués no tienen revisor nativo registrado, así que considera su redacción sin verificar hasta que un hablante la revise
 
 ---
 
