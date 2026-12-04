@@ -538,6 +538,10 @@ function main() {
     problems.push([category, problem]);
   }
 
+  for (const [category, problem] of inlineLanguageMapProblems()) {
+    problems.push([category, problem]);
+  }
+
   factoryNotesProblems(problems);
 
   duplicateValueProblems(catalog, referenceValues, problems);
@@ -643,6 +647,39 @@ function inlineAttributeProblems() {
           `${path.relative(root, file)}:${i + 1}  ${attribute}  ${kind}  "${value}"`,
         ]);
       }
+    }
+  }
+  return problems;
+}
+
+/**
+ * A user-facing string kept as an inline `{ es, en }` map bypasses the catalog.
+ *
+ * This repo had one: CharacterMapModal described 297 characters with an
+ * `es`/`en` pair and picked between them with `language === 'es'`, so German,
+ * French, Italian and Portuguese all read English. The string never reaches a
+ * key, so none of the checks above can see it.
+ *
+ * A two-letter property is also how a keyword table is written, so a file whose
+ * per-language terms are data rather than text is skipped by name, with the
+ * reason written next to it. The map is empty because this repo has none.
+ */
+const INLINE_LANGUAGE_MAP_SKIP = new Map();
+const INLINE_LANGUAGE_MAP_RE =
+  /\{\s*(?:es|en)\s*:\s*['"`][^'"`]*['"`]\s*,\s*(?:es|en)\s*:\s*['"`]/g;
+
+function inlineLanguageMapProblems() {
+  const problems = [];
+  for (const file of sourceFiles(srcDir, ['.ts', '.tsx'])) {
+    if (/\.test\.tsx?$/.test(file)) continue;
+    const relative = path.relative(root, file).split(path.sep).join('/');
+    if (INLINE_LANGUAGE_MAP_SKIP.has(relative)) continue;
+    const source = fs.readFileSync(file, 'utf8');
+    // A comment can quote the shape; only look at code.
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const match of code.matchAll(INLINE_LANGUAGE_MAP_RE)) {
+      const line = code.slice(0, match.index).split('\n').length;
+      problems.push(['Inline language maps', `${relative}:${line}  { es, en } map escapes the catalog`]);
     }
   }
   return problems;
