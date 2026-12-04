@@ -321,6 +321,10 @@ Artifacts land in `release/`:
 | `CyberNotes_Setup_1.19.0.exe` | NSIS installer (interactive wizard, custom install dir) |
 | `CyberNotes_Portable_1.19.0.exe` | Portable build (zero-install) |
 
+### 🌍 Help translate
+
+Found a wording issue or a better translation? Open a pull request against one language catalog in this repository. Change only the translated value, keep one language per pull request, and run the localization check before submitting. See the [translation guide](https://cybergems.org/translations/) or the [catalog path and check command](https://github.com/CyberGems/CyberNotes/wiki/Languages-and-Localization).
+
 ---
 
 ## ⌨️ Keyboard Shortcuts
