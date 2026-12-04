@@ -329,12 +329,6 @@ function renderMainView() {
 
 function renderHelpFlyout() {
   const help = currentState.help || {};
-  const head = document.createElement('div');
-  head.className = 'flyout-head';
-  const title = document.createElement('span');
-  title.textContent = help.label || t('help');
-  head.appendChild(title);
-
   const group = document.createElement('div');
   group.className = 'group';
   group.append(
@@ -353,7 +347,7 @@ function renderHelpFlyout() {
     makeItem({ action: 'help-check-updates', icon: 'download', label: help.updatesLabel || t('updates'), inFlyout: true })
   );
 
-  flyoutHelpEl.replaceChildren(head, makeDivider(), group);
+  flyoutHelpEl.replaceChildren(group);
 }
 
 function renderSuiteFlyout() {
