@@ -68,6 +68,8 @@ Most note apps want an account, a subscription, or your data on their servers. C
 
 - **Privacy:** see [PRIVACY.md](PRIVACY.md). CyberNotes does not send your data anywhere by itself. The only automatic connections are listed there, and none of them carries personal data.
 
+> 🌐 The interface supports multiple languages. See [Languages and localization](https://github.com/CyberGems/CyberNotes/wiki/Languages-and-Localization) for the current list and how to switch.
+
 ---
 
 ## 🖼️ Screenshots

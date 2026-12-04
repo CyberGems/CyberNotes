@@ -68,6 +68,8 @@ La mayoría de las apps de notas piden una cuenta, una suscripción o tus datos 
 
 - **Privacidad:** consulta [PRIVACY.es.md](PRIVACY.es.md). CyberNotes no envía tus datos por su cuenta. Las únicas conexiones automáticas están listadas ahí y ninguna contiene datos personales.
 
+> 🌐 La interfaz admite varios idiomas. Consulta [Idiomas y localización](https://github.com/CyberGems/CyberNotes/wiki/Languages-and-Localization-es) para ver la lista actual y cómo cambiarlos.
+
 ---
 
 ## 🖼️ Capturas
