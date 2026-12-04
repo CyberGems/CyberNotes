@@ -300,11 +300,12 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
 
   const filteredEntries = useMemo(() => {
     const normalizedQuery = normalizeSearch(query.trim());
+    const copy = TRANSLATIONS[language].characterMap;
     const source = category === 'recent'
       ? recentCharacters.map(value => CHARACTER_ENTRIES.find(entry => entry.value === value) || {
           value,
-          es: 'Carácter usado recientemente',
-          en: 'Recently used character',
+          es: copy.recentCharacter,
+          en: copy.recentCharacter,
           category: 'latin' as const,
         })
       : CHARACTER_ENTRIES.filter(entry => category === 'all' || entry.category === category);
@@ -317,13 +318,13 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
     if (typedCharacter && isSupported?.(typedCharacter) && !matches.some(entry => entry.value === typedCharacter)) {
       matches.unshift({
         value: typedCharacter,
-        es: 'Carácter Unicode',
-        en: 'Unicode character',
+        es: copy.unicodeCharacter,
+        en: copy.unicodeCharacter,
         category: 'latin',
       });
     }
     return matches;
-  }, [category, query, recentCharacters, isSupported]);
+  }, [category, query, recentCharacters, isSupported, language]);
 
   const close = useCallback(() => {
     if (scrollPersistTimerRef.current !== null) window.clearTimeout(scrollPersistTimerRef.current);

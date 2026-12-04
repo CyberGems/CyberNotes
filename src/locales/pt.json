@@ -919,7 +919,9 @@
       "emoji": "Emoji",
       "all": "Todos",
       "recent": "Recentes"
-    }
+    },
+    "recentCharacter": "Caractere usado recentemente",
+    "unicodeCharacter": "Caractere Unicode"
   },
   "dialog": {
     "continue": "Continuar",
