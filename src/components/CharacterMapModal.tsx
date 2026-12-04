@@ -15,146 +15,30 @@ type CharacterFilter = 'all' | 'recent' | CharacterCategory;
 
 interface CharacterEntry {
   value: string;
-  es: string;
-  en: string;
   category: CharacterCategory;
 }
 
 interface QueuedCharacter extends CharacterEntry { queueId: number; }
 
-const CHARACTER_GROUPS: { id: CharacterCategory; es: string; en: string; entries: [string, string, string][] }[] = [
-  { id: 'latin', es: 'Letras', en: 'Letters', entries: [
-    ['á', 'a con acento agudo', 'a with acute'], ['Á', 'A con acento agudo', 'A with acute'],
-    ['é', 'e con acento agudo', 'e with acute'], ['É', 'E con acento agudo', 'E with acute'],
-    ['í', 'i con acento agudo', 'i with acute'], ['ó', 'o con acento agudo', 'o with acute'],
-    ['ú', 'u con acento agudo', 'u with acute'], ['ñ', 'eñe minúscula', 'lowercase eñe'],
-    ['Ñ', 'Eñe mayúscula', 'uppercase eñe'], ['ü', 'u con diéresis', 'u with diaeresis'],
-    ['ç', 'c con cedilla', 'c with cedilla'], ['ß', 'eszett', 'eszett'],
-    ['æ', 'ligadura ae minúscula', 'lowercase ae ligature'], ['Æ', 'Ligadura AE mayúscula', 'uppercase AE ligature'],
-    ['œ', 'ligadura oe minúscula', 'lowercase oe ligature'], ['Œ', 'Ligadura OE mayúscula', 'uppercase OE ligature'],
-    ['ø', 'o barrada minúscula', 'lowercase o with stroke'], ['Ø', 'O barrada mayúscula', 'uppercase O with stroke'],
-    ['ł', 'l con barra', 'l with stroke'], ['đ', 'd con barra', 'd with stroke'],
-    ['ð', 'eth minúscula', 'lowercase eth'], ['þ', 'thorn minúscula', 'lowercase thorn'],
-    ['ı', 'i sin punto', 'dotless i'], ['ə', 'schwa', 'schwa'],
-    ['ʃ', 'esh', 'esh'], ['ʒ', 'ezh', 'ezh'], ['ŋ', 'eng', 'eng'], ['ħ', 'h barrada', 'h with stroke'],
-  ] },
-  { id: 'punctuation', es: 'Puntuación', en: 'Punctuation', entries: [
-    ['¿', 'signo de interrogación inicial', 'inverted question mark'], ['¡', 'signo de exclamación inicial', 'inverted exclamation mark'],
-    ['«', 'comilla angular de apertura', 'left-pointing double angle quote'], ['»', 'comilla angular de cierre', 'right-pointing double angle quote'],
-    ['‹', 'comilla angular simple de apertura', 'single left angle quote'], ['›', 'comilla angular simple de cierre', 'single right angle quote'],
-    ['“', 'comilla doble curva de apertura', 'left double quotation mark'], ['”', 'comilla doble curva de cierre', 'right double quotation mark'],
-    ['‘', 'comilla simple curva de apertura', 'left single quotation mark'], ['’', 'comilla simple curva de cierre', 'right single quotation mark'],
-    ['„', 'comilla doble baja', 'double low quotation mark'], ['…', 'puntos suspensivos', 'ellipsis'],
-    ['—', 'raya', 'em dash'], ['–', 'semirraya', 'en dash'], ['‐', 'guion tipográfico', 'hyphen'],
-    ['·', 'punto medio', 'middle dot'], ['•', 'viñeta', 'bullet'], ['‣', 'viñeta triangular', 'triangular bullet'],
-    ['§', 'signo de sección', 'section sign'], ['¶', 'signo de párrafo', 'pilcrow'],
-    ['†', 'daga', 'dagger'], ['‡', 'doble daga', 'double dagger'], ['※', 'marca de referencia', 'reference mark'],
-    ['№', 'signo de número', 'numero sign'], ['‰', 'por mil', 'per mille'], ['‱', 'por diez mil', 'per ten thousand'],
-    ['′', 'prima', 'prime'], ['″', 'doble prima', 'double prime'], ['‽', 'interrobang', 'interrobang'],
-  ] },
-  { id: 'brackets', es: 'Paréntesis', en: 'Brackets', entries: [
-    ['(', 'paréntesis de apertura', 'opening parenthesis'], [')', 'paréntesis de cierre', 'closing parenthesis'],
-    ['[', 'corchete de apertura', 'opening square bracket'], [']', 'corchete de cierre', 'closing square bracket'],
-    ['{', 'llave de apertura', 'opening curly brace'], ['}', 'llave de cierre', 'closing curly brace'],
-    ['<', 'corchete angular de apertura', 'opening angle bracket'], ['>', 'corchete angular de cierre', 'closing angle bracket'],
-    ['⟨', 'paréntesis angular matemático de apertura', 'opening mathematical angle bracket'], ['⟩', 'paréntesis angular matemático de cierre', 'closing mathematical angle bracket'],
-    ['〈', 'paréntesis angular de apertura', 'opening angle bracket'], ['〉', 'paréntesis angular de cierre', 'closing angle bracket'],
-    ['《', 'corchete angular doble de apertura', 'opening double angle bracket'], ['》', 'corchete angular doble de cierre', 'closing double angle bracket'],
-    ['「', 'corchete de esquina de apertura', 'opening corner bracket'], ['」', 'corchete de esquina de cierre', 'closing corner bracket'],
-    ['『', 'corchete de esquina doble de apertura', 'opening white corner bracket'], ['』', 'corchete de esquina doble de cierre', 'closing white corner bracket'],
-    ['【', 'corchete negro de apertura', 'opening black lenticular bracket'], ['】', 'corchete negro de cierre', 'closing black lenticular bracket'],
-    ['〔', 'corchete tortuga de apertura', 'opening tortoise shell bracket'], ['〕', 'corchete tortuga de cierre', 'closing tortoise shell bracket'],
-    ['〖', 'corchete blanco de apertura', 'opening white lenticular bracket'], ['〗', 'corchete blanco de cierre', 'closing white lenticular bracket'],
-    ['〘', 'corchete blanco de apertura', 'opening white tortoise shell bracket'], ['〙', 'corchete blanco de cierre', 'closing white tortoise shell bracket'],
-    ['〚', 'corchete blanco cuadrado de apertura', 'opening white square bracket'], ['〛', 'corchete blanco cuadrado de cierre', 'closing white square bracket'],
-    ['⟪', 'corchete angular doble matemático de apertura', 'opening mathematical double angle bracket'], ['⟫', 'corchete angular doble matemático de cierre', 'closing mathematical double angle bracket'],
-    ['⦃', 'llave punteada de apertura', 'opening dotted fence'], ['⦄', 'llave punteada de cierre', 'closing dotted fence'],
-    ['⦅', 'paréntesis blanco de apertura', 'opening white parenthesis'], ['⦆', 'paréntesis blanco de cierre', 'closing white parenthesis'],
-    ['❨', 'paréntesis ornamental de apertura', 'medium left parenthesis ornament'], ['❩', 'paréntesis ornamental de cierre', 'medium right parenthesis ornament'],
-    ['❪', 'paréntesis angular ornamental de apertura', 'medium flattened left parenthesis ornament'], ['❫', 'paréntesis angular ornamental de cierre', 'medium flattened right parenthesis ornament'],
-    ['❬', 'corchete angular ornamental de apertura', 'medium left-pointing angle bracket ornament'], ['❭', 'corchete angular ornamental de cierre', 'medium right-pointing angle bracket ornament'],
-    ['❮', 'corchete angular negro de apertura', 'heavy left-pointing angle quotation mark ornament'], ['❯', 'corchete angular negro de cierre', 'heavy right-pointing angle quotation mark ornament'],
-    ['❰', 'corchete angular grueso de apertura', 'heavy left-pointing angle bracket ornament'], ['❱', 'corchete angular grueso de cierre', 'heavy right-pointing angle bracket ornament'],
-    ['❲', 'corchete curvo de apertura', 'light left tortoise shell bracket ornament'], ['❳', 'corchete curvo de cierre', 'light right tortoise shell bracket ornament'],
-    ['❴', 'llave ornamental de apertura', 'medium left curly bracket ornament'], ['❵', 'llave ornamental de cierre', 'medium right curly bracket ornament'],
-  ] },
-  { id: 'math', es: 'Matemáticas', en: 'Math', entries: [
-    ['±', 'más o menos', 'plus-minus'], ['×', 'multiplicación', 'multiplication'], ['÷', 'división', 'division'],
-    ['≠', 'distinto de', 'not equal to'], ['≈', 'aproximadamente igual', 'approximately equal'], ['≡', 'idéntico a', 'identical to'],
-    ['≤', 'menor o igual que', 'less than or equal to'], ['≥', 'mayor o igual que', 'greater than or equal to'],
-    ['∞', 'infinito', 'infinity'], ['√', 'raíz cuadrada', 'square root'], ['∛', 'raíz cúbica', 'cube root'],
-    ['∑', 'sumatoria', 'n-ary summation'], ['∏', 'productoria', 'n-ary product'], ['∫', 'integral', 'integral'],
-    ['∂', 'derivada parcial', 'partial differential'], ['∆', 'incremento', 'increment'], ['∇', 'nabla', 'nabla'],
-    ['∈', 'pertenece a', 'element of'], ['∉', 'no pertenece a', 'not an element of'], ['∩', 'intersección', 'intersection'],
-    ['∪', 'unión', 'union'], ['⊂', 'subconjunto propio', 'proper subset'], ['⊃', 'superconjunto propio', 'proper superset'],
-    ['⊆', 'subconjunto o igual', 'subset or equal'], ['⊇', 'superconjunto o igual', 'superset or equal'],
-    ['∧', 'conjunción lógica', 'logical and'], ['∨', 'disyunción lógica', 'logical or'], ['¬', 'negación lógica', 'logical not'],
-    ['∀', 'para todo', 'for all'], ['∃', 'existe', 'there exists'], ['∴', 'por lo tanto', 'therefore'],
-    ['∵', 'porque', 'because'], ['∝', 'proporcional a', 'proportional to'], ['∠', 'ángulo', 'angle'],
-    ['⊥', 'perpendicular', 'perpendicular'], ['∥', 'paralelo', 'parallel'], ['°', 'grado', 'degree'],
-  ] },
-  { id: 'currency', es: 'Monedas', en: 'Currency', entries: [
-    ['€', 'euro', 'euro'], ['£', 'libra esterlina', 'pound sterling'], ['¥', 'yen o yuan', 'yen or yuan'],
-    ['¢', 'centavo', 'cent'], ['₹', 'rupia india', 'Indian rupee'], ['₽', 'rublo', 'ruble'],
-    ['₩', 'won', 'won'], ['₪', 'nuevo séquel', 'new shekel'], ['₫', 'dong', 'dong'],
-    ['₱', 'peso', 'peso'], ['₦', 'naira', 'naira'], ['₴', 'grivna', 'hryvnia'],
-    ['₡', 'colón', 'colon'], ['₲', 'guaraní', 'guarani'], ['₵', 'cedi', 'cedi'],
-    ['₸', 'tenge', 'tenge'], ['₺', 'lira turca', 'Turkish lira'], ['₼', 'manat', 'manat'],
-    ['₾', 'lari', 'lari'], ['฿', 'baht', 'baht'], ['₭', 'kip', 'kip'],
-  ] },
-  { id: 'arrows', es: 'Flechas', en: 'Arrows', entries: [
-    ['←', 'flecha izquierda', 'left arrow'], ['↑', 'flecha arriba', 'up arrow'], ['→', 'flecha derecha', 'right arrow'], ['↓', 'flecha abajo', 'down arrow'],
-    ['↔', 'flecha izquierda-derecha', 'left-right arrow'], ['↕', 'flecha arriba-abajo', 'up-down arrow'],
-    ['↖', 'flecha noroeste', 'northwest arrow'], ['↗', 'flecha noreste', 'northeast arrow'],
-    ['↘', 'flecha sureste', 'southeast arrow'], ['↙', 'flecha suroeste', 'southwest arrow'],
-    ['⇐', 'doble flecha izquierda', 'left double arrow'], ['⇑', 'doble flecha arriba', 'up double arrow'],
-    ['⇒', 'doble flecha derecha', 'right double arrow'], ['⇓', 'doble flecha abajo', 'down double arrow'],
-    ['⇔', 'doble flecha izquierda-derecha', 'left-right double arrow'], ['⇕', 'doble flecha arriba-abajo', 'up-down double arrow'],
-    ['↩', 'flecha curva a la izquierda', 'leftwards arrow with hook'], ['↪', 'flecha curva a la derecha', 'rightwards arrow with hook'],
-    ['↻', 'flecha circular', 'clockwise open circle arrow'], ['↺', 'flecha circular antihoraria', 'anticlockwise open circle arrow'],
-    ['⟵', 'flecha larga izquierda', 'long left arrow'], ['⟶', 'flecha larga derecha', 'long right arrow'],
-    ['➜', 'flecha de trazo', 'rightwards arrow'], ['➤', 'punta de flecha', 'black right-pointing arrowhead'],
-  ] },
-  { id: 'greek', es: 'Griego', en: 'Greek', entries: [
-    ['α', 'alfa minúscula', 'lowercase alpha'], ['β', 'beta minúscula', 'lowercase beta'], ['γ', 'gamma minúscula', 'lowercase gamma'],
-    ['δ', 'delta minúscula', 'lowercase delta'], ['ε', 'épsilon minúscula', 'lowercase epsilon'], ['ζ', 'zeta minúscula', 'lowercase zeta'],
-    ['η', 'eta minúscula', 'lowercase eta'], ['θ', 'theta minúscula', 'lowercase theta'], ['ι', 'iota minúscula', 'lowercase iota'],
-    ['κ', 'kappa minúscula', 'lowercase kappa'], ['λ', 'lambda minúscula', 'lowercase lambda'], ['μ', 'mu minúscula', 'lowercase mu'],
-    ['ν', 'nu minúscula', 'lowercase nu'], ['ξ', 'xi minúscula', 'lowercase xi'], ['ο', 'ómicron minúscula', 'lowercase omicron'],
-    ['π', 'pi minúscula', 'lowercase pi'], ['ρ', 'rho minúscula', 'lowercase rho'], ['σ', 'sigma minúscula', 'lowercase sigma'],
-    ['ς', 'sigma final', 'final sigma'], ['τ', 'tau minúscula', 'lowercase tau'], ['υ', 'ípsilon minúscula', 'lowercase upsilon'],
-    ['φ', 'phi minúscula', 'lowercase phi'], ['χ', 'chi minúscula', 'lowercase chi'], ['ψ', 'psi minúscula', 'lowercase psi'], ['ω', 'omega minúscula', 'lowercase omega'],
-    ['Α', 'Alfa mayúscula', 'uppercase alpha'], ['Β', 'Beta mayúscula', 'uppercase beta'], ['Γ', 'Gamma mayúscula', 'uppercase gamma'],
-    ['Δ', 'Delta mayúscula', 'uppercase delta'], ['Θ', 'Theta mayúscula', 'uppercase theta'], ['Λ', 'Lambda mayúscula', 'uppercase lambda'],
-    ['Π', 'Pi mayúscula', 'uppercase pi'], ['Σ', 'Sigma mayúscula', 'uppercase sigma'], ['Φ', 'Phi mayúscula', 'uppercase phi'],
-    ['Ψ', 'Psi mayúscula', 'uppercase psi'], ['Ω', 'Omega mayúscula', 'uppercase omega'],
-  ] },
-  { id: 'super', es: 'Super y subíndices', en: 'Super & subscript', entries: [
-    ['⁰', 'cero superíndice', 'superscript zero'], ['¹', 'uno superíndice', 'superscript one'], ['²', 'dos superíndice', 'superscript two'],
-    ['³', 'tres superíndice', 'superscript three'], ['⁴', 'cuatro superíndice', 'superscript four'], ['⁵', 'cinco superíndice', 'superscript five'],
-    ['⁶', 'seis superíndice', 'superscript six'], ['⁷', 'siete superíndice', 'superscript seven'], ['⁸', 'ocho superíndice', 'superscript eight'], ['⁹', 'nueve superíndice', 'superscript nine'],
-    ['⁺', 'más superíndice', 'superscript plus'], ['⁻', 'menos superíndice', 'superscript minus'], ['⁼', 'igual superíndice', 'superscript equals'],
-    ['₀', 'cero subíndice', 'subscript zero'], ['₁', 'uno subíndice', 'subscript one'], ['₂', 'dos subíndice', 'subscript two'],
-    ['₃', 'tres subíndice', 'subscript three'], ['₄', 'cuatro subíndice', 'subscript four'], ['₅', 'cinco subíndice', 'subscript five'],
-    ['₆', 'seis subíndice', 'subscript six'], ['₇', 'siete subíndice', 'subscript seven'], ['₈', 'ocho subíndice', 'subscript eight'], ['₉', 'nueve subíndice', 'subscript nine'],
-    ['₊', 'más subíndice', 'subscript plus'], ['₋', 'menos subíndice', 'subscript minus'], ['₌', 'igual subíndice', 'subscript equals'],
-  ] },
-  { id: 'shapes', es: 'Formas y signos', en: 'Shapes & marks', entries: [
-    ['★', 'estrella rellena', 'black star'], ['☆', 'estrella vacía', 'white star'], ['♥', 'corazón relleno', 'black heart suit'], ['♡', 'corazón vacío', 'white heart suit'],
-    ['✓', 'marca de verificación', 'check mark'], ['✔', 'marca de verificación gruesa', 'heavy check mark'], ['✗', 'cruz', 'ballot x'], ['✘', 'cruz gruesa', 'heavy ballot x'],
-    ['☑', 'casilla marcada', 'ballot box with check'], ['☒', 'casilla con cruz', 'ballot box with x'], ['⚠', 'advertencia', 'warning sign'], ['ℹ', 'información', 'information source'],
-    ['■', 'cuadrado relleno', 'black square'], ['□', 'cuadrado vacío', 'white square'], ['▪', 'cuadrado pequeño', 'black small square'], ['▫', 'cuadrado pequeño vacío', 'white small square'],
-    ['●', 'círculo relleno', 'black circle'], ['○', 'círculo vacío', 'white circle'], ['◉', 'círculo con punto', 'fisheye'], ['◎', 'círculos concéntricos', 'bullseye'],
-    ['◆', 'rombo relleno', 'black diamond'], ['◇', 'rombo vacío', 'white diamond'], ['▲', 'triángulo arriba', 'black up-pointing triangle'], ['△', 'triángulo arriba vacío', 'white up-pointing triangle'],
-    ['▼', 'triángulo abajo', 'black down-pointing triangle'], ['▽', 'triángulo abajo vacío', 'white down-pointing triangle'], ['♪', 'nota musical', 'eighth note'], ['♫', 'notas musicales', 'beamed eighth notes'],
-  ] },
-  { id: 'emoji', es: 'Emoji', en: 'Emoji', entries: [
-    ['😀', 'cara sonriente', 'grinning face'], ['😂', 'cara llorando de risa', 'face with tears of joy'], ['🥹', 'cara conteniendo lágrimas', 'face holding back tears'], ['😍', 'cara con ojos de corazón', 'smiling face with heart-eyes'],
-    ['🤔', 'cara pensativa', 'thinking face'], ['🙃', 'cara al revés', 'upside-down face'], ['🔥', 'fuego', 'fire'], ['✨', 'destellos', 'sparkles'],
-    ['🎉', 'fiesta', 'party popper'], ['✅', 'casilla completada', 'check mark button'], ['🚀', 'cohete', 'rocket'], ['🧠', 'cerebro', 'brain'],
-    ['💡', 'bombilla', 'light bulb'], ['❤️', 'corazón rojo', 'red heart'], ['👍', 'pulgar arriba', 'thumbs up'], ['🙏', 'manos juntas', 'folded hands'],
-    ['🫶', 'manos en forma de corazón', 'heart hands'], ['🌟', 'estrella brillante', 'glowing star'], ['📌', 'chincheta', 'pushpin'], ['🎯', 'diana', 'bullseye'],
-  ] },
+type CharacterGroup = { id: CharacterCategory; entries: string[] };
+
+/**
+ * The characters the map offers, grouped for the filter chips. Each group
+ * holds codepoints only: the name shown and read by a screen reader comes
+ * from `characterMap.names.<hex>`, so every shipped language has its own.
+ * The list lives here because it is data about Unicode, not wording.
+ */
+const CHARACTER_GROUPS: CharacterGroup[] = [
+  { id: 'latin', entries: ['á', 'Á', 'é', 'É', 'í', 'ó', 'ú', 'ñ', 'Ñ', 'ü', 'ç', 'ß', 'æ', 'Æ', 'œ', 'Œ', 'ø', 'Ø', 'ł', 'đ', 'ð', 'þ', 'ı', 'ə', 'ʃ', 'ʒ', 'ŋ', 'ħ'] },
+  { id: 'punctuation', entries: ['¿', '¡', '«', '»', '‹', '›', '“', '”', '‘', '’', '„', '…', '—', '–', '‐', '·', '•', '‣', '§', '¶', '†', '‡', '※', '№', '‰', '‱', '′', '″', '‽'] },
+  { id: 'brackets', entries: ['(', ')', '[', ']', '{', '}', '<', '>', '⟨', '⟩', '〈', '〉', '《', '》', '「', '」', '『', '』', '【', '】', '〔', '〕', '〖', '〗', '〘', '〙', '〚', '〛', '⟪', '⟫', '⦃', '⦄', '⦅', '⦆', '❨', '❩', '❪', '❫', '❬', '❭', '❮', '❯', '❰', '❱', '❲', '❳', '❴', '❵'] },
+  { id: 'math', entries: ['±', '×', '÷', '≠', '≈', '≡', '≤', '≥', '∞', '√', '∛', '∑', '∏', '∫', '∂', '∆', '∇', '∈', '∉', '∩', '∪', '⊂', '⊃', '⊆', '⊇', '∧', '∨', '¬', '∀', '∃', '∴', '∵', '∝', '∠', '⊥', '∥', '°'] },
+  { id: 'currency', entries: ['€', '£', '¥', '¢', '₹', '₽', '₩', '₪', '₫', '₱', '₦', '₴', '₡', '₲', '₵', '₸', '₺', '₼', '₾', '฿', '₭'] },
+  { id: 'arrows', entries: ['←', '↑', '→', '↓', '↔', '↕', '↖', '↗', '↘', '↙', '⇐', '⇑', '⇒', '⇓', '⇔', '⇕', '↩', '↪', '↻', '↺', '⟵', '⟶', '➜', '➤'] },
+  { id: 'greek', entries: ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'ς', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω', 'Α', 'Β', 'Γ', 'Δ', 'Θ', 'Λ', 'Π', 'Σ', 'Φ', 'Ψ', 'Ω'] },
+  { id: 'super', entries: ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹', '⁺', '⁻', '⁼', '₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉', '₊', '₋', '₌'] },
+  { id: 'shapes', entries: ['★', '☆', '♥', '♡', '✓', '✔', '✗', '✘', '☑', '☒', '⚠', 'ℹ', '■', '□', '▪', '▫', '●', '○', '◉', '◎', '◆', '◇', '▲', '△', '▼', '▽', '♪', '♫'] },
+  { id: 'emoji', entries: ['😀', '😂', '🥹', '😍', '🤔', '🙃', '🔥', '✨', '🎉', '✅', '🚀', '🧠', '💡', '❤️', '👍', '🙏', '🫶', '🌟', '📌', '🎯'] },
 ];
 
 /**
@@ -178,8 +62,13 @@ const CATEGORY_KEYS: Record<CharacterFilter, CharacterGroupKey> = {
 };
 
 const CHARACTER_ENTRIES: CharacterEntry[] = CHARACTER_GROUPS.flatMap(group =>
-  group.entries.map(([value, es, en]) => ({ value, es, en, category: group.id })),
+  group.entries.map(value => ({ value, category: group.id })),
 );
+
+/** Catalog key for a character's name. Keyed by code point, which is unique. */
+function nameKey(value: string): string {
+  return value.codePointAt(0)!.toString(16).padStart(4, '0');
+}
 const RECENT_STORAGE_KEY = 'cybernotes-character-map-recents-v1';
 const VIEW_SESSION_KEY = 'cybernotes-character-map-view-v1';
 
@@ -284,7 +173,11 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
       return [];
     }
   });
-  const isSpanish = language === 'es';
+  // Every character name comes from the catalog, so the label follows the app
+  // language instead of picking between two hardcoded fields.
+  const charCopy = TRANSLATIONS[language].characterMap;
+  const characterName = (value: string): string =>
+    charCopy.names[nameKey(value) as keyof typeof charCopy.names] ?? charCopy.unicodeCharacter;
   const persistViewState = useCallback((patch: Partial<CharacterMapViewState>) => {
     const current = viewStateRef.current || { category: 'all', gridScrollTop: {}, modalHeight: null };
     const next: CharacterMapViewState = {
@@ -301,25 +194,24 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
   const filteredEntries = useMemo(() => {
     const normalizedQuery = normalizeSearch(query.trim());
     const copy = TRANSLATIONS[language].characterMap;
+    const nameOf = (value: string): string =>
+      copy.names[nameKey(value) as keyof typeof copy.names] ?? '';
     const source = category === 'recent'
       ? recentCharacters.map(value => CHARACTER_ENTRIES.find(entry => entry.value === value) || {
           value,
-          es: copy.recentCharacter,
-          en: copy.recentCharacter,
           category: 'latin' as const,
         })
       : CHARACTER_ENTRIES.filter(entry => category === 'all' || entry.category === category);
     const matches = source.filter(entry => {
       if (!isSupported?.(entry.value)) return false;
       if (!normalizedQuery) return true;
-      return normalizeSearch(`${entry.value} ${entry.es} ${entry.en} ${codePointLabel(entry.value)}`).includes(normalizedQuery);
+      const name = nameOf(entry.value);
+      return normalizeSearch(`${entry.value} ${name} ${codePointLabel(entry.value)}`).includes(normalizedQuery);
     });
     const typedCharacter = parseCodePoint(query);
     if (typedCharacter && isSupported?.(typedCharacter) && !matches.some(entry => entry.value === typedCharacter)) {
       matches.unshift({
         value: typedCharacter,
-        es: copy.unicodeCharacter,
-        en: copy.unicodeCharacter,
         category: 'latin',
       });
     }
@@ -584,7 +476,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
                 key={`${entry.value}-${index}`}
                 type="button"
                 data-character-index={index}
-                aria-label={`${entry.value}, ${isSpanish ? entry.es : entry.en}, ${codePointLabel(entry.value)}`}
+                aria-label={`${entry.value}, ${characterName(entry.value)}, ${codePointLabel(entry.value)}`}
                 aria-current={activeIndex === index ? 'true' : undefined}
                 aria-pressed={multiSelect ? batchEntries.some(item => item.value === entry.value) : selected?.value === entry.value}
                 tabIndex={activeIndex === index ? 0 : -1}
@@ -623,7 +515,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
             <div className="character-map-details" aria-live="polite">
               {previewEntry ? <>
                 <span className="character-map-preview"><NativeGlyph value={previewEntry.value} fontFamily={SYMBOL_FONT_FAMILY} /></span>
-                <span className="character-map-detail-copy"><strong>{isSpanish ? previewEntry.es : previewEntry.en}</strong><code>{codePointLabel(previewEntry.value)}</code></span>
+                <span className="character-map-detail-copy"><strong>{characterName(previewEntry.value)}</strong><code>{codePointLabel(previewEntry.value)}</code></span>
               </> : <span className="character-map-detail-hint">{TRANSLATIONS[language].characterMap.selectASymbolFromTheResults}</span>}
             </div>
           )}
