@@ -51,3 +51,65 @@ it.each(['es', 'en'] as const)('filters unsupported recents and Unicode searches
     await act(async () => root.unmount()); host.remove();
   }
 });
+
+// The character names live in characterMap.names, keyed by code point. The
+// tablet above proves filtering and insertion; these prove the name lookup, and
+// that it follows the language instead of picking between two hardcoded fields.
+const NAME_CASES = [
+  ['de', 'a mit Akut'],
+  ['fr', 'a accent aigu'],
+  ['it', 'a con accento acuto'],
+  ['pt', 'a com acento agudo']
+] as const;
+
+it.each(NAME_CASES)('names a glyph in the app language (%s)', async (language, expected) => {
+  const editor = { state: { selection: { from: 1, to: 1 }, doc: { content: { size: 10 } } },
+    chain: () => ({ focus() { return this; }, setTextSelection() { return this; }, insertContent() { return this; }, run: () => true }),
+    commands: { focus: vi.fn() }, isDestroyed: false } as unknown as Editor;
+  const host = document.createElement('div'); document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<CharacterMapModal editor={editor} language={language} uiScale={1} onClose={vi.fn()} />));
+    const acute = [...document.querySelectorAll<HTMLButtonElement>('.character-map-grid button')]
+      .find(button => button.textContent === 'á')!;
+    expect(acute.getAttribute('aria-label')).toContain(expected);
+  } finally {
+    await act(async () => root.unmount()); host.remove();
+  }
+});
+
+it('does not fall back to English for a language that has its own name', async () => {
+  // The exact regression: the modal read `isSpanish ? entry.es : entry.en`, so
+  // German, French, Italian and Portuguese all showed the English name.
+  const editor = { state: { selection: { from: 1, to: 1 }, doc: { content: { size: 10 } } },
+    chain: () => ({ focus() { return this; }, setTextSelection() { return this; }, insertContent() { return this; }, run: () => true }),
+    commands: { focus: vi.fn() }, isDestroyed: false } as unknown as Editor;
+  const host = document.createElement('div'); document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<CharacterMapModal editor={editor} language="de" uiScale={1} onClose={vi.fn()} />));
+    const acute = [...document.querySelectorAll<HTMLButtonElement>('.character-map-grid button')]
+      .find(button => button.textContent === 'á')!;
+    expect(acute.getAttribute('aria-label')).not.toContain('a with acute');
+  } finally {
+    await act(async () => root.unmount()); host.remove();
+  }
+});
+
+it('labels a currency sign with its translated name and its code point', async () => {
+  const editor = { state: { selection: { from: 1, to: 1 }, doc: { content: { size: 10 } } },
+    chain: () => ({ focus() { return this; }, setTextSelection() { return this; }, insertContent() { return this; }, run: () => true }),
+    commands: { focus: vi.fn() }, isDestroyed: false } as unknown as Editor;
+  const host = document.createElement('div'); document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<CharacterMapModal editor={editor} language="it" uiScale={1} onClose={vi.fn()} />));
+    const euro = [...document.querySelectorAll<HTMLButtonElement>('.character-map-grid button')]
+      .find(button => button.textContent === '€')!;
+    const label = euro.getAttribute('aria-label')!;
+    expect(label).toContain('euro');
+    expect(label).toContain('U+20AC');
+  } finally {
+    await act(async () => root.unmount()); host.remove();
+  }
+});
