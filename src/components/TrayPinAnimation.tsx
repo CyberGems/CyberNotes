@@ -46,12 +46,9 @@ export function TrayPinAnimation({ iconSrc = 'icon.png' }: TrayPinAnimationProps
         />
       </svg>
 
-      {/* Bottom taskbar strip */}
+      {/* Bottom taskbar strip (left side stays empty: placeholders read as
+          extra checkboxes next to the real one) */}
       <div className="tray-pin-anim-taskbar">
-        <div className="tray-pin-anim-left-apps">
-          <span className="tray-pin-anim-left-pill" />
-          <span className="tray-pin-anim-left-pill" />
-        </div>
 
         <div className="tray-pin-anim-tray-cluster">
           <div className="tray-pin-anim-chevron">
