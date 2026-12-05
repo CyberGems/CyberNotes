@@ -1435,7 +1435,7 @@
     "keepVisibleInTheSystemTray": "Mantieni visibile nell'area di notifica",
     "openWindowsSettings": "Apri Impostazioni di Windows.",
     "findCyberNotesUnderTheNotificationAreaIconsAnd": "Trova CyberNotes tra le icone dell'area di notifica e attivalo.",
-    "donTShowThisReminderAgain": "Non mostrare più questo promemoria",
+    "dontShowAgain": "Non mostrare più",
     "gotIt": "Ho capito",
     "openWindowsSettings2": "Apri Impostazioni di Windows"
   },

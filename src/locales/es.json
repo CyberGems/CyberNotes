@@ -1435,8 +1435,8 @@
     "keepVisibleInTheSystemTray": "Mantener visible en la bandeja del sistema",
     "openWindowsSettings": "Abre la Configuración de Windows.",
     "findCyberNotesUnderTheNotificationAreaIconsAnd": "Busca CyberNotes en los iconos del área de notificación y actívalo.",
-    "donTShowThisReminderAgain": "No volver a mostrar este recordatorio",
-    "gotIt": "Listo",
+    "dontShowAgain": "No mostrar más",
+    "gotIt": "Entendido",
     "openWindowsSettings2": "Abrir configuración de Windows"
   },
   "versionHistory": {

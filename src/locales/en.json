@@ -1435,7 +1435,7 @@
     "keepVisibleInTheSystemTray": "Keep visible in the system tray",
     "openWindowsSettings": "Open Windows Settings.",
     "findCyberNotesUnderTheNotificationAreaIconsAnd": "Find CyberNotes under the notification area icons and enable it.",
-    "donTShowThisReminderAgain": "Don't show this reminder again",
+    "dontShowAgain": "Don't show again",
     "gotIt": "Got it",
     "openWindowsSettings2": "Open Windows Settings"
   },

@@ -251,42 +251,63 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
             </div>
           </div>
 
-          {/* Don't show again checkbox (only shown when triggered automatically) */}
+          {/* Don't show again checkbox (only shown when triggered automatically).
+              Styled after the suite pattern (CyberPaste/CyberSnap): visually
+              hidden input stays focusable so keyboard users get a focus ring,
+              the box is 16px with a 5px radius, and the label hover brightens. */}
           {isAutomatic && (
             <label
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: 9,
+                gap: 8,
                 cursor: 'pointer',
                 userSelect: 'none',
                 marginTop: 4,
               }}
+              className="group"
             >
               <input
                 type="checkbox"
                 checked={dontShowAgain}
                 onChange={e => setDontShowAgain(e.target.checked)}
-                style={{ display: 'none' }}
+                className="peer sr-only"
               />
               <div
                 style={{
-                  width: 17,
-                  height: 17,
-                  borderRadius: 4,
+                  width: 16,
+                  height: 16,
+                  borderRadius: 5,
                   border: `1.5px solid ${dontShowAgain ? 'var(--accent)' : 'var(--border)'}`,
                   background: dontShowAgain ? 'var(--accent)' : 'transparent',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  transition: 'all 0.15s',
+                  transition: 'border-color 0.15s, background 0.15s',
                   flexShrink: 0,
                 }}
+                aria-hidden="true"
               >
-                {dontShowAgain && <Check size={12} style={{ color: 'var(--bg-app)', strokeWidth: 3 }} />}
+                <Check
+                  size={12}
+                  strokeWidth={3}
+                  style={{
+                    color: 'var(--bg-app)',
+                    opacity: dontShowAgain ? 1 : 0,
+                    transform: dontShowAgain ? 'scale(1)' : 'scale(0.75)',
+                    transition: 'opacity 0.15s, transform 0.15s',
+                  }}
+                />
               </div>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {TRANSLATIONS[language].trayPin.donTShowThisReminderAgain}
+              <span
+                style={{
+                  fontSize: 12,
+                  color: 'var(--text-secondary)',
+                  transition: 'color 0.15s',
+                }}
+                className="group-hover:!text-[var(--text-primary)] peer-focus-visible:underline"
+              >
+                {TRANSLATIONS[language].trayPin.dontShowAgain}
               </span>
             </label>
           )}

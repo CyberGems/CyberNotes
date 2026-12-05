@@ -1435,7 +1435,7 @@
     "keepVisibleInTheSystemTray": "Manter visível na bandeja do sistema",
     "openWindowsSettings": "Abrir as Configurações do Windows.",
     "findCyberNotesUnderTheNotificationAreaIconsAnd": "Encontre o CyberNotes em ícones da área de notificação e ative-o.",
-    "donTShowThisReminderAgain": "Não mostrar este lembrete novamente",
+    "dontShowAgain": "Não mostrar novamente",
     "gotIt": "Entendi",
     "openWindowsSettings2": "Abrir as Configurações do Windows"
   },

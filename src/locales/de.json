@@ -1435,7 +1435,7 @@
     "keepVisibleInTheSystemTray": "Im Infobereich sichtbar halten",
     "openWindowsSettings": "Windows-Einstellungen öffnen.",
     "findCyberNotesUnderTheNotificationAreaIconsAnd": "Finde CyberNotes unter den Symbolen des Infobereichs und aktiviere es.",
-    "donTShowThisReminderAgain": "Diesen Hinweis nicht mehr anzeigen",
+    "dontShowAgain": "Nicht mehr anzeigen",
     "gotIt": "Verstanden",
     "openWindowsSettings2": "Windows-Einstellungen öffnen"
   },
