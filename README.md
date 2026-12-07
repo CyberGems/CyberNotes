@@ -117,7 +117,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Save Options**: Autosave as you type, manual save with draft protection, confirm on close/navigation
 
 ### 📁 Organization
-- **Folders**: Custom names, 20 icon options, 20 unique colors (enforced uniqueness)
+- **Folders**: Custom names, 20 icon options and 20 colors in the picker (a color already used by another folder is not offered)
 - **Floating Notes**: Detach notes as always-on-top desktop sticky widgets; reach overflow toolbar actions with the mouse wheel
 - **Multi-Tab Interface**: Work with multiple notes simultaneously
 - **Compact Workspace**: Collapse the sidebar or line-number gutter to make more room for editing
@@ -133,7 +133,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Offline Recovery**: One-time recovery code with hint and rate-limited reset from the lock screen
 - **Auto-Lock**: Configurable inactivity timeout (1 min to 24 hours)
 - **Privacy Shield**: Screen shield when app is hidden or minimized
-- **Caps Lock Manager**: Auto-off after inactivity with a themed title-bar countdown and dismissible notice, plus sound notifications (5 synthesized presets)
+- **Caps Lock Manager**: Auto-off after inactivity with a themed title-bar countdown and dismissible notice, plus 4 synthesized sound presets and a Muted option
 
 ### 🎨 Customization
 - **3 Visual Themes**: CyberNotes (dark), Gray and Light
@@ -185,17 +185,17 @@ To continue:
 
 Windows shows this warning for any installer without a paid code-signing certificate; it does not mean the file is unsafe. Do <strong>not</strong> click "Don't run":
 
-1. Run the `CyberNotes-Setup.exe` installer. Windows may show the blue "Windows protected your PC" dialog.
+1. Run the `CyberNotes_Setup_{version}.exe` installer. Windows may show the blue "Windows protected your PC" dialog.
 
 ![Windows SmartScreen warning](https://cybergems.org/branding/smartscreen-warning.svg)
 
-2. Click the small **More info** link. The expanded dialog shows your installer: `CyberNotes-Setup.exe`.
+2. Click the small **More info** link. The expanded dialog shows your installer: `CyberNotes_Setup_{version}.exe`.
 
 ![SmartScreen dialog after More info](https://cybergems.org/branding/smartscreen-runanyway.svg)
 
 3. Click **Run anyway**. The installer starts normally.
 
-You can verify the file independently: compare the SHA with the GitHub release, scan it on VirusTotal, or build from source. More details: [SmartScreen guide on the website](https://cybergems.org/download#smartscreen).
+You can verify the file independently: compare its SHA-256 with the `SHA256SUMS.txt` asset in the GitHub release, scan it on VirusTotal, or build from source. More details: [SmartScreen guide on the website](https://cybergems.org/download#smartscreen).
 
 </details>
 
@@ -207,7 +207,7 @@ CyberNotes can be summoned from anywhere with `Alt+Shift+N`, and notes save as y
 
 1. Press `Alt+Shift+N` or click **New Note**, then just start typing; there is no save button.
 2. Give the note a clear first line: that becomes its title.
-3. Organise things later with folders and favourites, or use `Alt+Shift+F` for a floating note.
+3. Organise things later with folders and favourites, or press `Alt+Shift+F` to show or hide your active floating notes.
 
 `Ctrl+N` creates a note, `Ctrl+F` focuses the search bar and both global hotkeys are customizable.
 
@@ -232,11 +232,16 @@ CyberNotes/
 │   ├── preload.ts        Context bridge (secure API exposure)
 │   ├── updater.ts        Auto-update logic
 │   ├── logger.ts         File logger (userData/logs)
+│   ├── tray-tooltip.ts   Tray tooltip text and hotkey summary
+│   ├── github-star.ts    GitHub star request and result messaging
 │   └── OpenTaskbarSettings.cs  Helper source for the tray pin tool
 ├── shared/               Code shared by main and renderer (no Electron/React APIs)
 │   ├── notes.ts          Thumbnail extraction
 │   ├── sticky.ts         Floating-note palette and ids
 │   ├── lang.ts           Language helpers
+│   ├── dataFolder.ts     Profile paths and legacy folder migration
+│   ├── factoryNotes.ts   Seeded example notes per language
+│   ├── toolbarDefaults.ts Default and legacy toolbar item ids
 │   └── backup.ts         Automatic backup logic (plus *.test.ts suites)
 ├── src/
 │   ├── components/
@@ -256,6 +261,13 @@ CyberNotes/
 │   │   ├── WelcomeGreeting.tsx Time-aware greeting with date
 │   │   ├── WelcomeNameModal.tsx First-run name setup
 │   │   ├── FolderIcon.tsx      Folder icons and colors
+│   │   ├── CharacterMapModal.tsx Searchable Unicode symbol map
+│   │   ├── EmojiPickerModal.tsx  Emoji browser with staged insertion
+│   │   ├── VersionHistoryModal.tsx Local snapshots with preview and restore
+│   │   ├── SettingsSearch.tsx  Settings search and result navigation
+│   │   ├── EditorEdgeToggle.tsx Collapse toggle for the line-number gutter
+│   │   ├── TrayPinAnimation.tsx Tray pin hint animation
+│   │   ├── TitleBarUpdateButton.tsx Title-bar update indicator
 │   │   ├── ConfirmDialog.tsx   Reusable confirm/alert dialogs
 │   │   ├── ModalActions.tsx    Shared modal motion and helpers
 │   │   ├── Tooltip.tsx         Custom tooltips
@@ -265,6 +277,7 @@ CyberNotes/
 │   │   └── useInputContextMenu.tsx  Native-like input context menus
 │   ├── utils/
 │   │   ├── notes.ts      Note metadata, preview and thumbnail helpers
+│   │   ├── folderPalette.ts Shared 20-color folder palette
 │   │   └── audio.ts      Synthesized Caps Lock sounds
 │   ├── types/            TypeScript interfaces and API bridge types
 │   ├── themes.ts         Theme definitions
@@ -283,8 +296,8 @@ Only needed if you want to work on CyberNotes or build it yourself; regular user
 
 #### Prerequisites
 
-- [Node.js](https://nodejs.org/) v18+ (LTS recommended)
-- npm or yarn
+- [Node.js](https://nodejs.org/) 22.12 or newer (LTS recommended; CI uses Node 22)
+- npm (the repository ships `package-lock.json`; use `npm ci` for reproducible installs)
 
 #### Development
 
@@ -294,6 +307,8 @@ cd CyberNotes
 npm install
 npm run dev
 ```
+
+Development-only environment variables: `VITE_DEV_SERVER_URL` overrides the renderer URL the Electron main process loads, and `DISABLE_HMR=true` turns off Vite hot reload. The packaged app also accepts `--hidden` (start without showing the window, used by "Start with Windows") and `--debug` (enable DevTools in a production build; diagnostics only).
 
 #### Build for Production
 
@@ -311,6 +326,12 @@ npm run build:electron
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run TypeScript type-checking without emitting files |
 | `npm test` | Run unit tests with Vitest |
+| `npm run i18n:check` | Check every shipped locale for missing, orphaned or untranslated keys (`--list-unread` lists keys no source reads) |
+| `npm run shots` | Capture screenshots with Playwright (`--out`, `--langs`, `--themes`) |
+| `npm run demo` | Record the demo video and GIF (`--out`, `--lang`, `--theme`, `--fps`, `--width`) |
+| `npm run test:menu` | Run the isolated title-bar More menu smoke test |
+| `npm run installer-graphics` | Regenerate the NSIS sidebar artwork |
+| `npm run postinstall` | Rebuild native Electron dependencies (runs automatically on install) |
 
 #### Distribution
 
@@ -318,8 +339,8 @@ Artifacts land in `release/`:
 
 | Artifact | Description |
 |---|---|
-| `CyberNotes_Setup_1.19.0.exe` | NSIS installer (interactive wizard, custom install dir) |
-| `CyberNotes_Portable_1.19.0.exe` | Portable build (zero-install) |
+| `CyberNotes_Setup_{version}.exe` | NSIS installer (interactive wizard, custom install dir) |
+| `CyberNotes_Portable_{version}.exe` | Portable build (zero-install) |
 
 ### 🌍 Help translate
 
@@ -332,15 +353,18 @@ Found a wording issue or a better translation? Open a pull request against one l
 | Key | Action |
 |---|---|
 | `Alt+Shift+N` | Toggle window visibility (global, customizable) |
-| `Alt+Shift+F` | Create new floating note (global, customizable) |
+| `Alt+Shift+F` | Show/hide all active floating notes (global, customizable) |
 | `Ctrl+N` | Create a new note |
 | `Ctrl+Shift+N` | Create a new folder |
 | `Ctrl+F` | Focus search bar |
 | `Ctrl+S` | Save note manually |
+| `Alt+E` | Open the emoji picker |
+| `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Export as PDF / Markdown / plain text / HTML |
 | `Shift+F3` | Cycle sentence, lowercase, uppercase, capitalize each word, and toggle case |
 | `↑` / `↓` | Navigate notes in list |
 | `Enter` | Open selected note in editor |
 | `Escape` | Return focus to note list / close modal |
+| `Alt+F4` | Close the app, even when the window X is set to minimize to the tray |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
 | `Tab` / `Shift+Tab` | Indent / Remove indent |
 

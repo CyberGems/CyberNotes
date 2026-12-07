@@ -31,7 +31,7 @@
 
 ---
 
-## 📑 Table of Contents
+## 📑 Tabla de contenidos
 
 - [👋 Introducción](#-introducción)
 - [🖼️ Capturas](#️-capturas)
@@ -48,11 +48,11 @@
 - [🔗 Ver también](#-ver-también)
 
 <details>
-<summary><strong>🔗 Related links (outside this README)</strong></summary>
+<summary><strong>🔗 Enlaces relacionados (fuera de este README)</strong></summary>
 
 - 🌐 [CyberNotes en la web](https://cybergems.org/es/apps/cybernotes/) — resumen, descarga y guía de SmartScreen
 - 📚 [Documentación y FAQ — Wiki](https://github.com/CyberGems/CyberNotes/wiki/Home-es) — solución de problemas y guías detalladas
-- 💾 [Releases](https://github.com/CyberGems/CyberNotes/releases) — instaladores, versiones portátiles y changelog
+- 💾 [Lanzamientos](https://github.com/CyberGems/CyberNotes/releases) — instaladores, versiones portátiles y changelog
 - 🟣 [Suite CyberGems](https://github.com/CyberGems) — todas las apps de código abierto
 
 </details>
@@ -117,7 +117,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Opciones de guardado**: guardado automático al escribir, guardado manual con protección de borrador y confirmación al cerrar o navegar
 
 ### 📁 Organización
-- **Carpetas**: nombres personalizados, 20 opciones de icono y 20 colores únicos (unicidad garantizada)
+- **Carpetas**: nombres personalizados, 20 opciones de icono y 20 colores en el selector (un color ya usado por otra carpeta no se ofrece)
 - **Notas flotantes**: separa las notas como widgets adhesivos siempre visibles; recorre acciones ocultas de la barra con la rueda del mouse
 - **Interfaz de varias pestañas**: trabaja con varias notas a la vez
 - **Espacio compacto**: contrae la barra lateral o la columna de números de línea para dar más espacio a la edición
@@ -185,17 +185,17 @@ Para continuar:
 
 Windows muestra este aviso para cualquier instalador sin un certificado de firma de código de pago; no significa que el archivo sea inseguro. No hagas clic en "No ejecutar":
 
-1. Ejecuta el instalador `CyberNotes-Setup.exe`. Windows puede mostrar el diálogo azul "Windows protegió tu PC".
+1. Ejecuta el instalador `CyberNotes_Setup_{version}.exe`. Windows puede mostrar el diálogo azul "Windows protegió tu PC".
 
 ![Aviso de Windows SmartScreen](https://cybergems.org/branding/smartscreen-warning.svg)
 
-2. Haz clic en el pequeño enlace **Más información**. El diálogo expandido muestra tu instalador: `CyberNotes-Setup.exe`.
+2. Haz clic en el pequeño enlace **Más información**. El diálogo expandido muestra tu instalador: `CyberNotes_Setup_{version}.exe`.
 
 ![Diálogo de SmartScreen tras Más información](https://cybergems.org/branding/smartscreen-runanyway.svg)
 
 3. Haz clic en **Ejecutar de todos modos**. El instalador arranca con normalidad.
 
-Puedes verificar el archivo de forma independiente: compara el SHA con el release de GitHub, escanéalo en VirusTotal o compila desde el código fuente. Más detalles: [guía de SmartScreen en el sitio web](https://cybergems.org/es/download#smartscreen).
+Puedes verificar el archivo de forma independiente: compara su SHA-256 con el archivo `SHA256SUMS.txt` del release de GitHub, escanéalo en VirusTotal o compila desde el código fuente. Más detalles: [guía de SmartScreen en el sitio web](https://cybergems.org/es/download#smartscreen).
 
 </details>
 
@@ -207,7 +207,7 @@ CyberNotes aparece desde cualquier parte con `Alt+Shift+N` y las notas se guarda
 
 1. Pulsa `Alt+Shift+N` o haz clic en **Nueva nota** y empieza a escribir: no hay botón de guardar.
 2. Pon una primera línea clara: esa será el título.
-3. Organízalo después con carpetas y favoritos, o usa `Alt+Shift+F` para una nota flotante.
+3. Organízalo después con carpetas y favoritos, o pulsa `Alt+Shift+F` para mostrar u ocultar tus notas flotantes activas.
 
 `Ctrl+N` crea una nota, `Ctrl+F` enfoca la barra de búsqueda y ambos atajos globales son personalizables.
 
@@ -232,11 +232,16 @@ CyberNotes/
 │   ├── preload.ts        Puente de contexto (exposición segura de la API)
 │   ├── updater.ts        Lógica de actualización automática
 │   ├── logger.ts         Registro en archivo (userData/logs)
+│   ├── tray-tooltip.ts   Texto del tooltip de bandeja y resumen de atajos
+│   ├── github-star.ts    Petición de estrella en GitHub y mensajes de resultado
 │   └── OpenTaskbarSettings.cs  Código auxiliar para la herramienta de anclado a la bandeja
 ├── shared/               Código compartido por main y renderer (sin APIs de Electron/React)
 │   ├── notes.ts          Extracción de miniaturas
 │   ├── sticky.ts         Paleta e ids de notas flotantes
 │   ├── lang.ts           Ayudantes de idioma
+│   ├── dataFolder.ts     Rutas del perfil y migración de la carpeta heredada
+│   ├── factoryNotes.ts   Notas de ejemplo sembradas por idioma
+│   ├── toolbarDefaults.ts Ids de la barra de herramientas actuales y heredados
 │   └── backup.ts         Lógica de copia de seguridad automática (más suites *.test.ts)
 ├── src/
 │   ├── components/
@@ -256,6 +261,13 @@ CyberNotes/
 │   │   ├── WelcomeGreeting.tsx Saludo según la hora con fecha
 │   │   ├── WelcomeNameModal.tsx Configuración inicial del nombre
 │   │   ├── FolderIcon.tsx      Iconos y colores de carpetas
+│   │   ├── CharacterMapModal.tsx Mapa de símbolos Unicode con búsqueda
+│   │   ├── EmojiPickerModal.tsx  Selector de emoji con inserción por lotes
+│   │   ├── VersionHistoryModal.tsx Instantáneas locales con vista previa y restauración
+│   │   ├── SettingsSearch.tsx  Búsqueda en Ajustes y navegación de resultados
+│   │   ├── EditorEdgeToggle.tsx Botón para plegar el margen de números de línea
+│   │   ├── TrayPinAnimation.tsx Animación del aviso de anclado a la bandeja
+│   │   ├── TitleBarUpdateButton.tsx Indicador de actualización en la barra de título
 │   │   ├── ConfirmDialog.tsx   Diálogos de confirmación/alerta reutilizables
 │   │   ├── ModalActions.tsx    Movimiento y ayudantes compartidos de ventanas
 │   │   ├── Tooltip.tsx         Tooltips personalizados
@@ -265,6 +277,7 @@ CyberNotes/
 │   │   └── useInputContextMenu.tsx Menús contextuales nativos en campos de entrada
 │   ├── utils/
 │   │   ├── notes.ts      Ayudantes de metadatos, vista previa y miniaturas de notas
+│   │   ├── folderPalette.ts Paleta compartida de 20 colores para carpetas
 │   │   └── audio.ts      Sonidos sintetizados de Bloc Mayús
 │   ├── types/             Interfaces TypeScript y tipos del puente de API
 │   ├── themes.ts          Definiciones de temas
@@ -283,8 +296,8 @@ Solo necesario si quieres modificar CyberNotes o compilarlo tú mismo; los usuar
 
 #### Requisitos previos
 
-- [Node.js](https://nodejs.org/) v18+ (recomendado LTS)
-- npm o yarn
+- [Node.js](https://nodejs.org/) 22.12 o superior (se recomienda LTS; CI usa Node 22)
+- npm (el repositorio incluye `package-lock.json`; usa `npm ci` para instalaciones reproducibles)
 
 #### Desarrollo
 
@@ -294,6 +307,8 @@ cd CyberNotes
 npm install
 npm run dev
 ```
+
+Variables de entorno solo para desarrollo: `VITE_DEV_SERVER_URL` sustituye la URL del renderer que carga el proceso principal de Electron, y `DISABLE_HMR=true` desactiva la recarga en caliente de Vite. La app empaquetada acepta además `--hidden` (arrancar sin mostrar la ventana, lo usa "Iniciar con Windows") y `--debug` (habilitar DevTools en una compilación de producción; solo diagnóstico).
 
 #### Compilación para producción
 
@@ -311,6 +326,12 @@ npm run build:electron
 | `npm run preview` | Vista previa local del build de producción |
 | `npm run lint` | Comprobación de tipos de TypeScript sin emitir archivos |
 | `npm test` | Ejecuta los tests unitarios con Vitest |
+| `npm run i18n:check` | Verifica cada catálogo: claves ausentes, huérfanas o sin traducir (`--list-unread` lista claves que ningún código lee) |
+| `npm run shots` | Captura las capturas con Playwright (`--out`, `--langs`, `--themes`) |
+| `npm run demo` | Graba el vídeo y el GIF de demostración (`--out`, `--lang`, `--theme`, `--fps`, `--width`) |
+| `npm run test:menu` | Ejecuta la prueba aislada del menú Más de la barra de título |
+| `npm run installer-graphics` | Regenera el arte lateral del instalador NSIS |
+| `npm run postinstall` | Reconstruye las dependencias nativas de Electron (se ejecuta al instalar) |
 
 #### Distribución
 
@@ -318,8 +339,8 @@ Los artefactos quedan en `release/`:
 
 | Artefacto | Descripción |
 |---|---|
-| `CyberNotes_Setup_1.19.0.exe` | Instalador NSIS (asistente interactivo, directorio de instalación personalizado) |
-| `CyberNotes_Portable_1.19.0.exe` | Build portable (sin instalación) |
+| `CyberNotes_Setup_{version}.exe` | Instalador NSIS (asistente interactivo, directorio de instalación personalizado) |
+| `CyberNotes_Portable_{version}.exe` | Build portable (sin instalación) |
 
 ### 🌍 Ayuda a traducir
 
@@ -332,15 +353,18 @@ Los artefactos quedan en `release/`:
 | Tecla | Acción |
 |---|---|
 | `Alt+Shift+N` | Alternar visibilidad de la ventana (global, personalizable) |
-| `Alt+Shift+F` | Crear nueva nota flotante (global, personalizable) |
+| `Alt+Shift+F` | Mostrar u ocultar todas las notas flotantes activas (global, personalizable) |
 | `Ctrl+N` | Crear una nota nueva |
 | `Ctrl+Shift+N` | Crear una carpeta nueva |
 | `Ctrl+F` | Enfocar la barra de búsqueda |
 | `Ctrl+S` | Guardar la nota manualmente |
+| `Alt+E` | Abrir el selector de emoji |
+| `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Exportar como PDF / Markdown / texto plano / HTML |
 | `Mayús+F3` | Alternar entre modo oración, minúsculas, MAYÚSCULAS, Capitalizar y alternar mayúsculas |
 | `↑` / `↓` | Navegar por las notas de la lista |
 | `Intro` | Abrir la nota seleccionada en el editor |
 | `Escape` | Devolver el foco a la lista de notas / cerrar la ventana |
+| `Alt+F4` | Cerrar la app, incluso si la X de la ventana minimiza a la bandeja |
 | `Ctrl+Z` / `Ctrl+Y` | Deshacer / rehacer |
 | `Tab` / `Mayús+Tab` | Indentar / quitar sangría |
 
