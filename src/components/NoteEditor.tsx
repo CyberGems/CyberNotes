@@ -26,6 +26,7 @@ import { EDITOR_FONTS, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { playSynthSound } from '../utils/audio';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import { tabHydrationStart, tabHydrationEnd } from '../utils/tabPerf';
+import { TAB_HOVER_REVEAL_MS, computeClippedTabScrollDelta } from '../utils/tabBarScroll';
 import { loadEditorContent } from '../utils/editorContent';
 import { ImageCaret } from '../utils/imageCaret';
 import { cutSelectedImage } from '../utils/editorClipboard';
@@ -2259,8 +2260,14 @@ export default function NoteEditor({
   const tabStripRef = useRef<HTMLDivElement>(null);
   const pressedTabRef = useRef<string | null>(null);
   const tabPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tabHoverRevealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tabScrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressTabRevealUntilMoveRef = useRef(false);
+  const tabRevealPointerOriginRef = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => () => {
     if (tabPressTimerRef.current !== null) clearTimeout(tabPressTimerRef.current);
+    if (tabHoverRevealTimerRef.current !== null) clearTimeout(tabHoverRevealTimerRef.current);
+    if (tabScrollIdleTimerRef.current !== null) clearTimeout(tabScrollIdleTimerRef.current);
   }, []);
   // Degradados en los bordes de la tira cuando hay overflow (elegante).
   const [tabEdges, setTabEdges] = useState({ left: false, right: false });
@@ -2305,6 +2312,33 @@ export default function NoteEditor({
     strip.querySelectorAll('.editor-tab').forEach(tab => observer.observe(tab));
     return () => observer.disconnect();
   }, [openNoteIds, tabsWidthMode, revealActiveTab, updateTabEdges]);
+  const clearTabHoverRevealTimer = useCallback(() => {
+    if (tabHoverRevealTimerRef.current !== null) {
+      clearTimeout(tabHoverRevealTimerRef.current);
+      tabHoverRevealTimerRef.current = null;
+    }
+  }, []);
+  const handleTabStripScroll = useCallback(() => {
+    clearTabHoverRevealTimer();
+    if (tabScrollIdleTimerRef.current !== null) clearTimeout(tabScrollIdleTimerRef.current);
+    tabScrollIdleTimerRef.current = setTimeout(() => {
+      tabScrollIdleTimerRef.current = null;
+    }, TAB_HOVER_REVEAL_MS);
+    updateTabEdges();
+  }, [clearTabHoverRevealTimer, updateTabEdges]);
+  const handleTabStripPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!suppressTabRevealUntilMoveRef.current) return;
+    const origin = tabRevealPointerOriginRef.current;
+    if (!origin || Math.abs(event.clientX - origin.x) >= 3 || Math.abs(event.clientY - origin.y) >= 3) {
+      suppressTabRevealUntilMoveRef.current = false;
+      tabRevealPointerOriginRef.current = null;
+    }
+  }, []);
+  const handleTabStripPointerLeave = useCallback(() => {
+    clearTabHoverRevealTimer();
+    suppressTabRevealUntilMoveRef.current = false;
+    tabRevealPointerOriginRef.current = null;
+  }, [clearTabHoverRevealTimer]);
   const scrollTabs = useCallback((direction: -1 | 1) => {
     const strip = tabStripRef.current;
     if (!strip) return;
@@ -2323,6 +2357,7 @@ export default function NoteEditor({
   }, []);
   const startTabScroll = useCallback((event: ReactPointerEvent<HTMLButtonElement>, direction: -1 | 1) => {
     if (event.button !== 0) return;
+    clearTabHoverRevealTimer();
     stopTabScroll();
     event.currentTarget.setPointerCapture(event.pointerId);
     scrollTabs(direction);
@@ -2344,7 +2379,7 @@ export default function NoteEditor({
       };
       tabScrollHoldRef.current.frame = requestAnimationFrame(advance);
     }, 300);
-  }, [scrollTabs, stopTabScroll]);
+  }, [clearTabHoverRevealTimer, scrollTabs, stopTabScroll]);
   useEffect(() => {
     window.addEventListener('blur', stopTabScroll);
     return () => { window.removeEventListener('blur', stopTabScroll); stopTabScroll(); };
@@ -2365,22 +2400,64 @@ export default function NoteEditor({
   const handleTabMouseEnter = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (draggingTabIdRef.current) return;
     const tab = e.currentTarget;
+    const pointerPos = { x: e.clientX, y: e.clientY };
     const container = tab.querySelector<HTMLElement>('.editor-tab-title');
     const text = tab.querySelector<HTMLElement>('.editor-tab-title-text');
-    if (!container || !text) return;
-
-    const overflow = text.scrollWidth - container.clientWidth;
-    if (overflow > 2) {
-      const travel = overflow + 12;
-      text.style.setProperty('--marquee-dist', `${travel}px`);
-      const duration = Math.max(3.0, (travel / 30) + 1.8);
-      text.style.setProperty('--marquee-duration', `${duration}s`);
-      text.classList.add('is-marquee');
-      container.classList.add('has-marquee');
+    if (container && text) {
+      const overflow = text.scrollWidth - container.clientWidth;
+      if (overflow > 2) {
+        const travel = overflow + 12;
+        text.style.setProperty('--marquee-dist', `${travel}px`);
+        const duration = Math.max(3.0, (travel / 30) + 1.8);
+        text.style.setProperty('--marquee-duration', `${duration}s`);
+        text.classList.add('is-marquee');
+        container.classList.add('has-marquee');
+      }
     }
-  }, []);
+
+    clearTabHoverRevealTimer();
+    const strip = tabStripRef.current;
+    if (
+      !strip ||
+      strip.scrollWidth <= strip.clientWidth + 2 ||
+      suppressTabRevealUntilMoveRef.current ||
+      tabScrollIdleTimerRef.current !== null ||
+      tabScrollHoldRef.current.frame !== null
+    ) {
+      return;
+    }
+
+    tabHoverRevealTimerRef.current = setTimeout(() => {
+      tabHoverRevealTimerRef.current = null;
+      const activeStrip = tabStripRef.current;
+      if (
+        !activeStrip ||
+        !tab.isConnected ||
+        !tab.matches(':hover') ||
+        draggingTabIdRef.current ||
+        suppressTabRevealUntilMoveRef.current ||
+        tabScrollIdleTimerRef.current !== null ||
+        tabScrollHoldRef.current.frame !== null
+      ) {
+        return;
+      }
+      const delta = computeClippedTabScrollDelta(
+        tab.getBoundingClientRect(),
+        activeStrip.getBoundingClientRect()
+      );
+      if (delta !== 0) {
+        suppressTabRevealUntilMoveRef.current = true;
+        tabRevealPointerOriginRef.current = pointerPos;
+        activeStrip.scrollBy({
+          left: delta,
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        });
+      }
+    }, TAB_HOVER_REVEAL_MS);
+  }, [clearTabHoverRevealTimer]);
 
   const handleTabMouseLeave = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    clearTabHoverRevealTimer();
     const tab = e.currentTarget;
     const container = tab.querySelector<HTMLElement>('.editor-tab-title');
     const text = tab.querySelector<HTMLElement>('.editor-tab-title-text');
@@ -2392,7 +2469,7 @@ export default function NoteEditor({
     if (container) {
       container.classList.remove('has-marquee');
     }
-  }, []);
+  }, [clearTabHoverRevealTimer]);
 
   useEffect(() => {
     if (!tabContextMenu) return;
@@ -5477,7 +5554,9 @@ export default function NoteEditor({
             ref={attachTabStrip}
             className={`tab-strip ${tabsWidthMode === 'wide' ? 'tabs-wide' : ''} ${draggingTabId ? 'is-reordering' : ''}`}
             style={{ borderBottom: 'none', overscrollBehaviorX: 'none' }}
-            onScroll={updateTabEdges}
+            onScroll={handleTabStripScroll}
+            onPointerMove={handleTabStripPointerMove}
+            onPointerLeave={handleTabStripPointerLeave}
             onDragOver={(e) => {
               if (!draggingTabIdRef.current) return;
               e.preventDefault();
