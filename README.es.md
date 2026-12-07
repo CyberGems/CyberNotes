@@ -29,6 +29,12 @@
 
 </div>
 
+<p align="center">
+  <a href="https://cybergems.org/es/apps/cybernotes/">
+    <img src="https://cybergems.org/featured/cybernotes-es.webp" alt="Vista destacada de CyberNotes en escritorio" width="840" />
+  </a>
+</p>
+
 ---
 
 ## 📑 Tabla de contenidos

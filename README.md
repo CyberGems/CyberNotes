@@ -29,6 +29,12 @@
 
 </div>
 
+<p align="center">
+  <a href="https://cybergems.org/apps/cybernotes/">
+    <img src="https://cybergems.org/featured/cybernotes-en.webp" alt="CyberNotes featured desktop preview" width="840" />
+  </a>
+</p>
+
 ---
 
 ## 📑 Table of Contents
