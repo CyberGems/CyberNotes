@@ -18,7 +18,7 @@ Speaks six languages with instant switching, adds ten persistent accent colors, 
 
 ### ✨ Key Features & Highlights
 
-- 🌍 **Six-language interface**: English, Spanish, German, French, Italian and Portuguese (Brazil), switchable instantly from Settings. German, French, Italian and Portuguese have no native reviewer on record yet.
+- 🌍 **Six-language interface**: English, Spanish, German, French, Italian and Portuguese (Brazil), switchable instantly from Settings.
 - 🎨 **Ten accent colors**: Original cyan, Indigo, Pink, Green, Orange, Violet, Blue, Red, Mint and Amber, saved across restarts. Gray stays neutral and keeps your pick for the other themes.
 - 😀 **Tidier emoji picker**: skin-tone variants collapse under their base emoji, cutting the browse grid from 3,972 cells to 1,972, with a tone strip under the preview and a toggle back to the flat list.
 - ⌨️ **Consistent shortcuts**: the title bar uses single-modifier keys, `Alt+F4` closes the app even when X minimizes to the tray, and `Alt+M` and `Alt+V` now run one action each instead of two.
@@ -40,7 +40,7 @@ Habla seis idiomas con cambio instantáneo, añade diez colores de acento persis
 
 ### ✨ Novedades destacadas
 
-- 🌍 **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil), con cambio instantáneo desde Ajustes. El alemán, francés, italiano y portugués aún no tienen un revisor nativo registrado.
+- 🌍 **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil), con cambio instantáneo desde Ajustes.
 - 🎨 **Diez colores de acento**: Original cian, Índigo, Rosa, Verde, Naranja, Violeta, Azul, Rojo, Menta y Ámbar, guardados entre reinicios. El tema Gris se mantiene neutro y conserva tu elección para los demás temas.
 - 😀 **Selector de emoji más ordenado**: las variantes de tono de piel se agrupan bajo su emoji base, reduciendo la rejilla de 3.972 celdas a 1.972, con una tira de tonos bajo la vista previa y un interruptor para volver a la lista plana.
 - ⌨️ **Atajos coherentes**: la barra de título usa teclas de un solo modificador, `Alt+F4` cierra la app aunque la X minimice a la bandeja, y `Alt+M` y `Alt+V` ejecutan ahora una acción cada uno en lugar de dos.
