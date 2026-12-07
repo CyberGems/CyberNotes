@@ -11,6 +11,7 @@ import {
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { useNoteDragAutoScroll } from '../hooks/useNoteDragAutoScroll';
 import { playSynthSound } from '../utils/audio';
+import { FOLDER_COLORS } from '../utils/folderPalette';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import Tooltip from './Tooltip';
 import ConfirmDialog from './ConfirmDialog';
@@ -55,13 +56,6 @@ const FOLDER_ICONS = [
   'microscope', 'target', 'heart', 'tag',
   'archive', 'cloud', 'code', 'users',
   'rocket', 'bookmark', 'wrench', 'layers',
-];
-const FOLDER_COLORS = [
-  '#7c3aed', '#06b6d4', '#10b981', '#f59e0b',
-  '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6',
-  '#3b82f6', '#d946ef', '#f97316', '#e2e8f0',
-  '#84cc16', '#0891b2', '#7c2d12', '#831843',
-  '#4c0519', '#3730a3', '#1e40af', '#0d9488',
 ];
 
 function specialFilterBadgeStyle(isSelected: boolean, tint?: string): CSSProperties {

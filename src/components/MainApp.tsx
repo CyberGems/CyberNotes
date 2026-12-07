@@ -5,6 +5,7 @@ import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { EditorFontId, applyEditorFont, DEFAULT_EDITOR_FONT } from '../fonts';
 import TitleBar from './TitleBar';
 import Sidebar from './Sidebar';
+import { FOLDER_COLORS } from '../utils/folderPalette';
 import NoteList from './NoteList';
 import { LEGACY_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarItemId } from './NoteEditor';
@@ -1629,7 +1630,7 @@ export default function MainApp({
         .filter(f => !currentFolderId || f.id !== currentFolderId)
         .map(f => f.color)
     );
-    const allColors = ['#7c3aed', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6', '#3b82f6', '#d946ef', '#f97316', '#06b6d4', '#84cc16', '#0891b2', '#7c2d12', '#831843', '#4c0519', '#3730a3', '#1e40af', '#0d9488'];
+    const allColors = FOLDER_COLORS;
     return {
       all: allColors,
       available: allColors.filter(color => !usedColors.has(color) || color === currentFolder?.color),

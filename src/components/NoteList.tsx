@@ -704,6 +704,9 @@ export default function NoteList({
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key.toLowerCase() !== 'v') return;
+      // The editor claims Alt+V for the video dialog and marks it handled;
+      // otherwise the note list switched views at the same time.
+      if (e.defaultPrevented) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       e.preventDefault();

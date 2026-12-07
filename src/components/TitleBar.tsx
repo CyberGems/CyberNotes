@@ -252,6 +252,9 @@ export default function TitleBar({
     const handleMenuShortcut = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key.toLowerCase() !== 'm') return;
+      // The editor claims Alt+M for the character map and marks it handled;
+      // without this guard both actions opened at once.
+      if (event.defaultPrevented) return;
       event.preventDefault();
       setMenuOpen(previous => {
         if (!previous && burgerRef.current) {
