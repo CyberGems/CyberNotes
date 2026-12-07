@@ -9,7 +9,7 @@
 <!-- IMPORTANT FOR AGENTS & MAINTAINERS: Always rewrite this entire section and highlights with the ACTUAL release notes for this specific new version before tagging. NEVER leave or copy previous version notes! Use 25-45 words for the summary, lead with user-facing changes, and do not repeat the app name or version. Keep the Spanish mirror inside the details block in sync: translate the summary and rewrite the highlights. -->
 <!-- COVERAGE: list every commit since the previous tag before drafting. Give every user-facing change at least one highlight and group related commits into one. Skip internal refactors, CI, tests and dependency bumps with no visible effect; keep small visible fixes such as copy, tooltips, shortcuts, themes, icons, spacing, stability and perceptible performance. Review the draft if 15+ user-facing commits produce fewer than 6 highlights, or 40+ total commits fewer than 8. Patch releases may have 1-3 highlights or a plain maintenance-only note. -->
 <!-- changelog-summary:start -->
-Upgrades Electron to 42.11.18 to eliminate the native white titlebar flash on Windows tray popups, fixes tray flicker and cross-monitor jumps with a 4px flyout gap, and refines the titlebar More menu with side flyouts and top-level Lock.
+Speaks six languages with instant switching, adds ten persistent accent colors, and trims the emoji picker to base entries with a tone strip. Also brings consistent title bar shortcuts, a working Alt+F4 close, one action per key, and update notifications in Settings.
 <!-- changelog-summary:end -->
 
 > **New to CyberNotes?** A privacy-focused Windows notes app with rich text, folders, tabs, floating notes, and fully local data.
@@ -18,15 +18,21 @@ Upgrades Electron to 42.11.18 to eliminate the native white titlebar flash on Wi
 
 ### ✨ Key Features & Highlights
 
-- 🪟 **Clean multi-monitor tray on Electron 42**: Upgraded Electron to `42.11.18` and switched the tray menu to a fresh prewarmed window with two-step transparent reveal and a `4px` flyout gap, eliminating the white titlebar flash, repeated-open flicker, and cross-monitor jumps.
-- 📋 **Streamlined titlebar More menu**: Sections now open as side flyouts preferring the right side, the redundant App section is removed, and Lock is lifted directly to the main menu level.
+- 🌍 **Six-language interface**: English, Spanish, German, French, Italian and Portuguese (Brazil), switchable instantly from Settings. German, French, Italian and Portuguese have no native reviewer on record yet.
+- 🎨 **Ten accent colors**: Original cyan, Indigo, Pink, Green, Orange, Violet, Blue, Red, Mint and Amber, saved across restarts. Gray stays neutral and keeps your pick for the other themes.
+- 😀 **Tidier emoji picker**: skin-tone variants collapse under their base emoji, cutting the browse grid from 3,972 cells to 1,972, with a tone strip under the preview and a toggle back to the flat list.
+- ⌨️ **Consistent shortcuts**: the title bar uses single-modifier keys, `Alt+F4` closes the app even when X minimizes to the tray, and `Alt+M` and `Alt+V` now run one action each instead of two.
+- 📁 **Folder colors that hold**: the picker and the duplicate check share one palette, so no swatch is offered twice and two folders cannot share a color.
+- 🔔 **Update notifications in Settings**: the flow is centralized in the floating notice, and manual downloads and installs stay actionable.
+- 🖥️ **Clearer window feedback**: the active note appears in the window title, the tray tooltip shows the global shortcut, and the title bar tooltips list the Windows window gestures.
+- 📦 **Release and docs**: `SHA256SUMS.txt` ships with every release, the README screenshots show real content, and `npm run shots` and `npm run demo` regenerate them.
 
 <details>
 <summary><b>🇪🇸 Ver notas de la versión en Español</b></summary>
 
 ### 🚀 Novedades de esta versión
 
-Actualiza Electron a 42.11.18 para eliminar la barra de título blanca en la bandeja de Windows, corrige parpadeos y saltos entre monitores con flyouts a 4px y simplifica el menú Más de la barra de título con flyouts laterales y Bloquear en primer nivel.
+Habla seis idiomas con cambio instantáneo, añade diez colores de acento persistentes y reduce el selector de emoji a las entradas base con una tira de tonos. También trae atajos coherentes en la barra de título, un cierre real con Alt+F4, una acción por tecla y avisos de actualización en Ajustes.
 
 > **¿Nuevo en CyberNotes?** Una app de notas para Windows centrada en la privacidad, con texto enriquecido, carpetas, pestañas, notas flotantes y datos totalmente locales.
 
@@ -34,8 +40,14 @@ Actualiza Electron a 42.11.18 para eliminar la barra de título blanca en la ban
 
 ### ✨ Novedades destacadas
 
-- 🪟 **Bandeja limpia en multimonitor con Electron 42**: Se actualizó Electron a `42.11.18` y se pasó el menú de bandeja a ventana precalentada con revelado transparente en dos pasos y espacio de `4px`, eliminando la barra blanca, el parpadeo y los saltos entre monitores.
-- 📋 **Menú Más más limpio en la barra de título**: Las secciones se abren como flyouts laterales hacia la derecha, se eliminó la sección App redundante y Bloquear queda directamente en el nivel principal.
+- 🌍 **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil), con cambio instantáneo desde Ajustes. El alemán, francés, italiano y portugués aún no tienen un revisor nativo registrado.
+- 🎨 **Diez colores de acento**: Original cian, Índigo, Rosa, Verde, Naranja, Violeta, Azul, Rojo, Menta y Ámbar, guardados entre reinicios. El tema Gris se mantiene neutro y conserva tu elección para los demás temas.
+- 😀 **Selector de emoji más ordenado**: las variantes de tono de piel se agrupan bajo su emoji base, reduciendo la rejilla de 3.972 celdas a 1.972, con una tira de tonos bajo la vista previa y un interruptor para volver a la lista plana.
+- ⌨️ **Atajos coherentes**: la barra de título usa teclas de un solo modificador, `Alt+F4` cierra la app aunque la X minimice a la bandeja, y `Alt+M` y `Alt+V` ejecutan ahora una acción cada uno en lugar de dos.
+- 📁 **Colores de carpeta fiables**: el selector y la comprobación de duplicados comparten una sola paleta, así que ninguna muestra se ofrece dos veces y dos carpetas no pueden compartir color.
+- 🔔 **Avisos de actualización en Ajustes**: el flujo se centraliza en el aviso flotante y las descargas e instalaciones manuales siguen siendo accionables.
+- 🖥️ **Ventana más informativa**: la nota activa aparece en el título de la ventana, el tooltip de la bandeja muestra el atajo global y los tooltips de la barra listan los gestos de ventana de Windows.
+- 📦 **Release y documentación**: `SHA256SUMS.txt` acompaña a cada release, las capturas del README muestran contenido real y `npm run shots` y `npm run demo` las regeneran.
 
 ### ℹ️ Antes de instalar
 

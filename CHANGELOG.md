@@ -2,6 +2,40 @@
 
 All notable changes to CyberNotes are documented here.
 
+## [1.20.0] - 2026-12-06
+
+### 🇺🇸 English
+
+- Ship the interface in six languages, English, Spanish, German, French, Italian and Portuguese (Brazil), with instant switching; every visible string now reads from a per-language catalog instead of inline branches.
+- Add ten persistent accent colors (Original cyan, Indigo, Pink, Green, Orange, Violet, Blue, Red, Mint and Amber) in Settings → Appearance, saved across restarts, with Gray staying neutral and keeping the choice for the other themes.
+- Collapse emoji skin-tone variants under their base entry in the emoji picker, cutting the browse grid from 3,972 cells to 1,972, with a tone strip under the preview, search that still finds a toned emoji, and a toggle back to the flat list.
+- Name every character map glyph in the interface language, keyed by code point, instead of carrying English and Spanish names only.
+- Standardize the title bar on single-modifier shortcuts and make `Alt+F4` close the app even when the window X is set to minimize, hide or switch profile.
+- Resolve `Alt+M` and `Alt+V` to one action each: the character map and the video dialog inside the editor, the title bar menu and the note-list view outside it.
+- Read folder colors from a single palette, so the picker stops offering a duplicate swatch and no two folders can share a color.
+- Expose update notifications in Settings and centralize the update flow in the floating notice, keeping manual downloads and installs actionable.
+- Show the active note in the window title, add a GitHub star action to About and Help, and include the global shortcut in the tray tooltip.
+- Add an animated tray-pinning guide, make its checkbox keyboard accessible, and show the Windows window-gesture shortcuts in the title bar tooltips.
+- Show the Esc hint on the settings close button and pulse the settings footer separator on each save.
+- Publish `SHA256SUMS.txt` with every release and refresh the README screenshots with real content.
+- Add `npm run shots` and `npm run demo` to capture screenshots and record the demo video and GIF.
+
+### 🇪🇸 Español
+
+- Publica la interfaz en seis idiomas, inglés, español, alemán, francés, italiano y portugués (Brasil), con cambio instantáneo; cada texto visible se lee ahora de un catálogo por idioma en lugar de ramas en línea.
+- Añade diez colores de acento persistentes (Original cian, Índigo, Rosa, Verde, Naranja, Violeta, Azul, Rojo, Menta y Ámbar) en Ajustes → Apariencia, guardados entre reinicios, con el tema Gris neutro que conserva la elección para los demás temas.
+- Agrupa las variantes de tono de piel bajo su emoji base en el selector de emoji, reduciendo la rejilla de 3.972 celdas a 1.972, con una tira de tonos bajo la vista previa, búsqueda que sigue encontrando un emoji con tono y un interruptor para volver a la lista plana.
+- Nombra cada glifo del mapa de caracteres en el idioma de la interfaz, con clave por punto de código, en lugar de llevar solo nombres en inglés y español.
+- Estandariza la barra de título en atajos de un solo modificador y hace que `Alt+F4` cierre la app aunque la X esté configurada para minimizar, ocultar o cambiar de perfil.
+- Resuelve `Alt+M` y `Alt+V` a una sola acción cada uno: el mapa de caracteres y el diálogo de vídeo dentro del editor, el menú de la barra de título y la vista de la lista fuera de él.
+- Lee los colores de carpeta de una única paleta, de modo que el selector deja de ofrecer una muestra duplicada y dos carpetas no pueden compartir color.
+- Expone las notificaciones de actualización en Ajustes y centraliza el flujo de actualización en el aviso flotante, manteniendo accionables las descargas e instalaciones manuales.
+- Muestra la nota activa en el título de la ventana, añade una acción de estrella en GitHub en Acerca de y Ayuda, e incluye el atajo global en el tooltip de la bandeja.
+- Añade una guía animada de anclado a la bandeja, hace accesible su casilla por teclado y muestra los atajos de gestos de ventana de Windows en los tooltips de la barra de título.
+- Muestra la pista Esc en el botón de cerrar de Ajustes y pulsa el separador del pie de Ajustes en cada guardado.
+- Publica `SHA256SUMS.txt` en cada release y renueva las capturas del README con contenido real.
+- Añade `npm run shots` y `npm run demo` para capturar capturas y grabar el vídeo y el GIF de demostración.
+
 ## [1.19.3] - 2026-11-19
 
 ### 🇺🇸 English
