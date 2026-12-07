@@ -3,7 +3,9 @@ import { ListPlus, X } from 'lucide-react';
 import { Language, TRANSLATIONS, fill } from '../languages';
 import NativeGlyph from './NativeGlyph';
 
-export interface QueuedPickerItem { queueId: number; value: string; es: string; en: string; }
+// `es`/`en` are the name pair only emoji entries still carry. Symbols read
+// their name from the catalog through `describe`, so these stay optional.
+export interface QueuedPickerItem { queueId: number; value: string; es?: string; en?: string; }
 
 export function PickerModeButton({ language, active, count, onToggle }: {
   language: Language; active: boolean; count: number; onToggle: () => void;
@@ -15,9 +17,10 @@ export function PickerModeButton({ language, active, count, onToggle }: {
   </button>;
 }
 
-export function PickerTray({ language, kind, entries, fontFamily, onRemove, onReorder, onClear, focusSearch }: {
+export function PickerTray({ language, kind, entries, fontFamily, onRemove, onReorder, onClear, focusSearch, describe }: {
   language: Language; kind: 'emoji' | 'symbol'; entries: readonly QueuedPickerItem[]; fontFamily: string;
   onRemove: (queueId: number) => void; onReorder: (sourceId: number, targetId: number | null, after: boolean) => void; onClear: () => void; focusSearch: () => void;
+  describe?: (entry: QueuedPickerItem) => string;
 }) {
   const itemsRef = useRef<HTMLDivElement>(null);
   const draggedId = useRef<number | null>(null);
@@ -127,9 +130,9 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
         }}
         aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
         aria-label={fill(TRANSLATIONS[language].picker.removeItemAtPosition, {
-          // Emoji and symbol names come from the Unicode annotation data, which
-          // ships English and Spanish only; the template itself is translated.
-          item: language === 'es' ? entry.es : entry.en,
+          // Symbols take their name from the catalog; emoji still carry the
+          // English/Spanish Unicode annotation pair.
+          item: describe ? describe(entry) : language === 'es' ? (entry.es ?? entry.value) : (entry.en ?? entry.value),
           position: index + 1,
         })}
         onClick={() => {

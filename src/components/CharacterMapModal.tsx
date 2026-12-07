@@ -508,6 +508,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
 
           {multiSelect ? (
             <PickerTray language={language} kind="symbol" entries={batchEntries} fontFamily={SYMBOL_FONT_FAMILY}
+              describe={entry => characterName(entry.value)}
               onReorder={(sourceId, targetId, after) => setBatchEntries(current => reorderPickerEntries(current, sourceId, targetId, after))}
               onRemove={queueId => setBatchEntries(current => current.filter(entry => entry.queueId !== queueId))}
               onClear={() => setBatchEntries([])} focusSearch={() => searchRef.current?.focus({ preventScroll: true })} />
