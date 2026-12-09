@@ -139,7 +139,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Recuperación sin conexión**: código de recuperación de un solo uso con pista y restablecimiento limitado por tasa desde la pantalla de bloqueo
 - **Bloqueo automático**: tiempo de inactividad configurable (1 minuto a 24 horas)
 - **Escudo de privacidad**: escudo de pantalla cuando la app está oculta o minimizada
-- **Gestor de Bloc Mayús**: apagado automático tras la inactividad con cuenta regresiva temática en la barra y aviso cerrable, además de sonidos (5 preajustes sintetizados)
+- **Gestor de Bloc Mayús**: apagado automático tras la inactividad con cuenta regresiva temática en la barra y aviso cerrable, además de 4 preajustes de sonido sintetizados y la opción Silenciar
 
 ### 🎨 Personalización
 - **3 temas visuales**: CyberNotes (oscuro), Gris y Claro

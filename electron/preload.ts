@@ -109,13 +109,16 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   hasPassword: () => ipcRenderer.invoke('auth:hasPassword'),
   listAccessLog: () => ipcRenderer.invoke('security:listAccessLog'),
   clearAccessLog: () => ipcRenderer.invoke('security:clearAccessLog'),
-  setPassword: (password: string, method?: string) => ipcRenderer.invoke('auth:setPassword', password, method),
+  setPassword: (password: string, method?: string, currentSecret?: string) => ipcRenderer.invoke('auth:setPassword', password, method, currentSecret),
   verifyPassword: (password: string) => ipcRenderer.invoke('auth:verifyPassword', password),
-  removePassword: () => ipcRenderer.invoke('auth:removePassword'),
+  retryAfter: () => ipcRenderer.invoke('auth:retryAfter'),
+  removePassword: (currentSecret?: string) => ipcRenderer.invoke('auth:removePassword', currentSecret),
   generateRecoveryCode: () => ipcRenderer.invoke('auth:generateRecoveryCode'),
   hasRecoveryCode: () => ipcRenderer.invoke('auth:hasRecoveryCode'),
   setRecoveryCode: (code: string) => ipcRenderer.invoke('auth:setRecoveryCode', code),
   verifyRecoveryCode: (code: string) => ipcRenderer.invoke('auth:verifyRecoveryCode', code),
+  resetPasswordWithRecoveryCode: (code: string, password: string, method?: string) =>
+    ipcRenderer.invoke('auth:resetPasswordWithRecoveryCode', code, password, method),
   getUsageStats: () => ipcRenderer.invoke('stats:getUsage'),
   purgeUsageStats: () => ipcRenderer.invoke('stats:purgeUsage'),
 
