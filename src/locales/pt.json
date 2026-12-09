@@ -404,7 +404,8 @@
     "numLockOffHint": "Num Lock desativado (clique para alterar)",
     "overtypeOnHint": "Sobrescrever ativado (clique para alterar)",
     "insertOnHint": "Inserir (clique para alterar)",
-    "charactersCount": "{chars} caracteres"
+    "charactersCount": "{chars} caracteres",
+    "textFieldActions": "Ações do campo de texto"
   },
   "settings": {
     "accent": "Cor de destaque",
@@ -786,7 +787,6 @@
     "openFailed": "Não foi possível abrir o GitHub.",
     "notesLoading": "Carregando notas da versão…",
     "notesUnavailable": "As notas da versão não estão disponíveis neste aviso.",
-    "moreInFullNotes": "+{count} mais nas notas completas da versão",
     "installedVersion": "Versão instalada {version}",
     "availableVersion": "Versão disponível {version}",
     "dismiss": "Dispensar",

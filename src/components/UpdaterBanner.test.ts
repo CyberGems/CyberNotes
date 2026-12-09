@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseChangelogPeek } from './UpdaterBanner';
+import { releaseNotesHighlights } from './UpdaterBanner';
 
 const RENDERED_HTML_NOTES = `<p align="center">
 <a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/CyberGems/CyberNotes/main/public/icon.png"><img src="https://raw.githubusercontent.com/CyberGems/CyberNotes/main/public/icon.png" width="120" alt="CyberNotes" style="max-width: 100%;"></a>
@@ -31,9 +31,9 @@ Word-style font controls arrive in the editor and floating notes.
 
 ### Downloads & Packages`;
 
-describe('parseChangelogPeek', () => {
+describe('releaseNotesHighlights', () => {
   it('never leaks HTML tags, attributes or bare URLs', () => {
-    const { items } = parseChangelogPeek(RENDERED_HTML_NOTES);
+    const items = releaseNotesHighlights(RENDERED_HTML_NOTES);
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
       expect(item).not.toMatch(/[<>]/);
@@ -45,8 +45,8 @@ describe('parseChangelogPeek', () => {
   });
 
   it('extracts bullets from raw template markdown', () => {
-    const { items, totalCount } = parseChangelogPeek(RAW_MARKDOWN_NOTES);
-    expect(totalCount).toBe(2);
+    const items = releaseNotesHighlights(RAW_MARKDOWN_NOTES);
+    expect(items.length).toBe(2);
     expect(items[0]).toContain('Floating sticky notes');
     expect(items[0]).not.toContain('**');
     expect(items[1]).toContain('Organization');
@@ -54,13 +54,13 @@ describe('parseChangelogPeek', () => {
   });
 
   it('keeps link text and drops the URL', () => {
-    const { items } = parseChangelogPeek('### Highlights\n\n- See the [docs](https://example.com/docs) page\n');
+    const items = releaseNotesHighlights('### Highlights\n\n- See the [docs](https://example.com/docs) page\n');
     expect(items[0]).toBe('See the docs page');
   });
 
   it('returns empty on blank input', () => {
-    expect(parseChangelogPeek(undefined)).toEqual({ items: [], totalCount: 0 });
-    expect(parseChangelogPeek('')).toEqual({ items: [], totalCount: 0 });
+    expect(releaseNotesHighlights(undefined)).toEqual([]);
+    expect(releaseNotesHighlights('')).toEqual([]);
   });
 
   const BILINGUAL_NOTES = `## CyberNotes v1.13.0: Release Notes
@@ -91,24 +91,24 @@ Resumen en español.
 ### Downloads & Packages`;
 
   it('shows the Spanish block when language is es', () => {
-    const { items, totalCount } = parseChangelogPeek(BILINGUAL_NOTES, 'es');
-    expect(totalCount).toBe(2);
+    const items = releaseNotesHighlights(BILINGUAL_NOTES, 'es');
+    expect(items.length).toBe(2);
     expect(items[0]).toContain('Primera novedad');
     expect(items[1]).toContain('Segunda novedad');
     expect(items.some((i) => /english/i.test(i))).toBe(false);
   });
 
   it('excludes the Spanish block when language is en', () => {
-    const { items, totalCount } = parseChangelogPeek(BILINGUAL_NOTES, 'en');
-    expect(totalCount).toBe(2);
+    const items = releaseNotesHighlights(BILINGUAL_NOTES, 'en');
+    expect(items.length).toBe(2);
     expect(items[0]).toBe('English first feature with docs');
     expect(items[1]).toContain('English second feature');
     expect(items.some((i) => /español|novedad/i.test(i))).toBe(false);
   });
 
   it('falls back to English notes for es when no Spanish block exists', () => {
-    const { items, totalCount } = parseChangelogPeek(RAW_MARKDOWN_NOTES, 'es');
-    expect(totalCount).toBe(2);
+    const items = releaseNotesHighlights(RAW_MARKDOWN_NOTES, 'es');
+    expect(items.length).toBe(2);
     expect(items[0]).toContain('Floating sticky notes');
   });
 });

@@ -404,7 +404,8 @@
     "numLockOffHint": "Verr. num. désactivé (cliquer pour changer)",
     "overtypeOnHint": "Refrappe activée (cliquer pour changer)",
     "insertOnHint": "Insertion (cliquer pour changer)",
-    "charactersCount": "{chars} caractères"
+    "charactersCount": "{chars} caractères",
+    "textFieldActions": "Actions du champ de texte"
   },
   "settings": {
     "accent": "Couleur d’accent",
@@ -786,7 +787,6 @@
     "openFailed": "GitHub n’a pas pu être ouvert.",
     "notesLoading": "Chargement des notes de version…",
     "notesUnavailable": "Les notes de version ne sont pas disponibles dans cet avis.",
-    "moreInFullNotes": "+{count} de plus dans les notes de version complètes",
     "installedVersion": "Version installée {version}",
     "availableVersion": "Version disponible {version}",
     "dismiss": "Ignorer",

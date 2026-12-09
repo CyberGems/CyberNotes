@@ -404,7 +404,8 @@
     "numLockOffHint": "Num-Taste aus (zum Ändern klicken)",
     "overtypeOnHint": "Überschreiben an (zum Ändern klicken)",
     "insertOnHint": "Einfügen (zum Ändern klicken)",
-    "charactersCount": "{chars} Zeichen"
+    "charactersCount": "{chars} Zeichen",
+    "textFieldActions": "Aktionen im Textfeld"
   },
   "settings": {
     "accent": "Akzentfarbe",
@@ -786,7 +787,6 @@
     "openFailed": "GitHub konnte nicht geöffnet werden.",
     "notesLoading": "Versionshinweise werden geladen…",
     "notesUnavailable": "Versionshinweise sind in diesem Hinweis nicht verfügbar.",
-    "moreInFullNotes": "+{count} weitere in den vollständigen Versionshinweisen",
     "installedVersion": "Installierte Version {version}",
     "availableVersion": "Verfügbare Version {version}",
     "dismiss": "Ausblenden",
