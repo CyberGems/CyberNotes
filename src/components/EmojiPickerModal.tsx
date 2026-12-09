@@ -11,6 +11,7 @@ import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayS
 import { EMOJI_FONT_FAMILY, filterSupportedEmojis } from '../utils/emojiSupport';
 import NativeGlyph from './NativeGlyph';
 import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerControls';
+import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 type EmojiGroup = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 type EmojiFilter = 'all' | 'recent' | EmojiGroup;
@@ -163,6 +164,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
   const [initialViewState] = useState(readViewState);
   const scrollTopRef = useRef(initialViewState.scrollTop);
   const [query, setQuery] = useState('');
+  const searchMenu = useInputContextMenu(language);
   const [compatibleEntries, setCompatibleEntries] = useState<EmojiEntry[] | null>(() => compatibleEntriesCache);
   const [compatibilityError, setCompatibilityError] = useState(false);
   const [category, setCategory] = useState<EmojiFilter>(initialViewState.category);
@@ -404,12 +406,14 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
                 onKeyDown={handleSearchKeyDown}
                 placeholder={TRANSLATIONS[language].emojiPicker.searchEmojiNameOrKeyword}
                 aria-label={TRANSLATIONS[language].emojiPicker.searchEmojis}
+                onContextMenu={searchMenu.onContextMenu}
                 autoComplete="off"
                 spellCheck={false}
               />
               {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={TRANSLATIONS[language].characterMap.clearSearch}>×</button>}
             </div>
             <PickerModeButton language={language} active={multiSelect} count={batchEntries.length} onToggle={() => setMultiSelect(value => !value)} />
+            {searchMenu.menu}
             <button
               type="button"
               className={`picker-tones${showTones ? ' is-active' : ''}`}

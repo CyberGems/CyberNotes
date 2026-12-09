@@ -1618,6 +1618,7 @@ export default function SettingsModal({
                 placeholder={TRANSLATIONS[language].settings.searchSettings}
                 aria-label={TRANSLATIONS[language].settings.searchAllSettings}
                 onChange={event => setSearchQuery(event.target.value)}
+                onContextMenu={inputMenu.onContextMenu}
                 onKeyDown={event => {
                   if (event.key === 'Escape' && searchQuery) {
                     event.preventDefault();

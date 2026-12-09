@@ -9,6 +9,7 @@ import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayS
 import NativeGlyph from './NativeGlyph';
 import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerControls';
 import { loadGlyphSupport, SYMBOL_FONT_FAMILY } from '../utils/glyphSupport';
+import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 type CharacterCategory = 'latin' | 'punctuation' | 'brackets' | 'math' | 'currency' | 'arrows' | 'greek' | 'super' | 'shapes' | 'emoji';
 type CharacterFilter = 'all' | 'recent' | CharacterCategory;
@@ -157,6 +158,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
   const resizeHeightRef = useRef<number | null>(initialViewState.modalHeight);
   const insertionRangeRef = useRef({ from: editor.state.selection.from, to: editor.state.selection.to });
   const [query, setQuery] = useState('');
+  const searchMenu = useInputContextMenu(language);
   const [isSupported, setIsSupported] = useState<((value: string) => boolean) | null>(null);
   const [compatibilityError, setCompatibilityError] = useState(false);
   const [category, setCategory] = useState<CharacterFilter>(initialViewState.category);
@@ -419,6 +421,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
                 onKeyDown={handleSearchKeyDown}
                 placeholder={TRANSLATIONS[language].characterMap.searchCharacterNameOrCodeU}
                 aria-label={TRANSLATIONS[language].characterMap.searchCharacters}
+                onContextMenu={searchMenu.onContextMenu}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -426,6 +429,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
             </div>
             <PickerModeButton language={language} active={multiSelect} count={batchEntries.length} onToggle={() => setMultiSelect(value => !value)} />
           </div>
+          {searchMenu.menu}
           <p className="picker-instructions">{multiSelect
             ? (TRANSLATIONS[language].characterMap.clickOrSpaceAddsToTheTrayEnter)
             : (TRANSLATIONS[language].characterMap.selectASymbolEnterOrDoubleClickInserts)}</p>

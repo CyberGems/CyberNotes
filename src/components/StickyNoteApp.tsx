@@ -1659,7 +1659,6 @@ export default function StickyNoteApp({ noteId }: Props) {
           <button
             type="button"
             role="menuitem"
-            disabled
             onMouseDown={() => {
               titleInputRef.current?.focus();
               document.execCommand('undo');
@@ -1673,7 +1672,6 @@ export default function StickyNoteApp({ noteId }: Props) {
           <button
             type="button"
             role="menuitem"
-            disabled
             onMouseDown={() => {
               titleInputRef.current?.focus();
               document.execCommand('redo');
