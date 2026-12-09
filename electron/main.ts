@@ -23,6 +23,7 @@ import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../shared/toolbarDefaults';
 import { fitWindowToWorkArea, isVisiblyMaximized, needsPlacementCorrection } from './windowState';
 import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
+import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -2987,6 +2988,18 @@ ipcMain.handle('open-taskbar-settings', async () => {
 });
 
 // -- Auth --
+// Un solo throttle para el secreto de la app: la misma comparación bcrypt
+// protege el desbloqueo y la revalidación de contraseña actual en Ajustes.
+const passwordThrottle = createAttemptThrottle(PASSWORD_THROTTLE);
+
+/** Compara el secreto actual sin tocar el contador de intentos: cada canal decide cuándo reiniciarlo. */
+async function passwordMatches(secret: unknown): Promise<boolean> {
+  const row = queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
+  if (!row) return true;
+  const value = typeof secret === 'string' ? secret : '';
+  return bcrypt.compare(value, row.value);
+}
+
 ipcMain.handle('auth:hasPassword', () => {
   const row = queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
   return !!row;
@@ -3026,7 +3039,7 @@ ipcMain.on('session:locked', () => {
   updateTrayMenu();
 });
 
-ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: string) => {
+ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: string, currentSecret?: string) => {
   // El PIN es solo una contraseña corta numérica por la misma puerta bcrypt.
   // Se valida aquí (el renderer no es de fiar) y se guarda el método junto al
   // hash para que nunca queden desincronizados.
@@ -3037,7 +3050,20 @@ ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: st
   } else if (secret.length < 4) {
     return false;
   }
-  const hash = await bcrypt.hash(mode === 'pin' ? secret.trim() : password, 10);
+  // Con una contraseña ya guardada, el proceso principal exige la actual por su
+  // cuenta: que la UI la haya pedido antes no prueba nada, porque un renderer
+  // comprometido puede saltarse ese paso y llamar al canal directamente.
+  if (queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash'])) {
+    const wait = passwordThrottle.remaining();
+    if (wait > 0) return false;
+    if (!(await passwordMatches(currentSecret))) {
+      passwordThrottle.registerFailure();
+      recordAccessEvent('unlock_fail');
+      return false;
+    }
+    passwordThrottle.reset();
+  }
+  const hash = await bcrypt.hash(mode === 'pin' ? secret.trim() : secret, 10);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['password_hash', hash]);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['auth_method', mode]);
   recordAccessEvent('password_changed', mode);
@@ -3051,16 +3077,35 @@ ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: st
 });
 
 ipcMain.handle('auth:verifyPassword', async (_e: any, password: string) => {
-  const row = queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
-  if (!row) return true;
-  const ok = await bcrypt.compare(password, row.value);
+  const wait = passwordThrottle.remaining();
+  if (wait > 0) return false;
+  const ok = await passwordMatches(password);
   // Solo los fallos: el OK se registra al desbloquear de verdad
   // (session:set-locked), para no duplicar ni contar verificaciones internas.
-  if (!ok) recordAccessEvent('unlock_fail');
+  if (!ok) {
+    passwordThrottle.registerFailure();
+    recordAccessEvent('unlock_fail');
+  } else {
+    passwordThrottle.reset();
+  }
   return ok;
 });
 
-ipcMain.handle('auth:removePassword', () => {
+ipcMain.handle('auth:retryAfter', () => passwordThrottle.remaining());
+
+ipcMain.handle('auth:removePassword', async (_e: any, currentSecret: string) => {
+  // Quitar el bloqueo cambia quién puede abrir la app: exige la contraseña
+  // actual aquí, igual que auth:setPassword.
+  if (queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash'])) {
+    const wait = passwordThrottle.remaining();
+    if (wait > 0) return false;
+    if (!(await passwordMatches(currentSecret))) {
+      passwordThrottle.registerFailure();
+      recordAccessEvent('unlock_fail');
+      return false;
+    }
+    passwordThrottle.reset();
+  }
   runQuery('DELETE FROM settings WHERE key = ?', ['password_hash']);
   // Sin contraseña no hay nada que recuperar: limpiar código y pista también.
   runQuery('DELETE FROM settings WHERE key = ?', ['recovery_code_hash']);
@@ -3096,16 +3141,12 @@ ipcMain.handle('security:clearAccessLog', () => {
 });
 
 // -- Códigos de recuperación --
-// Solo vive el hash bcrypt en disco, nunca el código. verify con rate limit
-// local (fuerza bruta tecleando en el equipo).
+// Solo vive el hash bcrypt en disco, nunca el código. El throttle compartido
+// limita los intentos tecleados en el equipo.
 const RECOVERY_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const RECOVERY_CODE_GROUPS = 4;
 const RECOVERY_CODE_GROUP_LEN = 4;
-const RECOVERY_MAX_ATTEMPTS = 5;
-const RECOVERY_WINDOW_MS = 10 * 60 * 1000;
-const RECOVERY_LOCK_MS = 30 * 1000;
-let recoveryAttempts: number[] = [];
-let recoveryLockedUntil = 0;
+const recoveryThrottle = createAttemptThrottle(RECOVERY_THROTTLE);
 
 function normalizeRecoveryCode(code: unknown): string {
   if (typeof code !== 'string') return '';
@@ -3139,32 +3180,70 @@ ipcMain.handle('auth:setRecoveryCode', async (_e: any, code: string) => {
   if (clean.length < 16) return false;
   const hash = await bcrypt.hash(clean, 10);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['recovery_code_hash', hash]);
-  recoveryAttempts = [];
-  recoveryLockedUntil = 0;
+  recoveryThrottle.reset();
   return true;
 });
 
 ipcMain.handle('auth:verifyRecoveryCode', async (_e: any, code: string) => {
-  const now = Date.now();
-  if (now < recoveryLockedUntil) {
-    return { ok: false, retryAfterMs: recoveryLockedUntil - now };
-  }
-  recoveryAttempts = recoveryAttempts.filter((t) => now - t < RECOVERY_WINDOW_MS);
+  const wait = recoveryThrottle.remaining();
+  if (wait > 0) return { ok: false, retryAfterMs: wait };
   const row = queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
   const clean = normalizeRecoveryCode(code);
   const ok = !!row && clean.length >= 16 && (await bcrypt.compare(clean, row.value));
   if (ok) {
-    recoveryAttempts = [];
-    recoveryLockedUntil = 0;
+    recoveryThrottle.reset();
     return { ok: true, retryAfterMs: 0 };
   }
-  recoveryAttempts.push(now);
-  if (recoveryAttempts.length >= RECOVERY_MAX_ATTEMPTS) {
-    recoveryLockedUntil = now + RECOVERY_LOCK_MS;
-    recoveryAttempts = [];
-    return { ok: false, retryAfterMs: RECOVERY_LOCK_MS };
+  const pause = recoveryThrottle.registerFailure();
+  recordAccessEvent('unlock_fail');
+  return { ok: false, retryAfterMs: pause };
+});
+
+/**
+ * Restablece la contraseña con un código de recuperación y lo consume en el
+ * mismo paso atómico. Devolver el código nuevo es lo que hace real la promesa
+ * de "un solo uso": sin rotación, el mismo código seguiría abriendo la app para
+ * siempre, y el usuario no tendría ninguno válido si no se le muestra otro.
+ */
+ipcMain.handle('auth:resetPasswordWithRecoveryCode', async (
+  _e: any,
+  code: string,
+  password: string,
+  method?: string,
+) => {
+  const mode = method === 'pin' ? 'pin' : 'password';
+  const secret = typeof password === 'string' ? password : '';
+  if (mode === 'pin' ? !/^\d{4,8}$/.test(secret.trim()) : secret.length < 4) {
+    return { ok: false, error: 'weak-secret' };
   }
-  return { ok: false, retryAfterMs: 0 };
+  const wait = recoveryThrottle.remaining();
+  if (wait > 0) return { ok: false, error: 'throttled', retryAfterMs: wait };
+
+  const row = queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
+  const clean = normalizeRecoveryCode(code);
+  if (!row || clean.length < 16 || !(await bcrypt.compare(clean, row.value))) {
+    const pause = recoveryThrottle.registerFailure();
+    recordAccessEvent('unlock_fail');
+    return { ok: false, error: 'invalid-code', retryAfterMs: pause };
+  }
+
+  recoveryThrottle.reset();
+  const hash = await bcrypt.hash(mode === 'pin' ? secret.trim() : secret, 10);
+  const nextCode = formatRecoveryCode(crypto.randomBytes(32));
+  const nextHash = await bcrypt.hash(normalizeRecoveryCode(nextCode), 10);
+  runQueryBatch([
+    { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['password_hash', hash] },
+    { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['auth_method', mode] },
+    { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['recovery_code_hash', nextHash] },
+  ]);
+  recordAccessEvent('password_changed', 'recovery');
+  sessionLocked = false;
+  lastActivityAt = Date.now();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('setting-changed', { key: 'password_hash', value: 'set' });
+  }
+  updateTrayMenu();
+  return { ok: true, recoveryCode: nextCode };
 });
 
 // -- Estadísticas de uso (solo lectura agregada + purga; ver helpers arriba) --

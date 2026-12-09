@@ -1414,7 +1414,9 @@ export default function SettingsModal({
         return;
       }
 
-      const saved = await window.cyberNotesAPI.setPassword(newPwd, authMethod);
+      // El proceso principal revalida `currentPwd` por su cuenta: aquí solo se
+      // le pasa para que no dependa de la comprobación de esta pantalla.
+      const saved = await window.cyberNotesAPI.setPassword(newPwd, authMethod, hasPassword ? currentPwd : undefined);
       if (!saved) {
         setPwdMessage(TRANSLATIONS[language].settings.couldNotSaveCheckTheFormat);
         setPwdError(true);
@@ -1465,7 +1467,12 @@ export default function SettingsModal({
       setPwdError(true);
       return;
     }
-    await window.cyberNotesAPI.removePassword();
+    const removed = await window.cyberNotesAPI.removePassword(currentPwd);
+    if (!removed) {
+      setPwdMessage(TRANSLATIONS[language].settings.incorrectCurrentPassword);
+      setPwdError(true);
+      return;
+    }
     setHasPassword(false);
     setStoredMethod(null);
     setRecHas(false);

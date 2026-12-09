@@ -120,13 +120,20 @@ declare global {
       reportRendererError: (message: string) => Promise<boolean>;
       // Auth
       hasPassword: () => Promise<boolean>;
-      setPassword: (password: string, method?: string) => Promise<boolean>;
+      setPassword: (password: string, method?: string, currentSecret?: string) => Promise<boolean>;
       verifyPassword: (password: string) => Promise<boolean>;
-      removePassword: () => Promise<boolean>;
+      retryAfter?: () => Promise<number>;
+      removePassword: (currentSecret?: string) => Promise<boolean>;
       generateRecoveryCode: () => Promise<string>;
       hasRecoveryCode: () => Promise<boolean>;
       setRecoveryCode: (code: string) => Promise<boolean>;
       verifyRecoveryCode: (code: string) => Promise<{ ok: boolean; retryAfterMs: number }>;
+      resetPasswordWithRecoveryCode?: (code: string, password: string, method?: string) => Promise<{
+        ok: boolean;
+        recoveryCode?: string;
+        error?: 'weak-secret' | 'throttled' | 'invalid-code';
+        retryAfterMs?: number;
+      }>;
       listAccessLog: () => Promise<{ ok: boolean; events?: AccessLogEvent[]; error?: string }>;
       clearAccessLog: () => Promise<{ ok: boolean; error?: string }>;
       getUsageStats: () => Promise<{ ok: boolean; stats?: UsageStats; error?: string }>;

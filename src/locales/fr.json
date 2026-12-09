@@ -877,6 +877,8 @@
     "recoveryCooldown": "Trop de tentatives. Réessayez dans {sec}s",
     "recoveryWeakPassword": "Le mot de passe doit contenir au moins 4 caractères",
     "recoveryMismatch": "Les mots de passe ne correspondent pas",
+    "newRecoveryCodeTitle": "Votre nouveau code de récupération",
+    "newRecoveryCodeHelp": "Le code que vous venez d'utiliser ne peut plus déverrouiller l'application. Conservez le nouveau en lieu sûr.",
     "pINMustBe4To8Digits": "Le code PIN doit comporter de 4 à 8 chiffres",
     "restore": "Restaurer",
     "closeAltF4": "Fermer (Alt+F4)",

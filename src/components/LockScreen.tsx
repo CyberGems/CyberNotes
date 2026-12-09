@@ -42,6 +42,7 @@ export default function LockScreen({
   const [recConfirm, setRecConfirm] = useState('');
   const [recShow, setRecShow] = useState(false);
   const [recCooldown, setRecCooldown] = useState(0);
+  const [replaceCode, setReplaceCode] = useState<string | null>(null);
 
   useEffect(() => {
     window.cyberNotesAPI.hasPassword().then(setHasPassword);
@@ -102,17 +103,24 @@ export default function LockScreen({
     setLoading(true);
     setError('');
     try {
-      const res = await window.cyberNotesAPI.verifyRecoveryCode(recCode);
+      // Un solo canal atómico: verifica el código, guarda la contraseña nueva y
+      // rota el código consumido. Devolver el nuevo es lo que lo hace de un uso.
+      const res = await window.cyberNotesAPI.resetPasswordWithRecoveryCode?.(recCode, recNew, authMethod);
       if (!res?.ok) {
-        if (res && res.retryAfterMs > 0) {
-          setRecCooldown(Math.ceil(res.retryAfterMs / 1000));
+        if (res && (res.retryAfterMs ?? 0) > 0) {
+          setRecCooldown(Math.ceil((res.retryAfterMs ?? 0) / 1000));
         } else {
           setError(t.lockScreen.recoveryInvalidCode);
         }
         setRecCode('');
         return;
       }
-      await window.cyberNotesAPI.setPassword(recNew, authMethod);
+      if (res.recoveryCode) {
+        // El código usado quedó consumido: se muestra el nuevo antes de
+        // desbloquear, o el usuario perdería la única forma de volver a entrar.
+        setReplaceCode(res.recoveryCode);
+        return;
+      }
       onUnlock();
     } catch {
       setError(t.lockScreen.verifyError);
@@ -415,7 +423,30 @@ export default function LockScreen({
         />
 
         {/* Form */}
-        {view === 'recover' ? (
+        {view === 'recover' && replaceCode ? (
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0, textAlign: 'center' }}>
+              {t.lockScreen.newRecoveryCodeTitle}
+            </h2>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, textAlign: 'center' }}>
+              {t.lockScreen.newRecoveryCodeHelp}
+            </p>
+            <div
+              className="settings-recovery-code"
+              style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', textAlign: 'center', userSelect: 'text', WebkitUserSelect: 'text' }}
+            >
+              {replaceCode}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onUnlock}
+              style={{ width: '100%', padding: '10px', fontSize: 14, fontWeight: 600 }}
+            >
+              {t.lockScreen.unlock}
+            </button>
+          </div>
+        ) : view === 'recover' ? (
           <form onSubmit={handleRecover} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, textAlign: 'center' }}>
               {TRANSLATIONS[language].lockScreen.enterYourRecoveryCodeToSetANew}
