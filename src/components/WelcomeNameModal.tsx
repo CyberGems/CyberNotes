@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { UserRound } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
+import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
+import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 interface Props {
   language: Language;
@@ -11,11 +13,14 @@ interface Props {
 
 export default function WelcomeNameModal({ language, initialName, onSave, onSkip }: Props) {
   const [name, setName] = useState(initialName || '');
+  const inputMenu = useInputContextMenu(language);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     void onSave(name.trim());
   };
+
+  useModalKeys({ enabled: true, onEsc: () => void onSkip(), onEnter: () => void onSave(name.trim()) });
 
   return (
     <div
@@ -48,19 +53,23 @@ export default function WelcomeNameModal({ language, initialName, onSave, onSkip
             className="input"
             value={name}
             onChange={event => setName(event.target.value)}
+            onContextMenu={inputMenu.onContextMenu}
             placeholder={TRANSLATIONS[language].welcomeName.forExampleCarlos}
             autoFocus
             autoComplete="name"
           />
         </label>
-        <div className="welcome-name-actions">
-          <button type="button" className="btn btn-ghost" onClick={() => void onSkip()}>
+        <div className="welcome-name-actions modal-actions">
+          <button type="button" className="modal-action-btn is-cancel" onClick={() => void onSkip()}>
             {TRANSLATIONS[language].welcomeName.notNow}
+            <KeyHint>Esc</KeyHint>
           </button>
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="modal-action-btn is-save">
             {TRANSLATIONS[language].welcomeName.saveName}
+            <EnterGlyph />
           </button>
         </div>
+        {inputMenu.menu}
       </form>
     </div>
   );

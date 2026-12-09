@@ -5,11 +5,13 @@ import type { ThemeId } from '../types';
 import { getThemeVars, THEMES, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
 import Tooltip from './Tooltip';
+import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'default', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [name, setName] = useState('');
+  const nameInputMenu = useInputContextMenu(language);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [error, setError] = useState(false);
@@ -60,9 +62,10 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
           </button>)}
         </div></fieldset>
         <label className="onboarding-name"><span>{TRANSLATIONS[language].onboarding.yourNameOptional}</span>
-          <input className="input" value={name} placeholder={TRANSLATIONS[language].onboarding.user} aria-describedby="onboarding-name-help" maxLength={80} onChange={event => setName(event.target.value)} autoComplete="name" />
+          <input className="input" value={name} placeholder={TRANSLATIONS[language].onboarding.user} aria-describedby="onboarding-name-help" maxLength={80} onChange={event => setName(event.target.value)} onContextMenu={nameInputMenu.onContextMenu} autoComplete="name" />
           <span className="onboarding-name-help" id="onboarding-name-help">{TRANSLATIONS[language].onboarding.usedForPersonalizedGreetings}</span>
         </label>
+        {nameInputMenu.menu}
         {error && <p role="alert" className="onboarding-error">{TRANSLATIONS[language].onboarding.couldNotSaveYourSettingsPleaseTryAgain}</p>}
       </div>
       <div className="modal-actions">

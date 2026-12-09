@@ -3069,6 +3069,7 @@ export default function NoteEditor({
   const [findIndex, setFindIndex] = useState(0);
   const [findReplace, setFindReplace] = useState('');
   const findInputRef = useRef<HTMLInputElement | null>(null);
+  const findInputMenu = useInputContextMenu(language);
   findDecorRef.current = { query: findOpen ? findQuery : '', current: findIndex };
 
   const openFindBar = useCallback(() => {
@@ -6699,6 +6700,7 @@ export default function NoteEditor({
                 }}
                 placeholder={TRANSLATIONS[language].editor.findInNote}
                 aria-label={TRANSLATIONS[language].editor.findInNote2}
+                onContextMenu={findInputMenu.onContextMenu}
                 style={{
                   width: 150, background: 'transparent', border: 'none', outline: 'none',
                   color: 'var(--text-primary)', fontSize: 12, paddingLeft: 4,
@@ -6740,6 +6742,7 @@ export default function NoteEditor({
                 }}
                 placeholder={TRANSLATIONS[language].editor.replaceWith}
                 aria-label={TRANSLATIONS[language].editor.replaceWith2}
+                onContextMenu={findInputMenu.onContextMenu}
                 style={{
                   width: 150, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)',
                   borderRadius: 6, outline: 'none', color: 'var(--text-primary)', fontSize: 12,
@@ -6763,6 +6766,7 @@ export default function NoteEditor({
               </ToolbarBtn>
               <span style={{ width: 26 }} />
             </div>
+            {findInputMenu.menu}
           </div>
         )}
         {/* Editor Content Container (Scrolling) */}
