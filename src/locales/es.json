@@ -404,7 +404,8 @@
     "numLockOffHint": "Bloq Num desactivado (clic para cambiar)",
     "overtypeOnHint": "Sobreescritura activada (clic para cambiar)",
     "insertOnHint": "Inserción (clic para cambiar)",
-    "charactersCount": "{chars} caracteres"
+    "charactersCount": "{chars} caracteres",
+    "textFieldActions": "Acciones del campo de texto"
   },
   "settings": {
     "accent": "Color de acento",
@@ -786,7 +787,6 @@
     "openFailed": "No se pudo abrir GitHub.",
     "notesLoading": "Cargando notas de la versión…",
     "notesUnavailable": "Las notas de esta versión no están disponibles en el aviso.",
-    "moreInFullNotes": "+{count} más en las notas completas",
     "installedVersion": "Versión instalada {version}",
     "availableVersion": "Versión disponible {version}",
     "dismiss": "Descartar",

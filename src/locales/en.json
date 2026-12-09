@@ -404,7 +404,8 @@
     "numLockOffHint": "Num Lock off (click to change)",
     "overtypeOnHint": "Overtype on (click to change)",
     "insertOnHint": "Insert (click to change)",
-    "charactersCount": "{chars} characters"
+    "charactersCount": "{chars} characters",
+    "textFieldActions": "Text field actions"
   },
   "settings": {
     "accent": "Accent color",
@@ -786,7 +787,6 @@
     "openFailed": "GitHub could not be opened.",
     "notesLoading": "Loading release notes…",
     "notesUnavailable": "Release notes are unavailable in this notice.",
-    "moreInFullNotes": "+{count} more in full release notes",
     "installedVersion": "Installed version {version}",
     "availableVersion": "Available version {version}",
     "dismiss": "Dismiss",

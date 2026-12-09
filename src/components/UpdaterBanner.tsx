@@ -43,10 +43,10 @@ export function extractReleaseSection(markdown: string, language: Language): str
   return stripInstallBlock(markdown.replace(/<details>[\s\S]*?<summary>[\s\S]*?(?:espa\u00f1ol|spanish)[\s\S]*?<\/summary>[\s\S]*?<\/details>/gi, ''));
 }
 
-export function parseChangelogPeek(markdown?: string, language: Language = 'en'): { items: string[]; totalCount: number } {
-  if (!markdown) return { items: [], totalCount: 0 };
+export function releaseNotesHighlights(markdown?: string, language: Language = 'en'): string[] {
+  if (!markdown) return [];
   const scoped = extractReleaseSection(markdown, language);
-  if (!scoped.trim()) return { items: [], totalCount: 0 };
+  if (!scoped.trim()) return [];
   // Las notas pueden llegar como markdown crudo o ya renderizadas a HTML
   // (p. ej. <p align>, <a target="_blank"> del cuerpo del release). El despojo
   // de etiquetas es a nivel documento para cubrir tags partidos en líneas.
@@ -135,10 +135,7 @@ export function parseChangelogPeek(markdown?: string, language: Language = 'en')
     }
   }
 
-  return {
-    items: allHighlights.slice(0, 4),
-    totalCount: allHighlights.length,
-  };
+  return allHighlights;
 }
 
 export type UpdateNoticeRequest = { version?: string };
@@ -290,8 +287,8 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
   }, [status?.state, currentVersion]);
 
   const releaseNotes = previewEnabled ? TRANSLATIONS[language].updater.previewNotes : status?.releaseNotes;
-  const { items: peekItems, totalCount } = useMemo(
-    () => parseChangelogPeek(releaseNotes, language),
+  const notes = useMemo(
+    () => releaseNotesHighlights(releaseNotes, language),
     [releaseNotes, language],
   );
 
@@ -381,7 +378,6 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     }
   };
 
-  const remainingCount = totalCount - peekItems.length;
   const formatSize = (bytes: number) => new Intl.NumberFormat(language, {
     style: 'unit', unit: 'megabyte', maximumFractionDigits: 1,
   }).format(bytes / 1000000);
@@ -440,14 +436,9 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
 
       <section className="update-release-notes" aria-label={t.whatsNew}>
         <h3>{t.whatsNew}</h3>
-        {peekItems.length > 0 ? (
-          <>
-            <ul>{peekItems.map((item, index) => <li key={index}>{item}</li>)}</ul>
-            {remainingCount > 0 && (
-              <p>{t.moreInFullNotes.replace('{count}', String(remainingCount))}</p>
-            )}
-          </>
-        ) : <p>{status.notesLoading ? t.notesLoading : t.notesUnavailable}</p>}
+        {notes.length > 0
+          ? <ul>{notes.map((item, index) => <li key={index}>{item}</li>)}</ul>
+          : <p>{status.notesLoading ? t.notesLoading : t.notesUnavailable}</p>}
       </section>
 
       {downloading && (
