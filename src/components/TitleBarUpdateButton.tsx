@@ -1,5 +1,5 @@
 import { ArrowDown } from 'lucide-react';
-import { TRANSLATIONS, type Language } from '../languages';
+import { TRANSLATIONS, fill, type Language } from '../languages';
 import Tooltip from './Tooltip';
 
 export default function TitleBarUpdateButton({ language, version, onClick }: {
@@ -8,7 +8,9 @@ export default function TitleBarUpdateButton({ language, version, onClick }: {
   onClick?: () => void;
 }) {
   if (!version) return null;
-  const label = `${TRANSLATIONS[language].updater.available}: v${version}`;
+  // One catalog key carries the whole sentence, so the tooltip and the accessible
+  // name can never drift from each other or from the other titlebars.
+  const label = fill(TRANSLATIONS[language].updater.titleBarButton, { version });
 
   return (
     <Tooltip label={label} placement="bottom">

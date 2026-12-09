@@ -769,6 +769,7 @@
     "later": "Später",
     "installing": "Update wird installiert…",
     "available": "Update verfügbar",
+    "titleBarButton": "Update verfügbar: v{version}",
     "whatsNew": "Was ist neu",
     "viewRelease": "Auf GitHub ansehen",
     "skipUpdate": "Version überspringen",
