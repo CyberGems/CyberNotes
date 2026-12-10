@@ -650,7 +650,7 @@ export default function StickyNoteApp({ noteId }: Props) {
     return () => {
       mounted = false;
     };
-  }, [noteId, editor]);
+  }, [noteId, editor, deferSpellcheck]);
 
   useEffect(() => {
     if (loading) return;
@@ -715,7 +715,7 @@ export default function StickyNoteApp({ noteId }: Props) {
       if (unregisterShieldDisable) unregisterShieldDisable();
       if (unregisterAttention) unregisterAttention();
     };
-  }, [noteId, editor]);
+  }, [noteId, editor, deferSpellcheck]);
 
   const saveNoteImmediately = useCallback(
     async (newTitle?: string, newContent?: string) => {

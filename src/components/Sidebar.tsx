@@ -455,7 +455,7 @@ export default function Sidebar({
       setNewFolderColor(available[0] || '#7c3aed');
       setShowNewFolder(true);
     }
-  }, [triggerNewFolderSignal]);
+  }, [triggerNewFolderSignal, getAvailableColors]);
 
   // Cerrar context menu al hacer click fuera
   useEffect(() => {
@@ -522,14 +522,14 @@ export default function Sidebar({
     return () => document.removeEventListener('click', handler);
   }, [showRecent]);
 
-  const handleCreateFolder = () => {
+  const handleCreateFolder = useCallback(() => {
     if (!newFolderName.trim()) return;
     onCreateFolder(newFolderName.trim(), newFolderIcon, newFolderColor);
     setNewFolderName('');
     setNewFolderIcon('folder');
     setNewFolderColor('#7c3aed');
     setShowNewFolder(false);
-  };
+  }, [newFolderName, onCreateFolder, newFolderIcon, newFolderColor]);
 
   const handleContextMenu = (e: React.MouseEvent, folder: Folder) => {
     e.preventDefault();
@@ -537,11 +537,11 @@ export default function Sidebar({
     setContextMenu({ folder, x: e.clientX, y: e.clientY });
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = useCallback(() => {
     if (!editingFolder || !editingFolder.name.trim()) return;
     onUpdateFolder(editingFolder);
     setEditingFolder(null);
-  };
+  }, [editingFolder, onUpdateFolder]);
 
   useEffect(() => {
     if (!showNewFolder && !editingFolder && !folderToDelete) return;
@@ -568,7 +568,7 @@ export default function Sidebar({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showNewFolder, editingFolder, folderToDelete, newFolderName, newFolderIcon, newFolderColor, onDeleteFolder, onCreateFolder, onUpdateFolder]);
+  }, [showNewFolder, editingFolder, folderToDelete, newFolderName, newFolderIcon, newFolderColor, onDeleteFolder, onCreateFolder, onUpdateFolder, handleCreateFolder, handleSaveEdit]);
 
   // Lista de notas recientes según la pestaña activa (Editadas / Abiertas / Creadas).
   // Memoizada: antes se reordenaba con Date parsing en cada render (cada click de tab).
