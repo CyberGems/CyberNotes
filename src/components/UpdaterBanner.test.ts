@@ -40,7 +40,6 @@ describe('releaseNotesHighlights', () => {
       expect(item).not.toMatch(/https?:\/\//);
       expect(item).not.toMatch(/align=|target=|href=/);
     }
-    // eslint-disable-next-line no-console
     console.log('HTML peek:', JSON.stringify(items));
   });
 

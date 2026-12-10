@@ -120,6 +120,8 @@ const ROW_COMPACT = 58;  // ~52 card + 6 (margin 3+3)
 const ROW_DENSE = 38;    // ~34 card + 4 (margin 2+2)
 type ViewMode = 'normal' | 'compact' | 'dense' | 'grid';
 const VIEW_ORDER: ViewMode[] = ['normal', 'compact', 'dense', 'grid'];
+// Orden de ciclo al pulsar la zona izquierda del botón de ordenar (el chevron abre el menú).
+const SORT_ORDER: Array<'updated' | 'created' | 'alpha' | 'alpha-desc'> = ['updated', 'created', 'alpha', 'alpha-desc'];
 const OVERSCAN = 8;
 const FLOATING_GROUP_KEY = 'floating';
 const FLOATING_GROUP_READY_KEY = 'note_list_floating_group_ready';
@@ -473,8 +475,6 @@ export default function NoteList({
   const createNoteTooltip = t.noteList.addNote;
   const [sortBy, setSortBy] = useState<'updated' | 'created' | 'alpha' | 'alpha-desc'>('updated');
   const [viewMode, setViewMode] = useState<ViewMode>('normal');
-  // Orden de ciclo al pulsar la zona izquierda del botón (el chevron abre el menú).
-  const SORT_ORDER: Array<'updated' | 'created' | 'alpha' | 'alpha-desc'> = ['updated', 'created', 'alpha', 'alpha-desc'];
   const sortLabel = sortBy === 'updated'
     ? (TRANSLATIONS[language].noteList.recent)
     : sortBy === 'created'
