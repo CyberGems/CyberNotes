@@ -1,5 +1,5 @@
 import type { AccentId } from '../themes';
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { Folder, Note, NoteDraft, ThemeId } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { EditorFontId, applyEditorFont, DEFAULT_EDITOR_FONT } from '../fonts';
@@ -249,14 +249,14 @@ export default function MainApp({
   const [updateNoticeVersion, setUpdateNoticeVersion] = useState<string | null>(null);
   const [updateNoticeRequest, setUpdateNoticeRequest] = useState<UpdateNoticeRequest | null>(null);
   const openUpdateNotice = useCallback((version: string) => setUpdateNoticeRequest({ version }), []);
-  const [contextMenu, setContextMenu] = useState<{
+  // The value is not rendered; the setter still tracks the native context menu state.
+  const [, setContextMenu] = useState<{
     x: number;
     y: number;
     linkHref?: string;
     suggestions: string[];
     misspelledWord?: string;
   } | null>(null);
-  const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
   const [rememberLastNote, setRememberLastNote] = useState(false);
   const [minimizeToTray, setMinimizeToTray] = useState(false);
   const [closeToTray, setCloseToTray] = useState(false);
@@ -2091,7 +2091,7 @@ export default function MainApp({
                 setOpenedHistory({});
               }}
               onSelectNote={(id) => {
-                let note = allNotes.find(n => n.id === id);
+                const note = allNotes.find(n => n.id === id);
                 if (note) {
                   setSelectedNoteId(id);
                   setSelectedFolderId(prev => prev === 'sticky' ? prev : note!.folder_id);

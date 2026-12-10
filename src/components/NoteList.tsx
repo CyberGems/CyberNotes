@@ -990,10 +990,10 @@ export default function NoteList({
     const update = () => {
       setViewportHeight(el.clientHeight);
       setScrollTop(el.scrollTop);
-      let remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
       if (remaining > 10 && sortedNotes.length > 0) {
-        let ratio = remaining / el.scrollHeight;
-        let hidden = Math.max(1, Math.round(ratio * sortedNotes.length));
+        const ratio = remaining / el.scrollHeight;
+        const hidden = Math.max(1, Math.round(ratio * sortedNotes.length));
         setHiddenCount(Math.min(hidden, sortedNotes.length));
       } else {
         setHiddenCount(0);
@@ -1753,7 +1753,7 @@ export default function NoteList({
         }}>
           <button
             onClick={() => {
-              let el = listRef.current;
+              const el = listRef.current;
               if (el) el.scrollBy({ top: el.clientHeight * 0.7, behavior: 'smooth' });
             }}
             className="cyber-shine-pill"

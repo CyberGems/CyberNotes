@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type CSSProperties, type FormEvent } from 'react';
-import { Lock, Eye, EyeOff, Minus, Square, X, CaseSensitive } from 'lucide-react';
+import { Lock, Eye, EyeOff, Minus, X, CaseSensitive } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { EnterGlyph } from './ModalActions';

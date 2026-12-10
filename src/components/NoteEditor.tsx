@@ -733,7 +733,7 @@ const SPELL_LANG_KEYS: Record<string, keyof typeof TRANSLATIONS.en.editor.spellL
   'ca': 'catalan',
 };
 
-let spellDisplayNamesByLocale: Record<string, Intl.DisplayNames | null> = {};
+const spellDisplayNamesByLocale: Record<string, Intl.DisplayNames | null> = {};
 
 function spellLangName(code: string, language: Language): string {
   // Curated names first for the common dictionaries.
