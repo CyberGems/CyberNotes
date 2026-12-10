@@ -17,10 +17,12 @@ type AppView = 'loading' | 'lock' | 'app';
 export default function App() {
   const stickyNoteId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('sticky') : null;
 
-  if (stickyNoteId) {
-    return <StickyNoteApp noteId={stickyNoteId} />;
-  }
+  // The sticky-note window is a different surface with its own component. Keep
+  // it in a wrapper so the shell's hooks are never called conditionally.
+  return stickyNoteId ? <StickyNoteApp noteId={stickyNoteId} /> : <AppShell />;
+}
 
+function AppShell() {
   const [view, setView] = useState<AppView>('loading');
   const [theme, setTheme] = useState<ThemeId>(() => normalizeThemeId(document.documentElement.dataset.theme));
   const [accent, setAccent] = useState<AccentId>('default');
