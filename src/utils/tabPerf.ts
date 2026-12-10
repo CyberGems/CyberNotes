@@ -40,7 +40,6 @@ export interface TabSwitchRecord {
 }
 
 declare global {
-  // eslint-disable-next-line no-unused-vars
   interface Window {
     __cybernotesTabPerf?: TabSwitchRecord[];
   }
@@ -106,7 +105,6 @@ export function tabHydrationEnd(): void {
       getBuffer().push(record);
       try {
         if (localStorage.getItem('cybernotes:tab-perf') === 'on') {
-          // eslint-disable-next-line no-console
           console.info(
             `[tab-perf] ${record.noteId.slice(0, 8)} src=${record.source} ` +
               `click→hidrat=${record.clickToHydrationMs}ms hidrat=${record.hydrationMs}ms ` +
