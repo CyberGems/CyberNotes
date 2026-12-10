@@ -81,9 +81,9 @@ Most note apps want an account, a subscription, or your data on their servers. C
 ## 🖼️ Screenshots
 
 <p align="center">
-  <img src="./docs/screenshots/main-en.png" alt="CyberNotes main window with colorful folders, note list, open tabs and formatted editor" />
+  <img src="./docs/screenshots/main-en.png" alt="CyberNotes main window with colorful folders, note list, formatting toolbar and open welcome note" />
 </p>
-<p align="center"><em>Three-column workspace with colorful folders, favorites, tabs, code blocks, line numbers and minimap.</em></p>
+<p align="center"><em>Three-column workspace with colorful folders, favorites, rich formatting toolbar and an open welcome note.</em></p>
 
 <p align="center">
   <img src="./docs/screenshots/floating-note-en.png" alt="Four CyberNotes floating sticky notes in neon cyan, cyber yellow, midnight purple and matrix green above a blurred workspace" />
