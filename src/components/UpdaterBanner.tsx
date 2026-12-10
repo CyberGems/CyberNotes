@@ -282,7 +282,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
   }, []);
 
   useEffect(() => {
-    if (!status) return;
+    if (!status?.state) return;
     setActionError(null);
   }, [status?.state, currentVersion]);
 

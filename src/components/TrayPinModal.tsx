@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { ChevronUp, Pin, X, ExternalLink, Check } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import { KeyHint } from './ModalActions';
@@ -33,20 +33,20 @@ export default function TrayPinModal({ language, onClose, isAutomatic = false }:
   const [dontShowAgain, setDontShowAgain] = useState(isAutomatic);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const handleClose = useCallback(() => {
+    if (isAutomatic && dontShowAgain) {
+      dismissTrayPinReminder();
+    }
+    onClose();
+  }, [isAutomatic, dontShowAgain, onClose]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') handleClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dontShowAgain, isAutomatic]);
-
-  const handleClose = () => {
-    if (isAutomatic && dontShowAgain) {
-      dismissTrayPinReminder();
-    }
-    onClose();
-  };
+  }, [handleClose]);
 
   const handleOpenSettings = async () => {
     if (isAutomatic && dontShowAgain) {
