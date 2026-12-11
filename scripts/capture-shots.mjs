@@ -65,6 +65,16 @@ async function capture(page, outDir, filename, meta, manifest) {
   console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB)`);
 }
 
+/**
+ * Refuses to publish pixels whose content does not match the running app
+ * (SUITE-CAPTURES "Verify before saving"). `check` runs in the renderer and
+ * returns { ok, why }.
+ */
+async function assertScene(page, check, what) {
+  const result = await page.evaluate(check);
+  if (!result?.ok) throw new Error(`Capture assertion failed: ${result?.why || what}.`);
+}
+
 async function openSettingsAppearance(page) {
   await page.keyboard.press('Control+,');
   await page.locator('.settings-nav-btn').nth(1).waitFor({ state: 'visible' });
@@ -99,6 +109,24 @@ async function captureLang(lang, opts, outDir, manifest) {
     await page.locator('.titlebar-btn').first().waitFor({ state: 'visible' });
     await page.waitForTimeout(450);
 
+    // The seed stores the notes but opens none; select the all-notes view and
+    // open the welcome note so the workspace promise (formatted note plus
+    // rich toolbar) is actually true on screen.
+    const allNotes = {
+      en: 'All notes',
+      es: 'Todas las notas',
+      de: 'Alle Notizen',
+      fr: 'Toutes les notes',
+      it: 'Tutte le note',
+      pt: 'Todas as notas',
+    }[lang] || 'All notes';
+    await page.locator('.note-drop-target', { hasText: allNotes }).first().click();
+    await page.waitForTimeout(350);
+    const welcomeRow = page.locator('.note-item', { hasText: /welcome|bienvenid/i }).first();
+    await welcomeRow.waitFor({ state: 'visible', timeout: 5000 });
+    await welcomeRow.click();
+    await page.waitForTimeout(450);
+
     // 2. Capture main workspace for every requested theme.
     for (const theme of opts.themes) {
       const themeIndex = THEMES.indexOf(theme);
@@ -118,6 +146,35 @@ async function captureLang(lang, opts, outDir, manifest) {
 
       await page.keyboard.press('Escape');
       await page.locator('.settings-nav-btn').first().waitFor({ state: 'hidden' });
+      // The note body can still be mounting after the settings round trip;
+      // wait for the formatted content, then refuse if it never arrives.
+      await page.waitForFunction(
+        () => {
+          const prose = document.querySelector('.ProseMirror');
+          return !!prose && !!prose.querySelector('h1, h2, ul, strong');
+        },
+        undefined,
+        { timeout: 10000 },
+      ).catch(() => {});
+      // The workspace promise keeps an open formatted note, the colorful
+      // folders and a rich toolbar visible; refuse placeholder pixels.
+      await assertScene(
+        page,
+        () => {
+          const editor = document.querySelector('.editor-glass');
+          const prose = document.querySelector('.ProseMirror');
+          const formatted = prose && prose.querySelector('h1, h2, ul, strong');
+          const folders = [...document.querySelectorAll('.note-drop-target, .sidebar-rail-btn')]
+            .filter((el) => (el.textContent || '').includes('CyberGems Suite')).length;
+          const toolbarBtns = document.querySelectorAll('.formatting-toolbar .toolbar-btn').length;
+          if (!editor) return { ok: false, why: 'no editor panel is visible' };
+          if (!formatted) return { ok: false, why: 'the open note shows no formatted content' };
+          if (folders < 1) return { ok: false, why: 'the CyberGems Suite folder is not visible' };
+          if (toolbarBtns < 5) return { ok: false, why: 'the formatting toolbar is not populated' };
+          return { ok: true };
+        },
+        'workspace scene',
+      );
       await capture(page, outDir, `workspace-${lang}-${theme}.png`, { lang, theme, view: 'workspace' }, manifest);
     }
   } finally {
