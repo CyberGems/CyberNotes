@@ -356,4 +356,25 @@ describe('choosing an empty editor', () => {
     await act(async () => { settingChanged!({ key: 'minimize_to_tray', value: 'true' }); });
     expect(editor().getText()).toContain('unsaved');
   });
+  it('keeps an unsaved draft when cancelling a tab close', async () => {
+    await render(); await select('first');
+    await act(async () => { editor().commands.insertContent(' unsaved'); });
+    const close = host.querySelector<HTMLElement>('.tab-strip [data-note-id="first"] .tab-close-btn');
+    expect(close).not.toBeNull();
+    await act(async () => close!.click());
+    const cancel = document.querySelector<HTMLButtonElement>('.modal-action-btn.is-cancel');
+    expect(cancel).not.toBeNull();
+    await act(async () => cancel!.click());
+    expect(editor().getText()).toContain('unsaved');
+    expect(host.querySelector('.tab-strip [data-note-id="first"]')).not.toBeNull();
+  });
+
+  it('keeps an unsaved draft when changing folder', async () => {
+    await render(); await select('first');
+    await act(async () => { editor().commands.insertContent(' unsaved'); });
+    const folder = [...host.querySelectorAll<HTMLButtonElement>('.sidebar-glass button')].find(button => button.textContent?.includes('Favoritos'));
+    expect(folder).toBeDefined();
+    await act(async () => folder!.click());
+    expect(editor().getText()).toContain('unsaved');
+  });
 });
