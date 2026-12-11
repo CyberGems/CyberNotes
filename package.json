@@ -22,7 +22,8 @@
     "i18n:check": "node scripts/check-i18n.cjs",
     "shots": "node scripts/capture-shots.mjs",
     "demo": "node scripts/record-demo.mjs",
-    "lint:hooks": "eslint src electron --max-warnings 0"
+    "lint:hooks": "eslint src electron --max-warnings 0",
+    "lint:compiler": "node scripts/lint-compiler.mjs src electron"
   },
   "build": {
     "artifactBuildStarted": "./scripts/fix-nsis-process-close.mjs",
