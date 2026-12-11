@@ -365,8 +365,8 @@ export default function MainApp({
     
     loadFolders();
     loadAllNotes();
-    loadNotes(null);
-    loadSettings();
+    loadNotesRef.current(null);
+    loadSettingsRef.current();
     window.cyberNotesAPI.getTrashCount().then(setTrashCount).catch((err) => {
       console.error('[MainApp] Error loading trash count:', err);
     });
@@ -759,6 +759,13 @@ export default function MainApp({
   }, [selectedFolderId, searchQuery, allNotes, openStickyIds]);
 
   /** Carga content completo de una nota (cache en memoria para pestañas abiertas). */
+  // Latest-value refs: the mount subscription below registers once but must
+  // call the current loaders, which read the latest state.
+  const loadNotesRef = useRef(loadNotes);
+  loadNotesRef.current = loadNotes;
+  const loadSettingsRef = useRef(loadSettings);
+  loadSettingsRef.current = loadSettings;
+
   const loadFullNote = useCallback(async (id: string | null) => {
     if (!id) {
       setSelectedNote(null);
@@ -1480,7 +1487,7 @@ export default function MainApp({
     executeCloseTab(id);
   }, [autosaveEnabled, executeCloseTab]);
 
-  const handleDeleteNotes = async (ids: string[], permanent = false): Promise<string[]> => {
+  const handleDeleteNotes = useCallback(async (ids: string[], permanent = false): Promise<string[]> => {
     const deleted = new Set<string>();
     const failed: string[] = [];
     for (const id of new Set(ids)) {
@@ -1511,11 +1518,11 @@ export default function MainApp({
       setNoteLoading(false);
     }
     return failed;
-  };
+  }, [clearDraftState]);
 
-  const handleDeleteNote = async (id: string) => {
+  const handleDeleteNote = useCallback(async (id: string) => {
     if ((await handleDeleteNotes([id])).length) throw new Error('Could not move the note to the trash.');
-  };
+  }, [handleDeleteNotes]);
 
   const handleRestoreNote = async (id: string) => {
     const restored = await window.cyberNotesAPI.restoreNote(id);
@@ -1562,7 +1569,7 @@ export default function MainApp({
     setTrashCount(0);
   };
 
-  const handleTogglePin = async (note: Note) => {
+  const handleTogglePin = useCallback(async (note: Note) => {
     const content = contentCacheRef.current[note.id]
       ?? (selectedNote?.id === note.id ? selectedNote.content : undefined)
       ?? (await window.cyberNotesAPI.getNoteById(note.id))?.content
@@ -1579,7 +1586,7 @@ export default function MainApp({
     if (selectedFolderId === 'favorites' && updated.pinned !== 1 && !searchQuery) {
       setNotes(prev => prev.filter(n => n.id !== note.id));
     }
-  };
+  }, [selectedNote, clearDraftState, patchNoteMeta, selectedNoteId, selectedFolderId, searchQuery]);
 
   const handleToggleSelectedFavorite = useCallback(() => {
     const target = selectedNoteIdRef.current

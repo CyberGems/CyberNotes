@@ -3527,7 +3527,7 @@ export default function NoteEditor({
     return () => {
       if (unregisterContext) unregisterContext();
     };
-  }, []);
+  }, [findVideoNodePos, hideTextToolbarForContextMenu, openVideoMenu]);
 
   // Reposiciona el menú contextual para que no se desborde de la ventana.
   // Mide el tamaño real (su ancho varía: sugerencias, "agregar al diccionario", etc.).
@@ -3965,9 +3965,9 @@ export default function NoteEditor({
     }
   }, [editor, findOpen, findQuery, findIndex]);
 
-  const findMatches: FindRange[] = editor && findOpen && findQuery.trim()
+  const findMatches = useMemo<FindRange[]>(() => editor && findOpen && findQuery.trim()
     ? findRanges(editor.state.doc, findQuery)
-    : [];
+    : [], [editor, findOpen, findQuery]);
   const findCount = findMatches.length;
   const findCurrent = findCount > 0 ? (((findIndex % findCount) + findCount) % findCount) : 0;
 
@@ -4829,6 +4829,9 @@ export default function NoteEditor({
         }
       }
     };
+    // Hydration is keyed by note id on purpose: re-running it when the note
+    // content or the draft cache changes would reset the editor mid-edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note?.id, editor, draftRecoveryNonce]);
 
   // Mantener la referencia sincronizada después de hidratar el contenido.
