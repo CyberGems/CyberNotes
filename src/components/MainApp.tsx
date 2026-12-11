@@ -1265,7 +1265,7 @@ export default function MainApp({
     if (targetId) tabSwitchStart(targetId, applied ?? 'pending');
     selectedNoteIdRef.current = targetId;
     setSelectedNoteId(targetId);
-  }, [selectedNoteId, selectedFolderId, autosaveEnabled, draftCache, confirmLeaveDismissed, applyCachedNote, singleBackToList]);
+  }, [selectedFolderId, autosaveEnabled, confirmLeaveDismissed, applyCachedNote, singleBackToList]);
 
   const handleDeselectNote = useCallback(async () => {
     const sourceId = selectedNoteIdRef.current;
@@ -1292,7 +1292,7 @@ export default function MainApp({
     const target = pendingNavNoteId;
     setPendingNavNoteId(null);
     if (target) { applyCachedNote(target.id); setSelectedNoteId(target.id); }
-  }, [selectedNoteId, draftCache, selectedNote, handleSaveNote, dontAskChecked, pendingNavNoteId]);
+  }, [selectedNoteId, draftCache, selectedNote, handleSaveNote, dontAskChecked, pendingNavNoteId, applyCachedNote]);
 
   const discardAndLeaveNav = useCallback(async () => {
     if (selectedNoteId) await handleDiscardDraft(selectedNoteId);
@@ -1303,7 +1303,7 @@ export default function MainApp({
     const target = pendingNavNoteId;
     setPendingNavNoteId(null);
     if (target) { applyCachedNote(target.id); setSelectedNoteId(target.id); }
-  }, [selectedNoteId, handleDiscardDraft, dontAskChecked, pendingNavNoteId]);
+  }, [selectedNoteId, handleDiscardDraft, dontAskChecked, pendingNavNoteId, applyCachedNote]);
 
   useModalKeys({
     enabled: !!pendingNavNoteId,

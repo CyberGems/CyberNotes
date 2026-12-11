@@ -1113,15 +1113,15 @@ export default function NoteList({
     setDontAskMoveToTrash(false);
     setDeleteError(false);
     setNoteToDelete(note);
-  }, [isTrashFolder, onDeleteNote, skipMoveToTrashConfirmation]);
+  }, [isTrashFolder, onDeleteNote, skipMoveToTrashConfirmation, setNoteToDelete]);
 
-  const requestDeleteSelection = (targets = sortedNotes.filter(note => selectedIds.has(note.id))) => {
+  const requestDeleteSelection = useCallback((targets = sortedNotes.filter(note => selectedIds.has(note.id))) => {
     if (!targets.length) return;
     setDontAskMoveToTrash(false);
     setDeleteError(false);
     setNotesToDelete(targets);
     setContextMenu(null);
-  };
+  }, [sortedNotes, selectedIds]);
 
   const moveSelection = async (folderId: string | null, ids = [...selectedIds]) => {
     if (selectionBusy) return;
@@ -1161,7 +1161,7 @@ export default function NoteList({
       const current = sortedNotes.find(n => n.id === targetId);
       if (current) requestDeleteNote(current);
     });
-  }, [onRegisterDeleteSelected, selectedNoteId, selectedIds, sortedNotes, requestDeleteNote]);
+  }, [onRegisterDeleteSelected, selectedNoteId, selectedIds, sortedNotes, requestDeleteNote, requestDeleteSelection]);
 
   const handleListKeyDown = (e: React.KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
