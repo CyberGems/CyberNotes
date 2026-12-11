@@ -644,6 +644,8 @@ export default function SettingsModal({
     if (!restorePickerOpen && !showRecDialog && !dialog) {
       searchInputRef.current?.focus();
     }
+    // Focus once on open: later dialog changes must not steal it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (settingsContentRef.current) settingsContentRef.current.scrollTop = 0;
@@ -1085,6 +1087,9 @@ export default function SettingsModal({
       setLoaded(true);
     };
     loadSettings();
+    // Mount-only load of the persisted settings and the initial snapshot;
+    // depending on the values it reads would reload them on every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
