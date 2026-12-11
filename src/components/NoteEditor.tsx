@@ -3965,9 +3965,9 @@ export default function NoteEditor({
     }
   }, [editor, findOpen, findQuery, findIndex]);
 
-  const findMatches: FindRange[] = editor && findOpen && findQuery.trim()
+  const findMatches = useMemo<FindRange[]>(() => editor && findOpen && findQuery.trim()
     ? findRanges(editor.state.doc, findQuery)
-    : [];
+    : [], [editor, findOpen, findQuery]);
   const findCount = findMatches.length;
   const findCurrent = findCount > 0 ? (((findIndex % findCount) + findCount) % findCount) : 0;
 
