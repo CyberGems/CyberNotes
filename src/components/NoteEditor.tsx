@@ -4396,6 +4396,7 @@ export default function NoteEditor({
   // Recalcular ante contenido, nota, zoom, fuente, gutter y resize
   // (imágenes que cargan cambian alturas: ResizeObserver al dom).
   useEffect(() => {
+    const visibleGutterNodes = visibleGutterNodesRef.current;
     scheduleWrapGuides();
     if (!showLineGutter || isRaw) return;
     const liveEditor = editorRef.current;
@@ -4487,7 +4488,7 @@ export default function NoteEditor({
       observer?.disconnect();
       observedNodes.clear();
       if (syncGutterObserverRef.current === syncObservedNodes) syncGutterObserverRef.current = null;
-      visibleGutterNodesRef.current.clear();
+      visibleGutterNodes.clear();
       intersectionObserverActiveRef.current = false;
       awaitingGutterVisibilityRef.current = false;
       ro.disconnect();
@@ -4549,7 +4550,7 @@ export default function NoteEditor({
     hasUnsavedChangesRef.current = false;
     setHasUnsavedChanges(false);
     void persistNote(restored);
-  }, [editor, note, persistNote, scheduleWrapGuides, syncMinimapHtml, updateLineInfo]);
+  }, [editor, note, persistNote, scheduleWrapGuides, syncMinimapHtml, updateLineInfo, updateTextMetrics]);
 
   // Descarta el borrador y restaura el editor al último estado guardado en disco.
   const handleRevertToSaved = useCallback(() => {
@@ -4648,8 +4649,9 @@ export default function NoteEditor({
 
   // Autofoco garantizado del editor al cargar o desbloquear la app,
   // y al volver a una nota existente una vez que el DOM está conectado.
+  const focusTargetNoteId = note?.id;
   useEffect(() => {
-    if (!editor || editor.isDestroyed || !note || readOnly || isNoteLoading) return;
+    if (!editor || editor.isDestroyed || !focusTargetNoteId || readOnly || isNoteLoading) return;
 
     let cancelled = false;
     let attempts = 0;
@@ -4671,7 +4673,7 @@ export default function NoteEditor({
       }
 
       // Si se acaba de crear una nota, respetar el foco del título
-      if (focusTitleNoteId && focusTitleNoteId === note.id) return;
+      if (focusTitleNoteId && focusTitleNoteId === focusTargetNoteId) return;
 
       focusEditorAtSelection();
     };
@@ -4690,7 +4692,7 @@ export default function NoteEditor({
       clearTimeout(t3);
       clearTimeout(t4);
     };
-  }, [editor, note?.id, readOnly, focusTitleNoteId, isNoteLoading, focusEditorAtSelection]);
+  }, [editor, focusTargetNoteId, readOnly, focusTitleNoteId, isNoteLoading, focusEditorAtSelection]);
 
   // Al reactivar o enfocar la ventana de la app (arranque, Alt+Tab), asegurar que el editor
   // recupere el foco y pinte el caret si no se está interactuando con otro campo o modal.
@@ -4922,7 +4924,7 @@ export default function NoteEditor({
     return () => window.removeEventListener('keydown', onKey);
   }, [note, autoUnlockCapsLock, onAutoUnlockCapsLockChange, handlePin, toggleStickyNote, onToggleLayout]);
 
-  const convertHtmlToMarkdown = (html: string): string => {
+  const convertHtmlToMarkdown = useCallback((html: string): string => {
     if (!html) return '';
     const temp = document.createElement('div');
     temp.innerHTML = html;
@@ -4965,9 +4967,9 @@ export default function NoteEditor({
     };
 
     return traverse(temp).trim().replace(/\n{3,}/g, '\n\n');
-  };
+  }, []);
 
-  const handleExportMarkdown = () => {
+  const handleExportMarkdown = useCallback(() => {
     if (!note) return;
     const editorHtml = editor?.getHTML() || '';
     const title = note.title || 'Nota';
@@ -4982,9 +4984,9 @@ export default function NoteEditor({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
+  }, [note, editor, convertHtmlToMarkdown]);
 
-  const buildExportHtml = () => {
+  const buildExportHtml = useCallback(() => {
     if (!note) return;
     const editorHtml = editor?.getHTML() || '';
     const title = note.title || 'Nota';
@@ -5040,9 +5042,9 @@ export default function NoteEditor({
 </html>`;
 
     return { title, htmlContent };
-  };
+  }, [note, editor, language]);
 
-  const handleExportHtml = () => {
+  const handleExportHtml = useCallback(() => {
     const documentData = buildExportHtml();
     if (!documentData) return;
     const { title, htmlContent } = documentData;
@@ -5054,15 +5056,15 @@ export default function NoteEditor({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
+  }, [buildExportHtml]);
 
-  const handleExportPdf = async () => {
+  const handleExportPdf = useCallback(async () => {
     const documentData = buildExportHtml();
     if (!documentData) return;
     await window.cyberNotesAPI.exportNotePdf(documentData.title, documentData.htmlContent);
-  };
+  }, [buildExportHtml]);
 
-  const handleExportText = () => {
+  const handleExportText = useCallback(() => {
     if (!note) return;
     const title = note.title || 'Nota';
     const textContent = `${title}\n\n${editor?.getText() || ''}`;
@@ -5075,13 +5077,13 @@ export default function NoteEditor({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  };
+  }, [note, editor]);
 
-  const handlePrint = async () => {
+  const handlePrint = useCallback(async () => {
     const documentData = buildExportHtml();
     if (!documentData) return;
     await window.cyberNotesAPI.printDocument(documentData.title, documentData.htmlContent);
-  };
+  }, [buildExportHtml]);
 
   const exportMenu = (
     <div data-export-menu="true" style={{ position: 'relative', display: 'flex', zIndex: 40 }}>
