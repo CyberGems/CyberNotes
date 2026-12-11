@@ -336,4 +336,14 @@ describe('choosing an empty editor', () => {
     expect(document.activeElement).not.toBe(titleInput);
     expect(editor().state.selection.from).toBe(1);
   });
+  it('keeps an unsaved draft when the open note is updated on disk', async () => {
+    let noteUpdated: ((note: Note) => void) | undefined;
+    (window.cyberNotesAPI as unknown as { onNoteUpdated: (callback: (note: Note) => void) => () => void }).onNoteUpdated =
+      callback => { noteUpdated = callback; return () => {}; };
+    await render(); await select('first');
+    await act(async () => { editor().commands.insertContent(' unsaved'); });
+    expect(noteUpdated).toBeDefined();
+    await act(async () => { noteUpdated!({ ...saved.get('first')!, content: '<p>changed on disk</p>', updated_at: '2026-02-02' }); });
+    expect(editor().getText()).toContain('unsaved');
+  });
 });
