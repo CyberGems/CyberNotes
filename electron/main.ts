@@ -1,5 +1,5 @@
 import { createGitHubStarAction } from './github-star';
-import { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, session, screen, clipboard, nativeImage, net, globalShortcut } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Tray, session, screen, clipboard, nativeImage, net, globalShortcut } from 'electron';
 
 import path from 'path';
 import fs from 'fs';
@@ -12,7 +12,7 @@ import { initUpdater, setAutoUpdate } from './updater';
 import { initLogger, writeLog, logRendererError } from './logger';
 import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_COLOR_IDS, asStickyColorId, normalizeStickyOpacity, type StickyColorId } from '../shared/sticky';
 import { extractThumbFromContent } from '../shared/notes';
-import { isSpanish, preferredAppLanguage } from '../shared/lang';
+import { preferredAppLanguage } from '../shared/lang';
 import { TRANSLATIONS, resolveLanguage, isSupportedLanguage, type Language } from '../src/languages';
 import { getThemeVars, normalizeThemeId } from '../src/themes';
 import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune } from '../shared/backup';

@@ -110,9 +110,9 @@ function AppShell() {
         ]);
         
         const t = normalizeThemeId(s.theme);
-        let i = s.colorIntensity ? parseInt(s.colorIntensity) : 50;
-        let l = s.language ? (s.language as Language) : 'en';
-        let autoLock = s.auto_lock_minutes ? parseInt(s.auto_lock_minutes) : 0;
+        const i = s.colorIntensity ? parseInt(s.colorIntensity) : 50;
+        const l = s.language ? (s.language as Language) : 'en';
+        const autoLock = s.auto_lock_minutes ? parseInt(s.auto_lock_minutes) : 0;
 
         setAccent(normalizeAccentId(s.accent));
         setTheme(t);

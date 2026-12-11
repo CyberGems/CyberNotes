@@ -11,7 +11,7 @@ import { STICKY_ACCENTS } from '../../shared/sticky';
 import { playSynthSound } from '../utils/audio';
 import { DEFAULT_AUTO_BACKUP_KEEP, isBackupFile } from '../../shared/backup';
 import { DialogHost, DialogOptions } from './ConfirmDialog';
-import { EnterGlyph, EscHint, KeyHint, modalOverlayStyle, useModalKeys } from './ModalActions';
+import { EnterGlyph, EscHint, KeyHint, useModalKeys } from './ModalActions';
 import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';

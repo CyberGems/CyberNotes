@@ -318,13 +318,14 @@ export function isColorfulTheme(themeId: string): boolean {
 }
 
 function hexToHsl(hex: string) {
-  let r = parseInt(hex.slice(1, 3), 16) / 255;
-  let g = parseInt(hex.slice(3, 5), 16) / 255;
-  let b = parseInt(hex.slice(5, 7), 16) / 255;
-  let max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0, l = (max + min) / 2;
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
   if (max !== min) {
-    let d = max - min;
+    const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     switch (max) {
       case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
@@ -338,9 +339,9 @@ function hexToHsl(hex: string) {
 function hslToHex(h: number, s: number, l: number): string {
   s /= 100;
   l /= 100;
-  let c = (1 - Math.abs(2 * l - 1)) * s;
-  let x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  let m = l - c / 2;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
   let r = 0, g = 0, b = 0;
   if (h < 60) { r = c; g = x; }
   else if (h < 120) { r = x; g = c; }
@@ -348,29 +349,29 @@ function hslToHex(h: number, s: number, l: number): string {
   else if (h < 240) { g = x; b = c; }
   else if (h < 300) { r = x; b = c; }
   else { r = c; b = x; }
-  let toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  const toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 function parseRgba(rgba: string) {
-  let m = rgba.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
+  const m = rgba.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
   if (!m) return null;
   return { r: parseInt(m[1]), g: parseInt(m[2]), b: parseInt(m[3]), a: parseFloat(m[4]) };
 }
 
 function scaleColor(value: string, multiplier: number): string {
   if (/^#[0-9a-fA-F]{6}$/.test(value)) {
-    let hsl = hexToHsl(value);
-    let newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+    const hsl = hexToHsl(value);
+    const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
     return hslToHex(hsl.h, newS, hsl.l);
   }
   if (value.startsWith('rgba')) {
-    let p = parseRgba(value);
+    const p = parseRgba(value);
     if (!p) return value;
-    let hex = `#${p.r.toString(16).padStart(2, '0')}${p.g.toString(16).padStart(2, '0')}${p.b.toString(16).padStart(2, '0')}`;
-    let hsl = hexToHsl(hex);
-    let newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
-    let newHex = hslToHex(hsl.h, newS, hsl.l);
+    const hex = `#${p.r.toString(16).padStart(2, '0')}${p.g.toString(16).padStart(2, '0')}${p.b.toString(16).padStart(2, '0')}`;
+    const hsl = hexToHsl(hex);
+    const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+    const newHex = hslToHex(hsl.h, newS, hsl.l);
     return `rgba(${parseInt(newHex.slice(1, 3), 16)},${parseInt(newHex.slice(3, 5), 16)},${parseInt(newHex.slice(5, 7), 16)},${p.a})`;
   }
   return value;

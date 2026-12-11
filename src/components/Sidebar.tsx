@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { Folder, Note } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import {
-  Plus, FolderOpen, Settings, Lock, Search, X,
+  Plus, Lock, Search, X,
   ChevronRight, Pencil, Trash2, BrushCleaning, FileText, Clock, Inbox, Star, AppWindow,
   PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';

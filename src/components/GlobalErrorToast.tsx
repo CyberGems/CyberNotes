@@ -7,17 +7,6 @@ interface GlobalErrorToastProps {
   language: Language;
 }
 
-const STRINGS = {
-  es: {
-    message: 'Ocurrió un error inesperado. Los detalles se guardaron en el registro.',
-    dismiss: 'Descartar',
-  },
-  en: {
-    message: 'An unexpected error occurred. Details were saved to the log.',
-    dismiss: 'Dismiss',
-  },
-} as const;
-
 function describeError(event: ErrorEvent | PromiseRejectionEvent): string {
   try {
     if (event instanceof ErrorEvent) {

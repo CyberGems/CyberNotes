@@ -8,10 +8,10 @@ import TableRow from '@tiptap/extension-table-row';
 import TableHeader from '@tiptap/extension-table-header';
 import TableCell from '@tiptap/extension-table-cell';
 import Image from '@tiptap/extension-image';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { TextSelection } from '@tiptap/pm/state';
 import { GapCursor } from '@tiptap/pm/gapcursor';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getInitialSelection, loadEditorContent } from './editorContent';
+import { loadEditorContent } from './editorContent';
 
 describe('loading tab content', () => {
   const editors: Editor[] = [];
