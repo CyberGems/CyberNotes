@@ -8,7 +8,7 @@ import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import { NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import Tooltip from './Tooltip';
-import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { useNoteMarquee } from '../hooks/useNoteMarquee';
 import { measureNoteSelectionRects } from '../utils/noteSelection';
 import { NOTE_DROP_RESULT_EVENT, writeNoteDragData, type NoteDropResult } from '../utils/noteDrag';
@@ -466,6 +466,7 @@ export default function NoteList({
   onTogglePin, onMoveNote, onRenameNote, onDuplicateNote, onRegisterDeleteSelected,
   selectedFolder, searchQuery, onSearch, singleColumn = false, onSelectFolder, uiScale = 1,
 }: Props) {
+  useDialogFocusTrap();
   const t = TRANSLATIONS[language];
   const isStickyFolder = selectedFolder?.id === 'sticky';
   const isFavoriteFolder = selectedFolder?.id === 'favorites';

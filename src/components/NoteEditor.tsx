@@ -37,7 +37,7 @@ import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
 import CustomSelect from './CustomSelect';
-import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   Heading1, Heading2, List, ListOrdered, Link as LinkIcon,
@@ -2249,6 +2249,7 @@ export default function NoteEditor({
   focusTitleNoteId = null,
   onClearFocusTitle,
 }: Props) {
+  useDialogFocusTrap();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentNoteRef = useRef<Note | null>(note);

@@ -27,7 +27,7 @@ import { CustomTextStyle, WordFontFamilySelect, WordFontSizeSelect, VideoEmbed }
 import { CopyableBlockquote, CopyableCodeBlock } from './CopyableBlocks';
 import Tooltip from './Tooltip';
 import GlobalErrorToast from './GlobalErrorToast';
-import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import {
   Pin,
   Palette,
@@ -322,6 +322,8 @@ export default function StickyNoteApp({ noteId }: Props) {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [isSessionLocked, setIsSessionLocked] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  useDialogFocusTrap({ enabled: showDeleteConfirm && !isSessionLocked, initialFocus: true });
+  useDialogFocusTrap({ enabled: isSessionLocked, initialFocus: true });
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -1998,6 +2000,9 @@ export default function StickyNoteApp({ noteId }: Props) {
       {/* ── Modal de Confirmación de Eliminación ── */}
       {showDeleteConfirm && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sticky-delete-confirm-title"
           style={{
             position: 'absolute',
             inset: 0,
@@ -2014,11 +2019,12 @@ export default function StickyNoteApp({ noteId }: Props) {
             gap: 12,
           }}
         >
-          <span style={{ fontSize: 13, fontWeight: 600 }}>{t.noteList.deleteConfirm}</span>
+          <span id="sticky-delete-confirm-title" style={{ fontSize: 13, fontWeight: 600 }}>{t.noteList.deleteConfirm}</span>
           <div className="modal-actions" style={{ flexWrap: 'wrap' }}>
             <button
               type="button"
               className="modal-action-btn is-cancel"
+              data-initial-focus=""
               onClick={() => setShowDeleteConfirm(false)}
             >
               {t.general.cancel}
@@ -2039,6 +2045,9 @@ export default function StickyNoteApp({ noteId }: Props) {
       {/* ── Escudo de Bloqueo de Sesión (Privacy Shield) ── */}
       {isSessionLocked && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={TRANSLATIONS[language].sticky.cyberNotesLocked}
           style={{
             position: 'absolute',
             inset: 0,

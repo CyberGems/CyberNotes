@@ -9,6 +9,7 @@ import {
   modalOverlayMotion,
   modalOverlayStyle,
   useModalKeys,
+  useDialogFocusTrap,
 } from './ModalActions';
 
 export type DialogVariant = 'info' | 'warning' | 'success';
@@ -61,6 +62,7 @@ export default function ConfirmDialog({
     onEsc: () => onResolve(false),
     onEnter: () => onResolve(true),
   });
+  useDialogFocusTrap({ initialFocus: true });
 
   return createPortal(
     <motion.div
