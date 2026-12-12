@@ -69,7 +69,7 @@
 
 La mayoría de las apps de notas piden una cuenta, una suscripción o tus datos en sus servidores. CyberNotes lo guarda todo en tu PC: un editor TipTap con atajos de markdown, imágenes y bloques de código; carpetas con iconos y colores; pestañas y notas flotantes para lo que necesitas a mano; búsqueda instantánea y guardado automático. Una contraseña maestra opcional bloquea la app cuando te alejas, y las copias automáticas en la carpeta que elijas mantienen a salvo cada nota e imagen. Construido con **Electron + React + TypeScript**.
 
-*Gratuito y de código abierto (GPLv3): sin anuncios, sin rastreo, sin telemetría y sin SDK de analítica. Solo disfrútalo.*
+*Gratuito y de código abierto (GPL-3.0-only): sin anuncios, sin rastreo, sin telemetría y sin SDK de analítica. Solo disfrútalo.*
 
 
 - **Privacidad:** consulta [PRIVACY.es.md](PRIVACY.es.md). CyberNotes no envía tus datos por su cuenta. Las únicas conexiones automáticas están listadas ahí y ninguna contiene datos personales.
