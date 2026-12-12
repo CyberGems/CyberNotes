@@ -43,7 +43,7 @@ import {
   Image as ImageIcon, Highlighter, Quote, Minus, Code,
   ChevronLeft, ChevronRight, Plus, Star, AlignLeft, AlignCenter, AlignRight, Braces, PanelLeft,
   Undo, Redo, Save, Upload, FileDown, FileText, Printer, Globe, X, ExternalLink, Pencil, Unlink, Scissors, Copy, Clipboard,
-   CheckSquare, Trash2, RemoveFormatting, BookPlus, AppWindow, RotateCcw,
+   CheckSquare, Trash2, RemoveFormatting, BookPlus, AppWindow, RotateCcw, FolderInput, Check,
     ArrowRight, ArrowLeft, ArrowUp, ArrowDown, ALargeSmall, AlignJustify, MoreHorizontal, Type,
     Eye, EyeOff, History, CaseUpper, PanelTop, Search, Replace, Play, MonitorPlay, Languages, Info, Sigma, Smile,
     type LucideIcon,
@@ -117,6 +117,7 @@ interface Props {
   showBackButton?: boolean;
   onBack?: () => void;
   onCloseTab?: (id: string) => void;
+  onMoveNote?: (noteId: string, folderId: string | null) => void | Promise<void>;
   onCloseOtherTabs?: (keepId: string) => void;
   onDuplicateNote?: (id: string) => void;
   onRequestDeleteNote?: (id: string) => void;
@@ -2225,6 +2226,7 @@ export default function NoteEditor({
   showBackButton = false,
   onBack,
   onCloseTab,
+  onMoveNote,
   onCloseOtherTabs,
   onDuplicateNote,
   onRequestDeleteNote,
@@ -5731,7 +5733,7 @@ export default function NoteEditor({
                     e.preventDefault();
                     e.stopPropagation();
                     const menuWidth = 190;
-                    const menuHeight = 230;
+                    const menuHeight = 460;
                     setTabContextMenu({
                       tabId,
                       x: Math.min(e.clientX, Math.max(8, window.innerWidth - menuWidth - 8)),
@@ -5890,6 +5892,8 @@ export default function NoteEditor({
           const tabIndex = openNoteIds.indexOf(tabContextMenu.tabId);
           const hasOtherTabs = openNoteIds.length > 1;
           const hasTabsToRight = tabIndex >= 0 && tabIndex < openNoteIds.length - 1;
+          const tabMenuNote = notes.find(n => n.id === tabContextMenu.tabId);
+          const tabCurrentFolderId = tabMenuNote?.folder_id ?? null;
           const itemStyle = (disabled = false): CSSProperties => ({
             display: 'flex',
             alignItems: 'center',
@@ -5918,6 +5922,8 @@ export default function NoteEditor({
                 onMouseDown={() => setTabContextMenu(null)}
               />
               <div
+                role="menu"
+                aria-label={tabMenuNote?.title || TRANSLATIONS[language].main.untitled}
                 className="glass-effect"
                 style={{
                   position: 'fixed',
@@ -5925,6 +5931,9 @@ export default function NoteEditor({
                   top: tabContextMenu.y,
                   zIndex: 100001,
                   minWidth: 190,
+                  maxWidth: 260,
+                  maxHeight: 'calc(100vh - 16px)',
+                  overflowY: 'auto',
                   padding: 5,
                   background: 'var(--bg-modal)',
                   border: '1px solid var(--border)',
@@ -5937,7 +5946,7 @@ export default function NoteEditor({
                   type="button"
                   disabled={!canReopenClosedTab}
                   style={itemStyle(!canReopenClosedTab)}
-                  onClick={() => runAction(onReopenClosedTab)}
+                  role="menuitem" onClick={() => runAction(onReopenClosedTab)}
                   onMouseEnter={event => { if (canReopenClosedTab) event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5947,7 +5956,7 @@ export default function NoteEditor({
                 <button
                   type="button"
                   style={itemStyle()}
-                  onClick={() => runAction(() => onCloseTab?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onCloseTab?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5957,7 +5966,7 @@ export default function NoteEditor({
                 <button
                   type="button"
                   style={itemStyle()}
-                  onClick={() => runAction(() => onDuplicateNote?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onDuplicateNote?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5967,7 +5976,7 @@ export default function NoteEditor({
                 <button
                   type="button"
                   style={{ ...itemStyle(), color: 'var(--danger)' }}
-                  onClick={() => runAction(() => onRequestDeleteNote?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onRequestDeleteNote?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { event.currentTarget.style.background = 'rgba(var(--danger-rgb, 239, 68, 68), 0.12)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5978,7 +5987,7 @@ export default function NoteEditor({
                   type="button"
                   disabled={!hasOtherTabs}
                   style={itemStyle(!hasOtherTabs)}
-                  onClick={() => runAction(() => onCloseOtherTabs?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onCloseOtherTabs?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { if (hasOtherTabs) event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5989,18 +5998,56 @@ export default function NoteEditor({
                   type="button"
                   disabled={!hasTabsToRight}
                   style={itemStyle(!hasTabsToRight)}
-                  onClick={() => runAction(() => onCloseTabsToRight?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onCloseTabsToRight?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { if (hasTabsToRight) event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <PanelLeft size={14} style={{ transform: 'rotate(180deg)' }} />
                   {TRANSLATIONS[language].editor.closeTabsToTheRight}
                 </button>
+                {onMoveNote && (
+                  <>
+                    <div style={{ height: 1, margin: '4px 6px', background: 'var(--border)' }} />
+                    <div style={{ padding: '4px 10px', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <FolderInput size={11} />
+                      <span>{TRANSLATIONS[language].noteList.moveTo2}</span>
+                    </div>
+                    <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        style={{ ...itemStyle(), gap: 6, padding: '6px 10px' }}
+                        onClick={() => runAction(() => { void onMoveNote(tabContextMenu.tabId, null); })}
+                        onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
+                        onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
+                      >
+                        <span style={{ flexShrink: 0 }}>📄</span>
+                        <span>{t.sidebar.allNotes}</span>
+                        {tabCurrentFolderId === null && <Check size={13} style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden="true" />}
+                      </button>
+                      {folders.map(f => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          role="menuitem"
+                          style={{ ...itemStyle(), gap: 6, padding: '6px 10px' }}
+                          onClick={() => runAction(() => { void onMoveNote(tabContextMenu.tabId, f.id); })}
+                          onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
+                          onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <FolderIcon name={f.icon} color={f.color} size={13} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
+                          {tabCurrentFolderId === f.id && <Check size={13} style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden="true" />}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div style={{ height: 1, margin: '4px 6px', background: 'var(--border)' }} />
                 <button
                   type="button"
                   style={itemStyle()}
-                  onClick={() => runAction(onCloseAllTabs)}
+                  role="menuitem" onClick={() => runAction(onCloseAllTabs)}
                   onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >

@@ -354,6 +354,40 @@ describe('NoteEditor tab hydration', () => {
     }
   });
 
+  it('moves the tab note to a folder (or unfiles it) from the tab context menu', async () => {
+    const onMoveNote = vi.fn();
+    const folders = [{ id: 'work', name: 'Trabajo', icon: 'folder', color: '#7c3aed', sort_order: 0, created_at: '2026-01-01' }];
+    const props: ComponentProps<typeof NoteEditor> = {
+      language: 'es', note, notes: [note], openNoteIds: ['first'], folders,
+      onSave: vi.fn(), onCreateNote: vi.fn(), onMoveNote,
+      layoutMode: 1, onToggleLayout: vi.fn(), showFloatingToolbar: false,
+    };
+    await act(async () => root!.render(<NoteEditor {...props} />));
+    const tab = container!.querySelector<HTMLElement>('[data-note-id="first"]')!;
+    const openMenu = async () => {
+      await act(async () => {
+        tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      });
+      return document.body.querySelector<HTMLElement>('[role="menu"]')!;
+    };
+    const menuButton = (text: string) =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('[role="menu"] button')].find(b => b.textContent?.includes(text))!;
+
+    const menu = await openMenu();
+    expect(menu).not.toBeNull();
+    // La nota está sin carpeta: «Todas las notas» lleva la marca de actual.
+    expect(menuButton('Todas las notas').querySelector('.lucide-check')).not.toBeNull();
+    expect(menuButton('Trabajo').querySelector('.lucide-check')).toBeNull();
+
+    await act(async () => { menuButton('Trabajo').click(); });
+    expect(onMoveNote).toHaveBeenCalledWith('first', 'work');
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+
+    await openMenu();
+    await act(async () => { menuButton('Todas las notas').click(); });
+    expect(onMoveNote).toHaveBeenLastCalledWith('first', null);
+  });
+
   it.each(['es', 'en'] as const)('positions More and export menus within the viewport (%s)', async language => {
     vi.stubGlobal('innerWidth', 320);
     vi.stubGlobal('innerHeight', 240);
