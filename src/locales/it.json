@@ -1457,7 +1457,10 @@
   },
   "errors": {
     "unexpected": "Si è verificato un errore imprevisto. I dettagli sono stati salvati nel log.",
-    "dismiss": "Ignora"
+    "dismiss": "Ignora",
+    "boundaryTitle": "Qualcosa è andato storto",
+    "boundaryMessage": "L'applicazione ha riscontrato un errore imprevisto e non può continuare.",
+    "boundaryRetry": "Ricarica l'applicazione"
   }
 }
 

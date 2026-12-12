@@ -1457,7 +1457,10 @@
   },
   "errors": {
     "unexpected": "Ocurrió un error inesperado. Los detalles se guardaron en el registro.",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "boundaryTitle": "Algo salió mal",
+    "boundaryMessage": "La aplicación encontró un error inesperado y no pudo continuar.",
+    "boundaryRetry": "Recargar la aplicación"
   }
 }
 

@@ -1457,7 +1457,10 @@
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Details were saved to the log.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "boundaryTitle": "Something went wrong",
+    "boundaryMessage": "The application hit an unexpected error and could not continue.",
+    "boundaryRetry": "Reload the application"
   }
 }
 

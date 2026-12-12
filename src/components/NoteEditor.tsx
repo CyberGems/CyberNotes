@@ -1145,6 +1145,7 @@ export function WordFontSizeSelect({
   const [focused, setFocused] = useState(false);
   const justFocusedRef = useRef(false);
   const anchorRef = useRef<HTMLDivElement | null>(null);
+  const inputMenu = useInputContextMenu(language);
   const menuStyle = useWordMenuPosition(open, anchorRef, { dropUp, minWidth: 72, align: 'right', width: 120 });
   // Suscripción fina: sin re-render por transacción del shell, este combo
   // necesita actualizarse por sí solo cuando cambian el tamaño directo de la
@@ -1198,6 +1199,7 @@ export function WordFontSizeSelect({
       <input
         value={shown}
         inputMode="numeric"
+        onContextMenu={inputMenu.onContextMenu}
         aria-label={t.editor.fontSize}
         placeholder="—"
         onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
@@ -1263,6 +1265,7 @@ export function WordFontSizeSelect({
           {sizeBox}
         </Tooltip>
       )}
+      {inputMenu.menu}
       {open && createPortal(
         <>
           <div
@@ -5305,12 +5308,12 @@ export default function NoteEditor({
   const kbBadgeStyle = (active: boolean): CSSProperties => ({
     display: 'inline-flex',
     alignItems: 'center',
-    padding: '2px 6px',
+    padding: '4px 8px',
     borderRadius: 999,
     border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
     background: active ? 'var(--accent-dim)' : 'rgba(255,255,255,0.03)',
     color: active ? 'var(--accent-light)' : 'var(--text-muted)',
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: 700,
     fontFamily: 'inherit',
     letterSpacing: 0.2,
@@ -5839,7 +5842,7 @@ export default function NoteEditor({
                     </span>
                   </button>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, position: 'relative' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, position: 'relative' }}>
                     <button
                       type="button"
                       className="tab-close-btn"

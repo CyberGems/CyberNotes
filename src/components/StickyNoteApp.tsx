@@ -1980,7 +1980,7 @@ export default function StickyNoteApp({ noteId }: Props) {
                   }}
                 />
                 {saveTime && (
-                  <span style={{ fontSize: 9, fontVariantNumeric: 'tabular-nums', color: 'rgba(255, 255, 255, 0.58)', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: 10, fontVariantNumeric: 'tabular-nums', color: 'rgba(255, 255, 255, 0.58)', whiteSpace: 'nowrap' }}>
                     {saveTime}
                   </span>
                 )}

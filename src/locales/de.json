@@ -1457,7 +1457,10 @@
   },
   "errors": {
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Die Details wurden im Protokoll gespeichert.",
-    "dismiss": "Verwerfen"
+    "dismiss": "Verwerfen",
+    "boundaryTitle": "Etwas ist schiefgelaufen",
+    "boundaryMessage": "Die Anwendung ist auf einen unerwarteten Fehler gestoßen und kann nicht fortfahren.",
+    "boundaryRetry": "Anwendung neu laden"
   }
 }
 
