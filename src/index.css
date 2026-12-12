@@ -2558,8 +2558,8 @@ html.tab-dragging * {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   color: var(--text-muted);
   background: transparent;
@@ -6086,8 +6086,8 @@ body.sticky-is-dragging * {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 50%;
@@ -6100,13 +6100,13 @@ body.sticky-is-dragging * {
 }
 
 .delete-note-btn.is-compact {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 
 .delete-note-btn.is-dense {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 
 .note-item:hover .delete-note-btn,

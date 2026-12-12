@@ -5308,12 +5308,12 @@ export default function NoteEditor({
   const kbBadgeStyle = (active: boolean): CSSProperties => ({
     display: 'inline-flex',
     alignItems: 'center',
-    padding: '2px 6px',
+    padding: '4px 8px',
     borderRadius: 999,
     border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
     background: active ? 'var(--accent-dim)' : 'rgba(255,255,255,0.03)',
     color: active ? 'var(--accent-light)' : 'var(--text-muted)',
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: 700,
     fontFamily: 'inherit',
     letterSpacing: 0.2,
@@ -5842,7 +5842,7 @@ export default function NoteEditor({
                     </span>
                   </button>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, position: 'relative' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, position: 'relative' }}>
                     <button
                       type="button"
                       className="tab-close-btn"
