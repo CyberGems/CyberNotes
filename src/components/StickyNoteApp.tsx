@@ -288,6 +288,7 @@ function StickyFooterBtn({
         onClick={onClick}
         disabled={disabled}
         aria-label={label}
+        aria-pressed={active || undefined}
         style={{
           background: active && accentGlow ? accentGlow : 'transparent',
           color: active && accent ? accent : idle,
