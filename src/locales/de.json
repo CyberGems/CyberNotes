@@ -400,11 +400,8 @@
       "save": "Speichern"
     },
     "capsLockOnHint": "Feststelltaste an (zum Ändern klicken)",
-    "capsLockOffHint": "Feststelltaste aus (zum Ändern klicken)",
     "numLockOnHint": "Num-Taste an (zum Ändern klicken)",
-    "numLockOffHint": "Num-Taste aus (zum Ändern klicken)",
     "overtypeOnHint": "Überschreiben an (zum Ändern klicken)",
-    "insertOnHint": "Einfügen (zum Ändern klicken)",
     "charactersCount": "{chars} Zeichen",
     "textFieldActions": "Aktionen im Textfeld"
   },
@@ -1463,3 +1460,4 @@
     "dismiss": "Verwerfen"
   }
 }
+

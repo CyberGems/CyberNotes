@@ -750,7 +750,10 @@ export default function NoteList({
   }, [sortedNotes, isolateFloatingNotes, openStickyIds]);
 
   const isGroupingActive = groupByDate && (sortBy === 'updated' || sortBy === 'created');
-  const showFloatingSection = floatingNotes.length > 0;
+  // Un solo criterio cada vez: con la agrupación por fecha activa, las notas
+  // van todas a sus cubos de fecha (favoritas y flotantes se reconocen por
+  // sus iconos); la sección de flotantes solo aparece sin agrupación.
+  const showFloatingSection = floatingNotes.length > 0 && !isGroupingActive;
   const useGroupLayout = isGroupingActive || showFloatingSection;
 
   const noteGroups = useMemo<NoteGroup[]>(() => {
@@ -773,33 +776,7 @@ export default function NoteList({
     const startOf7Days = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
     const startOf30Days = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
 
-    const notesForDateGroups: Note[] = [];
-
-    if (isFavoriteFolder || isUnfiledFolder) {
-      notesForDateGroups.push(...regularNotes);
-    } else {
-      const pinnedNotes: Note[] = [];
-      const unpinnedNotes: Note[] = [];
-
-      for (const note of regularNotes) {
-        if (note.pinned) {
-          pinnedNotes.push(note);
-        } else {
-          unpinnedNotes.push(note);
-        }
-      }
-
-      if (pinnedNotes.length > 0) {
-        groups.push({
-          key: 'pinned',
-          label: t.sidebar.favorites,
-          isPinnedGroup: true,
-          notes: pinnedNotes,
-        });
-      }
-
-      notesForDateGroups.push(...unpinnedNotes);
-    }
+    const notesForDateGroups: Note[] = [...sortedNotes];
 
     const groupMap = new Map<string, NoteGroup>();
 
@@ -825,7 +802,7 @@ export default function NoteList({
     }
 
     return groups;
-  }, [floatingNotes, regularNotes, isGroupingActive, showFloatingSection, sortBy, language, isFavoriteFolder, isUnfiledFolder, t.sidebar.stickyNotes, t.sidebar.favorites]);
+  }, [floatingNotes, sortedNotes, isGroupingActive, showFloatingSection, sortBy, language, t.sidebar.stickyNotes]);
 
   // Si la nota seleccionada está en un grupo colapsado, expandirlo automáticamente.
   // Solo al CAMBIAR de selección: si el usuario contrae a mano el grupo que

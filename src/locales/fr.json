@@ -400,11 +400,8 @@
       "save": "Enregistrer"
     },
     "capsLockOnHint": "Verr. maj. activé (cliquer pour changer)",
-    "capsLockOffHint": "Verr. maj. désactivé (cliquer pour changer)",
     "numLockOnHint": "Verr. num. activé (cliquer pour changer)",
-    "numLockOffHint": "Verr. num. désactivé (cliquer pour changer)",
     "overtypeOnHint": "Refrappe activée (cliquer pour changer)",
-    "insertOnHint": "Insertion (cliquer pour changer)",
     "charactersCount": "{chars} caractères",
     "textFieldActions": "Actions du champ de texte"
   },
@@ -1463,3 +1460,4 @@
     "dismiss": "Ignorer"
   }
 }
+

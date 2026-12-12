@@ -701,6 +701,7 @@ export default function TitleBar({
       >
         {!capsOn && (
           <WelcomeGreeting
+            className="welcome-greeting-in-titlebar"
             language={language}
             name={displayName}
             style={{
