@@ -638,7 +638,8 @@ export default function Sidebar({
                   e.currentTarget.blur();
                 }
               }}
-              placeholder={`${t.general.search} (Ctrl+F)`}
+              placeholder={t.general.search}
+              aria-keyshortcuts="Control+F"
               className="input"
               onContextMenu={inputMenu.onContextMenu}
               style={{ padding: '7px 10px 7px 32px', paddingRight: searchQuery ? 30 : 12, fontSize: 'calc(12px * var(--ui-scale))' }}

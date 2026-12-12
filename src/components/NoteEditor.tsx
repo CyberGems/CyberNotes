@@ -32,7 +32,6 @@ import { ImageCaret } from '../utils/imageCaret';
 import { cutSelectedImage } from '../utils/editorClipboard';
 import { removeSelectedImage } from '../utils/editorImages';
 import { createMinimapMirror, getMinimapGeometry } from '../utils/minimap';
-import { balancedToolbarBreak } from '../utils/balanceToolbar';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
@@ -44,7 +43,7 @@ import {
   Image as ImageIcon, Highlighter, Quote, Minus, Code,
   ChevronLeft, ChevronRight, Plus, Star, AlignLeft, AlignCenter, AlignRight, Braces, PanelLeft,
   Undo, Redo, Save, Upload, FileDown, FileText, Printer, Globe, X, ExternalLink, Pencil, Unlink, Scissors, Copy, Clipboard,
-   CheckSquare, Trash2, RemoveFormatting, BookPlus, AppWindow, RotateCcw,
+   CheckSquare, Trash2, RemoveFormatting, BookPlus, AppWindow, RotateCcw, FolderInput, Check,
     ArrowRight, ArrowLeft, ArrowUp, ArrowDown, ALargeSmall, AlignJustify, MoreHorizontal, Type,
     Eye, EyeOff, History, CaseUpper, PanelTop, Search, Replace, Play, MonitorPlay, Languages, Info, Sigma, Smile,
     type LucideIcon,
@@ -118,6 +117,7 @@ interface Props {
   showBackButton?: boolean;
   onBack?: () => void;
   onCloseTab?: (id: string) => void;
+  onMoveNote?: (noteId: string, folderId: string | null) => void | Promise<void>;
   onCloseOtherTabs?: (keepId: string) => void;
   onDuplicateNote?: (id: string) => void;
   onRequestDeleteNote?: (id: string) => void;
@@ -2226,6 +2226,7 @@ export default function NoteEditor({
   showBackButton = false,
   onBack,
   onCloseTab,
+  onMoveNote,
   onCloseOtherTabs,
   onDuplicateNote,
   onRequestDeleteNote,
@@ -3096,6 +3097,12 @@ export default function NoteEditor({
   const moreMenuStyle = useWordMenuPosition(showMoreMenu, moreMenuAnchorRef, { dropUp: false, minWidth: 240, align: 'right', maxHeight: 320 });
   const [toolbarMenu, setToolbarMenu] = useState<{ x: number; y: number; id: ToolbarItemId; inMore: boolean } | null>(null);
   const hiddenToolbarSet = useMemo(() => new Set(hiddenToolbarIds.filter(isToolbarItemId)), [hiddenToolbarIds]);
+  // Desbordamiento por ancho: controles que no caben en una fila pasan a
+  // "Más" sin tocar las preferencias guardadas del usuario.
+  const [toolbarOverflowIds, setToolbarOverflowIds] = useState<ToolbarItemId[]>([]);
+  const toolbarUnitWidthsRef = useRef(new Map<ToolbarItemId, number>());
+  const toolbarWidthScaleRef = useRef(uiScale);
+  const overflowToolbarSet = useMemo(() => new Set(toolbarOverflowIds), [toolbarOverflowIds]);
 
   const openToolbarMenu = useCallback((e: React.MouseEvent, id: ToolbarItemId, inMore: boolean) => {
     e.preventDefault();
@@ -5295,6 +5302,23 @@ export default function NoteEditor({
 
   const t = TRANSLATIONS[language];
 
+  const kbBadgeStyle = (active: boolean): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '2px 6px',
+    borderRadius: 999,
+    border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+    background: active ? 'var(--accent-dim)' : 'rgba(255,255,255,0.03)',
+    color: active ? 'var(--accent-light)' : 'var(--text-muted)',
+    fontSize: 9,
+    fontWeight: 700,
+    fontFamily: 'inherit',
+    letterSpacing: 0.2,
+    opacity: active ? 1 : 0.72,
+    userSelect: 'none',
+    cursor: 'pointer',
+  });
+
   const saveStatusLabel = saveStatus === 'error'
     ? t.editor.saveError
     : saveStatus === 'saving'
@@ -5305,7 +5329,7 @@ export default function NoteEditor({
   const saveDate = lastSavedAt ? new Date(lastSavedAt) : null;
   const hasValidSaveDate = !!saveDate && Number.isFinite(saveDate.getTime());
   const saveTime = hasValidSaveDate
-    ? saveDate!.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+    ? saveDate!.toLocaleTimeString(intlLocale(language), { hour: 'numeric', minute: '2-digit', hour12: true })
     : '';
   const fullSaveTimestamp = hasValidSaveDate
     ? saveDate!.toLocaleString(intlLocale(language), { dateStyle: 'medium', timeStyle: 'short' })
@@ -5331,9 +5355,9 @@ export default function NoteEditor({
   ).reduce((widest, label) => (label.length > widest.length ? label : widest));
 
   const renderedToolbarGroups = TOOLBAR_GROUPS
-    .map((group) => group.filter((gid) => !hiddenToolbarSet.has(gid)))
+    .map((group) => group.filter((gid) => !hiddenToolbarSet.has(gid) && !overflowToolbarSet.has(gid)))
     .filter((group) => group.length > 0);
-  const hiddenToolbarItems = TOOLBAR_ITEMS.filter((d) => hiddenToolbarSet.has(d.id));
+  const moreToolbarItems = TOOLBAR_ITEMS.filter((d) => hiddenToolbarSet.has(d.id) || overflowToolbarSet.has(d.id));
   const toolbarItemLabel = (id: ToolbarItemId): string => {
     const def = TOOLBAR_ITEMS.find((d) => d.id === id);
     return def ? toolbarLabel(def.id, language) : id;
@@ -5497,20 +5521,48 @@ export default function NoteEditor({
   const formattingToolbarRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const toolbar = formattingToolbarRef.current;
-    if (!toolbar || !editor) return;
+    if (!toolbar || !editor || typeof ResizeObserver === 'undefined') return;
+    // Al cambiar la escala, los anchos medidos ya no valen: se descartan y
+    // los controles desbordados re-entran para medirse de nuevo.
+    if (toolbarWidthScaleRef.current !== uiScale) {
+      toolbarWidthScaleRef.current = uiScale;
+      toolbarUnitWidthsRef.current.clear();
+    }
+    const widths = toolbarUnitWidthsRef.current;
     const update = () => {
-      const units = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit]'));
-      const breaks = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-break]'));
       const style = getComputedStyle(toolbar);
       const available = toolbar.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
       const gap = parseFloat(style.columnGap || '0') || 0;
       if (available <= 0) return;
-      const next = balancedToolbarBreak(units.map(unit => unit.getBoundingClientRect().width), available, gap);
-      breaks.forEach((element, index) => {
-        const display = index === next ? 'block' : 'none';
-        if (element.style.display !== display) element.style.display = display;
-        units[index]?.classList.toggle('is-row-start', index === next);
+      toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit][data-toolbar-id]').forEach((unit) => {
+        const id = unit.dataset.toolbarId as ToolbarItemId;
+        if (id) widths.set(id, unit.getBoundingClientRect().width);
       });
+      const moreAnchorWidth = moreMenuAnchorRef.current?.getBoundingClientRect().width ?? 0;
+      const reserve = hiddenToolbarSet.size > 0 || toolbarOverflowIds.length > 0
+        ? moreAnchorWidth + (moreAnchorWidth > 0 ? gap : 0)
+        : 0;
+      const limit = available - reserve;
+      const nextOverflow: ToolbarItemId[] = [];
+      let used = 0;
+      let overflowing = false;
+      for (const gid of TOOLBAR_GROUPS.flat()) {
+        if (hiddenToolbarSet.has(gid)) continue;
+        if (overflowing) {
+          nextOverflow.push(gid);
+          continue;
+        }
+        const width = widths.get(gid) ?? 0;
+        const nextUsed = used === 0 ? width : used + gap + width;
+        if (used > 0 && nextUsed > limit) {
+          overflowing = true;
+          nextOverflow.push(gid);
+        } else {
+          used = nextUsed;
+        }
+      }
+      setToolbarOverflowIds(prev =>
+        prev.length === nextOverflow.length && prev.every((id, i) => id === nextOverflow[i]) ? prev : nextOverflow);
     };
     update();
     let frame = 0;
@@ -5520,7 +5572,7 @@ export default function NoteEditor({
     observer.observe(toolbar);
     toolbar.querySelectorAll(':scope > [data-formatting-unit]').forEach(unit => observer.observe(unit));
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
-  }, [editor, note?.id, hiddenToolbarIds, uiScale]);
+  }, [editor, note?.id, hiddenToolbarIds, uiScale, toolbarOverflowIds, hiddenToolbarSet]);
 
   const noteTabs = (
     <>
@@ -5681,7 +5733,7 @@ export default function NoteEditor({
                     e.preventDefault();
                     e.stopPropagation();
                     const menuWidth = 190;
-                    const menuHeight = 230;
+                    const menuHeight = 460;
                     setTabContextMenu({
                       tabId,
                       x: Math.min(e.clientX, Math.max(8, window.innerWidth - menuWidth - 8)),
@@ -5814,6 +5866,10 @@ export default function NoteEditor({
             })}
 
           </div>
+          <Tooltip label={TRANSLATIONS[language].emptyState.newNote} placement="bottom">
+            <button type="button" className="tab-new-btn" onClick={onCreateNote}
+              aria-label={TRANSLATIONS[language].emptyState.newNote}><Plus size={14} /></button>
+          </Tooltip>
           </div>
           <div className="tab-bar-actions">
             {(tabEdges.left || tabEdges.right) && (
@@ -5827,10 +5883,6 @@ export default function NoteEditor({
                   onClick={event => { if (event.detail === 0) scrollTabs(1); }}><ChevronRight size={15} /></button>
               </Tooltip>
             )}
-            <Tooltip label={TRANSLATIONS[language].emptyState.newNote} placement="bottom">
-              <button type="button" className="tab-new-btn" onClick={onCreateNote}
-                aria-label={TRANSLATIONS[language].emptyState.newNote}><Plus size={14} /></button>
-            </Tooltip>
           </div>
         </div>
       )}
@@ -5840,6 +5892,8 @@ export default function NoteEditor({
           const tabIndex = openNoteIds.indexOf(tabContextMenu.tabId);
           const hasOtherTabs = openNoteIds.length > 1;
           const hasTabsToRight = tabIndex >= 0 && tabIndex < openNoteIds.length - 1;
+          const tabMenuNote = notes.find(n => n.id === tabContextMenu.tabId);
+          const tabCurrentFolderId = tabMenuNote?.folder_id ?? null;
           const itemStyle = (disabled = false): CSSProperties => ({
             display: 'flex',
             alignItems: 'center',
@@ -5868,6 +5922,8 @@ export default function NoteEditor({
                 onMouseDown={() => setTabContextMenu(null)}
               />
               <div
+                role="menu"
+                aria-label={tabMenuNote?.title || TRANSLATIONS[language].main.untitled}
                 className="glass-effect"
                 style={{
                   position: 'fixed',
@@ -5875,6 +5931,9 @@ export default function NoteEditor({
                   top: tabContextMenu.y,
                   zIndex: 100001,
                   minWidth: 190,
+                  maxWidth: 260,
+                  maxHeight: 'calc(100vh - 16px)',
+                  overflowY: 'auto',
                   padding: 5,
                   background: 'var(--bg-modal)',
                   border: '1px solid var(--border)',
@@ -5887,7 +5946,7 @@ export default function NoteEditor({
                   type="button"
                   disabled={!canReopenClosedTab}
                   style={itemStyle(!canReopenClosedTab)}
-                  onClick={() => runAction(onReopenClosedTab)}
+                  role="menuitem" onClick={() => runAction(onReopenClosedTab)}
                   onMouseEnter={event => { if (canReopenClosedTab) event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5897,7 +5956,7 @@ export default function NoteEditor({
                 <button
                   type="button"
                   style={itemStyle()}
-                  onClick={() => runAction(() => onCloseTab?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onCloseTab?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5907,7 +5966,7 @@ export default function NoteEditor({
                 <button
                   type="button"
                   style={itemStyle()}
-                  onClick={() => runAction(() => onDuplicateNote?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onDuplicateNote?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5917,7 +5976,7 @@ export default function NoteEditor({
                 <button
                   type="button"
                   style={{ ...itemStyle(), color: 'var(--danger)' }}
-                  onClick={() => runAction(() => onRequestDeleteNote?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onRequestDeleteNote?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { event.currentTarget.style.background = 'rgba(var(--danger-rgb, 239, 68, 68), 0.12)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5928,7 +5987,7 @@ export default function NoteEditor({
                   type="button"
                   disabled={!hasOtherTabs}
                   style={itemStyle(!hasOtherTabs)}
-                  onClick={() => runAction(() => onCloseOtherTabs?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onCloseOtherTabs?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { if (hasOtherTabs) event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -5939,18 +5998,56 @@ export default function NoteEditor({
                   type="button"
                   disabled={!hasTabsToRight}
                   style={itemStyle(!hasTabsToRight)}
-                  onClick={() => runAction(() => onCloseTabsToRight?.(tabContextMenu.tabId))}
+                  role="menuitem" onClick={() => runAction(() => onCloseTabsToRight?.(tabContextMenu.tabId))}
                   onMouseEnter={event => { if (hasTabsToRight) event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
                   <PanelLeft size={14} style={{ transform: 'rotate(180deg)' }} />
                   {TRANSLATIONS[language].editor.closeTabsToTheRight}
                 </button>
+                {onMoveNote && (
+                  <>
+                    <div style={{ height: 1, margin: '4px 6px', background: 'var(--border)' }} />
+                    <div style={{ padding: '4px 10px', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <FolderInput size={11} />
+                      <span>{TRANSLATIONS[language].noteList.moveTo2}</span>
+                    </div>
+                    <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        style={{ ...itemStyle(), gap: 6, padding: '6px 10px' }}
+                        onClick={() => runAction(() => { void onMoveNote(tabContextMenu.tabId, null); })}
+                        onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
+                        onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
+                      >
+                        <span style={{ flexShrink: 0 }}>📄</span>
+                        <span>{t.sidebar.allNotes}</span>
+                        {tabCurrentFolderId === null && <Check size={13} style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden="true" />}
+                      </button>
+                      {folders.map(f => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          role="menuitem"
+                          style={{ ...itemStyle(), gap: 6, padding: '6px 10px' }}
+                          onClick={() => runAction(() => { void onMoveNote(tabContextMenu.tabId, f.id); })}
+                          onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
+                          onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <FolderIcon name={f.icon} color={f.color} size={13} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
+                          {tabCurrentFolderId === f.id && <Check size={13} style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden="true" />}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div style={{ height: 1, margin: '4px 6px', background: 'var(--border)' }} />
                 <button
                   type="button"
                   style={itemStyle()}
-                  onClick={() => runAction(onCloseAllTabs)}
+                  role="menuitem" onClick={() => runAction(onCloseAllTabs)}
                   onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg-hover)'; }}
                   onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}
                 >
@@ -6096,34 +6193,16 @@ export default function NoteEditor({
                 e.stopPropagation();
               }}
               placeholder={t.editor.placeholderTitle}
+              aria-label={t.editor.placeholderTitle}
               className="title-input"
               maxLength={NOTE_TITLE_MAX_LENGTH}
               style={{
-                width: '100%',
-                fontSize: 'calc(26px * var(--ui-scale))',
-                fontWeight: 700,
-                background: 'rgba(255, 255, 255, 0.02)',
-                border: identityBorder,
-                outline: 'none',
-                color: 'var(--text-primary)',
+                // La identidad (favorito/flotante) tiñe borde y glow solo
+                // cuando aplica; el resto del aspecto vive en .title-input.
+                ['--title-border' as string]: pinned || isFloatingNote ? identityBorder : 'transparent',
+                ['--title-glow' as string]: pinned || isFloatingNote ? identityGlow : 'none',
                 opacity: readOnly ? 0.6 : 1,
-                marginBottom: 4,
-                letterSpacing: '-0.02em',
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-md)',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: identityGlow,
-              }}
-              onFocus={e => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                e.currentTarget.style.borderColor = 'var(--accent)';
-                e.currentTarget.style.boxShadow = '0 0 10px var(--accent-glow), inset 0 1px 3px rgba(0,0,0,0.2)';
-              }}
-              onBlur={e => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)';
-                e.currentTarget.style.border = identityBorder;
-                e.currentTarget.style.boxShadow = identityGlow;
-              }}
+              } as CSSProperties}
             />
           </div>
           
@@ -6330,17 +6409,15 @@ export default function NoteEditor({
             <>
               {renderedToolbarGroups.map((group, gi) => group.map((gid, index) => (
                 <Fragment key={gid}>
-                  <div data-formatting-break style={{ display: 'none' }} aria-hidden="true" />
-                  <div data-formatting-unit className="formatting-toolbar-unit">
+                  <div data-formatting-unit data-toolbar-id={gid} className="formatting-toolbar-unit">
                     {gi > 0 && index === 0 && <div className="formatting-toolbar-divider" aria-hidden="true" />}
                     {renderToolbarControl(gid)}
                   </div>
                 </Fragment>
               )))}
 
-              {hiddenToolbarItems.length > 0 && (
+              {moreToolbarItems.length > 0 && (
                 <>
-                <div data-formatting-break style={{ display: 'none' }} aria-hidden="true" />
                 <div data-formatting-unit className="formatting-toolbar-unit" style={{ position: 'relative' }}>
                   {(() => {
                     const moreTipOff = !!toolbarMenu || showMoreMenu;
@@ -6362,12 +6439,12 @@ export default function NoteEditor({
                           fontSize: 8.5, fontWeight: 800, lineHeight: '13px', textAlign: 'center',
                           padding: '0 2px',
                         }}>
-                          {hiddenToolbarItems.length}
+                          {moreToolbarItems.length}
                         </span>
                       </button>
                     );
                     return moreTipOff ? moreTrigger : (
-                      <Tooltip label={fill(TRANSLATIONS[language].editor.moreLength, { length: hiddenToolbarItems.length })} placement="bottom">
+                      <Tooltip label={fill(TRANSLATIONS[language].editor.moreLength, { length: moreToolbarItems.length })} placement="bottom">
                         {moreTrigger}
                       </Tooltip>
                     );
@@ -6384,7 +6461,7 @@ export default function NoteEditor({
                         display: 'flex', flexDirection: 'column', gap: 2,
                         userSelect: 'none', WebkitUserSelect: 'none',
                       }}>
-                        {hiddenToolbarItems.map((def) => (
+                        {moreToolbarItems.map((def) => (
                           <div
                             key={def.id}
                             role="button"
@@ -7202,93 +7279,60 @@ export default function NoteEditor({
         {/* Indicadores de teclado (clic para cambiar) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           {showKeyboardIndicators && <>
+          {isCapsLockActive && (
           <Tooltip
             placement="top"
-            label={isCapsLockActive
-              ? TRANSLATIONS[language].editor.capsLockOnHint
-              : TRANSLATIONS[language].editor.capsLockOffHint}
+            label={TRANSLATIONS[language].editor.capsLockOnHint}
           >
-            <span
+            <button
+              type="button"
               className="kb-badge"
+              aria-label={TRANSLATIONS[language].editor.capsLockOnHint}
+              aria-pressed={true}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { void handleCapsBadgeClick(); }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '2px 6px',
-                borderRadius: 999,
-                border: `1px solid ${isCapsLockActive ? 'var(--accent)' : 'var(--border)'}`,
-                background: isCapsLockActive ? 'var(--accent-dim)' : 'rgba(255,255,255,0.03)',
-                color: isCapsLockActive ? 'var(--accent-light)' : 'var(--text-muted)',
-                fontSize: 9,
-                fontWeight: 700,
-                letterSpacing: 0.2,
-                opacity: isCapsLockActive ? 1 : 0.72,
-                userSelect: 'none',
-                cursor: 'pointer',
-              }}
+              style={kbBadgeStyle(true)}
             >
-              <span>CAPS</span>
-            </span>
+              CAPS
+            </button>
           </Tooltip>
+          )}
+          {isNumLockActive && (
           <Tooltip
             placement="top"
-            label={isNumLockActive
-              ? TRANSLATIONS[language].editor.numLockOnHint
-              : TRANSLATIONS[language].editor.numLockOffHint}
+            label={TRANSLATIONS[language].editor.numLockOnHint}
           >
-            <span
+            <button
+              type="button"
               className="kb-badge"
+              aria-label={TRANSLATIONS[language].editor.numLockOnHint}
+              aria-pressed={true}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { void handleNumBadgeClick(); }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '2px 6px',
-                borderRadius: 999,
-                border: `1px solid ${isNumLockActive ? 'var(--accent)' : 'var(--border)'}`,
-                background: isNumLockActive ? 'var(--accent-dim)' : 'rgba(255,255,255,0.03)',
-                color: isNumLockActive ? 'var(--accent-light)' : 'var(--text-muted)',
-                fontSize: 9,
-                fontWeight: 700,
-                letterSpacing: 0.2,
-                opacity: isNumLockActive ? 1 : 0.72,
-                userSelect: 'none',
-                cursor: 'pointer',
-              }}
+              style={kbBadgeStyle(true)}
             >
-              <span>NUM</span>
-            </span>
+              NUM
+            </button>
           </Tooltip>
+          )}
+          {isOvertype && (
           <Tooltip
             placement="top"
-            label={isOvertype
-              ? TRANSLATIONS[language].editor.overtypeOnHint
-              : TRANSLATIONS[language].editor.insertOnHint}
+            label={TRANSLATIONS[language].editor.overtypeOnHint}
           >
-            <span
+            <button
+              type="button"
               className="kb-badge"
+              aria-label={TRANSLATIONS[language].editor.overtypeOnHint}
+              aria-pressed={true}
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleInsBadgeClick}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '2px 6px',
-                borderRadius: 999,
-                border: `1px solid ${isOvertype ? 'var(--accent)' : 'var(--border)'}`,
-                background: isOvertype ? 'var(--accent-dim)' : 'rgba(255,255,255,0.03)',
-                color: isOvertype ? 'var(--accent-light)' : 'var(--text-muted)',
-                fontSize: 9,
-                fontWeight: 700,
-                letterSpacing: 0.2,
-                opacity: isOvertype ? 1 : 0.72,
-                userSelect: 'none',
-                cursor: 'pointer',
-              }}
+              style={kbBadgeStyle(true)}
             >
-              <span>INS</span>
-            </span>
+              INS
+            </button>
           </Tooltip>
+          )}
           {/* Separador: el selector de diccionario es otra familia, no un indicador de tecla. */}
           <span
             aria-hidden="true"
@@ -7318,7 +7362,8 @@ export default function NoteEditor({
                   label={fill(TRANSLATIONS[language].editor.lineLineColumnCol, { line: lineInfo.line, col: lineInfo.col })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
-                    {lineInfo.line}:{lineInfo.col}
+                    <span className="sr-only">{fill(TRANSLATIONS[language].editor.lineLineColumnCol, { line: lineInfo.line, col: lineInfo.col })}</span>
+                    <span aria-hidden="true">{lineInfo.line}:{lineInfo.col}</span>
                   </span>
                 </Tooltip>
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>
@@ -7327,7 +7372,8 @@ export default function NoteEditor({
                   label={fill(TRANSLATIONS[language].editor.totalLinesTotal, { total: lineInfo.total })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
-                    {lineInfo.total}L
+                    <span className="sr-only">{fill(TRANSLATIONS[language].editor.totalLinesTotal, { total: lineInfo.total })}</span>
+                    <span aria-hidden="true">{lineInfo.total}L</span>
                   </span>
                 </Tooltip>
               </>
@@ -7342,7 +7388,8 @@ export default function NoteEditor({
                   label={fill(TRANSLATIONS[language].editor.wordCount, { words: textMetrics.words.toLocaleString(intlLocale(language)) })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
-                    {textMetrics.words}{TRANSLATIONS[language].editor.w}
+                    <span className="sr-only">{fill(TRANSLATIONS[language].editor.wordCount, { words: textMetrics.words.toLocaleString(intlLocale(language)) })}</span>
+                    <span aria-hidden="true">{textMetrics.words}{TRANSLATIONS[language].editor.w}</span>
                   </span>
                 </Tooltip>
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>
@@ -7351,7 +7398,8 @@ export default function NoteEditor({
                   label={fill(TRANSLATIONS[language].editor.charactersCount, { chars: textMetrics.chars.toLocaleString(intlLocale(language)) })}
                 >
                   <span style={{ cursor: 'default', padding: '0 6px', opacity: 0.9 }}>
-                    {textMetrics.chars}c
+                    <span className="sr-only">{fill(TRANSLATIONS[language].editor.charactersCount, { chars: textMetrics.chars.toLocaleString(intlLocale(language)) })}</span>
+                    <span aria-hidden="true">{textMetrics.chars}c</span>
                   </span>
                 </Tooltip>
                 <span style={{ opacity: 0.25, userSelect: 'none' }}>·</span>

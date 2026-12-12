@@ -309,7 +309,7 @@ describe('NoteEditor tab hydration', () => {
     expect(props.onSave).not.toHaveBeenCalled();
   });
 
-  it('rebalances on resize without changing toolbar preferences or moving More out of order', async () => {
+  it('overflows a single-row toolbar into More on resize without changing toolbar preferences', async () => {
     const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
     vi.stubGlobal('ResizeObserver', class {
       entry: typeof observers[number];
@@ -334,22 +334,58 @@ describe('NoteEditor tab hydration', () => {
       await act(async () => root!.render(<NoteEditor {...props} />));
       const toolbar = container!.querySelector<HTMLElement>('.formatting-toolbar')!;
       const units = () => [...toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit]')];
-      const activeBreaks = () => [...toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-break]')].filter(element => element.style.display === 'block');
-      expect(activeBreaks()).toHaveLength(1);
+      const badge = () => container!.querySelector('[aria-label="Más controles del editor"]')?.textContent?.trim();
+      // Anchos del mock: 120 + 30 por unidad. A 550px (reserva del disparador
+      // "Más": 30) caben 14 controles; desbordan 14 + los 2 ocultos a mano.
+      expect(badge()).toBe('16');
+      expect(units()).toHaveLength(15);
       expect(units()[units().length - 1]?.querySelector('[aria-label="Más controles del editor"]')).not.toBeNull();
       const update = async () => act(async () => {
         observers.filter(observer => observer.targets.includes(toolbar)).forEach(observer => observer.callback([], {} as ResizeObserver));
         vi.advanceTimersToNextFrame();
       });
-      width = 2000; await update(); expect(activeBreaks()).toHaveLength(0);
-      width = 200; await update(); expect(activeBreaks()).toHaveLength(0);
-      width = 550; await update(); expect(activeBreaks()).toHaveLength(1);
+      width = 2000; await update(); expect(badge()).toBe('2'); expect(units()).toHaveLength(29);
+      width = 200; await update(); expect(badge()).toBe('28'); expect(units()).toHaveLength(3);
+      width = 550; await update(); expect(badge()).toBe('16');
       expect(changed).not.toHaveBeenCalled();
-      expect(container!.querySelector('[aria-label="Más controles del editor"]')?.textContent?.trim()).toBe('2');
     } finally {
       if (descriptor) Object.defineProperty(Element.prototype, 'clientWidth', descriptor);
       else Reflect.deleteProperty(Element.prototype, 'clientWidth');
     }
+  });
+
+  it('moves the tab note to a folder (or unfiles it) from the tab context menu', async () => {
+    const onMoveNote = vi.fn();
+    const folders = [{ id: 'work', name: 'Trabajo', icon: 'folder', color: '#7c3aed', sort_order: 0, created_at: '2026-01-01' }];
+    const props: ComponentProps<typeof NoteEditor> = {
+      language: 'es', note, notes: [note], openNoteIds: ['first'], folders,
+      onSave: vi.fn(), onCreateNote: vi.fn(), onMoveNote,
+      layoutMode: 1, onToggleLayout: vi.fn(), showFloatingToolbar: false,
+    };
+    await act(async () => root!.render(<NoteEditor {...props} />));
+    const tab = container!.querySelector<HTMLElement>('[data-note-id="first"]')!;
+    const openMenu = async () => {
+      await act(async () => {
+        tab.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      });
+      return document.body.querySelector<HTMLElement>('[role="menu"]')!;
+    };
+    const menuButton = (text: string) =>
+      [...document.body.querySelectorAll<HTMLButtonElement>('[role="menu"] button')].find(b => b.textContent?.includes(text))!;
+
+    const menu = await openMenu();
+    expect(menu).not.toBeNull();
+    // La nota está sin carpeta: «Todas las notas» lleva la marca de actual.
+    expect(menuButton('Todas las notas').querySelector('.lucide-check')).not.toBeNull();
+    expect(menuButton('Trabajo').querySelector('.lucide-check')).toBeNull();
+
+    await act(async () => { menuButton('Trabajo').click(); });
+    expect(onMoveNote).toHaveBeenCalledWith('first', 'work');
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+
+    await openMenu();
+    await act(async () => { menuButton('Todas las notas').click(); });
+    expect(onMoveNote).toHaveBeenLastCalledWith('first', null);
   });
 
   it.each(['es', 'en'] as const)('positions More and export menus within the viewport (%s)', async language => {

@@ -92,6 +92,19 @@ body,
   outline-offset: 2px;
 }
 
+/* Solo lector de pantalla: texto completo para valores compactos visuales. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Forzar transparencia total cuando hay fondo */
 body:has(.has-bg),
 #root:has(.has-bg),
@@ -397,7 +410,8 @@ body:has(.sticky-note-window),
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .formatting-toolbar-unit {
@@ -408,22 +422,12 @@ body:has(.sticky-note-window),
   max-width: 100%;
 }
 
-.formatting-toolbar-unit.is-row-start .formatting-toolbar-divider {
-  visibility: hidden;
-}
-
 .formatting-toolbar-divider {
   width: 1px;
   height: 18px;
   margin: 0 4px;
   flex: 0 0 1px;
   background: var(--border);
-}
-
-.formatting-toolbar>[data-formatting-break] {
-  flex: 0 0 100%;
-  height: 0;
-  margin-block: -2px;
 }
 
 .toolbar-btn {
@@ -835,6 +839,7 @@ select option {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--text-secondary);
   white-space: nowrap;
   animation: welcomeGreetingIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -857,8 +862,16 @@ select option {
 }
 
 .welcome-greeting-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* En la titlebar y con ventana estrecha la fecha/hora sobra: queda el saludo. */
+@media (max-width: 1180px) {
+  .welcome-greeting-in-titlebar .welcome-greeting-datetime {
+    display: none;
+  }
 }
 
 .welcome-greeting-datetime {
@@ -1836,9 +1849,42 @@ select option {
   margin: 8px 0;
 }
 
+/* Título de la nota: sin caja permanente. Se ajusta al contenido
+   (field-sizing, Chromium/Electron reciente) para que el texto nunca se
+   recorte contra el panel de acciones; la caja aparece en hover/foco. El
+   tinte de identidad llega por --title-border/--title-glow cuando la nota
+   es favorita o flotante. */
+.title-input {
+  width: 100%;
+  field-sizing: content;
+  min-width: min(320px, 100%);
+  max-width: 100%;
+  font-size: calc(26px * var(--ui-scale));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--title-border, transparent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--title-glow, none);
+  outline: none;
+  margin-bottom: 4px;
+  padding: 8px 16px;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.title-input:hover {
+  background: var(--bg-hover);
+}
+
+.title-input:focus {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow), inset 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
 .title-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.3;
 }
 
 .ProseMirror p.is-editor-empty:first-child {
@@ -2276,6 +2322,8 @@ select option {
 
 .tab-strip-viewport {
   position: relative;
+  display: flex;
+  align-items: flex-end;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2337,7 +2385,8 @@ select option {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: none;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
   user-select: none;
   scrollbar-width: none;
   /* Firefox */
@@ -2537,8 +2586,10 @@ html.tab-dragging * {
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
-  margin-bottom: 2px;
+  margin: 0 6px 7px 2px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 6;
 }
 
 .tab-new-btn:hover {

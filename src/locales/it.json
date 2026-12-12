@@ -400,11 +400,8 @@
       "save": "Salva"
     },
     "capsLockOnHint": "Bloc Maiusc attivo (clic per cambiare)",
-    "capsLockOffHint": "Bloc Maiusc disattivato (clic per cambiare)",
     "numLockOnHint": "Bloc Num attivo (clic per cambiare)",
-    "numLockOffHint": "Bloc Num disattivato (clic per cambiare)",
     "overtypeOnHint": "Sovrascrittura attiva (clic per cambiare)",
-    "insertOnHint": "Inserimento (clic per cambiare)",
     "charactersCount": "{chars} caratteri",
     "textFieldActions": "Azioni del campo di testo"
   },
@@ -1463,3 +1460,4 @@
     "dismiss": "Ignora"
   }
 }
+

@@ -2229,6 +2229,7 @@ export default function MainApp({
           onClearFocusTitle={() => setFocusTitleNoteId(null)}
           onSelectNote={handleAttemptSelectNote}
           onCloseTab={handleCloseTab}
+          onMoveNote={handleMoveNote}
           onDuplicateNote={handleDuplicateNote}
           onRequestDeleteNote={handleRequestDeleteNote}
           onCloseOtherTabs={handleCloseOtherTabs}

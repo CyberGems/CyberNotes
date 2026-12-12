@@ -400,11 +400,8 @@
       "save": "Salvar"
     },
     "capsLockOnHint": "Caps Lock ativado (clique para alterar)",
-    "capsLockOffHint": "Caps Lock desativado (clique para alterar)",
     "numLockOnHint": "Num Lock ativado (clique para alterar)",
-    "numLockOffHint": "Num Lock desativado (clique para alterar)",
     "overtypeOnHint": "Sobrescrever ativado (clique para alterar)",
-    "insertOnHint": "Inserir (clique para alterar)",
     "charactersCount": "{chars} caracteres",
     "textFieldActions": "Ações do campo de texto"
   },
@@ -1463,3 +1460,4 @@
     "dismiss": "Dispensar"
   }
 }
+

@@ -400,11 +400,8 @@
       "save": "Save"
     },
     "capsLockOnHint": "Caps Lock on (click to change)",
-    "capsLockOffHint": "Caps Lock off (click to change)",
     "numLockOnHint": "Num Lock on (click to change)",
-    "numLockOffHint": "Num Lock off (click to change)",
     "overtypeOnHint": "Overtype on (click to change)",
-    "insertOnHint": "Insert (click to change)",
     "charactersCount": "{chars} characters",
     "textFieldActions": "Text field actions"
   },
@@ -1463,3 +1460,4 @@
     "dismiss": "Dismiss"
   }
 }
+
