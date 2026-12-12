@@ -1457,7 +1457,10 @@
   },
   "errors": {
     "unexpected": "Une erreur inattendue s’est produite. Les détails ont été enregistrés dans le journal.",
-    "dismiss": "Ignorer"
+    "dismiss": "Ignorer",
+    "boundaryTitle": "Une erreur s'est produite",
+    "boundaryMessage": "L'application a rencontré une erreur inattendue et ne peut pas continuer.",
+    "boundaryRetry": "Recharger l'application"
   }
 }
 

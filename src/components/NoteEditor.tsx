@@ -1145,6 +1145,7 @@ export function WordFontSizeSelect({
   const [focused, setFocused] = useState(false);
   const justFocusedRef = useRef(false);
   const anchorRef = useRef<HTMLDivElement | null>(null);
+  const inputMenu = useInputContextMenu(language);
   const menuStyle = useWordMenuPosition(open, anchorRef, { dropUp, minWidth: 72, align: 'right', width: 120 });
   // Suscripción fina: sin re-render por transacción del shell, este combo
   // necesita actualizarse por sí solo cuando cambian el tamaño directo de la
@@ -1198,6 +1199,7 @@ export function WordFontSizeSelect({
       <input
         value={shown}
         inputMode="numeric"
+        onContextMenu={inputMenu.onContextMenu}
         aria-label={t.editor.fontSize}
         placeholder="—"
         onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
@@ -1263,6 +1265,7 @@ export function WordFontSizeSelect({
           {sizeBox}
         </Tooltip>
       )}
+      {inputMenu.menu}
       {open && createPortal(
         <>
           <div

@@ -1032,7 +1032,7 @@ export default function TitleBar({
           className="btn-icon titlebar-btn"
           onClick={() => window.cyberNotesAPI.windowMaximizeToggle()}
           style={{ width: 28, height: 28 }}
-          aria-label={isMaximized ? 'Restore' : 'Maximize'}
+          aria-label={isMaximized ? TRANSLATIONS[language].lockScreen.restore : TRANSLATIONS[language].titleBar.maximize}
         >
           {isMaximized ? (
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

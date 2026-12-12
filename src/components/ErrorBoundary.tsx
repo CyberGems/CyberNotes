@@ -1,17 +1,5 @@
 import { Component, type ReactNode } from 'react';
-
-const STRINGS = {
-  es: {
-    title: 'Algo salió mal',
-    message: 'La aplicación encontró un error inesperado y no pudo continuar.',
-    retry: 'Recargar la aplicación',
-  },
-  en: {
-    title: 'Something went wrong',
-    message: 'The application hit an unexpected error and could not continue.',
-    retry: 'Reload the application',
-  },
-} as const;
+import { TRANSLATIONS, resolveLanguage } from '../languages';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -39,8 +27,14 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
-    const lang = typeof navigator !== 'undefined' && navigator.language?.startsWith('es') ? 'es' : 'en';
-    const t = STRINGS[lang];
+    // El idioma elegido por el usuario (App lo refleja en <html lang>) manda
+    // sobre el del sistema; el catálogo completo cubre los seis idiomas.
+    const lang = resolveLanguage(
+      typeof document !== 'undefined' ? document.documentElement.lang : undefined,
+      typeof navigator !== 'undefined' ? navigator.language : undefined,
+    );
+    const strings = TRANSLATIONS[lang].errors;
+    const t = { title: strings.boundaryTitle, message: strings.boundaryMessage, retry: strings.boundaryRetry };
     return (
       <div
         role="alert"
