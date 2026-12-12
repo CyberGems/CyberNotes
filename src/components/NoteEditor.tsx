@@ -37,7 +37,7 @@ import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
 import CustomSelect from './CustomSelect';
-import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   Heading1, Heading2, List, ListOrdered, Link as LinkIcon,
@@ -930,6 +930,8 @@ const ToolbarBtn = ({
       onClick={onClick}
       onContextMenu={toolbarId && onToolbarContextMenu ? (e) => onToolbarContextMenu(e, toolbarId) : undefined}
       disabled={disabled}
+      aria-label={title}
+      aria-pressed={active || undefined}
       className={`btn-icon toolbar-btn${active ? ' is-active' : ''}`}
       style={{ opacity: disabled ? 0.4 : 1 }}
     >
@@ -2247,6 +2249,7 @@ export default function NoteEditor({
   focusTitleNoteId = null,
   onClearFocusTitle,
 }: Props) {
+  useDialogFocusTrap();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentNoteRef = useRef<Note | null>(note);
@@ -5558,8 +5561,26 @@ export default function NoteEditor({
           )}
           <div
             ref={attachTabStrip}
+            role="tablist"
+            aria-label={TRANSLATIONS[language].editor.openTabs}
             className={`tab-strip ${tabsWidthMode === 'wide' ? 'tabs-wide' : ''} ${draggingTabId ? 'is-reordering' : ''}`}
             style={{ borderBottom: 'none', overscrollBehaviorX: 'none' }}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+              const mains = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('.editor-tab-main'));
+              const current = mains.findIndex(b => b === document.activeElement);
+              if (current < 0 || !mains.length) return;
+              e.preventDefault();
+              const nextIndex = e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                  ? mains.length - 1
+                  : (current + (e.key === 'ArrowRight' ? 1 : -1) + mains.length) % mains.length;
+              const target = mains[nextIndex];
+              const id = target.closest<HTMLElement>('.editor-tab')?.dataset.noteId;
+              if (id) onSelectNote?.(id);
+              target.focus();
+            }}
             onScroll={handleTabStripScroll}
             onPointerMove={handleTabStripPointerMove}
             onPointerLeave={handleTabStripPointerLeave}
@@ -5585,6 +5606,10 @@ export default function NoteEditor({
               const dropClass = tabDropHint?.id === tabId
                 ? (tabDropHint.edge === 'before' ? 'drop-before' : 'drop-after')
                 : '';
+              const tabTitle = displayTitle || (TRANSLATIONS[language].main.untitled);
+              const tabLabel = isDirty
+                ? `${tabTitle}, ${TRANSLATIONS[language].editor.unsavedChanges}`
+                : tabTitle;
 
               return (
                 <Tooltip
@@ -5722,36 +5747,52 @@ export default function NoteEditor({
                     />
                   )}
 
-                  {folder && (
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        background: folderColor,
-                        boxShadow: `0 0 6px ${folderColor}`,
-                        display: 'inline-block',
-                        flexShrink: 0,
-                      }}
-                    />
-                  )}
-                  {tabNote.pinned === 1 && (
-                    <Star size={10} color={pinColor} fill={pinColor} stroke="none" style={{ flexShrink: 0 }} />
-                  )}
-                  {openStickyIds.includes(tabId) && (
-                    <AppWindow size={10} color={floatingColor} style={{ flexShrink: 0 }} />
-                  )}
+                  <button
+                    type="button"
+                    role="tab"
+                    className="editor-tab-main"
+                    aria-selected={isActive}
+                    tabIndex={isActive ? 0 : -1}
+                    aria-label={tabLabel}
+                    onClick={(event) => { if (event.detail === 0) onSelectNote?.(tabId); }}
+                  >
+                    {folder && (
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          background: folderColor,
+                          boxShadow: `0 0 6px ${folderColor}`,
+                          display: 'inline-block',
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                    {tabNote.pinned === 1 && (
+                      <Star size={10} color={pinColor} fill={pinColor} stroke="none" style={{ flexShrink: 0 }} aria-hidden="true" />
+                    )}
+                    {openStickyIds.includes(tabId) && (
+                      <AppWindow size={10} color={floatingColor} style={{ flexShrink: 0 }} aria-hidden="true" />
+                    )}
+                    {isDirty && (
+                      <span className="editor-tab-dirty" aria-hidden="true" />
+                    )}
 
-                  <span className="editor-tab-title" style={{ fontStyle: isDirty ? 'italic' : 'normal' }}>
-                    <span className="editor-tab-title-text">
-                      {displayTitle || (TRANSLATIONS[language].main.untitled)}
+                    <span className="editor-tab-title">
+                      <span className="editor-tab-title-text">
+                        {displayTitle || (TRANSLATIONS[language].main.untitled)}
+                      </span>
                     </span>
-                  </span>
+                  </button>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 16, height: 16, position: 'relative' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, position: 'relative' }}>
                     <button
+                      type="button"
                       className="tab-close-btn"
                       draggable={false}
+                      aria-label={`${TRANSLATIONS[language].editor.closeTab}: ${tabTitle}`}
                       onMouseDown={(e) => {
                         e.stopPropagation();
                         if (e.button === 1) e.preventDefault();
@@ -6155,6 +6196,8 @@ export default function NoteEditor({
             <button
               type="button"
               onClick={handlePin}
+              aria-label={pinned ? (TRANSLATIONS[language].editor.removeFromFavoritesAltS) : (TRANSLATIONS[language].editor.addToFavoritesAltS)}
+              aria-pressed={pinned}
               style={{
                 ...noteActionBtnStyle(pinned),
                 ...(pinned ? {
@@ -6182,6 +6225,8 @@ export default function NoteEditor({
               <button
                 type="button"
                 onClick={toggleStickyNote}
+                aria-label={`${isFloatingNote ? t.noteList.showFloatingNote : t.noteList.openSticky} (Alt+A)`}
+                aria-pressed={isFloatingNote}
                 style={{
                   ...noteActionBtnStyle(isFloatingNote),
                   ...(isFloatingNote ? {
@@ -6210,6 +6255,7 @@ export default function NoteEditor({
               <button
                 type="button"
                 onClick={() => onRequestDeleteNote?.(note.id)}
+                aria-label={TRANSLATIONS[language].editor.deleteNoteAltDel}
                 style={noteActionBtnStyle(false)}
                 onMouseEnter={e => {
                   e.currentTarget.style.background = 'rgba(var(--danger-rgb, 239, 68, 68), 0.12)';
@@ -6232,6 +6278,8 @@ export default function NoteEditor({
             <button
               type="button"
               onClick={() => setIsRaw(!isRaw)}
+              aria-label={TRANSLATIONS[language].editor.hTMLViewAltH}
+              aria-pressed={isRaw}
               style={noteActionBtnStyle(isRaw)}
               onMouseEnter={e => {
                 e.currentTarget.style.background = 'var(--bg-hover)';
@@ -6253,6 +6301,7 @@ export default function NoteEditor({
             <button
               type="button"
               onClick={() => setShowHistory(true)}
+              aria-label={TRANSLATIONS[language].editor.versionHistoryAltR}
               style={noteActionBtnStyle(false)}
               onMouseEnter={e => {
                 e.currentTarget.style.background = 'var(--bg-hover)';

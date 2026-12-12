@@ -7,7 +7,7 @@ import { Hand, Search, Smile, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import emojiCatalogJson from '../data/emoji-catalog.json';
 import emojiComponentsJson from '../data/emoji-components.json';
-import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { EMOJI_FONT_FAMILY, filterSupportedEmojis } from '../utils/emojiSupport';
 import NativeGlyph from './NativeGlyph';
 import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerControls';
@@ -307,6 +307,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
   const lastVisibleRow = Math.min(totalRows, Math.ceil((gridMetrics.scrollTop + gridMetrics.viewportHeight) / gridMetrics.rowStep) + 2);
   const visibleEntries = filteredEntries.slice(firstVisibleRow * gridMetrics.columns, lastVisibleRow * gridMetrics.columns);
   useModalKeys({ enabled: true, onEsc: close, onEnter: confirmInsertion });
+  useDialogFocusTrap({ initialFocus: true });
   useEffect(() => {
     if (!focusGridRef.current) return;
     const button = gridRef.current?.querySelector<HTMLButtonElement>(`[data-emoji-index="${activeIndex}"]`);

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { UserRound } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
-import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 interface Props {
@@ -21,6 +21,7 @@ export default function WelcomeNameModal({ language, initialName, onSave, onSkip
   };
 
   useModalKeys({ enabled: true, onEsc: () => void onSkip(), onEnter: () => void onSave(name.trim()) });
+  useDialogFocusTrap({ initialFocus: true });
 
   return (
     <div

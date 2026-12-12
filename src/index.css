@@ -84,6 +84,14 @@ body,
   transition: background 0.3s ease;
 }
 
+/* Foco visible global: cada componente puede reforzarlo, pero ninguno
+   debería quedar sin señal al navegar con Tab. Las reglas específicas
+   posteriores (inputs, ProseMirror, selects) prevalecen por orden. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Forzar transparencia total cuando hay fondo */
 body:has(.has-bg),
 #root:has(.has-bg),
@@ -792,6 +800,7 @@ body:has(.sticky-note-window),
 .input:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-dim);
+  outline: none;
 }
 
 .input::placeholder {
@@ -2412,6 +2421,37 @@ html.tab-dragging * {
   z-index: 2;
 }
 
+.editor-tab-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-tab-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.editor-tab-dirty {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  flex-shrink: 0;
+}
+
 .editor-tab-title {
   flex: 1;
   min-width: 0;
@@ -2469,8 +2509,8 @@ html.tab-dragging * {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   color: var(--text-muted);
   background: transparent;
@@ -2717,6 +2757,10 @@ html.tab-dragging * {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-dim), 0 0 8px var(--accent-glow);
   background: var(--bg-surface, #181828);
+}
+
+.settings-search input:focus-visible {
+  outline: none;
 }
 
 .settings-search input {
@@ -4551,6 +4595,10 @@ body.sticky-is-dragging * {
 .character-map-search:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.character-map-search input:focus-visible {
+  outline: none;
 }
 
 .character-map-search input {

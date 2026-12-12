@@ -11,7 +11,7 @@ import { STICKY_ACCENTS } from '../../shared/sticky';
 import { playSynthSound } from '../utils/audio';
 import { DEFAULT_AUTO_BACKUP_KEEP, isBackupFile } from '../../shared/backup';
 import { DialogHost, DialogOptions } from './ConfirmDialog';
-import { EnterGlyph, EscHint, KeyHint, useModalKeys } from './ModalActions';
+import { EnterGlyph, EscHint, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
@@ -943,6 +943,7 @@ export default function SettingsModal({
     onEsc: () => setRestorePickerOpen(false),
     onEnter: () => void handleRestoreConfirm(),
   });
+  useDialogFocusTrap({ initialFocus: true });
   // El foco entra al modal al abrirse (no queda en el botón que lo abrió,
   // así Enter no vuelve a dispararlo) y salta al botón primario al elegir.
   const restoreConfirmRef = useRef<HTMLButtonElement | null>(null);

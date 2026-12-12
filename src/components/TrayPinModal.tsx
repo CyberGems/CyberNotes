@@ -1,7 +1,7 @@
 import { useCallback, useState, useEffect } from 'react';
 import { ChevronUp, Pin, X, ExternalLink, Check } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
-import { KeyHint } from './ModalActions';
+import { KeyHint, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 import { TrayPinAnimation } from './TrayPinAnimation';
 
@@ -30,6 +30,7 @@ export function dismissTrayPinReminder(): void {
 }
 
 export default function TrayPinModal({ language, onClose, isAutomatic = false }: Props) {
+  useDialogFocusTrap({ initialFocus: true });
   const [dontShowAgain, setDontShowAgain] = useState(isAutomatic);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
