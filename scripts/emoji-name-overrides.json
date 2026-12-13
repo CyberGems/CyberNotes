@@ -1,0 +1,2249 @@
+{
+  "🫫": {
+    "de": "Gesicht mit Rissen"
+  },
+  "🫪": {
+    "de": "verzerrtes Gesicht"
+  },
+  "🫯": {
+    "de": "Kampfwolke"
+  },
+  "🫹": {
+    "de": "Daumen nach links"
+  },
+  "🫺": {
+    "de": "Daumen nach rechts"
+  },
+  "👨‍🦰": {
+    "de": "Mann: rotes Haar",
+    "fr": "homme : cheveux roux",
+    "it": "uomo: capelli rossi",
+    "pt": "homem: cabelo vermelho"
+  },
+  "👨‍🦱": {
+    "de": "Mann: lockiges Haar",
+    "fr": "homme : cheveux bouclés",
+    "it": "uomo: capelli ricci",
+    "pt": "homem: cabelo cacheado"
+  },
+  "👨‍🦳": {
+    "de": "Mann: weißes Haar",
+    "fr": "homme : cheveux blancs",
+    "it": "uomo: capelli bianchi",
+    "pt": "homem: cabelo branco"
+  },
+  "👨‍🦲": {
+    "de": "Mann: Glatze",
+    "fr": "homme : chauve",
+    "it": "uomo: calvo",
+    "pt": "homem: careca"
+  },
+  "👩‍🦰": {
+    "de": "Frau: rotes Haar",
+    "fr": "femme : cheveux roux",
+    "it": "donna: capelli rossi",
+    "pt": "mulher: cabelo vermelho"
+  },
+  "🧑‍🦰": {
+    "de": "Person: rotes Haar",
+    "fr": "personne : cheveux roux",
+    "it": "persona: capelli rossi",
+    "pt": "pessoa: cabelo vermelho"
+  },
+  "👩‍🦱": {
+    "de": "Frau: lockiges Haar",
+    "fr": "femme : cheveux bouclés",
+    "it": "donna: capelli ricci",
+    "pt": "mulher: cabelo cacheado"
+  },
+  "🧑‍🦱": {
+    "de": "Person: lockiges Haar",
+    "fr": "personne : cheveux bouclés",
+    "it": "persona: capelli ricci",
+    "pt": "pessoa: cabelo cacheado"
+  },
+  "👩‍🦳": {
+    "de": "Frau: weißes Haar",
+    "fr": "femme : cheveux blancs",
+    "it": "donna: capelli bianchi",
+    "pt": "mulher: cabelo branco"
+  },
+  "🧑‍🦳": {
+    "de": "Person: weißes Haar",
+    "fr": "personne : cheveux blancs",
+    "it": "persona: capelli bianchi",
+    "pt": "pessoa: cabelo branco"
+  },
+  "👩‍🦲": {
+    "de": "Frau: Glatze",
+    "fr": "femme : chauve",
+    "it": "donna: calva",
+    "pt": "mulher: careca"
+  },
+  "🧑‍🦲": {
+    "de": "Person: Glatze",
+    "fr": "personne : chauve",
+    "it": "persona: calva",
+    "pt": "pessoa: careca"
+  },
+  "🫈": {
+    "de": "haariges Wesen"
+  },
+  "🚶‍➡️": {
+    "de": "Fußgänger(in) nach rechts",
+    "fr": "personne qui marche vers la droite",
+    "it": "persona che cammina verso destra",
+    "pt": "pessoa andando para a direita"
+  },
+  "🚶‍♀️‍➡️": {
+    "de": "Fußgängerin nach rechts",
+    "fr": "femme qui marche vers la droite",
+    "it": "donna che cammina verso destra",
+    "pt": "mulher andando para a direita"
+  },
+  "🚶‍♂️‍➡️": {
+    "de": "Fußgänger nach rechts",
+    "fr": "homme qui marche vers la droite",
+    "it": "uomo che cammina verso destra",
+    "pt": "homem andando para a direita"
+  },
+  "🧎‍➡️": {
+    "de": "kniende Person nach rechts",
+    "fr": "personne à genoux vers la droite",
+    "it": "persona inginocchiata verso destra",
+    "pt": "pessoa ajoelhando para a direita"
+  },
+  "🧎‍♀️‍➡️": {
+    "de": "kniende Frau nach rechts",
+    "fr": "femme à genoux vers la droite",
+    "it": "donna inginocchiata verso destra",
+    "pt": "mulher ajoelhando para a direita"
+  },
+  "🧎‍♂️‍➡️": {
+    "de": "kniender Mann nach rechts",
+    "fr": "homme à genoux vers la droite",
+    "it": "uomo inginocchiato verso destra",
+    "pt": "homem ajoelhando para a direita"
+  },
+  "🧑‍🦯‍➡️": {
+    "de": "Person mit Blindenstock nach rechts",
+    "fr": "personne avec une canne blanche vers la droite",
+    "it": "persona con bastone per non vedenti verso destra",
+    "pt": "pessoa com bengala branca para a direita"
+  },
+  "👨‍🦯‍➡️": {
+    "de": "Mann mit Blindenstock nach rechts",
+    "fr": "homme avec une canne blanche vers la droite",
+    "it": "uomo con bastone per non vedenti verso destra",
+    "pt": "homem com bengala branca para a direita"
+  },
+  "👩‍🦯‍➡️": {
+    "de": "Frau mit Blindenstock nach rechts",
+    "fr": "femme avec une canne blanche vers la droite",
+    "it": "donna con bastone per non vedenti verso destra",
+    "pt": "mulher com bengala branca para a direita"
+  },
+  "🧑‍🦼‍➡️": {
+    "de": "Person in elektrischem Rollstuhl nach rechts",
+    "fr": "personne en fauteuil motorisé vers la droite",
+    "it": "persona in sedia a rotelle motorizzata verso destra",
+    "pt": "pessoa em cadeira de rodas motorizada para a direita"
+  },
+  "👨‍🦼‍➡️": {
+    "de": "Mann in elektrischem Rollstuhl nach rechts",
+    "fr": "homme en fauteuil motorisé vers la droite",
+    "it": "uomo in sedia a rotelle motorizzata verso destra",
+    "pt": "homem em cadeira de rodas motorizada para a direita"
+  },
+  "👩‍🦼‍➡️": {
+    "de": "Frau in elektrischem Rollstuhl nach rechts",
+    "fr": "femme en fauteuil motorisé vers la droite",
+    "it": "donna in sedia a rotelle motorizzata verso destra",
+    "pt": "mulher em cadeira de rodas motorizada para a direita"
+  },
+  "🧑‍🦽‍➡️": {
+    "de": "Person in manuellem Rollstuhl nach rechts",
+    "fr": "personne en fauteuil roulant manuel vers la droite",
+    "it": "persona in sedia a rotelle manuale verso destra",
+    "pt": "pessoa em cadeira de rodas manual para a direita"
+  },
+  "👨‍🦽‍➡️": {
+    "de": "Mann in manuellem Rollstuhl nach rechts",
+    "fr": "homme en fauteuil roulant manuel vers la droite",
+    "it": "uomo in sedia a rotelle manuale verso destra",
+    "pt": "homem em cadeira de rodas manual para a direita"
+  },
+  "👩‍🦽‍➡️": {
+    "de": "Frau in manuellem Rollstuhl nach rechts",
+    "fr": "femme en fauteuil roulant manuel vers la droite",
+    "it": "donna in sedia a rotelle manuale verso destra",
+    "pt": "mulher em cadeira de rodas manual para a direita"
+  },
+  "🏃‍➡️": {
+    "de": "laufende Person nach rechts",
+    "fr": "personne qui court vers la droite",
+    "it": "persona che corre verso destra",
+    "pt": "pessoa correndo para a direita"
+  },
+  "🏃‍♀️‍➡️": {
+    "de": "laufende Frau nach rechts",
+    "fr": "femme qui court vers la droite",
+    "it": "donna che corre verso destra",
+    "pt": "mulher correndo para a direita"
+  },
+  "🏃‍♂️‍➡️": {
+    "de": "laufender Mann nach rechts",
+    "fr": "homme qui court vers la droite",
+    "it": "uomo che corre verso destra",
+    "pt": "homem correndo para a direita"
+  },
+  "🧑‍🩰": {
+    "de": "Balletttänzerin"
+  },
+  "🧑🏻‍❤️‍💋‍🧑🏼": {
+    "de": "Kuss: Person, Person, helle Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "baiser : personne, personne, peau claire, peau moyennement claire",
+    "it": "bacio: persona, persona, carnagione chiara, carnagione abbastanza chiara",
+    "pt": "beijo: pessoa, pessoa, pele clara, pele morena clara"
+  },
+  "🧑🏻‍❤️‍💋‍🧑🏽": {
+    "de": "Kuss: Person, Person, helle Hautfarbe, mittlere Hautfarbe",
+    "fr": "baiser : personne, personne, peau claire, peau légèrement mate",
+    "it": "bacio: persona, persona, carnagione chiara, carnagione olivastra",
+    "pt": "beijo: pessoa, pessoa, pele clara, pele morena"
+  },
+  "🧑🏻‍❤️‍💋‍🧑🏾": {
+    "de": "Kuss: Person, Person, helle Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau claire, peau mate",
+    "it": "bacio: persona, persona, carnagione chiara, carnagione abbastanza scura",
+    "pt": "beijo: pessoa, pessoa, pele clara, pele morena escura"
+  },
+  "🧑🏻‍❤️‍💋‍🧑🏿": {
+    "de": "Kuss: Person, Person, helle Hautfarbe, dunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau claire, peau foncée",
+    "it": "bacio: persona, persona, carnagione chiara, carnagione scura",
+    "pt": "beijo: pessoa, pessoa, pele clara, pele escura"
+  },
+  "🧑🏼‍❤️‍💋‍🧑🏻": {
+    "de": "Kuss: Person, Person, mittelhelle Hautfarbe, helle Hautfarbe",
+    "fr": "baiser : personne, personne, peau moyennement claire, peau claire",
+    "it": "bacio: persona, persona, carnagione abbastanza chiara, carnagione chiara",
+    "pt": "beijo: pessoa, pessoa, pele morena clara, pele clara"
+  },
+  "🧑🏼‍❤️‍💋‍🧑🏽": {
+    "de": "Kuss: Person, Person, mittelhelle Hautfarbe, mittlere Hautfarbe",
+    "fr": "baiser : personne, personne, peau moyennement claire, peau légèrement mate",
+    "it": "bacio: persona, persona, carnagione abbastanza chiara, carnagione olivastra",
+    "pt": "beijo: pessoa, pessoa, pele morena clara, pele morena"
+  },
+  "🧑🏼‍❤️‍💋‍🧑🏾": {
+    "de": "Kuss: Person, Person, mittelhelle Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau moyennement claire, peau mate",
+    "it": "bacio: persona, persona, carnagione abbastanza chiara, carnagione abbastanza scura",
+    "pt": "beijo: pessoa, pessoa, pele morena clara, pele morena escura"
+  },
+  "🧑🏼‍❤️‍💋‍🧑🏿": {
+    "de": "Kuss: Person, Person, mittelhelle Hautfarbe, dunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau moyennement claire, peau foncée",
+    "it": "bacio: persona, persona, carnagione abbastanza chiara, carnagione scura",
+    "pt": "beijo: pessoa, pessoa, pele morena clara, pele escura"
+  },
+  "🧑🏽‍❤️‍💋‍🧑🏻": {
+    "de": "Kuss: Person, Person, mittlere Hautfarbe, helle Hautfarbe",
+    "fr": "baiser : personne, personne, peau légèrement mate, peau claire",
+    "it": "bacio: persona, persona, carnagione olivastra, carnagione chiara",
+    "pt": "beijo: pessoa, pessoa, pele morena, pele clara"
+  },
+  "🧑🏽‍❤️‍💋‍🧑🏼": {
+    "de": "Kuss: Person, Person, mittlere Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "baiser : personne, personne, peau légèrement mate, peau moyennement claire",
+    "it": "bacio: persona, persona, carnagione olivastra, carnagione abbastanza chiara",
+    "pt": "beijo: pessoa, pessoa, pele morena, pele morena clara"
+  },
+  "🧑🏽‍❤️‍💋‍🧑🏾": {
+    "de": "Kuss: Person, Person, mittlere Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau légèrement mate, peau mate",
+    "it": "bacio: persona, persona, carnagione olivastra, carnagione abbastanza scura",
+    "pt": "beijo: pessoa, pessoa, pele morena, pele morena escura"
+  },
+  "🧑🏽‍❤️‍💋‍🧑🏿": {
+    "de": "Kuss: Person, Person, mittlere Hautfarbe, dunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau légèrement mate, peau foncée",
+    "it": "bacio: persona, persona, carnagione olivastra, carnagione scura",
+    "pt": "beijo: pessoa, pessoa, pele morena, pele escura"
+  },
+  "🧑🏾‍❤️‍💋‍🧑🏻": {
+    "de": "Kuss: Person, Person, mitteldunkle Hautfarbe, helle Hautfarbe",
+    "fr": "baiser : personne, personne, peau mate, peau claire",
+    "it": "bacio: persona, persona, carnagione abbastanza scura, carnagione chiara",
+    "pt": "beijo: pessoa, pessoa, pele morena escura, pele clara"
+  },
+  "🧑🏾‍❤️‍💋‍🧑🏼": {
+    "de": "Kuss: Person, Person, mitteldunkle Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "baiser : personne, personne, peau mate, peau moyennement claire",
+    "it": "bacio: persona, persona, carnagione abbastanza scura, carnagione abbastanza chiara",
+    "pt": "beijo: pessoa, pessoa, pele morena escura, pele morena clara"
+  },
+  "🧑🏾‍❤️‍💋‍🧑🏽": {
+    "de": "Kuss: Person, Person, mitteldunkle Hautfarbe, mittlere Hautfarbe",
+    "fr": "baiser : personne, personne, peau mate, peau légèrement mate",
+    "it": "bacio: persona, persona, carnagione abbastanza scura, carnagione olivastra",
+    "pt": "beijo: pessoa, pessoa, pele morena escura, pele morena"
+  },
+  "🧑🏾‍❤️‍💋‍🧑🏿": {
+    "de": "Kuss: Person, Person, mitteldunkle Hautfarbe, dunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau mate, peau foncée",
+    "it": "bacio: persona, persona, carnagione abbastanza scura, carnagione scura",
+    "pt": "beijo: pessoa, pessoa, pele morena escura, pele escura"
+  },
+  "🧑🏿‍❤️‍💋‍🧑🏻": {
+    "de": "Kuss: Person, Person, dunkle Hautfarbe, helle Hautfarbe",
+    "fr": "baiser : personne, personne, peau foncée, peau claire",
+    "it": "bacio: persona, persona, carnagione scura, carnagione chiara",
+    "pt": "beijo: pessoa, pessoa, pele escura, pele clara"
+  },
+  "🧑🏿‍❤️‍💋‍🧑🏼": {
+    "de": "Kuss: Person, Person, dunkle Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "baiser : personne, personne, peau foncée, peau moyennement claire",
+    "it": "bacio: persona, persona, carnagione scura, carnagione abbastanza chiara",
+    "pt": "beijo: pessoa, pessoa, pele escura, pele morena clara"
+  },
+  "🧑🏿‍❤️‍💋‍🧑🏽": {
+    "de": "Kuss: Person, Person, dunkle Hautfarbe, mittlere Hautfarbe",
+    "fr": "baiser : personne, personne, peau foncée, peau légèrement mate",
+    "it": "bacio: persona, persona, carnagione scura, carnagione olivastra",
+    "pt": "beijo: pessoa, pessoa, pele escura, pele morena"
+  },
+  "🧑🏿‍❤️‍💋‍🧑🏾": {
+    "de": "Kuss: Person, Person, dunkle Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "baiser : personne, personne, peau foncée, peau mate",
+    "it": "bacio: persona, persona, carnagione scura, carnagione abbastanza scura",
+    "pt": "beijo: pessoa, pessoa, pele escura, pele morena escura"
+  },
+  "👩‍❤️‍💋‍👨": {
+    "de": "Kuss: Frau, Mann",
+    "fr": "baiser : femme, homme",
+    "it": "bacio: donna, uomo",
+    "pt": "beijo: mulher, homem"
+  },
+  "👨‍❤️‍💋‍👨": {
+    "de": "Kuss: Mann, Mann",
+    "fr": "baiser : homme, homme",
+    "it": "bacio: uomo, uomo",
+    "pt": "beijo: homem, homem"
+  },
+  "👩‍❤️‍💋‍👩": {
+    "de": "Kuss: Frau, Frau",
+    "fr": "baiser : femme, femme",
+    "it": "bacio: donna, donna",
+    "pt": "beijo: mulher, mulher"
+  },
+  "🧑🏻‍❤️‍🧑🏼": {
+    "de": "Paar mit Herz: Person, Person, helle Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau claire, peau moyennement claire",
+    "it": "coppia con cuore: persona, persona, carnagione chiara, carnagione abbastanza chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele clara, pele morena clara"
+  },
+  "🧑🏻‍❤️‍🧑🏽": {
+    "de": "Paar mit Herz: Person, Person, helle Hautfarbe, mittlere Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau claire, peau légèrement mate",
+    "it": "coppia con cuore: persona, persona, carnagione chiara, carnagione olivastra",
+    "pt": "casal com coração: pessoa, pessoa, pele clara, pele morena"
+  },
+  "🧑🏻‍❤️‍🧑🏾": {
+    "de": "Paar mit Herz: Person, Person, helle Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau claire, peau mate",
+    "it": "coppia con cuore: persona, persona, carnagione chiara, carnagione abbastanza scura",
+    "pt": "casal com coração: pessoa, pessoa, pele clara, pele morena escura"
+  },
+  "🧑🏻‍❤️‍🧑🏿": {
+    "de": "Paar mit Herz: Person, Person, helle Hautfarbe, dunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau claire, peau foncée",
+    "it": "coppia con cuore: persona, persona, carnagione chiara, carnagione scura",
+    "pt": "casal com coração: pessoa, pessoa, pele clara, pele escura"
+  },
+  "🧑🏼‍❤️‍🧑🏻": {
+    "de": "Paar mit Herz: Person, Person, mittelhelle Hautfarbe, helle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau moyennement claire, peau claire",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza chiara, carnagione chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele morena clara, pele clara"
+  },
+  "🧑🏼‍❤️‍🧑🏽": {
+    "de": "Paar mit Herz: Person, Person, mittelhelle Hautfarbe, mittlere Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau moyennement claire, peau légèrement mate",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza chiara, carnagione olivastra",
+    "pt": "casal com coração: pessoa, pessoa, pele morena clara, pele morena"
+  },
+  "🧑🏼‍❤️‍🧑🏾": {
+    "de": "Paar mit Herz: Person, Person, mittelhelle Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau moyennement claire, peau mate",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza chiara, carnagione abbastanza scura",
+    "pt": "casal com coração: pessoa, pessoa, pele morena clara, pele morena escura"
+  },
+  "🧑🏼‍❤️‍🧑🏿": {
+    "de": "Paar mit Herz: Person, Person, mittelhelle Hautfarbe, dunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau moyennement claire, peau foncée",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza chiara, carnagione scura",
+    "pt": "casal com coração: pessoa, pessoa, pele morena clara, pele escura"
+  },
+  "🧑🏽‍❤️‍🧑🏻": {
+    "de": "Paar mit Herz: Person, Person, mittlere Hautfarbe, helle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau légèrement mate, peau claire",
+    "it": "coppia con cuore: persona, persona, carnagione olivastra, carnagione chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele morena, pele clara"
+  },
+  "🧑🏽‍❤️‍🧑🏼": {
+    "de": "Paar mit Herz: Person, Person, mittlere Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau légèrement mate, peau moyennement claire",
+    "it": "coppia con cuore: persona, persona, carnagione olivastra, carnagione abbastanza chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele morena, pele morena clara"
+  },
+  "🧑🏽‍❤️‍🧑🏾": {
+    "de": "Paar mit Herz: Person, Person, mittlere Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau légèrement mate, peau mate",
+    "it": "coppia con cuore: persona, persona, carnagione olivastra, carnagione abbastanza scura",
+    "pt": "casal com coração: pessoa, pessoa, pele morena, pele morena escura"
+  },
+  "🧑🏽‍❤️‍🧑🏿": {
+    "de": "Paar mit Herz: Person, Person, mittlere Hautfarbe, dunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau légèrement mate, peau foncée",
+    "it": "coppia con cuore: persona, persona, carnagione olivastra, carnagione scura",
+    "pt": "casal com coração: pessoa, pessoa, pele morena, pele escura"
+  },
+  "🧑🏾‍❤️‍🧑🏻": {
+    "de": "Paar mit Herz: Person, Person, mitteldunkle Hautfarbe, helle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau mate, peau claire",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza scura, carnagione chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele morena escura, pele clara"
+  },
+  "🧑🏾‍❤️‍🧑🏼": {
+    "de": "Paar mit Herz: Person, Person, mitteldunkle Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau mate, peau moyennement claire",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza scura, carnagione abbastanza chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele morena escura, pele morena clara"
+  },
+  "🧑🏾‍❤️‍🧑🏽": {
+    "de": "Paar mit Herz: Person, Person, mitteldunkle Hautfarbe, mittlere Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau mate, peau légèrement mate",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza scura, carnagione olivastra",
+    "pt": "casal com coração: pessoa, pessoa, pele morena escura, pele morena"
+  },
+  "🧑🏾‍❤️‍🧑🏿": {
+    "de": "Paar mit Herz: Person, Person, mitteldunkle Hautfarbe, dunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau mate, peau foncée",
+    "it": "coppia con cuore: persona, persona, carnagione abbastanza scura, carnagione scura",
+    "pt": "casal com coração: pessoa, pessoa, pele morena escura, pele escura"
+  },
+  "🧑🏿‍❤️‍🧑🏻": {
+    "de": "Paar mit Herz: Person, Person, dunkle Hautfarbe, helle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau foncée, peau claire",
+    "it": "coppia con cuore: persona, persona, carnagione scura, carnagione chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele escura, pele clara"
+  },
+  "🧑🏿‍❤️‍🧑🏼": {
+    "de": "Paar mit Herz: Person, Person, dunkle Hautfarbe, mittelhelle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau foncée, peau moyennement claire",
+    "it": "coppia con cuore: persona, persona, carnagione scura, carnagione abbastanza chiara",
+    "pt": "casal com coração: pessoa, pessoa, pele escura, pele morena clara"
+  },
+  "🧑🏿‍❤️‍🧑🏽": {
+    "de": "Paar mit Herz: Person, Person, dunkle Hautfarbe, mittlere Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau foncée, peau légèrement mate",
+    "it": "coppia con cuore: persona, persona, carnagione scura, carnagione olivastra",
+    "pt": "casal com coração: pessoa, pessoa, pele escura, pele morena"
+  },
+  "🧑🏿‍❤️‍🧑🏾": {
+    "de": "Paar mit Herz: Person, Person, dunkle Hautfarbe, mitteldunkle Hautfarbe",
+    "fr": "couple avec cœur : personne, personne, peau foncée, peau mate",
+    "it": "coppia con cuore: persona, persona, carnagione scura, carnagione abbastanza scura",
+    "pt": "casal com coração: pessoa, pessoa, pele escura, pele morena escura"
+  },
+  "👩‍❤️‍👨": {
+    "de": "Paar mit Herz: Frau, Mann",
+    "fr": "couple avec cœur : femme, homme",
+    "it": "coppia con cuore: donna, uomo",
+    "pt": "casal com coração: mulher, homem"
+  },
+  "👨‍❤️‍👨": {
+    "de": "Paar mit Herz: Mann, Mann",
+    "fr": "couple avec cœur : homme, homme",
+    "it": "coppia con cuore: uomo, uomo",
+    "pt": "casal com coração: homem, homem"
+  },
+  "👩‍❤️‍👩": {
+    "de": "Paar mit Herz: Frau, Frau",
+    "fr": "couple avec cœur : femme, femme",
+    "it": "coppia con cuore: donna, donna",
+    "pt": "casal com coração: mulher, mulher"
+  },
+  "👨‍👩‍👦": {
+    "de": "Familie: Mann, Frau, Junge",
+    "fr": "famille : homme, femme, garçon",
+    "it": "famiglia: uomo, donna, bambino",
+    "pt": "família: homem, mulher, menino"
+  },
+  "👨‍👩‍👧": {
+    "de": "Familie: Mann, Frau, Mädchen",
+    "fr": "famille : homme, femme, fille",
+    "it": "famiglia: uomo, donna, bambina",
+    "pt": "família: homem, mulher, menina"
+  },
+  "👨‍👩‍👧‍👦": {
+    "de": "Familie: Mann, Frau, Mädchen, Junge",
+    "fr": "famille : homme, femme, fille, garçon",
+    "it": "famiglia: uomo, donna, bambina, bambino",
+    "pt": "família: homem, mulher, menina, menino"
+  },
+  "👨‍👩‍👦‍👦": {
+    "de": "Familie: Mann, Frau, Junge, Junge",
+    "fr": "famille : homme, femme, garçon, garçon",
+    "it": "famiglia: uomo, donna, bambino, bambino",
+    "pt": "família: homem, mulher, menino, menino"
+  },
+  "👨‍👩‍👧‍👧": {
+    "de": "Familie: Mann, Frau, Mädchen, Mädchen",
+    "fr": "famille : homme, femme, fille, fille",
+    "it": "famiglia: uomo, donna, bambina, bambina",
+    "pt": "família: homem, mulher, menina, menina"
+  },
+  "👨‍👨‍👦": {
+    "de": "Familie: Mann, Mann, Junge",
+    "fr": "famille : homme, homme, garçon",
+    "it": "famiglia: uomo, uomo, bambino",
+    "pt": "família: homem, homem, menino"
+  },
+  "👨‍👨‍👧": {
+    "de": "Familie: Mann, Mann, Mädchen",
+    "fr": "famille : homme, homme, fille",
+    "it": "famiglia: uomo, uomo, bambina",
+    "pt": "família: homem, homem, menina"
+  },
+  "👨‍👨‍👧‍👦": {
+    "de": "Familie: Mann, Mann, Mädchen, Junge",
+    "fr": "famille : homme, homme, fille, garçon",
+    "it": "famiglia: uomo, uomo, bambina, bambino",
+    "pt": "família: homem, homem, menina, menino"
+  },
+  "👨‍👨‍👦‍👦": {
+    "de": "Familie: Mann, Mann, Junge, Junge",
+    "fr": "famille : homme, homme, garçon, garçon",
+    "it": "famiglia: uomo, uomo, bambino, bambino",
+    "pt": "família: homem, homem, menino, menino"
+  },
+  "👨‍👨‍👧‍👧": {
+    "de": "Familie: Mann, Mann, Mädchen, Mädchen",
+    "fr": "famille : homme, homme, fille, fille",
+    "it": "famiglia: uomo, uomo, bambina, bambina",
+    "pt": "família: homem, homem, menina, menina"
+  },
+  "👩‍👩‍👦": {
+    "de": "Familie: Frau, Frau, Junge",
+    "fr": "famille : femme, femme, garçon",
+    "it": "famiglia: donna, donna, bambino",
+    "pt": "família: mulher, mulher, menino"
+  },
+  "👩‍👩‍👧": {
+    "de": "Familie: Frau, Frau, Mädchen",
+    "fr": "famille : femme, femme, fille",
+    "it": "famiglia: donna, donna, bambina",
+    "pt": "família: mulher, mulher, menina"
+  },
+  "👩‍👩‍👧‍👦": {
+    "de": "Familie: Frau, Frau, Mädchen, Junge",
+    "fr": "famille : femme, femme, fille, garçon",
+    "it": "famiglia: donna, donna, bambina, bambino",
+    "pt": "família: mulher, mulher, menina, menino"
+  },
+  "👩‍👩‍👦‍👦": {
+    "de": "Familie: Frau, Frau, Junge, Junge",
+    "fr": "famille : femme, femme, garçon, garçon",
+    "it": "famiglia: donna, donna, bambino, bambino",
+    "pt": "família: mulher, mulher, menino, menino"
+  },
+  "👩‍👩‍👧‍👧": {
+    "de": "Familie: Frau, Frau, Mädchen, Mädchen",
+    "fr": "famille : femme, femme, fille, fille",
+    "it": "famiglia: donna, donna, bambina, bambina",
+    "pt": "família: mulher, mulher, menina, menina"
+  },
+  "👨‍👦": {
+    "de": "Familie: Mann, Junge",
+    "fr": "famille : homme, garçon",
+    "it": "famiglia: uomo, bambino",
+    "pt": "família: homem, menino"
+  },
+  "👨‍👦‍👦": {
+    "de": "Familie: Mann, Junge, Junge",
+    "fr": "famille : homme, garçon, garçon",
+    "it": "famiglia: uomo, bambino, bambino",
+    "pt": "família: homem, menino, menino"
+  },
+  "👨‍👧": {
+    "de": "Familie: Mann, Mädchen",
+    "fr": "famille : homme, fille",
+    "it": "famiglia: uomo, bambina",
+    "pt": "família: homem, menina"
+  },
+  "👨‍👧‍👦": {
+    "de": "Familie: Mann, Mädchen, Junge",
+    "fr": "famille : homme, fille, garçon",
+    "it": "famiglia: uomo, bambina, bambino",
+    "pt": "família: homem, menina, menino"
+  },
+  "👨‍👧‍👧": {
+    "de": "Familie: Mann, Mädchen, Mädchen",
+    "fr": "famille : homme, fille, fille",
+    "it": "famiglia: uomo, bambina, bambina",
+    "pt": "família: homem, menina, menina"
+  },
+  "👩‍👦": {
+    "de": "Familie: Frau, Junge",
+    "fr": "famille : femme, garçon",
+    "it": "famiglia: donna, bambino",
+    "pt": "família: mulher, menino"
+  },
+  "👩‍👦‍👦": {
+    "de": "Familie: Frau, Junge, Junge",
+    "fr": "famille : femme, garçon, garçon",
+    "it": "famiglia: donna, bambino, bambino",
+    "pt": "família: mulher, menino, menino"
+  },
+  "👩‍👧": {
+    "de": "Familie: Frau, Mädchen",
+    "fr": "famille : femme, fille",
+    "it": "famiglia: donna, bambina",
+    "pt": "família: mulher, menina"
+  },
+  "👩‍👧‍👦": {
+    "de": "Familie: Frau, Mädchen, Junge",
+    "fr": "famille : femme, fille, garçon",
+    "it": "famiglia: donna, bambina, bambino",
+    "pt": "família: mulher, menina, menino"
+  },
+  "👩‍👧‍👧": {
+    "de": "Familie: Frau, Mädchen, Mädchen",
+    "fr": "famille : femme, fille, fille",
+    "it": "famiglia: donna, bambina, bambina",
+    "pt": "família: mulher, menina, menina"
+  },
+  "🫍": {
+    "de": "Orca"
+  },
+  "🫌": {
+    "de": "Monarchfalter"
+  },
+  "🫝": {
+    "de": "Essiggurke"
+  },
+  "🛘": {
+    "de": "Erdrutsch"
+  },
+  "🛙": {
+    "de": "Leuchtturm"
+  },
+  "🪋": {
+    "de": "Meteor"
+  },
+  "🪊": {
+    "de": "Posaune"
+  },
+  "🪎": {
+    "de": "Schatztruhe"
+  },
+  "🪌": {
+    "de": "Radiergummi"
+  },
+  "🪍": {
+    "de": "Netz mit Griff"
+  },
+  "#️⃣": {
+    "de": "Taste: #",
+    "fr": "touches : #",
+    "it": "tasto: #",
+    "pt": "tecla: #"
+  },
+  "*️⃣": {
+    "de": "Taste: *",
+    "fr": "touches : *",
+    "it": "tasto: *",
+    "pt": "tecla: *"
+  },
+  "🔟": {
+    "de": "Taste: 10",
+    "fr": "touches : 10",
+    "it": "tasto: 10",
+    "pt": "tecla: 10"
+  },
+  "🇦🇨": {
+    "de": "Flagge: Ascension",
+    "fr": "Drapeau : Ascension",
+    "it": "Bandiera: Ascension",
+    "pt": "Bandeira: Ascensão"
+  },
+  "🇦🇩": {
+    "de": "Flagge: Andorra",
+    "fr": "Drapeau : Andorre",
+    "it": "Bandiera: Andorra",
+    "pt": "Bandeira: Andorra"
+  },
+  "🇦🇪": {
+    "de": "Flagge: Vereinigte Arabische Emirate",
+    "fr": "Drapeau : Émirats arabes unis",
+    "it": "Bandiera: Emirati Arabi Uniti",
+    "pt": "Bandeira: Emirados Árabes Unidos"
+  },
+  "🇦🇫": {
+    "de": "Flagge: Afghanistan",
+    "fr": "Drapeau : Afghanistan",
+    "it": "Bandiera: Afghanistan",
+    "pt": "Bandeira: Afeganistão"
+  },
+  "🇦🇬": {
+    "de": "Flagge: Antigua und Barbuda",
+    "fr": "Drapeau : Antigua-et-Barbuda",
+    "it": "Bandiera: Antigua e Barbuda",
+    "pt": "Bandeira: Antígua e Barbuda"
+  },
+  "🇦🇮": {
+    "de": "Flagge: Anguilla",
+    "fr": "Drapeau : Anguilla",
+    "it": "Bandiera: Anguilla",
+    "pt": "Bandeira: Anguilla"
+  },
+  "🇦🇱": {
+    "de": "Flagge: Albanien",
+    "fr": "Drapeau : Albanie",
+    "it": "Bandiera: Albania",
+    "pt": "Bandeira: Albânia"
+  },
+  "🇦🇲": {
+    "de": "Flagge: Armenien",
+    "fr": "Drapeau : Arménie",
+    "it": "Bandiera: Armenia",
+    "pt": "Bandeira: Armênia"
+  },
+  "🇦🇴": {
+    "de": "Flagge: Angola",
+    "fr": "Drapeau : Angola",
+    "it": "Bandiera: Angola",
+    "pt": "Bandeira: Angola"
+  },
+  "🇦🇶": {
+    "de": "Flagge: Antarktis",
+    "fr": "Drapeau : Antarctique",
+    "it": "Bandiera: Antartide",
+    "pt": "Bandeira: Antártida"
+  },
+  "🇦🇷": {
+    "de": "Flagge: Argentinien",
+    "fr": "Drapeau : Argentine",
+    "it": "Bandiera: Argentina",
+    "pt": "Bandeira: Argentina"
+  },
+  "🇦🇸": {
+    "de": "Flagge: Amerikanisch-Samoa",
+    "fr": "Drapeau : Samoa américaines",
+    "it": "Bandiera: Samoa Americane",
+    "pt": "Bandeira: Samoa Americana"
+  },
+  "🇦🇹": {
+    "de": "Flagge: Österreich",
+    "fr": "Drapeau : Autriche",
+    "it": "Bandiera: Austria",
+    "pt": "Bandeira: Áustria"
+  },
+  "🇦🇺": {
+    "de": "Flagge: Australien",
+    "fr": "Drapeau : Australie",
+    "it": "Bandiera: Australia",
+    "pt": "Bandeira: Austrália"
+  },
+  "🇦🇼": {
+    "de": "Flagge: Aruba",
+    "fr": "Drapeau : Aruba",
+    "it": "Bandiera: Aruba",
+    "pt": "Bandeira: Aruba"
+  },
+  "🇦🇽": {
+    "de": "Flagge: Åland",
+    "fr": "Drapeau : Îles Åland",
+    "it": "Bandiera: Isole Åland",
+    "pt": "Bandeira: Ilhas Åland"
+  },
+  "🇦🇿": {
+    "de": "Flagge: Aserbaidschan",
+    "fr": "Drapeau : Azerbaïdjan",
+    "it": "Bandiera: Azerbaigian",
+    "pt": "Bandeira: Azerbaijão"
+  },
+  "🇧🇦": {
+    "de": "Flagge: Bosnien und Herzegowina",
+    "fr": "Drapeau : Bosnie-Herzégovine",
+    "it": "Bandiera: Bosnia ed Erzegovina",
+    "pt": "Bandeira: Bósnia e Herzegovina"
+  },
+  "🇧🇧": {
+    "de": "Flagge: Barbados",
+    "fr": "Drapeau : Barbade",
+    "it": "Bandiera: Barbados",
+    "pt": "Bandeira: Barbados"
+  },
+  "🇧🇩": {
+    "de": "Flagge: Bangladesch",
+    "fr": "Drapeau : Bangladesh",
+    "it": "Bandiera: Bangladesh",
+    "pt": "Bandeira: Bangladesh"
+  },
+  "🇧🇪": {
+    "de": "Flagge: Belgien",
+    "fr": "Drapeau : Belgique",
+    "it": "Bandiera: Belgio",
+    "pt": "Bandeira: Bélgica"
+  },
+  "🇧🇫": {
+    "de": "Flagge: Burkina Faso",
+    "fr": "Drapeau : Burkina Faso",
+    "it": "Bandiera: Burkina Faso",
+    "pt": "Bandeira: Burkina Faso"
+  },
+  "🇧🇬": {
+    "de": "Flagge: Bulgarien",
+    "fr": "Drapeau : Bulgarie",
+    "it": "Bandiera: Bulgaria",
+    "pt": "Bandeira: Bulgária"
+  },
+  "🇧🇭": {
+    "de": "Flagge: Bahrain",
+    "fr": "Drapeau : Bahreïn",
+    "it": "Bandiera: Bahrein",
+    "pt": "Bandeira: Barém"
+  },
+  "🇧🇮": {
+    "de": "Flagge: Burundi",
+    "fr": "Drapeau : Burundi",
+    "it": "Bandiera: Burundi",
+    "pt": "Bandeira: Burundi"
+  },
+  "🇧🇯": {
+    "de": "Flagge: Benin",
+    "fr": "Drapeau : Bénin",
+    "it": "Bandiera: Benin",
+    "pt": "Bandeira: Benim"
+  },
+  "🇧🇱": {
+    "de": "Flagge: Saint-Barthélemy",
+    "fr": "Drapeau : Saint-Barthélemy",
+    "it": "Bandiera: Saint-Barthélemy",
+    "pt": "Bandeira: Saint-Barthélemy"
+  },
+  "🇧🇲": {
+    "de": "Flagge: Bermuda",
+    "fr": "Drapeau : Bermudes",
+    "it": "Bandiera: Bermuda",
+    "pt": "Bandeira: Bermudas"
+  },
+  "🇧🇳": {
+    "de": "Flagge: Brunei",
+    "fr": "Drapeau : Brunei",
+    "it": "Bandiera: Brunei",
+    "pt": "Bandeira: Brunei"
+  },
+  "🇧🇴": {
+    "de": "Flagge: Bolivien",
+    "fr": "Drapeau : Bolivie",
+    "it": "Bandiera: Bolivia",
+    "pt": "Bandeira: Bolívia"
+  },
+  "🇧🇶": {
+    "de": "Flagge: Karibische Niederlande",
+    "fr": "Drapeau : Caraïbes néerlandaises",
+    "it": "Bandiera: Caraibi olandesi",
+    "pt": "Bandeira: Caribe Neerlandês"
+  },
+  "🇧🇷": {
+    "de": "Flagge: Brasilien",
+    "fr": "Drapeau : Brésil",
+    "it": "Bandiera: Brasile",
+    "pt": "Bandeira: Brasil"
+  },
+  "🇧🇸": {
+    "de": "Flagge: Bahamas",
+    "fr": "Drapeau : Bahamas",
+    "it": "Bandiera: Bahamas",
+    "pt": "Bandeira: Bahamas"
+  },
+  "🇧🇹": {
+    "de": "Flagge: Bhutan",
+    "fr": "Drapeau : Bhoutan",
+    "it": "Bandiera: Bhutan",
+    "pt": "Bandeira: Butão"
+  },
+  "🇧🇻": {
+    "de": "Flagge: Bouvetinsel",
+    "fr": "Drapeau : Île Bouvet",
+    "it": "Bandiera: Isola Bouvet",
+    "pt": "Bandeira: Ilha Bouvet"
+  },
+  "🇧🇼": {
+    "de": "Flagge: Botsuana",
+    "fr": "Drapeau : Botswana",
+    "it": "Bandiera: Botswana",
+    "pt": "Bandeira: Botsuana"
+  },
+  "🇧🇾": {
+    "de": "Flagge: Weißrussland",
+    "fr": "Drapeau : Biélorussie",
+    "it": "Bandiera: Bielorussia",
+    "pt": "Bandeira: Bielorrússia"
+  },
+  "🇧🇿": {
+    "de": "Flagge: Belize",
+    "fr": "Drapeau : Belize",
+    "it": "Bandiera: Belize",
+    "pt": "Bandeira: Belize"
+  },
+  "🇨🇦": {
+    "de": "Flagge: Kanada",
+    "fr": "Drapeau : Canada",
+    "it": "Bandiera: Canada",
+    "pt": "Bandeira: Canadá"
+  },
+  "🇨🇨": {
+    "de": "Flagge: Kokosinseln",
+    "fr": "Drapeau : Îles Cocos",
+    "it": "Bandiera: Isole Cocos",
+    "pt": "Bandeira: Ilhas Cocos"
+  },
+  "🇨🇩": {
+    "de": "Flagge: Demokratische Republik Kongo",
+    "fr": "Drapeau : République démocratique du Congo",
+    "it": "Bandiera: Repubblica Democratica del Congo",
+    "pt": "Bandeira: República Democrática do Congo"
+  },
+  "🇨🇫": {
+    "de": "Flagge: Zentralafrikanische Republik",
+    "fr": "Drapeau : République centrafricaine",
+    "it": "Bandiera: Repubblica Centrafricana",
+    "pt": "Bandeira: República Centro-Africana"
+  },
+  "🇨🇬": {
+    "de": "Flagge: Republik Kongo",
+    "fr": "Drapeau : République du Congo",
+    "it": "Bandiera: Repubblica del Congo",
+    "pt": "Bandeira: República do Congo"
+  },
+  "🇨🇭": {
+    "de": "Flagge: Schweiz",
+    "fr": "Drapeau : Suisse",
+    "it": "Bandiera: Svizzera",
+    "pt": "Bandeira: Suíça"
+  },
+  "🇨🇮": {
+    "de": "Flagge: Elfenbeinküste",
+    "fr": "Drapeau : Côte d’Ivoire",
+    "it": "Bandiera: Costa d’Avorio",
+    "pt": "Bandeira: Costa do Marfim"
+  },
+  "🇨🇰": {
+    "de": "Flagge: Cookinseln",
+    "fr": "Drapeau : Îles Cook",
+    "it": "Bandiera: Isole Cook",
+    "pt": "Bandeira: Ilhas Cook"
+  },
+  "🇨🇱": {
+    "de": "Flagge: Chile",
+    "fr": "Drapeau : Chili",
+    "it": "Bandiera: Cile",
+    "pt": "Bandeira: Chile"
+  },
+  "🇨🇲": {
+    "de": "Flagge: Kamerun",
+    "fr": "Drapeau : Cameroun",
+    "it": "Bandiera: Camerun",
+    "pt": "Bandeira: Camarões"
+  },
+  "🇨🇳": {
+    "de": "Flagge: China",
+    "fr": "Drapeau : Chine",
+    "it": "Bandiera: Cina",
+    "pt": "Bandeira: China"
+  },
+  "🇨🇴": {
+    "de": "Flagge: Kolumbien",
+    "fr": "Drapeau : Colombie",
+    "it": "Bandiera: Colombia",
+    "pt": "Bandeira: Colômbia"
+  },
+  "🇨🇵": {
+    "de": "Flagge: Clipperton-Insel",
+    "fr": "Drapeau : Île Clipperton",
+    "it": "Bandiera: Isola Clipperton",
+    "pt": "Bandeira: Ilha Clipperton"
+  },
+  "🇨🇶": {
+    "de": "Flagge: Sark",
+    "fr": "Drapeau : Sark",
+    "it": "Bandiera: Sark",
+    "pt": "Bandeira: Sark"
+  },
+  "🇨🇷": {
+    "de": "Flagge: Costa Rica",
+    "fr": "Drapeau : Costa Rica",
+    "it": "Bandiera: Costa Rica",
+    "pt": "Bandeira: Costa Rica"
+  },
+  "🇨🇺": {
+    "de": "Flagge: Kuba",
+    "fr": "Drapeau : Cuba",
+    "it": "Bandiera: Cuba",
+    "pt": "Bandeira: Cuba"
+  },
+  "🇨🇻": {
+    "de": "Flagge: Kap Verde",
+    "fr": "Drapeau : Cap-Vert",
+    "it": "Bandiera: Capo Verde",
+    "pt": "Bandeira: Cabo Verde"
+  },
+  "🇨🇼": {
+    "de": "Flagge: Curaçao",
+    "fr": "Drapeau : Curaçao",
+    "it": "Bandiera: Curaçao",
+    "pt": "Bandeira: Curaçao"
+  },
+  "🇨🇽": {
+    "de": "Flagge: Weihnachtsinsel",
+    "fr": "Drapeau : Île Christmas",
+    "it": "Bandiera: Isola Christmas",
+    "pt": "Bandeira: Ilha Christmas"
+  },
+  "🇨🇾": {
+    "de": "Flagge: Zypern",
+    "fr": "Drapeau : Chypre",
+    "it": "Bandiera: Cipro",
+    "pt": "Bandeira: Chipre"
+  },
+  "🇨🇿": {
+    "de": "Flagge: Tschechien",
+    "fr": "Drapeau : Tchéquie",
+    "it": "Bandiera: Cechia",
+    "pt": "Bandeira: Tchéquia"
+  },
+  "🇩🇪": {
+    "de": "Flagge: Deutschland",
+    "fr": "Drapeau : Allemagne",
+    "it": "Bandiera: Germania",
+    "pt": "Bandeira: Alemanha"
+  },
+  "🇩🇬": {
+    "de": "Flagge: Diego Garcia",
+    "fr": "Drapeau : Diego Garcia",
+    "it": "Bandiera: Diego Garcia",
+    "pt": "Bandeira: Diego Garcia"
+  },
+  "🇩🇯": {
+    "de": "Flagge: Dschibuti",
+    "fr": "Drapeau : Djibouti",
+    "it": "Bandiera: Gibuti",
+    "pt": "Bandeira: Djibuti"
+  },
+  "🇩🇰": {
+    "de": "Flagge: Dänemark",
+    "fr": "Drapeau : Danemark",
+    "it": "Bandiera: Danimarca",
+    "pt": "Bandeira: Dinamarca"
+  },
+  "🇩🇲": {
+    "de": "Flagge: Dominica",
+    "fr": "Drapeau : Dominique",
+    "it": "Bandiera: Dominica",
+    "pt": "Bandeira: Dominica"
+  },
+  "🇩🇴": {
+    "de": "Flagge: Dominikanische Republik",
+    "fr": "Drapeau : République dominicaine",
+    "it": "Bandiera: Repubblica Dominicana",
+    "pt": "Bandeira: República Dominicana"
+  },
+  "🇩🇿": {
+    "de": "Flagge: Algerien",
+    "fr": "Drapeau : Algérie",
+    "it": "Bandiera: Algeria",
+    "pt": "Bandeira: Argélia"
+  },
+  "🇪🇦": {
+    "de": "Flagge: Ceuta und Melilla",
+    "fr": "Drapeau : Ceuta et Melilla",
+    "it": "Bandiera: Ceuta e Melilla",
+    "pt": "Bandeira: Ceuta e Melilla"
+  },
+  "🇪🇨": {
+    "de": "Flagge: Ecuador",
+    "fr": "Drapeau : Équateur",
+    "it": "Bandiera: Ecuador",
+    "pt": "Bandeira: Equador"
+  },
+  "🇪🇪": {
+    "de": "Flagge: Estland",
+    "fr": "Drapeau : Estonie",
+    "it": "Bandiera: Estonia",
+    "pt": "Bandeira: Estônia"
+  },
+  "🇪🇬": {
+    "de": "Flagge: Ägypten",
+    "fr": "Drapeau : Égypte",
+    "it": "Bandiera: Egitto",
+    "pt": "Bandeira: Egito"
+  },
+  "🇪🇭": {
+    "de": "Flagge: Westsahara",
+    "fr": "Drapeau : Sahara occidental",
+    "it": "Bandiera: Sahara Occidentale",
+    "pt": "Bandeira: Saara Ocidental"
+  },
+  "🇪🇷": {
+    "de": "Flagge: Eritrea",
+    "fr": "Drapeau : Érythrée",
+    "it": "Bandiera: Eritrea",
+    "pt": "Bandeira: Eritreia"
+  },
+  "🇪🇸": {
+    "de": "Flagge: Spanien",
+    "fr": "Drapeau : Espagne",
+    "it": "Bandiera: Spagna",
+    "pt": "Bandeira: Espanha"
+  },
+  "🇪🇹": {
+    "de": "Flagge: Äthiopien",
+    "fr": "Drapeau : Éthiopie",
+    "it": "Bandiera: Etiopia",
+    "pt": "Bandeira: Etiópia"
+  },
+  "🇪🇺": {
+    "de": "Flagge: Europäische Union",
+    "fr": "Drapeau : Union européenne",
+    "it": "Bandiera: Unione Europea",
+    "pt": "Bandeira: União Europeia"
+  },
+  "🇫🇮": {
+    "de": "Flagge: Finnland",
+    "fr": "Drapeau : Finlande",
+    "it": "Bandiera: Finlandia",
+    "pt": "Bandeira: Finlândia"
+  },
+  "🇫🇯": {
+    "de": "Flagge: Fidschi",
+    "fr": "Drapeau : Fidji",
+    "it": "Bandiera: Fiji",
+    "pt": "Bandeira: Fiji"
+  },
+  "🇫🇰": {
+    "de": "Flagge: Falklandinseln",
+    "fr": "Drapeau : Îles Malouines",
+    "it": "Bandiera: Isole Falkland",
+    "pt": "Bandeira: Ilhas Malvinas"
+  },
+  "🇫🇲": {
+    "de": "Flagge: Mikronesien",
+    "fr": "Drapeau : Micronésie",
+    "it": "Bandiera: Micronesia",
+    "pt": "Bandeira: Micronésia"
+  },
+  "🇫🇴": {
+    "de": "Flagge: Färöer",
+    "fr": "Drapeau : Îles Féroé",
+    "it": "Bandiera: Isole Faroe",
+    "pt": "Bandeira: Ilhas Faroé"
+  },
+  "🇫🇷": {
+    "de": "Flagge: Frankreich",
+    "fr": "Drapeau : France",
+    "it": "Bandiera: Francia",
+    "pt": "Bandeira: França"
+  },
+  "🇬🇦": {
+    "de": "Flagge: Gabun",
+    "fr": "Drapeau : Gabon",
+    "it": "Bandiera: Gabon",
+    "pt": "Bandeira: Gabão"
+  },
+  "🇬🇧": {
+    "de": "Flagge: Vereinigtes Königreich",
+    "fr": "Drapeau : Royaume-Uni",
+    "it": "Bandiera: Regno Unito",
+    "pt": "Bandeira: Reino Unido"
+  },
+  "🇬🇩": {
+    "de": "Flagge: Grenada",
+    "fr": "Drapeau : Grenade",
+    "it": "Bandiera: Grenada",
+    "pt": "Bandeira: Granada"
+  },
+  "🇬🇪": {
+    "de": "Flagge: Georgien",
+    "fr": "Drapeau : Géorgie",
+    "it": "Bandiera: Georgia",
+    "pt": "Bandeira: Geórgia"
+  },
+  "🇬🇫": {
+    "de": "Flagge: Französisch-Guayana",
+    "fr": "Drapeau : Guyane française",
+    "it": "Bandiera: Guyana Francese",
+    "pt": "Bandeira: Guiana Francesa"
+  },
+  "🇬🇬": {
+    "de": "Flagge: Guernsey",
+    "fr": "Drapeau : Guernesey",
+    "it": "Bandiera: Guernsey",
+    "pt": "Bandeira: Guernsey"
+  },
+  "🇬🇭": {
+    "de": "Flagge: Ghana",
+    "fr": "Drapeau : Ghana",
+    "it": "Bandiera: Ghana",
+    "pt": "Bandeira: Gana"
+  },
+  "🇬🇮": {
+    "de": "Flagge: Gibraltar",
+    "fr": "Drapeau : Gibraltar",
+    "it": "Bandiera: Gibilterra",
+    "pt": "Bandeira: Gibraltar"
+  },
+  "🇬🇱": {
+    "de": "Flagge: Grönland",
+    "fr": "Drapeau : Groenland",
+    "it": "Bandiera: Groenlandia",
+    "pt": "Bandeira: Groenlândia"
+  },
+  "🇬🇲": {
+    "de": "Flagge: Gambia",
+    "fr": "Drapeau : Gambie",
+    "it": "Bandiera: Gambia",
+    "pt": "Bandeira: Gâmbia"
+  },
+  "🇬🇳": {
+    "de": "Flagge: Guinea",
+    "fr": "Drapeau : Guinée",
+    "it": "Bandiera: Guinea",
+    "pt": "Bandeira: Guiné"
+  },
+  "🇬🇵": {
+    "de": "Flagge: Guadeloupe",
+    "fr": "Drapeau : Guadeloupe",
+    "it": "Bandiera: Guadalupa",
+    "pt": "Bandeira: Guadalupe"
+  },
+  "🇬🇶": {
+    "de": "Flagge: Äquatorialguinea",
+    "fr": "Drapeau : Guinée équatoriale",
+    "it": "Bandiera: Guinea Equatoriale",
+    "pt": "Bandeira: Guiné Equatorial"
+  },
+  "🇬🇷": {
+    "de": "Flagge: Griechenland",
+    "fr": "Drapeau : Grèce",
+    "it": "Bandiera: Grecia",
+    "pt": "Bandeira: Grécia"
+  },
+  "🇬🇸": {
+    "de": "Flagge: Südgeorgien und die Südlichen Sandwichinseln",
+    "fr": "Drapeau : Géorgie du Sud et îles Sandwich du Sud",
+    "it": "Bandiera: Georgia del Sud e Isole Sandwich del Sud",
+    "pt": "Bandeira: Geórgia do Sul e Ilhas Sandwich do Sul"
+  },
+  "🇬🇹": {
+    "de": "Flagge: Guatemala",
+    "fr": "Drapeau : Guatemala",
+    "it": "Bandiera: Guatemala",
+    "pt": "Bandeira: Guatemala"
+  },
+  "🇬🇺": {
+    "de": "Flagge: Guam",
+    "fr": "Drapeau : Guam",
+    "it": "Bandiera: Guam",
+    "pt": "Bandeira: Guam"
+  },
+  "🇬🇼": {
+    "de": "Flagge: Guinea-Bissau",
+    "fr": "Drapeau : Guinée-Bissau",
+    "it": "Bandiera: Guinea-Bissau",
+    "pt": "Bandeira: Guiné-Bissau"
+  },
+  "🇬🇾": {
+    "de": "Flagge: Guyana",
+    "fr": "Drapeau : Guyana",
+    "it": "Bandiera: Guyana",
+    "pt": "Bandeira: Guiana"
+  },
+  "🇭🇰": {
+    "de": "Flagge: Hongkong",
+    "fr": "Drapeau : Hong Kong",
+    "it": "Bandiera: Hong Kong",
+    "pt": "Bandeira: Hong Kong"
+  },
+  "🇭🇲": {
+    "de": "Flagge: Heard und McDonaldinseln",
+    "fr": "Drapeau : Îles Heard et McDonald",
+    "it": "Bandiera: Isole Heard e McDonald",
+    "pt": "Bandeira: Ilhas Heard e McDonald"
+  },
+  "🇭🇳": {
+    "de": "Flagge: Honduras",
+    "fr": "Drapeau : Honduras",
+    "it": "Bandiera: Honduras",
+    "pt": "Bandeira: Honduras"
+  },
+  "🇭🇷": {
+    "de": "Flagge: Kroatien",
+    "fr": "Drapeau : Croatie",
+    "it": "Bandiera: Croazia",
+    "pt": "Bandeira: Croácia"
+  },
+  "🇭🇹": {
+    "de": "Flagge: Haiti",
+    "fr": "Drapeau : Haïti",
+    "it": "Bandiera: Haiti",
+    "pt": "Bandeira: Haiti"
+  },
+  "🇭🇺": {
+    "de": "Flagge: Ungarn",
+    "fr": "Drapeau : Hongrie",
+    "it": "Bandiera: Ungheria",
+    "pt": "Bandeira: Hungria"
+  },
+  "🇮🇨": {
+    "de": "Flagge: Kanarische Inseln",
+    "fr": "Drapeau : Îles Canaries",
+    "it": "Bandiera: Isole Canarie",
+    "pt": "Bandeira: Ilhas Canárias"
+  },
+  "🇮🇩": {
+    "de": "Flagge: Indonesien",
+    "fr": "Drapeau : Indonésie",
+    "it": "Bandiera: Indonesia",
+    "pt": "Bandeira: Indonésia"
+  },
+  "🇮🇪": {
+    "de": "Flagge: Irland",
+    "fr": "Drapeau : Irlande",
+    "it": "Bandiera: Irlanda",
+    "pt": "Bandeira: Irlanda"
+  },
+  "🇮🇱": {
+    "de": "Flagge: Israel",
+    "fr": "Drapeau : Israël",
+    "it": "Bandiera: Israele",
+    "pt": "Bandeira: Israel"
+  },
+  "🇮🇲": {
+    "de": "Flagge: Insel Man",
+    "fr": "Drapeau : Île de Man",
+    "it": "Bandiera: Isola di Man",
+    "pt": "Bandeira: Ilha de Man"
+  },
+  "🇮🇳": {
+    "de": "Flagge: Indien",
+    "fr": "Drapeau : Inde",
+    "it": "Bandiera: India",
+    "pt": "Bandeira: Índia"
+  },
+  "🇮🇴": {
+    "de": "Flagge: Britisches Territorium im Indischen Ozean",
+    "fr": "Drapeau : Territoire britannique de l’océan Indien",
+    "it": "Bandiera: Territorio Britannico dell’Oceano Indiano",
+    "pt": "Bandeira: Território Britânico do Oceano Índico"
+  },
+  "🇮🇶": {
+    "de": "Flagge: Irak",
+    "fr": "Drapeau : Irak",
+    "it": "Bandiera: Iraq",
+    "pt": "Bandeira: Iraque"
+  },
+  "🇮🇷": {
+    "de": "Flagge: Iran",
+    "fr": "Drapeau : Iran",
+    "it": "Bandiera: Iran",
+    "pt": "Bandeira: Irã"
+  },
+  "🇮🇸": {
+    "de": "Flagge: Island",
+    "fr": "Drapeau : Islande",
+    "it": "Bandiera: Islanda",
+    "pt": "Bandeira: Islândia"
+  },
+  "🇮🇹": {
+    "de": "Flagge: Italien",
+    "fr": "Drapeau : Italie",
+    "it": "Bandiera: Italia",
+    "pt": "Bandeira: Itália"
+  },
+  "🇯🇪": {
+    "de": "Flagge: Jersey",
+    "fr": "Drapeau : Jersey",
+    "it": "Bandiera: Jersey",
+    "pt": "Bandeira: Jersey"
+  },
+  "🇯🇲": {
+    "de": "Flagge: Jamaika",
+    "fr": "Drapeau : Jamaïque",
+    "it": "Bandiera: Giamaica",
+    "pt": "Bandeira: Jamaica"
+  },
+  "🇯🇴": {
+    "de": "Flagge: Jordanien",
+    "fr": "Drapeau : Jordanie",
+    "it": "Bandiera: Giordania",
+    "pt": "Bandeira: Jordânia"
+  },
+  "🇯🇵": {
+    "de": "Flagge: Japan",
+    "fr": "Drapeau : Japon",
+    "it": "Bandiera: Giappone",
+    "pt": "Bandeira: Japão"
+  },
+  "🇰🇪": {
+    "de": "Flagge: Kenia",
+    "fr": "Drapeau : Kenya",
+    "it": "Bandiera: Kenya",
+    "pt": "Bandeira: Quênia"
+  },
+  "🇰🇬": {
+    "de": "Flagge: Kirgisistan",
+    "fr": "Drapeau : Kirghizistan",
+    "it": "Bandiera: Kirghizistan",
+    "pt": "Bandeira: Quirguistão"
+  },
+  "🇰🇭": {
+    "de": "Flagge: Kambodscha",
+    "fr": "Drapeau : Cambodge",
+    "it": "Bandiera: Cambogia",
+    "pt": "Bandeira: Camboja"
+  },
+  "🇰🇮": {
+    "de": "Flagge: Kiribati",
+    "fr": "Drapeau : Kiribati",
+    "it": "Bandiera: Kiribati",
+    "pt": "Bandeira: Kiribati"
+  },
+  "🇰🇲": {
+    "de": "Flagge: Komoren",
+    "fr": "Drapeau : Comores",
+    "it": "Bandiera: Comore",
+    "pt": "Bandeira: Comores"
+  },
+  "🇰🇳": {
+    "de": "Flagge: Saint Kitts und Nevis",
+    "fr": "Drapeau : Saint-Christophe-et-Niévès",
+    "it": "Bandiera: Saint Kitts e Nevis",
+    "pt": "Bandeira: São Cristóvão e Névis"
+  },
+  "🇰🇵": {
+    "de": "Flagge: Nordkorea",
+    "fr": "Drapeau : Corée du Nord",
+    "it": "Bandiera: Corea del Nord",
+    "pt": "Bandeira: Coreia do Norte"
+  },
+  "🇰🇷": {
+    "de": "Flagge: Südkorea",
+    "fr": "Drapeau : Corée du Sud",
+    "it": "Bandiera: Corea del Sud",
+    "pt": "Bandeira: Coreia do Sul"
+  },
+  "🇰🇼": {
+    "de": "Flagge: Kuwait",
+    "fr": "Drapeau : Koweït",
+    "it": "Bandiera: Kuwait",
+    "pt": "Bandeira: Kuwait"
+  },
+  "🇰🇾": {
+    "de": "Flagge: Kaimaninseln",
+    "fr": "Drapeau : Îles Caïmans",
+    "it": "Bandiera: Isole Cayman",
+    "pt": "Bandeira: Ilhas Cayman"
+  },
+  "🇰🇿": {
+    "de": "Flagge: Kasachstan",
+    "fr": "Drapeau : Kazakhstan",
+    "it": "Bandiera: Kazakistan",
+    "pt": "Bandeira: Cazaquistão"
+  },
+  "🇱🇦": {
+    "de": "Flagge: Laos",
+    "fr": "Drapeau : Laos",
+    "it": "Bandiera: Laos",
+    "pt": "Bandeira: Laos"
+  },
+  "🇱🇧": {
+    "de": "Flagge: Libanon",
+    "fr": "Drapeau : Liban",
+    "it": "Bandiera: Libano",
+    "pt": "Bandeira: Líbano"
+  },
+  "🇱🇨": {
+    "de": "Flagge: Saint Lucia",
+    "fr": "Drapeau : Sainte-Lucie",
+    "it": "Bandiera: Santa Lucia",
+    "pt": "Bandeira: Santa Lúcia"
+  },
+  "🇱🇮": {
+    "de": "Flagge: Liechtenstein",
+    "fr": "Drapeau : Liechtenstein",
+    "it": "Bandiera: Liechtenstein",
+    "pt": "Bandeira: Liechtenstein"
+  },
+  "🇱🇰": {
+    "de": "Flagge: Sri Lanka",
+    "fr": "Drapeau : Sri Lanka",
+    "it": "Bandiera: Sri Lanka",
+    "pt": "Bandeira: Sri Lanka"
+  },
+  "🇱🇷": {
+    "de": "Flagge: Liberia",
+    "fr": "Drapeau : Liberia",
+    "it": "Bandiera: Liberia",
+    "pt": "Bandeira: Libéria"
+  },
+  "🇱🇸": {
+    "de": "Flagge: Lesotho",
+    "fr": "Drapeau : Lesotho",
+    "it": "Bandiera: Lesotho",
+    "pt": "Bandeira: Lesoto"
+  },
+  "🇱🇹": {
+    "de": "Flagge: Litauen",
+    "fr": "Drapeau : Lituanie",
+    "it": "Bandiera: Lituania",
+    "pt": "Bandeira: Lituânia"
+  },
+  "🇱🇺": {
+    "de": "Flagge: Luxemburg",
+    "fr": "Drapeau : Luxembourg",
+    "it": "Bandiera: Lussemburgo",
+    "pt": "Bandeira: Luxemburgo"
+  },
+  "🇱🇻": {
+    "de": "Flagge: Lettland",
+    "fr": "Drapeau : Lettonie",
+    "it": "Bandiera: Lettonia",
+    "pt": "Bandeira: Letônia"
+  },
+  "🇱🇾": {
+    "de": "Flagge: Libyen",
+    "fr": "Drapeau : Libye",
+    "it": "Bandiera: Libia",
+    "pt": "Bandeira: Líbia"
+  },
+  "🇲🇦": {
+    "de": "Flagge: Marokko",
+    "fr": "Drapeau : Maroc",
+    "it": "Bandiera: Marocco",
+    "pt": "Bandeira: Marrocos"
+  },
+  "🇲🇨": {
+    "de": "Flagge: Monaco",
+    "fr": "Drapeau : Monaco",
+    "it": "Bandiera: Monaco",
+    "pt": "Bandeira: Mônaco"
+  },
+  "🇲🇩": {
+    "de": "Flagge: Moldau",
+    "fr": "Drapeau : Moldavie",
+    "it": "Bandiera: Moldavia",
+    "pt": "Bandeira: Moldávia"
+  },
+  "🇲🇪": {
+    "de": "Flagge: Montenegro",
+    "fr": "Drapeau : Monténégro",
+    "it": "Bandiera: Montenegro",
+    "pt": "Bandeira: Montenegro"
+  },
+  "🇲🇫": {
+    "de": "Flagge: Saint-Martin",
+    "fr": "Drapeau : Saint-Martin",
+    "it": "Bandiera: Saint Martin",
+    "pt": "Bandeira: Saint-Martin"
+  },
+  "🇲🇬": {
+    "de": "Flagge: Madagaskar",
+    "fr": "Drapeau : Madagascar",
+    "it": "Bandiera: Madagascar",
+    "pt": "Bandeira: Madagascar"
+  },
+  "🇲🇭": {
+    "de": "Flagge: Marshallinseln",
+    "fr": "Drapeau : Îles Marshall",
+    "it": "Bandiera: Isole Marshall",
+    "pt": "Bandeira: Ilhas Marshall"
+  },
+  "🇲🇰": {
+    "de": "Flagge: Nordmazedonien",
+    "fr": "Drapeau : Macédoine du Nord",
+    "it": "Bandiera: Macedonia del Nord",
+    "pt": "Bandeira: Macedônia do Norte"
+  },
+  "🇲🇱": {
+    "de": "Flagge: Mali",
+    "fr": "Drapeau : Mali",
+    "it": "Bandiera: Mali",
+    "pt": "Bandeira: Mali"
+  },
+  "🇲🇲": {
+    "de": "Flagge: Myanmar",
+    "fr": "Drapeau : Myanmar",
+    "it": "Bandiera: Myanmar",
+    "pt": "Bandeira: Mianmar"
+  },
+  "🇲🇳": {
+    "de": "Flagge: Mongolei",
+    "fr": "Drapeau : Mongolie",
+    "it": "Bandiera: Mongolia",
+    "pt": "Bandeira: Mongólia"
+  },
+  "🇲🇴": {
+    "de": "Flagge: Macao",
+    "fr": "Drapeau : Macao",
+    "it": "Bandiera: Macao",
+    "pt": "Bandeira: Macau"
+  },
+  "🇲🇵": {
+    "de": "Flagge: Nördliche Marianen",
+    "fr": "Drapeau : Îles Mariannes du Nord",
+    "it": "Bandiera: Isole Marianne Settentrionali",
+    "pt": "Bandeira: Ilhas Marianas do Norte"
+  },
+  "🇲🇶": {
+    "de": "Flagge: Martinique",
+    "fr": "Drapeau : Martinique",
+    "it": "Bandiera: Martinica",
+    "pt": "Bandeira: Martinica"
+  },
+  "🇲🇷": {
+    "de": "Flagge: Mauretanien",
+    "fr": "Drapeau : Mauritanie",
+    "it": "Bandiera: Mauritania",
+    "pt": "Bandeira: Mauritânia"
+  },
+  "🇲🇸": {
+    "de": "Flagge: Montserrat",
+    "fr": "Drapeau : Montserrat",
+    "it": "Bandiera: Montserrat",
+    "pt": "Bandeira: Montserrat"
+  },
+  "🇲🇹": {
+    "de": "Flagge: Malta",
+    "fr": "Drapeau : Malte",
+    "it": "Bandiera: Malta",
+    "pt": "Bandeira: Malta"
+  },
+  "🇲🇺": {
+    "de": "Flagge: Mauritius",
+    "fr": "Drapeau : Maurice",
+    "it": "Bandiera: Mauritius",
+    "pt": "Bandeira: Maurício"
+  },
+  "🇲🇻": {
+    "de": "Flagge: Malediven",
+    "fr": "Drapeau : Maldives",
+    "it": "Bandiera: Maldive",
+    "pt": "Bandeira: Maldivas"
+  },
+  "🇲🇼": {
+    "de": "Flagge: Malawi",
+    "fr": "Drapeau : Malawi",
+    "it": "Bandiera: Malawi",
+    "pt": "Bandeira: Malawi"
+  },
+  "🇲🇽": {
+    "de": "Flagge: Mexiko",
+    "fr": "Drapeau : Mexique",
+    "it": "Bandiera: Messico",
+    "pt": "Bandeira: México"
+  },
+  "🇲🇾": {
+    "de": "Flagge: Malaysia",
+    "fr": "Drapeau : Malaisie",
+    "it": "Bandiera: Malaysia",
+    "pt": "Bandeira: Malásia"
+  },
+  "🇲🇿": {
+    "de": "Flagge: Mosambik",
+    "fr": "Drapeau : Mozambique",
+    "it": "Bandiera: Mozambico",
+    "pt": "Bandeira: Moçambique"
+  },
+  "🇳🇦": {
+    "de": "Flagge: Namibia",
+    "fr": "Drapeau : Namibie",
+    "it": "Bandiera: Namibia",
+    "pt": "Bandeira: Namíbia"
+  },
+  "🇳🇨": {
+    "de": "Flagge: Neukaledonien",
+    "fr": "Drapeau : Nouvelle-Calédonie",
+    "it": "Bandiera: Nuova Caledonia",
+    "pt": "Bandeira: Nova Caledônia"
+  },
+  "🇳🇪": {
+    "de": "Flagge: Niger",
+    "fr": "Drapeau : Niger",
+    "it": "Bandiera: Niger",
+    "pt": "Bandeira: Níger"
+  },
+  "🇳🇫": {
+    "de": "Flagge: Norfolkinsel",
+    "fr": "Drapeau : Île Norfolk",
+    "it": "Bandiera: Isola Norfolk",
+    "pt": "Bandeira: Ilha Norfolk"
+  },
+  "🇳🇬": {
+    "de": "Flagge: Nigeria",
+    "fr": "Drapeau : Nigeria",
+    "it": "Bandiera: Nigeria",
+    "pt": "Bandeira: Nigéria"
+  },
+  "🇳🇮": {
+    "de": "Flagge: Nicaragua",
+    "fr": "Drapeau : Nicaragua",
+    "it": "Bandiera: Nicaragua",
+    "pt": "Bandeira: Nicarágua"
+  },
+  "🇳🇱": {
+    "de": "Flagge: Niederlande",
+    "fr": "Drapeau : Pays-Bas",
+    "it": "Bandiera: Paesi Bassi",
+    "pt": "Bandeira: Países Baixos"
+  },
+  "🇳🇴": {
+    "de": "Flagge: Norwegen",
+    "fr": "Drapeau : Norvège",
+    "it": "Bandiera: Norvegia",
+    "pt": "Bandeira: Noruega"
+  },
+  "🇳🇵": {
+    "de": "Flagge: Nepal",
+    "fr": "Drapeau : Népal",
+    "it": "Bandiera: Nepal",
+    "pt": "Bandeira: Nepal"
+  },
+  "🇳🇷": {
+    "de": "Flagge: Nauru",
+    "fr": "Drapeau : Nauru",
+    "it": "Bandiera: Nauru",
+    "pt": "Bandeira: Nauru"
+  },
+  "🇳🇺": {
+    "de": "Flagge: Niue",
+    "fr": "Drapeau : Niue",
+    "it": "Bandiera: Niue",
+    "pt": "Bandeira: Niue"
+  },
+  "🇳🇿": {
+    "de": "Flagge: Neuseeland",
+    "fr": "Drapeau : Nouvelle-Zélande",
+    "it": "Bandiera: Nuova Zelanda",
+    "pt": "Bandeira: Nova Zelândia"
+  },
+  "🇴🇲": {
+    "de": "Flagge: Oman",
+    "fr": "Drapeau : Oman",
+    "it": "Bandiera: Oman",
+    "pt": "Bandeira: Omã"
+  },
+  "🇵🇦": {
+    "de": "Flagge: Panama",
+    "fr": "Drapeau : Panama",
+    "it": "Bandiera: Panama",
+    "pt": "Bandeira: Panamá"
+  },
+  "🇵🇪": {
+    "de": "Flagge: Peru",
+    "fr": "Drapeau : Pérou",
+    "it": "Bandiera: Perù",
+    "pt": "Bandeira: Peru"
+  },
+  "🇵🇫": {
+    "de": "Flagge: Französisch-Polynesien",
+    "fr": "Drapeau : Polynésie française",
+    "it": "Bandiera: Polinesia Francese",
+    "pt": "Bandeira: Polinésia Francesa"
+  },
+  "🇵🇬": {
+    "de": "Flagge: Papua-Neuguinea",
+    "fr": "Drapeau : Papouasie-Nouvelle-Guinée",
+    "it": "Bandiera: Papua Nuova Guinea",
+    "pt": "Bandeira: Papua-Nova Guiné"
+  },
+  "🇵🇭": {
+    "de": "Flagge: Philippinen",
+    "fr": "Drapeau : Philippines",
+    "it": "Bandiera: Filippine",
+    "pt": "Bandeira: Filipinas"
+  },
+  "🇵🇰": {
+    "de": "Flagge: Pakistan",
+    "fr": "Drapeau : Pakistan",
+    "it": "Bandiera: Pakistan",
+    "pt": "Bandeira: Paquistão"
+  },
+  "🇵🇱": {
+    "de": "Flagge: Polen",
+    "fr": "Drapeau : Pologne",
+    "it": "Bandiera: Polonia",
+    "pt": "Bandeira: Polônia"
+  },
+  "🇵🇲": {
+    "de": "Flagge: Saint-Pierre und Miquelon",
+    "fr": "Drapeau : Saint-Pierre-et-Miquelon",
+    "it": "Bandiera: Saint-Pierre e Miquelon",
+    "pt": "Bandeira: Saint-Pierre e Miquelon"
+  },
+  "🇵🇳": {
+    "de": "Flagge: Pitcairninseln",
+    "fr": "Drapeau : Îles Pitcairn",
+    "it": "Bandiera: Isole Pitcairn",
+    "pt": "Bandeira: Ilhas Pitcairn"
+  },
+  "🇵🇷": {
+    "de": "Flagge: Puerto Rico",
+    "fr": "Drapeau : Porto Rico",
+    "it": "Bandiera: Porto Rico",
+    "pt": "Bandeira: Porto Rico"
+  },
+  "🇵🇸": {
+    "de": "Flagge: Palästinensische Gebiete",
+    "fr": "Drapeau : Territoires palestiniens",
+    "it": "Bandiera: Territori Palestinesi",
+    "pt": "Bandeira: Territórios Palestinos"
+  },
+  "🇵🇹": {
+    "de": "Flagge: Portugal",
+    "fr": "Drapeau : Portugal",
+    "it": "Bandiera: Portogallo",
+    "pt": "Bandeira: Portugal"
+  },
+  "🇵🇼": {
+    "de": "Flagge: Palau",
+    "fr": "Drapeau : Palaos",
+    "it": "Bandiera: Palau",
+    "pt": "Bandeira: Palau"
+  },
+  "🇵🇾": {
+    "de": "Flagge: Paraguay",
+    "fr": "Drapeau : Paraguay",
+    "it": "Bandiera: Paraguay",
+    "pt": "Bandeira: Paraguai"
+  },
+  "🇶🇦": {
+    "de": "Flagge: Katar",
+    "fr": "Drapeau : Qatar",
+    "it": "Bandiera: Qatar",
+    "pt": "Bandeira: Catar"
+  },
+  "🇷🇪": {
+    "de": "Flagge: Réunion",
+    "fr": "Drapeau : La Réunion",
+    "it": "Bandiera: Riunione",
+    "pt": "Bandeira: Reunião"
+  },
+  "🇷🇴": {
+    "de": "Flagge: Rumänien",
+    "fr": "Drapeau : Roumanie",
+    "it": "Bandiera: Romania",
+    "pt": "Bandeira: Romênia"
+  },
+  "🇷🇸": {
+    "de": "Flagge: Serbien",
+    "fr": "Drapeau : Serbie",
+    "it": "Bandiera: Serbia",
+    "pt": "Bandeira: Sérvia"
+  },
+  "🇷🇺": {
+    "de": "Flagge: Russland",
+    "fr": "Drapeau : Russie",
+    "it": "Bandiera: Russia",
+    "pt": "Bandeira: Rússia"
+  },
+  "🇷🇼": {
+    "de": "Flagge: Ruanda",
+    "fr": "Drapeau : Rwanda",
+    "it": "Bandiera: Ruanda",
+    "pt": "Bandeira: Ruanda"
+  },
+  "🇸🇦": {
+    "de": "Flagge: Saudi-Arabien",
+    "fr": "Drapeau : Arabie saoudite",
+    "it": "Bandiera: Arabia Saudita",
+    "pt": "Bandeira: Arábia Saudita"
+  },
+  "🇸🇧": {
+    "de": "Flagge: Salomonen",
+    "fr": "Drapeau : Îles Salomon",
+    "it": "Bandiera: Isole Salomone",
+    "pt": "Bandeira: Ilhas Salomão"
+  },
+  "🇸🇨": {
+    "de": "Flagge: Seychellen",
+    "fr": "Drapeau : Seychelles",
+    "it": "Bandiera: Seychelles",
+    "pt": "Bandeira: Seicheles"
+  },
+  "🇸🇩": {
+    "de": "Flagge: Sudan",
+    "fr": "Drapeau : Soudan",
+    "it": "Bandiera: Sudan",
+    "pt": "Bandeira: Sudão"
+  },
+  "🇸🇪": {
+    "de": "Flagge: Schweden",
+    "fr": "Drapeau : Suède",
+    "it": "Bandiera: Svezia",
+    "pt": "Bandeira: Suécia"
+  },
+  "🇸🇬": {
+    "de": "Flagge: Singapur",
+    "fr": "Drapeau : Singapour",
+    "it": "Bandiera: Singapore",
+    "pt": "Bandeira: Singapura"
+  },
+  "🇸🇭": {
+    "de": "Flagge: St. Helena, Ascension und Tristan da Cunha",
+    "fr": "Drapeau : Sainte-Hélène, Ascension et Tristan da Cunha",
+    "it": "Bandiera: Sant’Elena, Ascension e Tristan da Cunha",
+    "pt": "Bandeira: Santa Helena, Ascensão e Tristão da Cunha"
+  },
+  "🇸🇮": {
+    "de": "Flagge: Slowenien",
+    "fr": "Drapeau : Slovénie",
+    "it": "Bandiera: Slovenia",
+    "pt": "Bandeira: Eslovênia"
+  },
+  "🇸🇯": {
+    "de": "Flagge: Svalbard und Jan Mayen",
+    "fr": "Drapeau : Svalbard et Jan Mayen",
+    "it": "Bandiera: Svalbard e Jan Mayen",
+    "pt": "Bandeira: Svalbard e Jan Mayen"
+  },
+  "🇸🇰": {
+    "de": "Flagge: Slowakei",
+    "fr": "Drapeau : Slovaquie",
+    "it": "Bandiera: Slovacchia",
+    "pt": "Bandeira: Eslováquia"
+  },
+  "🇸🇱": {
+    "de": "Flagge: Sierra Leone",
+    "fr": "Drapeau : Sierra Leone",
+    "it": "Bandiera: Sierra Leone",
+    "pt": "Bandeira: Serra Leoa"
+  },
+  "🇸🇲": {
+    "de": "Flagge: San Marino",
+    "fr": "Drapeau : Saint-Marin",
+    "it": "Bandiera: San Marino",
+    "pt": "Bandeira: São Marino"
+  },
+  "🇸🇳": {
+    "de": "Flagge: Senegal",
+    "fr": "Drapeau : Sénégal",
+    "it": "Bandiera: Senegal",
+    "pt": "Bandeira: Senegal"
+  },
+  "🇸🇴": {
+    "de": "Flagge: Somalia",
+    "fr": "Drapeau : Somalie",
+    "it": "Bandiera: Somalia",
+    "pt": "Bandeira: Somália"
+  },
+  "🇸🇷": {
+    "de": "Flagge: Suriname",
+    "fr": "Drapeau : Suriname",
+    "it": "Bandiera: Suriname",
+    "pt": "Bandeira: Suriname"
+  },
+  "🇸🇸": {
+    "de": "Flagge: Südsudan",
+    "fr": "Drapeau : Soudan du Sud",
+    "it": "Bandiera: Sudan del Sud",
+    "pt": "Bandeira: Sudão do Sul"
+  },
+  "🇸🇹": {
+    "de": "Flagge: São Tomé und Príncipe",
+    "fr": "Drapeau : Sao Tomé-et-Principe",
+    "it": "Bandiera: São Tomé e Príncipe",
+    "pt": "Bandeira: São Tomé e Príncipe"
+  },
+  "🇸🇻": {
+    "de": "Flagge: El Salvador",
+    "fr": "Drapeau : El Salvador",
+    "it": "Bandiera: El Salvador",
+    "pt": "Bandeira: El Salvador"
+  },
+  "🇸🇽": {
+    "de": "Flagge: Sint Maarten",
+    "fr": "Drapeau : Sint Maarten",
+    "it": "Bandiera: Sint Maarten",
+    "pt": "Bandeira: Sint Maarten"
+  },
+  "🇸🇾": {
+    "de": "Flagge: Syrien",
+    "fr": "Drapeau : Syrie",
+    "it": "Bandiera: Siria",
+    "pt": "Bandeira: Síria"
+  },
+  "🇸🇿": {
+    "de": "Flagge: Eswatini",
+    "fr": "Drapeau : Eswatini",
+    "it": "Bandiera: Eswatini",
+    "pt": "Bandeira: Essuatíni"
+  },
+  "🇹🇦": {
+    "de": "Flagge: Tristan da Cunha",
+    "fr": "Drapeau : Tristan da Cunha",
+    "it": "Bandiera: Tristan da Cunha",
+    "pt": "Bandeira: Tristão da Cunha"
+  },
+  "🇹🇨": {
+    "de": "Flagge: Turks- und Caicosinseln",
+    "fr": "Drapeau : Îles Turques-et-Caïques",
+    "it": "Bandiera: Isole Turks e Caicos",
+    "pt": "Bandeira: Ilhas Turcas e Caicos"
+  },
+  "🇹🇩": {
+    "de": "Flagge: Tschad",
+    "fr": "Drapeau : Tchad",
+    "it": "Bandiera: Ciad",
+    "pt": "Bandeira: Chade"
+  },
+  "🇹🇫": {
+    "de": "Flagge: Französische Süd- und Antarktisgebiete",
+    "fr": "Drapeau : Terres australes françaises",
+    "it": "Bandiera: Terre Australi Francesi",
+    "pt": "Bandeira: Terras Austrais Francesas"
+  },
+  "🇹🇬": {
+    "de": "Flagge: Togo",
+    "fr": "Drapeau : Togo",
+    "it": "Bandiera: Togo",
+    "pt": "Bandeira: Togo"
+  },
+  "🇹🇭": {
+    "de": "Flagge: Thailand",
+    "fr": "Drapeau : Thaïlande",
+    "it": "Bandiera: Thailandia",
+    "pt": "Bandeira: Tailândia"
+  },
+  "🇹🇯": {
+    "de": "Flagge: Tadschikistan",
+    "fr": "Drapeau : Tadjikistan",
+    "it": "Bandiera: Tagikistan",
+    "pt": "Bandeira: Tajiquistão"
+  },
+  "🇹🇰": {
+    "de": "Flagge: Tokelau",
+    "fr": "Drapeau : Tokelau",
+    "it": "Bandiera: Tokelau",
+    "pt": "Bandeira: Tokelau"
+  },
+  "🇹🇱": {
+    "de": "Flagge: Timor-Leste",
+    "fr": "Drapeau : Timor oriental",
+    "it": "Bandiera: Timor Est",
+    "pt": "Bandeira: Timor-Leste"
+  },
+  "🇹🇲": {
+    "de": "Flagge: Turkmenistan",
+    "fr": "Drapeau : Turkménistan",
+    "it": "Bandiera: Turkmenistan",
+    "pt": "Bandeira: Turcomenistão"
+  },
+  "🇹🇳": {
+    "de": "Flagge: Tunesien",
+    "fr": "Drapeau : Tunisie",
+    "it": "Bandiera: Tunisia",
+    "pt": "Bandeira: Tunísia"
+  },
+  "🇹🇴": {
+    "de": "Flagge: Tonga",
+    "fr": "Drapeau : Tonga",
+    "it": "Bandiera: Tonga",
+    "pt": "Bandeira: Tonga"
+  },
+  "🇹🇷": {
+    "de": "Flagge: Türkei",
+    "fr": "Drapeau : Turquie",
+    "it": "Bandiera: Turchia",
+    "pt": "Bandeira: Turquia"
+  },
+  "🇹🇹": {
+    "de": "Flagge: Trinidad und Tobago",
+    "fr": "Drapeau : Trinité-et-Tobago",
+    "it": "Bandiera: Trinidad e Tobago",
+    "pt": "Bandeira: Trindade e Tobago"
+  },
+  "🇹🇻": {
+    "de": "Flagge: Tuvalu",
+    "fr": "Drapeau : Tuvalu",
+    "it": "Bandiera: Tuvalu",
+    "pt": "Bandeira: Tuvalu"
+  },
+  "🇹🇼": {
+    "de": "Flagge: Taiwan",
+    "fr": "Drapeau : Taïwan",
+    "it": "Bandiera: Taiwan",
+    "pt": "Bandeira: Taiwan"
+  },
+  "🇹🇿": {
+    "de": "Flagge: Tansania",
+    "fr": "Drapeau : Tanzanie",
+    "it": "Bandiera: Tanzania",
+    "pt": "Bandeira: Tanzânia"
+  },
+  "🇺🇦": {
+    "de": "Flagge: Ukraine",
+    "fr": "Drapeau : Ukraine",
+    "it": "Bandiera: Ucraina",
+    "pt": "Bandeira: Ucrânia"
+  },
+  "🇺🇬": {
+    "de": "Flagge: Uganda",
+    "fr": "Drapeau : Ouganda",
+    "it": "Bandiera: Uganda",
+    "pt": "Bandeira: Uganda"
+  },
+  "🇺🇲": {
+    "de": "Flagge: U.S.-Außengebiete",
+    "fr": "Drapeau : Îles mineures éloignées des États-Unis",
+    "it": "Bandiera: Isole minori esterne degli Stati Uniti",
+    "pt": "Bandeira: Ilhas Ultramarinas dos EUA"
+  },
+  "🇺🇳": {
+    "de": "Flagge: Vereinte Nationen",
+    "fr": "Drapeau : Nations unies",
+    "it": "Bandiera: Nazioni Unite",
+    "pt": "Bandeira: Nações Unidas"
+  },
+  "🇺🇸": {
+    "de": "Flagge: Vereinigte Staaten",
+    "fr": "Drapeau : États-Unis",
+    "it": "Bandiera: Stati Uniti",
+    "pt": "Bandeira: Estados Unidos"
+  },
+  "🇺🇾": {
+    "de": "Flagge: Uruguay",
+    "fr": "Drapeau : Uruguay",
+    "it": "Bandiera: Uruguay",
+    "pt": "Bandeira: Uruguai"
+  },
+  "🇺🇿": {
+    "de": "Flagge: Usbekistan",
+    "fr": "Drapeau : Ouzbékistan",
+    "it": "Bandiera: Uzbekistan",
+    "pt": "Bandeira: Uzbequistão"
+  },
+  "🇻🇦": {
+    "de": "Flagge: Vatikanstadt",
+    "fr": "Drapeau : Cité du Vatican",
+    "it": "Bandiera: Città del Vaticano",
+    "pt": "Bandeira: Cidade do Vaticano"
+  },
+  "🇻🇨": {
+    "de": "Flagge: Saint Vincent und die Grenadinen",
+    "fr": "Drapeau : Saint-Vincent-et-les-Grenadines",
+    "it": "Bandiera: Saint Vincent e Grenadine",
+    "pt": "Bandeira: São Vicente e Granadinas"
+  },
+  "🇻🇪": {
+    "de": "Flagge: Venezuela",
+    "fr": "Drapeau : Venezuela",
+    "it": "Bandiera: Venezuela",
+    "pt": "Bandeira: Venezuela"
+  },
+  "🇻🇬": {
+    "de": "Flagge: Britische Jungferninseln",
+    "fr": "Drapeau : Îles Vierges britanniques",
+    "it": "Bandiera: Isole Vergini Britanniche",
+    "pt": "Bandeira: Ilhas Virgens Britânicas"
+  },
+  "🇻🇮": {
+    "de": "Flagge: Amerikanische Jungferninseln",
+    "fr": "Drapeau : Îles Vierges des États-Unis",
+    "it": "Bandiera: Isole Vergini Americane",
+    "pt": "Bandeira: Ilhas Virgens Americanas"
+  },
+  "🇻🇳": {
+    "de": "Flagge: Vietnam",
+    "fr": "Drapeau : Vietnam",
+    "it": "Bandiera: Vietnam",
+    "pt": "Bandeira: Vietnã"
+  },
+  "🇻🇺": {
+    "de": "Flagge: Vanuatu",
+    "fr": "Drapeau : Vanuatu",
+    "it": "Bandiera: Vanuatu",
+    "pt": "Bandeira: Vanuatu"
+  },
+  "🇼🇫": {
+    "de": "Flagge: Wallis und Futuna",
+    "fr": "Drapeau : Wallis-et-Futuna",
+    "it": "Bandiera: Wallis e Futuna",
+    "pt": "Bandeira: Wallis e Futuna"
+  },
+  "🇼🇸": {
+    "de": "Flagge: Samoa",
+    "fr": "Drapeau : Samoa",
+    "it": "Bandiera: Samoa",
+    "pt": "Bandeira: Samoa"
+  },
+  "🇽🇰": {
+    "de": "Flagge: Kosovo",
+    "fr": "Drapeau : Kosovo",
+    "it": "Bandiera: Kosovo",
+    "pt": "Bandeira: Kosovo"
+  },
+  "🇾🇪": {
+    "de": "Flagge: Jemen",
+    "fr": "Drapeau : Yémen",
+    "it": "Bandiera: Yemen",
+    "pt": "Bandeira: Iêmen"
+  },
+  "🇾🇹": {
+    "de": "Flagge: Mayotte",
+    "fr": "Drapeau : Mayotte",
+    "it": "Bandiera: Mayotte",
+    "pt": "Bandeira: Mayotte"
+  },
+  "🇿🇦": {
+    "de": "Flagge: Südafrika",
+    "fr": "Drapeau : Afrique du Sud",
+    "it": "Bandiera: Sudafrica",
+    "pt": "Bandeira: África do Sul"
+  },
+  "🇿🇲": {
+    "de": "Flagge: Sambia",
+    "fr": "Drapeau : Zambie",
+    "it": "Bandiera: Zambia",
+    "pt": "Bandeira: Zâmbia"
+  },
+  "🇿🇼": {
+    "de": "Flagge: Simbabwe",
+    "fr": "Drapeau : Zimbabwe",
+    "it": "Bandiera: Zimbabwe",
+    "pt": "Bandeira: Zimbábue"
+  },
+  "🏴󠁧󠁢󠁥󠁮󠁧󠁿": {
+    "de": "Flagge: England",
+    "fr": "Drapeau : Angleterre",
+    "it": "Bandiera: Inghilterra",
+    "pt": "Bandeira: Inglaterra"
+  },
+  "🏴󠁧󠁢󠁳󠁣󠁴󠁿": {
+    "de": "Flagge: Schottland",
+    "fr": "Drapeau : Écosse",
+    "it": "Bandiera: Scozia",
+    "pt": "Bandeira: Escócia"
+  },
+  "🏴󠁧󠁢󠁷󠁬󠁳󠁿": {
+    "de": "Flagge: Wales",
+    "fr": "Drapeau : Pays de Galles",
+    "it": "Bandiera: Galles",
+    "pt": "Bandeira: País de Gales"
+  }
+}

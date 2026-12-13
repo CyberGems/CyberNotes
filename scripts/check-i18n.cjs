@@ -544,6 +544,8 @@ function main() {
 
   factoryNotesProblems(problems);
 
+  emojiNameProblems(problems);
+
   duplicateValueProblems(catalog, referenceValues, problems);
 
   const pluralProblems = pluralCategoryProblems(catalog);
@@ -567,6 +569,60 @@ function main() {
   console.log(
     `i18n:check passed (${LOCALES.length} languages, ${referenceKeys.size} keys, ${used.size} wired)`
   );
+}
+
+/**
+ * Localized emoji display names (`src/data/emoji-names.json`).
+ *
+ * The catalog tuples carry English and Spanish names; every other shipped
+ * language reads theirs from the names file, keyed by character. A missing
+ * spelling silently shows the English name, and a stale key would name an
+ * emoji neither catalog ships any more.
+ */
+function emojiNameProblems(problems) {
+  const readJson = (relative) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+  const catalog = readJson('src/data/emoji-catalog.json');
+  const components = readJson('src/data/emoji-components.json');
+  const namesFile = readJson('src/data/emoji-names.json');
+  if (!catalog || !components || !namesFile) {
+    console.error('i18n:check: cannot read the emoji catalogs or emoji-names.json');
+    problems.push(['Emoji names', 1]);
+    return;
+  }
+  const entries = [...(catalog.entries ?? []), ...(components.entries ?? [])];
+  const chars = [...new Set(entries.map((entry) => entry[0]))];
+  const charSet = new Set(chars);
+  const enByChar = new Map(entries.map((entry) => [entry[0], entry[2]]));
+  // The tuples carry the default locale and Spanish; the rest read the names file.
+  const localizedLangs = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE && locale !== 'es');
+  for (const lang of localizedLangs) {
+    const localized = namesFile.names?.[lang];
+    if (!localized || typeof localized !== 'object') {
+      console.error(`i18n:check: emoji-names.json has no "${lang}" name map`);
+      problems.push(['Emoji names', 1]);
+      continue;
+    }
+    const missing = chars.filter((char) => !String(localized[char] ?? '').trim());
+    if (missing.length > 0) {
+      console.error(`i18n:check: ${missing.length} emoji(s) have no ${lang} name:`);
+      for (const char of missing.slice(0, 20)) console.error(`  - ${char} (${enByChar.get(char) ?? '?'})`);
+      problems.push(['Emoji names', missing.length]);
+    }
+    const orphaned = Object.keys(localized).filter((char) => !charSet.has(char));
+    if (orphaned.length > 0) {
+      console.error(
+        `i18n:check: ${orphaned.length} ${lang} emoji name(s) name a character no catalog ships:`
+      );
+      for (const char of orphaned.slice(0, 20)) console.error(`  - ${char}`);
+      problems.push(['Emoji names', orphaned.length]);
+    }
+  }
 }
 
 /**
