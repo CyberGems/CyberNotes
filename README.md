@@ -69,7 +69,7 @@
 
 Most note apps want an account, a subscription, or your data on their servers. CyberNotes keeps everything on your PC: a TipTap editor with markdown shortcuts, images and code blocks; folders with icons and colors; tabs and floating notes for whatever you need at hand; instant search and autosave. An optional master password locks the app when you step away, and automatic backups in a folder you choose keep every note and image safe. Built with **Electron + React + TypeScript**.
 
-*Free and open source (GPLv3): no ads, no tracking, no telemetry and no analytics SDK. Just enjoy it.*
+*Free and open source (GPL-3.0-only): no ads, no tracking, no telemetry and no analytics SDK. Just enjoy it.*
 
 
 - **Privacy:** see [PRIVACY.md](PRIVACY.md). CyberNotes does not send your data anywhere by itself. The only automatic connections are listed there, and none of them carries personal data.
