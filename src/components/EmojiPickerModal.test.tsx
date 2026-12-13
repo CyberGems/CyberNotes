@@ -175,3 +175,22 @@ it('saves single and batch recents before the parent unmounts the picker', async
     expect(JSON.parse(localStorage.getItem('cybernotes-emoji-picker-recents-v1')!)).toEqual(['❤️', '👩‍💻', '😀']);
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
+
+it.each([
+  ['de', 'grinsendes Gesicht', 'gesicht'],
+  ['fr', 'visage rieur', 'visage'],
+] as const)('shows localized names and finds emojis by them (%s)', async (language, grinningFace, query) => {
+  const chain = { focus: () => chain, setTextSelection: () => chain, insertContent: () => chain, run: () => true };
+  const editor = { state: { selection: { from: 1, to: 1 }, doc: { content: { size: 100 } } }, chain: () => chain, commands: { focus: vi.fn() }, isDestroyed: false } as unknown as Editor;
+  const host = document.createElement('div'); document.body.appendChild(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<EmojiPickerModal editor={editor} language={language} uiScale={1} onClose={vi.fn()} />));
+    const button = document.querySelector<HTMLButtonElement>('[data-emoji-index="0"]')!;
+    expect(button.getAttribute('aria-label')).toBe(`😀, ${grinningFace}`);
+    await act(async () => button.click());
+    expect(document.querySelector('.character-map-detail-copy strong')?.textContent).toBe(grinningFace);
+    await setSearch(query);
+    const found = [...document.querySelectorAll<HTMLButtonElement>('[data-emoji-index]')];
+    expect(found.some(candidate => candidate.getAttribute('aria-label') === `😀, ${grinningFace}`)).toBe(true);
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
