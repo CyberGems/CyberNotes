@@ -270,6 +270,7 @@
     "closeOtherTabs": "Andere Tabs schließen",
     "closeTabsToTheRight": "Tabs rechts schließen",
     "closeAllTabs": "Alle Tabs schließen",
+    "openTabs": "Offene Tabs",
     "loadingEmojis": "Emojis werden geladen…",
     "back": "Zurück",
     "saveNoteCtrlS": "Notiz speichern (Ctrl+S)",
@@ -399,11 +400,8 @@
       "save": "Speichern"
     },
     "capsLockOnHint": "Feststelltaste an (zum Ändern klicken)",
-    "capsLockOffHint": "Feststelltaste aus (zum Ändern klicken)",
     "numLockOnHint": "Num-Taste an (zum Ändern klicken)",
-    "numLockOffHint": "Num-Taste aus (zum Ändern klicken)",
     "overtypeOnHint": "Überschreiben an (zum Ändern klicken)",
-    "insertOnHint": "Einfügen (zum Ändern klicken)",
     "charactersCount": "{chars} Zeichen",
     "textFieldActions": "Aktionen im Textfeld"
   },
@@ -1459,6 +1457,10 @@
   },
   "errors": {
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Die Details wurden im Protokoll gespeichert.",
-    "dismiss": "Verwerfen"
+    "dismiss": "Verwerfen",
+    "boundaryTitle": "Etwas ist schiefgelaufen",
+    "boundaryMessage": "Die Anwendung ist auf einen unerwarteten Fehler gestoßen und kann nicht fortfahren.",
+    "boundaryRetry": "Anwendung neu laden"
   }
 }
+

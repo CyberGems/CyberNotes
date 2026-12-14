@@ -270,6 +270,7 @@
     "closeOtherTabs": "Chiudi le altre schede",
     "closeTabsToTheRight": "Chiudi le schede a destra",
     "closeAllTabs": "Chiudi tutte le schede",
+    "openTabs": "Schede aperte",
     "loadingEmojis": "Caricamento emoji…",
     "back": "Indietro",
     "saveNoteCtrlS": "Salva nota (Ctrl+S)",
@@ -399,11 +400,8 @@
       "save": "Salva"
     },
     "capsLockOnHint": "Bloc Maiusc attivo (clic per cambiare)",
-    "capsLockOffHint": "Bloc Maiusc disattivato (clic per cambiare)",
     "numLockOnHint": "Bloc Num attivo (clic per cambiare)",
-    "numLockOffHint": "Bloc Num disattivato (clic per cambiare)",
     "overtypeOnHint": "Sovrascrittura attiva (clic per cambiare)",
-    "insertOnHint": "Inserimento (clic per cambiare)",
     "charactersCount": "{chars} caratteri",
     "textFieldActions": "Azioni del campo di testo"
   },
@@ -1459,6 +1457,10 @@
   },
   "errors": {
     "unexpected": "Si è verificato un errore imprevisto. I dettagli sono stati salvati nel log.",
-    "dismiss": "Ignora"
+    "dismiss": "Ignora",
+    "boundaryTitle": "Qualcosa è andato storto",
+    "boundaryMessage": "L'applicazione ha riscontrato un errore imprevisto e non può continuare.",
+    "boundaryRetry": "Ricarica l'applicazione"
   }
 }
+

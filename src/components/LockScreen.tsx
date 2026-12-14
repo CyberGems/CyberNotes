@@ -323,7 +323,7 @@ export default function LockScreen({
               className="btn-icon"
               onClick={() => window.cyberNotesAPI.windowMaximizeToggle()}
               style={{ width: 28, height: 28 }}
-              aria-label={isMaximized ? 'Restore' : 'Maximize'}
+              aria-label={isMaximized ? t.lockScreen.restore : t.lockScreen.maximize}
             >
               {isMaximized ? (
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

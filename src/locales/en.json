@@ -270,6 +270,7 @@
     "closeOtherTabs": "Close other tabs",
     "closeTabsToTheRight": "Close tabs to the right",
     "closeAllTabs": "Close all tabs",
+    "openTabs": "Open tabs",
     "loadingEmojis": "Loading emojis…",
     "back": "Back",
     "saveNoteCtrlS": "Save note (Ctrl+S)",
@@ -399,11 +400,8 @@
       "save": "Save"
     },
     "capsLockOnHint": "Caps Lock on (click to change)",
-    "capsLockOffHint": "Caps Lock off (click to change)",
     "numLockOnHint": "Num Lock on (click to change)",
-    "numLockOffHint": "Num Lock off (click to change)",
     "overtypeOnHint": "Overtype on (click to change)",
-    "insertOnHint": "Insert (click to change)",
     "charactersCount": "{chars} characters",
     "textFieldActions": "Text field actions"
   },
@@ -1459,6 +1457,10 @@
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Details were saved to the log.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "boundaryTitle": "Something went wrong",
+    "boundaryMessage": "The application hit an unexpected error and could not continue.",
+    "boundaryRetry": "Reload the application"
   }
 }
+

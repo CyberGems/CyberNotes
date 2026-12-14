@@ -11,7 +11,7 @@ import { STICKY_ACCENTS } from '../../shared/sticky';
 import { playSynthSound } from '../utils/audio';
 import { DEFAULT_AUTO_BACKUP_KEEP, isBackupFile } from '../../shared/backup';
 import { DialogHost, DialogOptions } from './ConfirmDialog';
-import { EnterGlyph, EscHint, KeyHint, useModalKeys } from './ModalActions';
+import { EnterGlyph, EscHint, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
@@ -256,6 +256,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
   const [newWord, setNewWord] = useState('');
+  const inputMenu = useInputContextMenu(language);
 
   const load = useCallback(() => {
     window.cyberNotesAPI
@@ -321,6 +322,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
             className="input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onContextMenu={inputMenu.onContextMenu}
             placeholder={TRANSLATIONS[language].settings.searchWords}
             aria-label={TRANSLATIONS[language].settings.searchWords2}
             style={{ flex: 1, fontSize: 12, background: 'var(--bg-app)' }}
@@ -390,6 +392,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
             className="input"
             value={newWord}
             onChange={(e) => setNewWord(e.target.value)}
+            onContextMenu={inputMenu.onContextMenu}
             onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
             placeholder={TRANSLATIONS[language].settings.newWord}
             aria-label={TRANSLATIONS[language].settings.newWord2}
@@ -408,6 +411,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
           </button>
         </div>
       </div>
+      {inputMenu.menu}
     </div>
   );
 }
@@ -943,6 +947,7 @@ export default function SettingsModal({
     onEsc: () => setRestorePickerOpen(false),
     onEnter: () => void handleRestoreConfirm(),
   });
+  useDialogFocusTrap({ initialFocus: true });
   // El foco entra al modal al abrirse (no queda en el botón que lo abrió,
   // así Enter no vuelve a dispararlo) y salta al botón primario al elegir.
   const restoreConfirmRef = useRef<HTMLButtonElement | null>(null);
@@ -1748,6 +1753,7 @@ export default function SettingsModal({
                       className="input"
                       value={displayName || ''}
                       onChange={event => { void onDisplayNameChange?.(event.target.value); }}
+                      onContextMenu={inputMenu.onContextMenu}
                       placeholder={TRANSLATIONS[language].settings.yourName}
                       aria-label={TRANSLATIONS[language].settings.greetingName}
                       style={{
@@ -3701,7 +3707,7 @@ export default function SettingsModal({
         >
           <div className="config-brand-line">
             <img className="config-brand-icon" src="icon.png" alt="" aria-hidden="true" draggable={false} />
-            <span>CyberNotes <span className="config-brand-version">v{appVersion || '1.19.2'}</span></span>
+            <span>CyberNotes{appVersion && <> <span className="config-brand-version">v{appVersion}</span></>}</span>
           </div>
           <span className="config-brand-copyright">© 2026 CyberGems</span>
         </button>

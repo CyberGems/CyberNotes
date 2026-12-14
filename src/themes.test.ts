@@ -27,6 +27,8 @@ describe('suite themes', () => {
     applyThemeVars('graphite', intensity);
     const vars = THEMES.find(theme => theme.id === 'graphite')!.vars;
     for (const key of Object.keys(vars)) {
+      // --danger es la excepción deliberada: rojo apagado sobre el gris.
+      if (key.startsWith('--danger')) continue;
       const value = document.documentElement.style.getPropertyValue(key);
       if (/^#[0-9a-f]{6}$/i.test(value)) {
         expect(value.slice(1, 3), key).toBe(value.slice(3, 5));
@@ -38,6 +40,8 @@ describe('suite themes', () => {
       }
     }
     expect(getPreviewColor('graphite', intensity)).toBe('#a8a8a8');
+    expect(vars['--danger']).toBe('#d97777');
+    expect(vars['--danger-rgb']).toBe('217,119,119');
   });
 
   it('resets every theme token and native color scheme when switching themes', () => {

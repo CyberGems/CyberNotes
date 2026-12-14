@@ -84,6 +84,27 @@ body,
   transition: background 0.3s ease;
 }
 
+/* Foco visible global: cada componente puede reforzarlo, pero ninguno
+   debería quedar sin señal al navegar con Tab. Las reglas específicas
+   posteriores (inputs, ProseMirror, selects) prevalecen por orden. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Solo lector de pantalla: texto completo para valores compactos visuales. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Forzar transparencia total cuando hay fondo */
 body:has(.has-bg),
 #root:has(.has-bg),
@@ -389,7 +410,8 @@ body:has(.sticky-note-window),
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .formatting-toolbar-unit {
@@ -400,22 +422,12 @@ body:has(.sticky-note-window),
   max-width: 100%;
 }
 
-.formatting-toolbar-unit.is-row-start .formatting-toolbar-divider {
-  visibility: hidden;
-}
-
 .formatting-toolbar-divider {
   width: 1px;
   height: 18px;
   margin: 0 4px;
   flex: 0 0 1px;
   background: var(--border);
-}
-
-.formatting-toolbar>[data-formatting-break] {
-  flex: 0 0 100%;
-  height: 0;
-  margin-block: -2px;
 }
 
 .toolbar-btn {
@@ -792,6 +804,7 @@ body:has(.sticky-note-window),
 .input:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-dim);
+  outline: none;
 }
 
 .input::placeholder {
@@ -826,6 +839,7 @@ select option {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--text-secondary);
   white-space: nowrap;
   animation: welcomeGreetingIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -848,8 +862,16 @@ select option {
 }
 
 .welcome-greeting-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* En la titlebar y con ventana estrecha la fecha/hora sobra: queda el saludo. */
+@media (max-width: 1180px) {
+  .welcome-greeting-in-titlebar .welcome-greeting-datetime {
+    display: none;
+  }
 }
 
 .welcome-greeting-datetime {
@@ -1827,9 +1849,42 @@ select option {
   margin: 8px 0;
 }
 
+/* Título de la nota: sin caja permanente. Se ajusta al contenido
+   (field-sizing, Chromium/Electron reciente) para que el texto nunca se
+   recorte contra el panel de acciones; la caja aparece en hover/foco. El
+   tinte de identidad llega por --title-border/--title-glow cuando la nota
+   es favorita o flotante. */
+.title-input {
+  width: 100%;
+  field-sizing: content;
+  min-width: min(320px, 100%);
+  max-width: 100%;
+  font-size: calc(26px * var(--ui-scale));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--title-border, transparent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--title-glow, none);
+  outline: none;
+  margin-bottom: 4px;
+  padding: 8px 16px;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.title-input:hover {
+  background: var(--bg-hover);
+}
+
+.title-input:focus {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow), inset 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
 .title-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.3;
 }
 
 .ProseMirror p.is-editor-empty:first-child {
@@ -2267,6 +2322,8 @@ select option {
 
 .tab-strip-viewport {
   position: relative;
+  display: flex;
+  align-items: flex-end;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2328,7 +2385,8 @@ select option {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: none;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
   user-select: none;
   scrollbar-width: none;
   /* Firefox */
@@ -2412,6 +2470,37 @@ html.tab-dragging * {
   z-index: 2;
 }
 
+.editor-tab-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-tab-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.editor-tab-dirty {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  flex-shrink: 0;
+}
+
 .editor-tab-title {
   flex: 1;
   min-width: 0;
@@ -2469,8 +2558,8 @@ html.tab-dragging * {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   color: var(--text-muted);
   background: transparent;
@@ -2497,8 +2586,10 @@ html.tab-dragging * {
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
-  margin-bottom: 2px;
+  margin: 0 6px 7px 2px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 6;
 }
 
 .tab-new-btn:hover {
@@ -2717,6 +2808,10 @@ html.tab-dragging * {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-dim), 0 0 8px var(--accent-glow);
   background: var(--bg-surface, #181828);
+}
+
+.settings-search input:focus-visible {
+  outline: none;
 }
 
 .settings-search input {
@@ -4553,6 +4648,10 @@ body.sticky-is-dragging * {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
+.character-map-search input:focus-visible {
+  outline: none;
+}
+
 .character-map-search input {
   min-width: 0;
   flex: 1;
@@ -5987,8 +6086,8 @@ body.sticky-is-dragging * {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 50%;
@@ -6001,13 +6100,13 @@ body.sticky-is-dragging * {
 }
 
 .delete-note-btn.is-compact {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 
 .delete-note-btn.is-dense {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 
 .note-item:hover .delete-note-btn,

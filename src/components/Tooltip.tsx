@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, cloneElement, isValidElement } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useId, cloneElement, isValidElement } from 'react';
 import type { ReactElement, ReactNode, MouseEvent as ReactMouseEvent, CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -68,6 +68,7 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
   const cardRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; arrow: CSSProperties } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tooltipId = useId();
 
   const clearTimer = () => {
     if (timerRef.current) {
@@ -156,17 +157,41 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
     setAnchor(null);
   };
 
+  // El foco de teclado muestra el mismo tooltip que el hover: sin esto, un
+  // control alcanzado con Tab quedaba sin explicación posible.
+  const focusShow = (e: React.FocusEvent<HTMLElement>) => {
+    child.props.onFocus?.(e);
+    clearTimer();
+    if (!label) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    timerRef.current = setTimeout(() => {
+      setAnchor(rect);
+    }, delay);
+  };
+  const focusHide = (e: React.FocusEvent<HTMLElement>) => {
+    child.props.onBlur?.(e);
+    clearTimer();
+    setAnchor(null);
+  };
+
   const cloned = cloneElement(child, {
     onMouseEnter: show,
     onMouseLeave: hide,
     onClick: clickHide,
+    onFocus: focusShow,
+    onBlur: focusHide,
+    // Solo si el hijo no trae ya su propia descripción.
+    ...(child.props['aria-describedby'] ? {} : { 'aria-describedby': tooltipId }),
   });
 
   return (
     <>
       {cloned}
       {anchor && label && createPortal(
-        <div style={{
+        <div
+          id={tooltipId}
+          role="tooltip"
+          style={{
           position: 'fixed',
           left: pos ? pos.left : -9999,
           top: pos ? pos.top : -9999,

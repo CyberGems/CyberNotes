@@ -3,7 +3,7 @@ import { Sparkles, Minus, Maximize2, X } from 'lucide-react';
 import { Language, TRANSLATIONS, LANGUAGE_OPTIONS } from '../languages';
 import type { ThemeId } from '../types';
 import { getThemeVars, THEMES, type AccentId } from '../themes';
-import { EnterGlyph, KeyHint, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
@@ -27,6 +27,7 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
     } catch { savingRef.current = false; setError(true); setSaving(false); }
   };
   useModalKeys({ enabled: !saving, onEsc: () => void finish(true), onEnter: () => void finish() });
+  useDialogFocusTrap({ initialFocus: true });
   const themeStyle = { ...getThemeVars(theme, colorIntensity, accent), colorScheme: THEMES.find(item => item.id === theme)?.colorScheme } as CSSProperties;
   return <div className="onboarding-overlay" data-theme={theme} style={themeStyle}>
     <div className="onboarding-titlebar">
@@ -50,6 +51,7 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
               key={option.value}
               type="button"
               aria-pressed={language === option.value}
+              data-initial-focus={language === option.value ? '' : undefined}
               onClick={() => setLanguage(option.value as Language)}
             >{option.label}</button>
           ))}

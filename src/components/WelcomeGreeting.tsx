@@ -87,7 +87,6 @@ export default function WelcomeGreeting({
 
   const greeting = getWelcomeGreeting(language, name, showName);
   const { time, date } = showDateTime ? getDateTimeParts(language, now, dateFormat) : { time: '', date: '' };
-  const ariaLabel = showDateTime ? `${greeting}, ${time}, ${date}` : greeting;
   const timeOfDay = getTimeOfDay(now.getHours());
   const TimeIcon = timeOfDay === 'morning' ? Coffee : timeOfDay === 'afternoon' ? Sun : MoonStar;
 
@@ -95,8 +94,6 @@ export default function WelcomeGreeting({
     <div
       className={`welcome-greeting${className ? ` ${className}` : ''}`}
       style={style}
-      aria-label={ariaLabel}
-      title={ariaLabel}
     >
       <TimeIcon size={13} strokeWidth={1.8} className="welcome-greeting-icon" aria-hidden="true" />
       <span className="welcome-greeting-text">{greeting}</span>

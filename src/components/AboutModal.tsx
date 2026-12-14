@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import Tooltip from './Tooltip';
+import { useDialogFocusTrap } from './ModalActions';
 
 const REPO_URL = 'https://github.com/CyberGems/CyberNotes';
 const WIKI_URL = `${REPO_URL}/wiki`;
@@ -42,6 +43,7 @@ interface Props {
 }
 
 export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUpdateAvailable }: Props) {
+  useDialogFocusTrap({ initialFocus: true });
   const t = TRANSLATIONS[language].about;
   const [versions, setVersions] = useState<AppVersions | null>(null);
   const [status, setStatus] = useState<CheckStatus>('idle');

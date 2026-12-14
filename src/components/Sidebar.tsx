@@ -15,7 +15,7 @@ import { FOLDER_COLORS } from '../utils/folderPalette';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import Tooltip from './Tooltip';
 import ConfirmDialog from './ConfirmDialog';
-import { EnterGlyph, KeyHint, modalCardMotion } from './ModalActions';
+import { EnterGlyph, KeyHint, modalCardMotion, useDialogFocusTrap } from './ModalActions';
 import { NOTE_DROP_RESULT_EVENT, isNoteDrag, readNoteDragIds, type NoteDropResult } from '../utils/noteDrag';
 
 interface Props {
@@ -143,6 +143,7 @@ export default function Sidebar({
   openedHistory = {}, recentClearedAt = 0, onClearRecent,
   triggerNewFolderSignal,
 }: Props) {
+  useDialogFocusTrap();
   const t = TRANSLATIONS[language];
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -637,7 +638,8 @@ export default function Sidebar({
                   e.currentTarget.blur();
                 }
               }}
-              placeholder={`${t.general.search} (Ctrl+F)`}
+              placeholder={t.general.search}
+              aria-keyshortcuts="Control+F"
               className="input"
               onContextMenu={inputMenu.onContextMenu}
               style={{ padding: '7px 10px 7px 32px', paddingRight: searchQuery ? 30 : 12, fontSize: 'calc(12px * var(--ui-scale))' }}

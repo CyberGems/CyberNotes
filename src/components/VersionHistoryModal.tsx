@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { History, RotateCcw, X } from 'lucide-react';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import type { Note, NoteRevision, NoteRevisionMeta } from '../types';
-import { useModalKeys } from './ModalActions';
+import { useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 
 interface Props {
@@ -44,6 +44,7 @@ export default function VersionHistoryModal({ note, language, onClose, onRestore
   const [previewLoading, setPreviewLoading] = useState(false);
 
   useModalKeys({ enabled: true, onEsc: onClose });
+  useDialogFocusTrap({ initialFocus: true });
 
   useEffect(() => {
     let cancelled = false;

@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import type { Editor } from '@tiptap/react';
 import { Search, Sigma, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
-import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys } from './ModalActions';
+import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import NativeGlyph from './NativeGlyph';
 import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerControls';
 import { loadGlyphSupport, SYMBOL_FONT_FAMILY } from '../utils/glyphSupport';
@@ -346,6 +346,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
     else if (selected) insertEntries([selected]);
   }, [batchEntries, insertEntries, multiSelect, selected]);
   useModalKeys({ enabled: true, onEsc: close, onEnter: confirmInsertion });
+  useDialogFocusTrap({ initialFocus: true });
 
   const activeEntry = filteredEntries.length > 0 ? filteredEntries[Math.min(activeIndex, filteredEntries.length - 1)] : null;
   const previewEntry = selected || activeEntry;

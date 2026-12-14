@@ -270,6 +270,7 @@
     "closeOtherTabs": "Fermer les autres onglets",
     "closeTabsToTheRight": "Fermer les onglets à droite",
     "closeAllTabs": "Fermer tous les onglets",
+    "openTabs": "Onglets ouverts",
     "loadingEmojis": "Chargement des emojis…",
     "back": "Retour",
     "saveNoteCtrlS": "Enregistrer la note (Ctrl+S)",
@@ -399,11 +400,8 @@
       "save": "Enregistrer"
     },
     "capsLockOnHint": "Verr. maj. activé (cliquer pour changer)",
-    "capsLockOffHint": "Verr. maj. désactivé (cliquer pour changer)",
     "numLockOnHint": "Verr. num. activé (cliquer pour changer)",
-    "numLockOffHint": "Verr. num. désactivé (cliquer pour changer)",
     "overtypeOnHint": "Refrappe activée (cliquer pour changer)",
-    "insertOnHint": "Insertion (cliquer pour changer)",
     "charactersCount": "{chars} caractères",
     "textFieldActions": "Actions du champ de texte"
   },
@@ -1459,6 +1457,10 @@
   },
   "errors": {
     "unexpected": "Une erreur inattendue s’est produite. Les détails ont été enregistrés dans le journal.",
-    "dismiss": "Ignorer"
+    "dismiss": "Ignorer",
+    "boundaryTitle": "Une erreur s'est produite",
+    "boundaryMessage": "L'application a rencontré une erreur inattendue et ne peut pas continuer.",
+    "boundaryRetry": "Recharger l'application"
   }
 }
+
