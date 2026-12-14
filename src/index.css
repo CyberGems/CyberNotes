@@ -410,8 +410,7 @@ body:has(.sticky-note-window),
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  flex-wrap: nowrap;
-  overflow: hidden;
+  flex-wrap: wrap;
 }
 
 .formatting-toolbar-unit {
@@ -422,12 +421,22 @@ body:has(.sticky-note-window),
   max-width: 100%;
 }
 
+.formatting-toolbar-unit.is-row-start .formatting-toolbar-divider {
+  visibility: hidden;
+}
+
 .formatting-toolbar-divider {
   width: 1px;
   height: 18px;
   margin: 0 4px;
   flex: 0 0 1px;
   background: var(--border);
+}
+
+.formatting-toolbar>[data-formatting-break] {
+  flex: 0 0 100%;
+  height: 0;
+  margin-block: -2px;
 }
 
 .toolbar-btn {

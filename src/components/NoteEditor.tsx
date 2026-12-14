@@ -32,6 +32,7 @@ import { ImageCaret } from '../utils/imageCaret';
 import { cutSelectedImage } from '../utils/editorClipboard';
 import { removeSelectedImage } from '../utils/editorImages';
 import { createMinimapMirror, getMinimapGeometry } from '../utils/minimap';
+import { balancedToolbarBreak } from '../utils/balanceToolbar';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
@@ -3100,12 +3101,6 @@ export default function NoteEditor({
   const moreMenuStyle = useWordMenuPosition(showMoreMenu, moreMenuAnchorRef, { dropUp: false, minWidth: 240, align: 'right', maxHeight: 320 });
   const [toolbarMenu, setToolbarMenu] = useState<{ x: number; y: number; id: ToolbarItemId; inMore: boolean } | null>(null);
   const hiddenToolbarSet = useMemo(() => new Set(hiddenToolbarIds.filter(isToolbarItemId)), [hiddenToolbarIds]);
-  // Desbordamiento por ancho: controles que no caben en una fila pasan a
-  // "Más" sin tocar las preferencias guardadas del usuario.
-  const [toolbarOverflowIds, setToolbarOverflowIds] = useState<ToolbarItemId[]>([]);
-  const toolbarUnitWidthsRef = useRef(new Map<ToolbarItemId, number>());
-  const toolbarWidthScaleRef = useRef(uiScale);
-  const overflowToolbarSet = useMemo(() => new Set(toolbarOverflowIds), [toolbarOverflowIds]);
 
   const openToolbarMenu = useCallback((e: React.MouseEvent, id: ToolbarItemId, inMore: boolean) => {
     e.preventDefault();
@@ -5358,9 +5353,9 @@ export default function NoteEditor({
   ).reduce((widest, label) => (label.length > widest.length ? label : widest));
 
   const renderedToolbarGroups = TOOLBAR_GROUPS
-    .map((group) => group.filter((gid) => !hiddenToolbarSet.has(gid) && !overflowToolbarSet.has(gid)))
+    .map((group) => group.filter((gid) => !hiddenToolbarSet.has(gid)))
     .filter((group) => group.length > 0);
-  const moreToolbarItems = TOOLBAR_ITEMS.filter((d) => hiddenToolbarSet.has(d.id) || overflowToolbarSet.has(d.id));
+  const hiddenToolbarItems = TOOLBAR_ITEMS.filter((d) => hiddenToolbarSet.has(d.id));
   const toolbarItemLabel = (id: ToolbarItemId): string => {
     const def = TOOLBAR_ITEMS.find((d) => d.id === id);
     return def ? toolbarLabel(def.id, language) : id;
@@ -5524,48 +5519,20 @@ export default function NoteEditor({
   const formattingToolbarRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const toolbar = formattingToolbarRef.current;
-    if (!toolbar || !editor || typeof ResizeObserver === 'undefined') return;
-    // Al cambiar la escala, los anchos medidos ya no valen: se descartan y
-    // los controles desbordados re-entran para medirse de nuevo.
-    if (toolbarWidthScaleRef.current !== uiScale) {
-      toolbarWidthScaleRef.current = uiScale;
-      toolbarUnitWidthsRef.current.clear();
-    }
-    const widths = toolbarUnitWidthsRef.current;
+    if (!toolbar || !editor) return;
     const update = () => {
+      const units = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit]'));
+      const breaks = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-break]'));
       const style = getComputedStyle(toolbar);
       const available = toolbar.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
       const gap = parseFloat(style.columnGap || '0') || 0;
       if (available <= 0) return;
-      toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit][data-toolbar-id]').forEach((unit) => {
-        const id = unit.dataset.toolbarId as ToolbarItemId;
-        if (id) widths.set(id, unit.getBoundingClientRect().width);
+      const next = balancedToolbarBreak(units.map(unit => unit.getBoundingClientRect().width), available, gap);
+      breaks.forEach((element, index) => {
+        const display = index === next ? 'block' : 'none';
+        if (element.style.display !== display) element.style.display = display;
+        units[index]?.classList.toggle('is-row-start', index === next);
       });
-      const moreAnchorWidth = moreMenuAnchorRef.current?.getBoundingClientRect().width ?? 0;
-      const reserve = hiddenToolbarSet.size > 0 || toolbarOverflowIds.length > 0
-        ? moreAnchorWidth + (moreAnchorWidth > 0 ? gap : 0)
-        : 0;
-      const limit = available - reserve;
-      const nextOverflow: ToolbarItemId[] = [];
-      let used = 0;
-      let overflowing = false;
-      for (const gid of TOOLBAR_GROUPS.flat()) {
-        if (hiddenToolbarSet.has(gid)) continue;
-        if (overflowing) {
-          nextOverflow.push(gid);
-          continue;
-        }
-        const width = widths.get(gid) ?? 0;
-        const nextUsed = used === 0 ? width : used + gap + width;
-        if (used > 0 && nextUsed > limit) {
-          overflowing = true;
-          nextOverflow.push(gid);
-        } else {
-          used = nextUsed;
-        }
-      }
-      setToolbarOverflowIds(prev =>
-        prev.length === nextOverflow.length && prev.every((id, i) => id === nextOverflow[i]) ? prev : nextOverflow);
     };
     update();
     let frame = 0;
@@ -5575,7 +5542,7 @@ export default function NoteEditor({
     observer.observe(toolbar);
     toolbar.querySelectorAll(':scope > [data-formatting-unit]').forEach(unit => observer.observe(unit));
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
-  }, [editor, note?.id, hiddenToolbarIds, uiScale, toolbarOverflowIds, hiddenToolbarSet]);
+  }, [editor, note?.id, hiddenToolbarIds, uiScale]);
 
   const noteTabs = (
     <>
@@ -6412,15 +6379,17 @@ export default function NoteEditor({
             <>
               {renderedToolbarGroups.map((group, gi) => group.map((gid, index) => (
                 <Fragment key={gid}>
-                  <div data-formatting-unit data-toolbar-id={gid} className="formatting-toolbar-unit">
+                  <div data-formatting-break style={{ display: 'none' }} aria-hidden="true" />
+                  <div data-formatting-unit className="formatting-toolbar-unit">
                     {gi > 0 && index === 0 && <div className="formatting-toolbar-divider" aria-hidden="true" />}
                     {renderToolbarControl(gid)}
                   </div>
                 </Fragment>
               )))}
 
-              {moreToolbarItems.length > 0 && (
+              {hiddenToolbarItems.length > 0 && (
                 <>
+                <div data-formatting-break style={{ display: 'none' }} aria-hidden="true" />
                 <div data-formatting-unit className="formatting-toolbar-unit" style={{ position: 'relative' }}>
                   {(() => {
                     const moreTipOff = !!toolbarMenu || showMoreMenu;
@@ -6442,12 +6411,12 @@ export default function NoteEditor({
                           fontSize: 8.5, fontWeight: 800, lineHeight: '13px', textAlign: 'center',
                           padding: '0 2px',
                         }}>
-                          {moreToolbarItems.length}
+                          {hiddenToolbarItems.length}
                         </span>
                       </button>
                     );
                     return moreTipOff ? moreTrigger : (
-                      <Tooltip label={fill(TRANSLATIONS[language].editor.moreLength, { length: moreToolbarItems.length })} placement="bottom">
+                      <Tooltip label={fill(TRANSLATIONS[language].editor.moreLength, { length: hiddenToolbarItems.length })} placement="bottom">
                         {moreTrigger}
                       </Tooltip>
                     );
@@ -6464,7 +6433,7 @@ export default function NoteEditor({
                         display: 'flex', flexDirection: 'column', gap: 2,
                         userSelect: 'none', WebkitUserSelect: 'none',
                       }}>
-                        {moreToolbarItems.map((def) => (
+                        {hiddenToolbarItems.map((def) => (
                           <div
                             key={def.id}
                             role="button"
