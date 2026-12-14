@@ -89,6 +89,18 @@ async function launch(dataDir) {
   return { app, page };
 }
 
+// The layout switches to the icon rail on narrow windows, and CI screens are
+// smaller than a developer's. A fixed content size keeps the run deterministic.
+async function configureWindow(app, width = 1280, height = 800) {
+  await app.evaluate(({ BrowserWindow }, dims) => {
+    const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed());
+    if (!win) return;
+    win.setContentSize(dims.width, dims.height);
+    win.center();
+    win.show();
+  }, { width, height });
+}
+
 // Launch 1: let the app create the schema and finish onboarding through the UI.
 async function createProfile(dataDir) {
   const { app, page } = await launch(dataDir);
@@ -146,9 +158,11 @@ async function exerciseFlow(dataDir) {
   const { app, page } = await launch(dataDir);
   try {
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
 
-    // Click the seeded folder in the sidebar.
-    await page.locator('button.note-drop-target', { hasText: FOLDER_NAME }).click();
+    // Click the seeded folder in the sidebar. Role + name covers both the
+    // expanded sidebar (visible text) and the icon rail (aria-label).
+    await page.getByRole('button', { name: new RegExp(`^${FOLDER_NAME}`) }).click();
     // The row wrapper and the NoteItem both carry data-note-id; target the
     // interactive element.
     const noteItem = page.locator(`.note-item[data-note-id="${NOTE_ID}"]`);
