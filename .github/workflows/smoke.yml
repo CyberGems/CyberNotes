@@ -41,6 +41,21 @@ jobs:
       - name: Unit tests
         run: npx vitest run
 
+  e2e:
+    # The desktop check launches the real Electron app, needs native modules
+    # built for Electron and a real desktop session, so it runs on Windows.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Desktop end-to-end
+        run: npm run test:e2e
+
   winget-policy:
     runs-on: ubuntu-latest
     steps:
