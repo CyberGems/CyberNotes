@@ -55,6 +55,13 @@ jobs:
       - run: npm ci
       - name: Desktop end-to-end
         run: npm run test:e2e
+      - name: Upload the failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: test-results/e2e-failure-*.png
+          if-no-files-found: ignore
 
   winget-policy:
     runs-on: ubuntu-latest
