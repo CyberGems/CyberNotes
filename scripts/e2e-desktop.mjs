@@ -11,7 +11,9 @@
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
-// removed at the end, including when the run fails.
+// removed at the end, including when the run fails. On failure the script
+// leaves a renderer screenshot in the gitignored test-results/ folder (it only
+// shows the seeded E2E rows) so CI can upload it as an artifact.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -49,7 +51,7 @@ try {
     for (const [key, value] of Object.entries(payload.settings || {})) setSetting.run(key, String(value));
     process.stdout.write(JSON.stringify({ ok: true }));
   } else if (op === 'read') {
-    const note = db.prepare('SELECT id, folder_id, title, content, pinned, updated_at FROM notes WHERE id = ?').get(payload.noteId) || null;
+    const note = db.prepare('SELECT id, folder_id, title, content, pinned, deleted_at, updated_at FROM notes WHERE id = ?').get(payload.noteId) || null;
     const draft = db.prepare('SELECT note_id FROM note_drafts WHERE note_id = ?').get(payload.noteId) || null;
     process.stdout.write(JSON.stringify({ note, draft }));
   } else {
@@ -79,6 +81,23 @@ function assert(condition, message) {
 }
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Renderer-only capture of the throwaway profile: the window shows the seeded
+// E2E rows, never the user's notes. The file lands in the gitignored
+// test-results/ folder and CI uploads it as an artifact when the job fails.
+async function captureFailureScreenshot(page, phase) {
+  try {
+    if (!page || page.isClosed()) return;
+    const outDir = path.join(ROOT, 'test-results');
+    fs.mkdirSync(outDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const file = path.join(outDir, `e2e-failure-${phase}-${stamp}.png`);
+    await page.screenshot({ path: file });
+    console.error(`Failure screenshot: ${file}`);
+  } catch (captureError) {
+    console.warn('Could not capture a failure screenshot:', captureError);
+  }
+}
 
 async function launch(dataDir) {
   const env = { ...process.env, CYBERNOTES_USER_DATA_DIR: dataDir };
@@ -111,6 +130,9 @@ async function createProfile(dataDir) {
     await page.locator('.modal-action-btn.is-save').click();
     await page.locator('.onboarding-overlay').waitFor({ state: 'detached', timeout: 30_000 });
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+  } catch (error) {
+    await captureFailureScreenshot(page, 'onboarding');
+    throw error;
   } finally {
     await app.close();
   }
@@ -194,6 +216,23 @@ async function exerciseFlow(dataDir) {
       note => note.title === EDITED_TITLE && note.content.includes(BODY_MARKER),
       'the edited title and body',
     );
+
+    // Move the note to the trash from the context menu, then restore it from
+    // the Trash view. Both steps are asserted through deleted_at in SQLite.
+    const noteMenu = () => page.locator('.glass-effect').filter({ has: page.getByRole('button', { name: 'Open note' }) });
+    await noteItem.click({ button: 'right' });
+    await noteMenu().getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('button', { name: 'Move to trash', exact: true }).click();
+    await waitForNote(dataDir, note => note.deleted_at !== null, 'the trashed note');
+
+    await page.locator('.sidebar-glass').getByRole('button', { name: /^Trash/ }).click();
+    await noteItem.waitFor({ state: 'visible', timeout: 15_000 });
+    await noteItem.click({ button: 'right' });
+    await noteMenu().getByRole('button', { name: 'Restore note', exact: true }).click();
+    await waitForNote(dataDir, note => note.deleted_at === null, 'the restored note');
+  } catch (error) {
+    await captureFailureScreenshot(page, 'flow');
+    throw error;
   } finally {
     await app.close();
   }
@@ -204,6 +243,7 @@ async function exerciseFlow(dataDir) {
   assert(note.pinned === 1, `Expected pinned=1 after the context menu action, got ${note.pinned}`);
   assert(note.title === EDITED_TITLE, `Expected title ${JSON.stringify(EDITED_TITLE)}, got ${JSON.stringify(note.title)}`);
   assert(note.content.includes(BODY_MARKER), `Expected the body to contain ${JSON.stringify(BODY_MARKER)}, got ${JSON.stringify(note.content)}`);
+  assert(note.deleted_at === null, `Expected the restored note to have deleted_at NULL, got ${JSON.stringify(note.deleted_at)}`);
   assert(draft === null, `Autosave should have cleared the note draft, found ${JSON.stringify(draft)}`);
 }
 
@@ -221,9 +261,9 @@ async function main() {
     await createProfile(dataDir);
     console.log('2/3 seeding real rows with better-sqlite3');
     seedRows(dataDir);
-    console.log('3/3 relaunch: pin, edit and verify persistence');
+    console.log('3/3 relaunch: pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('E2E PASS: pin and edit were persisted to SQLite');
+    console.log('E2E PASS: pin, edit, trash and restore were persisted to SQLite');
   } catch (error) {
     failure = error;
     throw error;
