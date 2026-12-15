@@ -7,6 +7,8 @@ import {
   isBackupFile,
   isBackupEntry,
   selectBackupsToPrune,
+  isMigrationBackupEntry,
+  selectMigrationBackupsToPrune,
   DEFAULT_AUTO_BACKUP_HOURS,
   DEFAULT_AUTO_BACKUP_KEEP,
 } from './backup';
@@ -79,5 +81,24 @@ describe('selectBackupsToPrune', () => {
       'cybernotes-backup-2026-10-26T09-00-00',
     ]);
     expect(selectBackupsToPrune(entries, 7)).toEqual([]);
+  });
+});
+
+describe('selectMigrationBackupsToPrune', () => {
+  it('keeps the newest safety copies and ignores foreign files', () => {
+    const entries = [
+      'cybernotes-before-image-scheme-2026-12-15T15-54-12-345Z.db',
+      'cybernotes-before-image-scheme-2026-12-14T10-00-00-000Z.db',
+      'cybernotes-before-image-scheme-2026-12-13T10-00-00-000Z.db',
+      'notes.txt',
+    ];
+    expect(isMigrationBackupEntry(entries[0])).toBe(true);
+    expect(isMigrationBackupEntry('cybernotes-before-image-scheme-2026-12-15T15-54-12-345Z.db.part')).toBe(false);
+    expect(isMigrationBackupEntry(null)).toBe(false);
+    expect(selectMigrationBackupsToPrune(entries, 2)).toEqual([
+      'cybernotes-before-image-scheme-2026-12-13T10-00-00-000Z.db',
+    ]);
+    expect(selectMigrationBackupsToPrune(entries, 5)).toEqual([]);
+    expect(selectMigrationBackupsToPrune(entries, 0)).toHaveLength(3);
   });
 });
