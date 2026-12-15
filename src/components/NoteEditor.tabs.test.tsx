@@ -109,14 +109,29 @@ describe('NoteEditor tab hydration', () => {
       const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...options });
       await act(async () => strip.querySelector('.editor-tab')!.dispatchEvent(event)); return event;
     };
-    expect((await wheel({ deltaY: 80 })).defaultPrevented).toBe(true); expect(strip.scrollLeft).toBe(480);
-    await wheel({ deltaY: -2, deltaMode: 1 }); expect(strip.scrollLeft).toBe(416);
-    await wheel({ deltaY: 1, deltaMode: 2 }); expect(strip.scrollLeft).toBe(616);
-    await wheel({ deltaX: -100, deltaY: 2 }); expect(strip.scrollLeft).toBe(516);
-    await wheel({ deltaY: 40, shiftKey: true }); expect(strip.scrollLeft).toBe(556);
-    await wheel({ deltaY: 10000 }); expect(strip.scrollLeft).toBe(1000);
-    expect((await wheel({ deltaY: 100 })).defaultPrevented).toBe(true); expect(strip.scrollLeft).toBe(1000);
-    await wheel({ deltaY: -10000 }); expect(strip.scrollLeft).toBe(0); expect(strip.scrollTop).toBe(0);
+    const settle = async () => { await act(async () => { vi.advanceTimersByTime(1500); }); };
+    const scrollByWheel = async (options: WheelEventInit, expected: number) => {
+      const event = await wheel(options);
+      expect(event.defaultPrevented).toBe(true);
+      await settle();
+      expect(strip.scrollLeft).toBe(expected);
+    };
+    const first = await wheel({ deltaY: 80 });
+    expect(first.defaultPrevented).toBe(true);
+    // La rueda acumula un destino y el frame intermedio avanza sin saltar.
+    expect(strip.scrollLeft).toBe(400);
+    await act(async () => { vi.advanceTimersToNextFrame(); });
+    expect(strip.scrollLeft).toBeGreaterThan(400);
+    expect(strip.scrollLeft).toBeLessThan(480);
+    await settle();
+    expect(strip.scrollLeft).toBe(480);
+    await scrollByWheel({ deltaY: -2, deltaMode: 1 }, 416);
+    await scrollByWheel({ deltaY: 1, deltaMode: 2 }, 616);
+    await scrollByWheel({ deltaX: -100, deltaY: 2 }, 516);
+    await scrollByWheel({ deltaY: 40, shiftKey: true }, 556);
+    await scrollByWheel({ deltaY: 10000 }, 1000);
+    expect((await wheel({ deltaY: 100 })).defaultPrevented).toBe(true); await settle(); expect(strip.scrollLeft).toBe(1000);
+    await scrollByWheel({ deltaY: -10000 }, 0); expect(strip.scrollTop).toBe(0);
     for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
       expect((await wheel({ deltaY: 100, ...modifier })).defaultPrevented).toBe(false); expect(strip.scrollLeft).toBe(0);
     }

@@ -2277,6 +2277,7 @@ export default function NoteEditor({
   const lastContextMenuTimeRef = useRef(0);
   const isDirtyRef = useRef(false);
   const tabStripRef = useRef<HTMLDivElement>(null);
+  const tabWheelCancelRef = useRef<(() => void) | null>(null);
   const pressedTabRef = useRef<string | null>(null);
   const tabPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tabHoverRevealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2319,7 +2320,10 @@ export default function NoteEditor({
     else if (tabRect.right > right) delta = tabRect.right - right;
     // Move only this strip. Native scrollIntoView can also scroll the editor
     // and its ancestors, and smooth scrolling competes with note hydration.
-    if (delta !== 0) strip.scrollLeft = Math.max(0, Math.min(maximum, strip.scrollLeft + delta));
+    if (delta !== 0) {
+      tabWheelCancelRef.current?.();
+      strip.scrollLeft = Math.max(0, Math.min(maximum, strip.scrollLeft + delta));
+    }
   }, [note?.id]);
   useLayoutEffect(() => {
     const strip = tabStripRef.current;
@@ -2361,6 +2365,7 @@ export default function NoteEditor({
   const scrollTabs = useCallback((direction: -1 | 1) => {
     const strip = tabStripRef.current;
     if (!strip) return;
+    tabWheelCancelRef.current?.();
     strip.scrollBy({
       left: direction * Math.max(120, strip.clientWidth * 0.8),
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -2891,6 +2896,30 @@ export default function NoteEditor({
   const attachTabStrip = useCallback((element: HTMLDivElement | null) => {
     tabStripRef.current = element;
     if (!element) return;
+    // Rueda suave: la rueda acumula un destino y un frame anima el scroll
+    // hacia él, en lugar de saltar de golpe en cada evento.
+    let target: number | null = null;
+    let frame = 0;
+    const cancel = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      target = null;
+    };
+    const animate = () => {
+      frame = 0;
+      if (target === null) return;
+      const maximum = Math.max(0, element.scrollWidth - element.clientWidth);
+      const goal = Math.max(0, Math.min(maximum, target));
+      const current = element.scrollLeft;
+      const distance = goal - current;
+      if (Math.abs(distance) <= 0.5) {
+        element.scrollLeft = goal;
+        target = null;
+        return;
+      }
+      element.scrollLeft = current + distance * 0.25;
+      frame = requestAnimationFrame(animate);
+    };
     const handleWheel = (event: WheelEvent) => {
       const maximum = element.scrollWidth - element.clientWidth;
       if (maximum <= 0 || event.ctrlKey || event.metaKey) return;
@@ -2898,11 +2927,22 @@ export default function NoteEditor({
       if (delta === 0) return;
       const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? element.clientWidth : 1;
       event.preventDefault();
-      element.scrollLeft = Math.max(0, Math.min(maximum, element.scrollLeft + delta * unit));
+      const start = target ?? element.scrollLeft;
+      const next = Math.max(0, Math.min(maximum, start + delta * unit));
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        cancel();
+        element.scrollLeft = next;
+        return;
+      }
+      target = next;
+      if (!frame) frame = requestAnimationFrame(animate);
     };
     element.addEventListener('wheel', handleWheel, { passive: false });
+    tabWheelCancelRef.current = cancel;
     return () => {
       element.removeEventListener('wheel', handleWheel);
+      cancel();
+      if (tabWheelCancelRef.current === cancel) tabWheelCancelRef.current = null;
       if (tabStripRef.current === element) tabStripRef.current = null;
     };
   }, []);
