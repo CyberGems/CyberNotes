@@ -487,6 +487,7 @@ export default function NoteList({
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, note: Note } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const [isHovering, setIsHovering] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [hiddenCount, setHiddenCount] = useState(0);
   const [renameTarget, setRenameTarget] = useState<Note | null>(null);
   const [renameInput, setRenameInput] = useState('');
@@ -1304,12 +1305,16 @@ export default function NoteList({
               }} />
               <Tooltip
                 placement="bottom"
-                label={TRANSLATIONS[language].noteList.searchNotesEscToClear}
+                label={searchFocused || searchQuery
+                  ? TRANSLATIONS[language].noteList.searchNotesEscToClear
+                  : TRANSLATIONS[language].sidebar.searchNotesCtrlF}
               >
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => onSearch?.(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
                 onKeyDown={e => {
                   if (e.key === 'Escape' && searchQuery) {
                     e.preventDefault();
