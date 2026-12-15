@@ -193,7 +193,10 @@ function seedRows(dataDir) {
         id: NOTE_ID,
         folderId: FOLDER_ID,
         title: SEED_TITLE,
-        content: `<p>Seeded body</p><p><img class="editor-image" src="cybernotes-image://images/${IMAGE_NAME}"></p>`,
+        // Image first, text last: the edit flow clicks the editor center and
+        // presses Control+End, which must land in the text paragraph instead
+        // of selecting the image node.
+        content: `<p><img class="editor-image" src="cybernotes-image://images/${IMAGE_NAME}"></p><p>Seeded body</p>`,
         preview: 'Seeded body',
         thumb: `cybernotes-image://images/${IMAGE_NAME}`,
       },
@@ -201,7 +204,7 @@ function seedRows(dataDir) {
         id: LEGACY_NOTE_ID,
         folderId: FOLDER_ID,
         title: 'E2E legacy image note',
-        content: `<p>Legacy image</p><p><img class="editor-image" src="${legacyUrl}"></p>`,
+        content: `<p><img class="editor-image" src="${legacyUrl}"></p><p>Legacy image</p>`,
         preview: 'Legacy image',
         thumb: legacyUrl,
       },
