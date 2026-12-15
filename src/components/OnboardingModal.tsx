@@ -4,7 +4,7 @@ import { Language, TRANSLATIONS, LANGUAGE_OPTIONS } from '../languages';
 import type { ThemeId } from '../types';
 import { getThemeVars, THEMES, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
-import Tooltip from './Tooltip';
+import Tooltip, { TooltipShortcut } from './Tooltip';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'default', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
@@ -33,9 +33,24 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
     <div className="onboarding-titlebar">
       <span className="onboarding-brand"><img src="icon.png" alt="" />CyberNotes</span>
       <div className="onboarding-window-actions">
-        <Tooltip label={TRANSLATIONS[language].lockScreen.minimize} placement="bottom"><button className="btn-icon titlebar-btn" aria-label={TRANSLATIONS[language].lockScreen.minimize} onClick={() => void window.cyberNotesAPI.windowMinimize()}><Minus size={14} /></button></Tooltip>
-        <Tooltip label={TRANSLATIONS[language].onboarding.maximizeOrRestore} placement="bottom"><button className="btn-icon titlebar-btn" aria-label={TRANSLATIONS[language].onboarding.maximizeOrRestore} onClick={() => void window.cyberNotesAPI.windowMaximizeToggle()}><Maximize2 size={14} /></button></Tooltip>
-        <Tooltip label={TRANSLATIONS[language].lockScreen.close} placement="bottom"><button className="btn-icon titlebar-btn close-btn" aria-label={TRANSLATIONS[language].lockScreen.close} onClick={() => onClosePreview ? onClosePreview() : void window.cyberNotesAPI.windowForceClose()}><X size={14} /></button></Tooltip>
+        <Tooltip label={
+          <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <span>{TRANSLATIONS[language].lockScreen.minimize}</span>
+            <TooltipShortcut>Win+↓</TooltipShortcut>
+          </span>
+        } placement="bottom"><button className="btn-icon titlebar-btn" aria-label={TRANSLATIONS[language].lockScreen.minimize} onClick={() => void window.cyberNotesAPI.windowMinimize()}><Minus size={14} /></button></Tooltip>
+        <Tooltip label={
+          <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <span>{TRANSLATIONS[language].onboarding.maximizeOrRestore}</span>
+            <TooltipShortcut>Win+↑</TooltipShortcut>
+          </span>
+        } placement="bottom"><button className="btn-icon titlebar-btn" aria-label={TRANSLATIONS[language].onboarding.maximizeOrRestore} onClick={() => void window.cyberNotesAPI.windowMaximizeToggle()}><Maximize2 size={14} /></button></Tooltip>
+        <Tooltip label={
+          <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <span>{TRANSLATIONS[language].lockScreen.close}</span>
+            <TooltipShortcut>Alt+F4</TooltipShortcut>
+          </span>
+        } placement="bottom"><button className="btn-icon titlebar-btn close-btn" aria-label={TRANSLATIONS[language].lockScreen.close} onClick={() => onClosePreview ? onClosePreview() : void window.cyberNotesAPI.windowForceClose()}><X size={14} /></button></Tooltip>
       </div>
     </div>
     <div className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">

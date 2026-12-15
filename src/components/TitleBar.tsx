@@ -1068,12 +1068,13 @@ export default function TitleBar({
         <Tooltip placement="bottom" label={
           <span style={{ display: 'inline-flex', alignItems: 'center' }}>
             <span>{minimizeToTray ? TRANSLATIONS[language].main.minimizeToTray : TRANSLATIONS[language].lockScreen.minimize}</span>
-            {!isMaximized && <TooltipShortcut>Win+↓</TooltipShortcut>}
+            <TooltipShortcut>Win+↓</TooltipShortcut>
           </span>
         }>
         <button
           className="btn-icon titlebar-btn"
           onClick={() => window.cyberNotesAPI.windowMinimize()}
+          aria-label={minimizeToTray ? TRANSLATIONS[language].main.minimizeToTray : TRANSLATIONS[language].lockScreen.minimize}
           style={{ width: 28, height: 28 }}
         >
           <Minus size={13} />
@@ -1117,6 +1118,7 @@ export default function TitleBar({
         <button
           className="btn-icon titlebar-btn close-btn"
           onClick={() => window.cyberNotesAPI.windowClose()}
+          aria-label={closeToTray ? TRANSLATIONS[language].titleBar.closeToTray : TRANSLATIONS[language].lockScreen.close}
           style={{ width: 28, height: 28 }}
         >
           <X size={14} />
