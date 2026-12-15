@@ -15,7 +15,7 @@ import { extractThumbFromContent } from '../shared/notes';
 import { preferredAppLanguage } from '../shared/lang';
 import { TRANSLATIONS, resolveLanguage, isSupportedLanguage, type Language } from '../src/languages';
 import { getThemeVars, normalizeThemeId } from '../src/themes';
-import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune } from '../shared/backup';
+import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune, MIGRATION_BACKUP_PREFIX, DEFAULT_MIGRATION_BACKUP_KEEP, selectMigrationBackupsToPrune } from '../shared/backup';
 import { DATA_FOLDER_NAME, LEGACY_DATA_FOLDER_NAME, DATA_MIGRATION_MARKER, isPristineSeedProfile, buildFileUrlRewrite } from '../shared/dataFolder';
 import { formatTrayTooltip } from './tray-tooltip';
 import { getFactoryNotes } from '../shared/factoryNotes';
@@ -156,12 +156,13 @@ const DEFAULT_BACKUPS_DIR = path.join(userDataPath, 'backups');
 // references; migrateImageUrlsToScheme() rewrites them once at startup after
 // keeping a safety copy of the database.
 const IMAGE_URL_MIGRATION_FLAG = 'image_scheme_migrated';
+const MIGRATION_BACKUPS_DIR = 'migration-backups';
 
 async function backupDatabaseBeforeImageMigration(): Promise<void> {
-  const dir = path.join(userDataPath, 'migration-backups');
+  const dir = path.join(userDataPath, MIGRATION_BACKUPS_DIR);
   fs.mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const dest = path.join(dir, `cybernotes-before-image-scheme-${stamp}.db`);
+  const dest = path.join(dir, `${MIGRATION_BACKUP_PREFIX}${stamp}.db`);
   try {
     await db.backup(dest);
     return;
@@ -170,6 +171,23 @@ async function backupDatabaseBeforeImageMigration(): Promise<void> {
   }
   db.pragma('wal_checkpoint(TRUNCATE)');
   fs.copyFileSync(dbPath, dest);
+}
+
+/** Keeps only the newest safety copies left by the image URL migration. */
+function pruneMigrationBackups(): void {
+  const dir = path.join(userDataPath, MIGRATION_BACKUPS_DIR);
+  if (!fs.existsSync(dir)) return;
+  try {
+    for (const old of selectMigrationBackupsToPrune(fs.readdirSync(dir), DEFAULT_MIGRATION_BACKUP_KEEP)) {
+      try {
+        fs.unlinkSync(path.join(dir, old));
+      } catch {
+        /* conserva la copia */
+      }
+    }
+  } catch (err) {
+    writeLog('warn', `[images] migration backup prune failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 async function migrateImageUrlsToScheme(): Promise<void> {
@@ -659,6 +677,7 @@ async function initDatabase() {
   } catch (err) {
     writeLog('error', `image URL migration failed: ${err instanceof Error ? err.message : String(err)}`);
   }
+  pruneMigrationBackups();
 
   // Carpeta de imágenes
   if (!fs.existsSync(imagesPath)) {

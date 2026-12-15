@@ -51,3 +51,19 @@ export function selectBackupsToPrune(entries: string[], keep: number): string[] 
   const sorted = [...entries].filter(isBackupEntry).sort();
   return sorted.slice(0, Math.max(0, sorted.length - Math.max(0, keep)));
 }
+
+// Safety copies of the database written to userData/migration-backups before
+// the image URL scheme migration rewrites stored rows.
+export const MIGRATION_BACKUP_PREFIX = 'cybernotes-before-image-scheme-';
+export const DEFAULT_MIGRATION_BACKUP_KEEP = 3;
+
+/** True for a database safety copy written before the image URL migration. */
+export function isMigrationBackupEntry(name: unknown): boolean {
+  return typeof name === 'string' && name.startsWith(MIGRATION_BACKUP_PREFIX) && name.endsWith('.db');
+}
+
+/** Los safety copies mas antiguos que sobran (orden alfabetico = cronologico). */
+export function selectMigrationBackupsToPrune(entries: string[], keep: number): string[] {
+  const sorted = [...entries].filter(isMigrationBackupEntry).sort();
+  return sorted.slice(0, Math.max(0, sorted.length - Math.max(0, keep)));
+}
