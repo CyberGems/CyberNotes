@@ -24,6 +24,8 @@ import { fitWindowToWorkArea, isVisiblyMaximized, needsPlacementCorrection } fro
 import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
+import { LockKeyWatcher } from './lockKeyWatcher';
+import { isToastActive, parseBooleanSetting, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, serializeToastKeys } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -1124,58 +1126,36 @@ function startAutoBackupWatcher(): void {
   autoBackupTimer = setInterval(() => check('schedule'), 60_000);
 }
 let hasUnsavedChanges = false;
-let capsLockWorker: any = null;
 const lockKeysWorker = new LockKeysWorker({
   spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
 });
 
-function startCapsLockWorker() {
-  if (capsLockWorker) return;
-  if (process.platform !== 'win32') return;
-
-  const psScript = `
-    Add-Type -AssemblyName System.Windows.Forms;
-    $lastState = [System.Windows.Forms.Control]::IsKeyLocked('CapsLock')
-    Write-Host "STATE:$lastState"
-    while ($true) {
-      $state = [System.Windows.Forms.Control]::IsKeyLocked('CapsLock')
-      if ($state -ne $lastState) {
-        Write-Host "STATE:$state"
-        $lastState = $state
+// One global watcher feeds both the Caps Lock sound (scope=global) and the
+// Lock keys toast. It polls Caps/Num/Scroll and emits only real transitions.
+const lockKeyWatcher = new LockKeyWatcher({
+  spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
+  pollMs: 250,
+  onChange: (changes) => {
+    for (const change of changes) {
+      if (change.key === 'caps' && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('global-caps-lock-changed', change.active);
       }
-      Start-Sleep -Milliseconds 500
     }
-  `;
+  },
+});
 
-  try {
-    capsLockWorker = spawn('powershell', ['-Command', psScript]);
-
-    capsLockWorker.stdout.on('data', (data: Buffer) => {
-      const output = data.toString();
-      const lines = output.split('\n');
-      for (const line of lines) {
-        if (line.trim().startsWith('STATE:')) {
-          const state = line.trim().substring(6).toLowerCase() === 'true';
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('global-caps-lock-changed', state);
-          }
-        }
-      }
-    });
-
-    capsLockWorker.on('exit', () => {
-      capsLockWorker = null;
-    });
-  } catch (err) {
-    console.error('Failed to start caps lock worker:', err);
-  }
+function isLockKeyToastConfigured(): boolean {
+  return isToastActive(
+    queryGet("SELECT value FROM settings WHERE key = 'caps_lock_toast_enabled'")?.value,
+    queryGet("SELECT value FROM settings WHERE key = 'caps_lock_toast_keys'")?.value,
+  );
 }
 
-function stopCapsLockWorker() {
-  if (capsLockWorker) {
-    capsLockWorker.kill();
-    capsLockWorker = null;
-  }
+function syncLockKeyWatcher(): void {
+  if (process.platform !== 'win32') return;
+  const soundScope = queryGet("SELECT value FROM settings WHERE key = 'caps_lock_sound_scope'")?.value;
+  if (soundScope === 'global' || isLockKeyToastConfigured()) lockKeyWatcher.start();
+  else lockKeyWatcher.stop();
 }
 
 function restoreWindow() {
@@ -3447,6 +3427,9 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'autosave_enabled', 'confirm_leave_note_dismissed', 'confirm_move_note_to_trash_dismissed',
   'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
   'caps_lock_sound', 'caps_lock_sound_scope',
+  'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor',
+  'caps_lock_toast_monitor', 'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity',
+  'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
   'tabs_width_mode', 'note_list_group_by_date', 'note_list_view_mode',
   'note_list_collapsed_groups', 'note_list_floating_group_ready',
   'sticky_restore_on_startup', 'sticky_skip_taskbar', 'sticky_lock_action',
@@ -3617,6 +3600,27 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   if (key === 'bg_image') {
     normalizedValue = toImageSchemeUrls(normalizedValue);
   }
+  if (key === 'caps_lock_toast_enabled') {
+    normalizedValue = String(parseToastEnabled(value));
+  }
+  if (key === 'caps_lock_toast_keys') {
+    normalizedValue = serializeToastKeys(value);
+  }
+  if (key === 'caps_lock_toast_anchor') {
+    normalizedValue = parseToastAnchor(value);
+  }
+  if (key === 'caps_lock_toast_monitor') {
+    normalizedValue = parseToastMonitor(value);
+  }
+  if (key === 'caps_lock_toast_duration_ms') {
+    normalizedValue = String(parseToastDurationMs(value));
+  }
+  if (key === 'caps_lock_toast_opacity') {
+    normalizedValue = String(parseToastOpacity(value));
+  }
+  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations') {
+    normalizedValue = String(parseBooleanSetting(value, true));
+  }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);
   const openWindows = [mainWindow, ...stickyWindows.values()];
   openWindows.forEach((win) => {
@@ -3645,9 +3649,8 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
     }
     updateTrayMenu();
   }
-  if (key === 'caps_lock_sound_scope') {
-    if (value === 'global') startCapsLockWorker();
-    else stopCapsLockWorker();
+  if (key === 'caps_lock_sound_scope' || key.startsWith('caps_lock_toast_')) {
+    syncLockKeyWatcher();
   }
   if (key === 'auto_check_updates') {
     setAutoUpdate(value === 'true');
@@ -4734,10 +4737,7 @@ if (!gotTheLock) {
     registerToggleHotkey();
     lockKeysWorker.warmUp();
 
-    const scopeVal = queryGet('SELECT value FROM settings WHERE key = ?', ['caps_lock_sound_scope']);
-    if (scopeVal?.value === 'global') {
-      startCapsLockWorker();
-    }
+    syncLockKeyWatcher();
 
     // Auto-check for updates on startup (default on when unset)
     const autoCheck = queryGet('SELECT value FROM settings WHERE key = ?', ['auto_check_updates']);
@@ -4790,7 +4790,7 @@ if (!gotTheLock) {
       clearInterval(autoBackupTimer);
       autoBackupTimer = null;
     }
-    stopCapsLockWorker();
+    lockKeyWatcher.stop();
     lockKeysWorker.dispose();
     // WAL ya persistió todo; cerrar limpio hace checkpoint final.
     try { db?.close(); } catch { /* no bloquear la salida */ }

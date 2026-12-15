@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LockKeyWatcher, buildLockKeyWatchScript } from './lockKeyWatcher';
+import type { LockKeyChange } from '../shared/toast';
+
+type Listener = (...args: any[]) => void;
+
+function createFakeChild() {
+  const listeners: Record<string, Listener[]> = {};
+  const emit = (event: string, ...args: any[]) => {
+    for (const listener of listeners[event] ?? []) listener(...args);
+  };
+  const child: any = {
+    stdout: {
+      setEncoding() {},
+      on(event: string, listener: Listener) { (listeners[`stdout:${event}`] ||= []).push(listener); },
+    },
+    stderr: { on() {} },
+    stdin: { on() {}, write() { return true; } },
+    killed: false,
+    kill() {
+      child.killed = true;
+      emit('exit', 0, null);
+    },
+    on(event: string, listener: Listener) { (listeners[event] ||= []).push(listener); },
+    emit(event: string, ...args: any[]) { emit(event, ...args); },
+    emitStdout(text: string) { emit('stdout:data', text); },
+  };
+  return child;
+}
+
+describe('lock key watcher', () => {
+  it('builds a PowerShell loop that reads Caps, Num and Scroll lock', () => {
+    const script = buildLockKeyWatchScript(250);
+    expect(script).toContain("IsKeyLocked('CapsLock')");
+    expect(script).toContain("IsKeyLocked('NumLock')");
+    expect(script).toContain("IsKeyLocked('Scroll')");
+    expect(script).toContain('LOCK $caps $num $scroll');
+    expect(script).toContain('Start-Sleep -Milliseconds 250');
+    expect(buildLockKeyWatchScript(1)).toContain('Start-Sleep -Milliseconds 100');
+  });
+
+  it('emits only real transitions and treats the first reading as baseline', () => {
+    const fake = createFakeChild();
+    const changes: LockKeyChange[][] = [];
+    const watcher = new LockKeyWatcher({
+      spawnFn: vi.fn(() => fake as any),
+      platform: 'win32',
+      onChange: (list) => changes.push(list),
+    });
+
+    watcher.start();
+    expect(watcher.isRunning()).toBe(true);
+    fake.emitStdout('noise\nLOCK 0 1 0\n');
+    expect(changes).toEqual([]);
+
+    fake.emitStdout('LOCK 0 1 0\n');
+    expect(changes).toEqual([]);
+
+    fake.emitStdout('LOCK 1 1 0\nLOCK 1 0 1\n');
+    expect(changes).toEqual([
+      [{ key: 'caps', active: true }],
+      [{ key: 'num', active: false }, { key: 'scroll', active: true }],
+    ]);
+
+    // A line split across two chunks still parses once complete.
+    fake.emitStdout('LOCK 0 ');
+    fake.emitStdout('0 1\n');
+    expect(changes[changes.length - 1]).toEqual([
+      { key: 'caps', active: false },
+    ]);
+  });
+
+  it('starts once, stops the child, and can restart after an exit', () => {
+    const first = createFakeChild();
+    const second = createFakeChild();
+    const spawnFn = vi.fn()
+      .mockReturnValueOnce(first as any)
+      .mockReturnValueOnce(second as any);
+    const onChange = vi.fn();
+    const watcher = new LockKeyWatcher({ spawnFn, platform: 'win32', onChange });
+
+    watcher.start();
+    watcher.start();
+    expect(spawnFn).toHaveBeenCalledTimes(1);
+    expect(spawnFn.mock.calls[0][0]).toBe('powershell');
+
+    watcher.stop();
+    expect(first.killed).toBe(true);
+    expect(watcher.isRunning()).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+
+    watcher.start();
+    expect(spawnFn).toHaveBeenCalledTimes(2);
+    expect(watcher.isRunning()).toBe(true);
+
+    // An unexpected exit resets the watcher and a new start respawns it.
+    second.emit('exit', 1, null);
+    expect(watcher.isRunning()).toBe(false);
+    spawnFn.mockReturnValueOnce(createFakeChild() as any);
+    watcher.start();
+    expect(spawnFn).toHaveBeenCalledTimes(3);
+    watcher.stop();
+  });
+
+  it('is a no-op outside Windows', () => {
+    const spawnFn = vi.fn();
+    const watcher = new LockKeyWatcher({ spawnFn: spawnFn as any, platform: 'linux' });
+    watcher.start();
+    expect(spawnFn).not.toHaveBeenCalled();
+    expect(watcher.isRunning()).toBe(false);
+  });
+});
