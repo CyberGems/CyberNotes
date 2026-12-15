@@ -1,0 +1,90 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LockKeysWorker, parseLockStateLine } from './lockKeys';
+
+type Listener = (...args: any[]) => void;
+
+function createFakeChild(responder?: (command: string, emitStdout: (text: string) => void) => void) {
+  const listeners: Record<string, Listener[]> = {};
+  const commands: string[] = [];
+  const emit = (event: string, ...args: any[]) => {
+    for (const listener of listeners[event] ?? []) listener(...args);
+  };
+  const emitStdout = (text: string) => emit('stdout:data', text);
+  const child: any = {
+    stdout: {
+      setEncoding() {},
+      on(event: string, listener: Listener) { (listeners[`stdout:${event}`] ||= []).push(listener); },
+    },
+    stderr: { on() {} },
+    stdin: {
+      on() {},
+      write(data: string) {
+        for (const line of data.split('\n').filter(Boolean)) {
+          commands.push(line);
+          responder?.(line, emitStdout);
+        }
+        return true;
+      },
+    },
+    killed: false,
+    kill() {
+      child.killed = true;
+      emit('exit', 0, null);
+    },
+    on(event: string, listener: Listener) { (listeners[event] ||= []).push(listener); },
+    emit,
+  };
+  return { child, commands };
+}
+
+describe('lock keys worker', () => {
+  it('parses STATE lines and ignores other output', () => {
+    expect(parseLockStateLine('STATE 1 0')).toEqual({ caps: true, num: false });
+    expect(parseLockStateLine('STATE 0 1\n')).toEqual({ caps: false, num: true });
+    expect(parseLockStateLine('STATE 1')).toBeNull();
+    expect(parseLockStateLine('hello')).toBeNull();
+  });
+
+  it('sends commands through one warm worker and resolves the reported state', async () => {
+    const responses: Record<string, string> = {
+      STATE: 'STATE 0 1',
+      TOGGLE_CAPS: 'noise\nSTATE 1 1',
+      TOGGLE_NUM: 'STATE 0 0',
+    };
+    const fake = createFakeChild((command, emitStdout) => {
+      emitStdout(responses[command] + '\n');
+    });
+    const spawnFn = vi.fn(() => fake.child as any);
+    const worker = new LockKeysWorker({ spawnFn, platform: 'win32' });
+
+    worker.warmUp();
+    expect(spawnFn).toHaveBeenCalledTimes(1);
+
+    await expect(worker.run('STATE')).resolves.toEqual({ caps: false, num: true });
+    await expect(worker.run('TOGGLE_CAPS')).resolves.toEqual({ caps: true, num: true });
+    await expect(worker.run('TOGGLE_NUM')).resolves.toEqual({ caps: false, num: false });
+    expect(fake.commands).toEqual(['STATE', 'TOGGLE_CAPS', 'TOGGLE_NUM']);
+    expect(spawnFn).toHaveBeenCalledTimes(1);
+    worker.dispose();
+  });
+
+  it('falls back with null on timeout, worker exit or non-Windows platforms', async () => {
+    const silent = createFakeChild();
+    const silentWorker = new LockKeysWorker({ spawnFn: () => silent.child as any, platform: 'win32', timeoutMs: 20 });
+    await expect(silentWorker.run('STATE')).resolves.toBeNull();
+    silentWorker.dispose();
+
+    const dying = createFakeChild();
+    const dyingWorker = new LockKeysWorker({ spawnFn: () => dying.child as any, platform: 'win32', timeoutMs: 500 });
+    const pending = dyingWorker.run('STATE');
+    dying.child.emit('exit', 1, null);
+    await expect(pending).resolves.toBeNull();
+    dyingWorker.dispose();
+
+    const spawnFn = vi.fn();
+    const foreign = new LockKeysWorker({ spawnFn: spawnFn as any, platform: 'linux' });
+    foreign.warmUp();
+    await expect(foreign.run('STATE')).resolves.toBeNull();
+    expect(spawnFn).not.toHaveBeenCalled();
+  });
+});

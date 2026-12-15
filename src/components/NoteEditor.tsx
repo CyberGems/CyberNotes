@@ -3036,6 +3036,9 @@ export default function NoteEditor({
   const [videoEdit, setVideoEdit] = useState<{ pos: number; href: string } | null>(null);
   const [isCapsLockActive, setIsCapsLockActive] = useState(false);
   const [isNumLockActive, setIsNumLockActive] = useState(false);
+  /** Badge waiting for the system to apply a click toggle. */
+  const [pendingBadgeToggle, setPendingBadgeToggle] = useState<'caps' | 'num' | null>(null);
+  const pendingBadgeToggleRef = useRef<'caps' | 'num' | null>(null);
   /** Sobreescritura (tecla INS): al escribir reemplaza el carácter siguiente. */
   const [isOvertype, setIsOvertype] = useState(false);
   const isOvertypeRef = useRef(false);
@@ -3056,15 +3059,22 @@ export default function NoteEditor({
     }
   }, []);
 
-  const handleCapsBadgeClick = useCallback(async () => {
-    await window.cyberNotesAPI?.toggleCapsLock?.().catch(() => false);
-    setTimeout(() => { void refreshLockBadges(); }, 250);
+  const toggleLockBadge = useCallback(async (kind: 'caps' | 'num') => {
+    if (pendingBadgeToggleRef.current) return;
+    pendingBadgeToggleRef.current = kind;
+    setPendingBadgeToggle(kind);
+    try {
+      if (kind === 'caps') await window.cyberNotesAPI?.toggleCapsLock?.().catch(() => false);
+      else await window.cyberNotesAPI?.toggleNumLock?.().catch(() => false);
+      await refreshLockBadges();
+    } finally {
+      pendingBadgeToggleRef.current = null;
+      setPendingBadgeToggle(null);
+    }
   }, [refreshLockBadges]);
 
-  const handleNumBadgeClick = useCallback(async () => {
-    await window.cyberNotesAPI?.toggleNumLock?.().catch(() => false);
-    setTimeout(() => { void refreshLockBadges(); }, 250);
-  }, [refreshLockBadges]);
+  const handleCapsBadgeClick = useCallback(() => { void toggleLockBadge('caps'); }, [toggleLockBadge]);
+  const handleNumBadgeClick = useCallback(() => { void toggleLockBadge('num'); }, [toggleLockBadge]);
 
   const handleInsBadgeClick = useCallback(() => {
     setIsOvertype((v) => {
@@ -5319,7 +5329,7 @@ export default function NoteEditor({
 
   const t = TRANSLATIONS[language];
 
-  const kbBadgeStyle = (active: boolean): CSSProperties => ({
+  const kbBadgeStyle = (active: boolean, pending = false): CSSProperties => ({
     display: 'inline-flex',
     alignItems: 'center',
     padding: '4px 8px',
@@ -5331,9 +5341,9 @@ export default function NoteEditor({
     fontWeight: 700,
     fontFamily: 'inherit',
     letterSpacing: 0.2,
-    opacity: active ? 1 : 0.72,
+    opacity: pending ? 0.45 : active ? 1 : 0.72,
     userSelect: 'none',
-    cursor: 'pointer',
+    cursor: pending ? 'wait' : 'pointer',
   });
 
   const saveStatusLabel = saveStatus === 'error'
@@ -7321,9 +7331,11 @@ export default function NoteEditor({
                 ? TRANSLATIONS[language].editor.capsLockOnHint
                 : TRANSLATIONS[language].editor.capsLockOffHint}
               aria-pressed={isCapsLockActive}
+              aria-busy={pendingBadgeToggle === 'caps' || undefined}
+              disabled={pendingBadgeToggle === 'caps'}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => { void handleCapsBadgeClick(); }}
-              style={kbBadgeStyle(isCapsLockActive)}
+              onClick={handleCapsBadgeClick}
+              style={kbBadgeStyle(isCapsLockActive, pendingBadgeToggle === 'caps')}
             >
               CAPS
             </button>
@@ -7341,9 +7353,11 @@ export default function NoteEditor({
                 ? TRANSLATIONS[language].editor.numLockOnHint
                 : TRANSLATIONS[language].editor.numLockOffHint}
               aria-pressed={isNumLockActive}
+              aria-busy={pendingBadgeToggle === 'num' || undefined}
+              disabled={pendingBadgeToggle === 'num'}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => { void handleNumBadgeClick(); }}
-              style={kbBadgeStyle(isNumLockActive)}
+              onClick={handleNumBadgeClick}
+              style={kbBadgeStyle(isNumLockActive, pendingBadgeToggle === 'num')}
             >
               NUM
             </button>
