@@ -30,9 +30,7 @@ const buildStrictCsp: Plugin = {
     return html.replace(
       /(<meta[^>]*http-equiv="Content-Security-Policy"[^>]*content=")([^"]*)(")/,
       (meta, head: string, content: string) => head + content
-        .replace(/connect-src[^;"]*/, "connect-src 'self'")
-        // cybernotes-image: solo existe en desarrollo (protocolo local del main).
-        .replace(/ cybernotes-image:/g, '') + '"',
+        .replace(/connect-src[^;"]*/, "connect-src 'self'") + '"',
     );
   },
 };
