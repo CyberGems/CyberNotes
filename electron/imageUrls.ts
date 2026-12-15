@@ -39,6 +39,15 @@ export function toPortableImageRefs(text: string, onImage?: (name: string) => vo
   });
 }
 
+/**
+ * Restores portable images/<name> references from a JSON backup to the URL
+ * registered for that image name. Unknown names stay as portable refs.
+ */
+export function fromPortableImageRefs(text: string, imageUrls: Map<string, string>): string {
+  if (typeof text !== 'string' || !text) return text;
+  return text.replace(/(?<![\w/-])images\/([A-Za-z0-9][A-Za-z0-9._-]*)/g, (match, name: string) => imageUrls.get(name) || match);
+}
+
 /** Extracts the file name from a cybernotes-image://images/<name> URL. */
 export function parseImageUrl(url: string): string | null {
   if (typeof url !== 'string') return null;
