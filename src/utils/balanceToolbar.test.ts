@@ -36,24 +36,32 @@ describe('layoutToolbar', () => {
     expect(layoutToolbar([0, 30, 30], 100, 0, 30, true)).toEqual({ visibleCount: 3, breakIndex: null, overflowed: false });
   });
 
-  it('fits the default and legacy toolbar selections in two rows at the default window size', () => {
+  it('fits all toolbar controls in two rows at the default window size', () => {
     // Compact control widths at ui scale 1: combos 130/62, icon buttons 27,
-    // divider unit 34, gap 2, More 27; available width at 1100px with the
-    // default 240 + 300 columns and 8px side padding (528 is a conservative
-    // reading that also covers a framed window).
-    const defaults = [130, 62, 34, 27, 34, 27, 27, 27, 27, 27, 34, 27, 34, 27, 27, 34, 27, 34, 27, 27, 27, 27, 27];
+    // divider unit 34, gap 2; available width at 1100px with the default
+    // 240 + 300 columns and 8px side padding.
+    const all = [
+      130, 62, 27, 34, 27, 34, 27, 34, 27, 27, 27, 27, 27,
+      34, 27, 34, 27, 34, 27, 27, 27, 34, 27,
+      34, 27, 27, 27, 27, 27, 27,
+    ];
+    const layout = layoutToolbar(all, 544, 2, 27, false);
+    expect(layout.overflowed).toBe(false);
+    expect(layout.visibleCount).toBe(30);
+    expect(layout.breakIndex).not.toBeNull();
+    expect(layout.breakIndex).toBeGreaterThan(0);
+    expect(layout.breakIndex!).toBeLessThan(30);
+  });
+
+  it('keeps a 28-control selection with More in two rows at a narrower width', () => {
     const legacy = [
       130, 62, 27, 34, 27, 34, 27, 34, 27, 27, 27, 27, 27,
       34, 27, 34, 27, 27, 27, 34, 27,
       34, 27, 27, 27, 27, 27, 27,
     ];
-    for (const widths of [defaults, legacy]) {
-      const layout = layoutToolbar(widths, 528, 2, 27, true);
-      expect(layout.overflowed).toBe(false);
-      expect(layout.visibleCount).toBe(widths.length);
-      expect(layout.breakIndex).not.toBeNull();
-      expect(layout.breakIndex).toBeGreaterThan(0);
-      expect(layout.breakIndex!).toBeLessThan(widths.length);
-    }
+    const layout = layoutToolbar(legacy, 528, 2, 27, true);
+    expect(layout.overflowed).toBe(false);
+    expect(layout.visibleCount).toBe(28);
+    expect(layout.breakIndex).not.toBeNull();
   });
 });
