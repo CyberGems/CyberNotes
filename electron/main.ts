@@ -27,7 +27,7 @@ import { LockKeysWorker } from './lockKeys';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
-import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, parseDisplayImageUrl, toDisplayImageUrls, toStoredImageUrls } from './imageUrls';
+import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, hasLegacyImageUrls, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -48,16 +48,16 @@ const isDev = !app.isPackaged;
 // `electron .` launch uses the built renderer instead of a nonexistent server.
 const useDevRenderer = isDev && Boolean(process.env.VITE_DEV_SERVER_URL);
 
-// En dev el renderer vive en http://localhost y no puede cargar file:///.
-// El esquema debe declararse antes de app.whenReady().
-if (useDevRenderer) {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: IMAGE_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
-    },
-  ]);
-}
+// Attached images are always served through the privileged local scheme
+// cybernotes-image://images/<name>, both in development (http origin) and in
+// the packaged app (file origin). The scheme must be declared before
+// app.whenReady().
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: IMAGE_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+  },
+]);
 
 function getDevRendererUrl(query?: Record<string, string>): string {
   const raw = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5273';
@@ -147,32 +147,95 @@ const dbPath = path.join(userDataPath, 'cybernotes.db');
 const imagesPath = path.join(userDataPath, 'images');
 const DEFAULT_BACKUPS_DIR = path.join(userDataPath, 'backups');
 
-// ─── Imágenes en desarrollo: protocolo cybernotes-image ───────────────────
-// La base guarda siempre URLs file:///; solo en dev se traducen a
-// cybernotes-image://images/<archivo> al salir hacia el renderer y se
-// restauran a file:/// al entrar. En la app empaquetada todo queda igual.
-function toDisplayImageText(text: string): string {
-  return toDisplayImageUrls(text, useDevRenderer);
+// ─── Imágenes adjuntas: esquema cybernotes-image ───────────────────────────
+// The database and the renderer share one canonical reference:
+// cybernotes-image://images/<name>. Attached files stay in userData/images and
+// the main process serves them through a privileged local scheme, so the
+// renderer can load them from any origin (dev http:// or packaged file://).
+// Rows written by older versions still hold absolute file:///…/images/<name>
+// references; migrateImageUrlsToScheme() rewrites them once at startup after
+// keeping a safety copy of the database.
+const IMAGE_URL_MIGRATION_FLAG = 'image_scheme_migrated';
+
+async function backupDatabaseBeforeImageMigration(): Promise<void> {
+  const dir = path.join(userDataPath, 'migration-backups');
+  fs.mkdirSync(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const dest = path.join(dir, `cybernotes-before-image-scheme-${stamp}.db`);
+  try {
+    await db.backup(dest);
+    return;
+  } catch (err) {
+    writeLog('warn', `[images] db.backup() failed before image URL migration, copying the database file: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  db.pragma('wal_checkpoint(TRUNCATE)');
+  fs.copyFileSync(dbPath, dest);
 }
-function toStoredImageText(text: string): string {
-  return toStoredImageUrls(text, imagesPath, useDevRenderer);
+
+async function migrateImageUrlsToScheme(): Promise<void> {
+  if (!db) return;
+  const flag = queryGet('SELECT value FROM settings WHERE key = ?', [IMAGE_URL_MIGRATION_FLAG]);
+  if (flag?.value === 'true') return;
+  const legacyLike = '%file:///%images/%';
+  const targets: Array<{ table: string; pk: string; cols: string[] }> = [
+    { table: 'notes', pk: 'id', cols: ['content', 'preview', 'thumb'] },
+    { table: 'note_revisions', pk: 'id', cols: ['content'] },
+    { table: 'note_drafts', pk: 'note_id', cols: ['content'] },
+  ];
+  type RowUpdate = { table: string; pk: string; id: any; cols: string[]; values: string[] };
+  const updates: RowUpdate[] = [];
+  for (const target of targets) {
+    const where = target.cols.map(col => `${col} LIKE ?`).join(' OR ');
+    const rows = queryAll(
+      `SELECT ${target.pk} AS pk, ${target.cols.join(', ')} FROM ${target.table} WHERE ${where}`,
+      target.cols.map(() => legacyLike),
+    );
+    for (const row of rows) {
+      const cols: string[] = [];
+      const values: string[] = [];
+      for (const col of target.cols) {
+        const value = row[col];
+        if (typeof value !== 'string' || !hasLegacyImageUrls(value)) continue;
+        const next = toImageSchemeUrls(value);
+        if (next === value) continue;
+        cols.push(col);
+        values.push(next);
+      }
+      if (cols.length > 0) updates.push({ table: target.table, pk: target.pk, id: row.pk, cols, values });
+    }
+  }
+  let nextBgImage: string | null = null;
+  const bgRow = queryGet('SELECT value FROM settings WHERE key = ? AND value LIKE ?', ['bg_image', legacyLike]);
+  if (bgRow && typeof bgRow.value === 'string' && hasLegacyImageUrls(bgRow.value)) {
+    const next = toImageSchemeUrls(bgRow.value);
+    if (next !== bgRow.value) nextBgImage = next;
+  }
+  if (updates.length === 0 && nextBgImage === null) {
+    runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [IMAGE_URL_MIGRATION_FLAG, 'true']);
+    return;
+  }
+
+  // Never rewrite stored rows without a safety copy of the database first.
+  await backupDatabaseBeforeImageMigration();
+
+  const tx = db.transaction(() => {
+    for (const update of updates) {
+      const sets = update.cols.map(col => `${col} = ?`).join(', ');
+      db.prepare(`UPDATE ${update.table} SET ${sets} WHERE ${update.pk} = ?`).run(...update.values, update.id);
+    }
+    if (nextBgImage !== null) {
+      runQuery("UPDATE settings SET value = ? WHERE key = 'bg_image'", [nextBgImage]);
+    }
+    runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [IMAGE_URL_MIGRATION_FLAG, 'true']);
+  });
+  tx();
+  writeLog('info', `[images] image URL migration to ${IMAGE_SCHEME}://: rows=${updates.length}, bg_image=${nextBgImage !== null ? 1 : 0}`);
 }
-function displayImageRow(row: any): any {
-  if (!useDevRenderer || !row || typeof row !== 'object') return row;
-  const next = { ...row };
-  if (typeof next.content === 'string') next.content = toDisplayImageText(next.content);
-  if (typeof next.preview === 'string') next.preview = toDisplayImageText(next.preview);
-  if (typeof next.thumb === 'string') next.thumb = toDisplayImageText(next.thumb);
-  return next;
-}
-function displaySettingValue(key: string, value: string): string {
-  return key === 'bg_image' ? toDisplayImageText(value) : value;
-}
+
 function registerImageProtocol(): void {
-  if (!useDevRenderer) return;
   protocol.handle(IMAGE_SCHEME, (request) => {
     try {
-      const name = parseDisplayImageUrl(request.url);
+      const name = parseImageUrl(request.url);
       if (!name) return new Response('Not found', { status: 404 });
       const root = path.resolve(imagesPath);
       const filePath = path.resolve(root, name);
@@ -433,7 +496,7 @@ function migrateBase64ImagesToFiles(): void {
       fs.writeFileSync(dest, buf);
       filesWritten++;
     }
-    const url = `file:///${dest.replace(/\\/g, '/')}`;
+    const url = `${IMAGE_SCHEME_PREFIX}${path.basename(dest)}`;
     fileUrlFor.set(dataUrl, url);
     return url;
   };
@@ -588,6 +651,13 @@ async function initDatabase() {
     migrateBase64ImagesToFiles();
   } catch (err) {
     writeLog('error', `base64 image migration failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // Migración única: referencias file:///…/images/<name> → esquema de la app
+  try {
+    await migrateImageUrlsToScheme();
+  } catch (err) {
+    writeLog('error', `image URL migration failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // Carpeta de imágenes
@@ -2786,7 +2856,7 @@ ipcMain.handle('clipboard:writeImage', async (_e: any, url: string) => {
       if (url.length > CLIPBOARD_DATA_URL_MAX_CHARS) return false;
       img = nativeImage.createFromDataURL(url);
     } else if (url.startsWith(`${IMAGE_SCHEME}:`)) {
-      const name = parseDisplayImageUrl(url);
+      const name = parseImageUrl(url);
       if (!name) return false;
       const filePath = path.join(imagesPath, name);
       if (!fs.existsSync(filePath)) return false;
@@ -3384,7 +3454,7 @@ ipcMain.on('appearance:get-startup', (event) => {
 ipcMain.handle('settings:get', (_e: any, key: string) => {
   if (typeof key !== 'string' || SETTINGS_RESERVED_KEYS.has(key)) return null;
   const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
-  return row ? displaySettingValue(key, row.value) : null;
+  return row ? row.value : null;
 });
 
 ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
@@ -3396,7 +3466,7 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
       continue;
     }
     const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
-    result[key] = row ? displaySettingValue(key, row.value) : null;
+    result[key] = row ? row.value : null;
   }
   return result;
 });
@@ -3526,13 +3596,13 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
     normalizedValue = trimmed;
   }
   if (key === 'bg_image') {
-    normalizedValue = toStoredImageText(normalizedValue);
+    normalizedValue = toImageSchemeUrls(normalizedValue);
   }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);
   const openWindows = [mainWindow, ...stickyWindows.values()];
   openWindows.forEach((win) => {
     if (win && !win.isDestroyed()) {
-      win.webContents.send('setting-changed', { key, value: displaySettingValue(key, normalizedValue) });
+      win.webContents.send('setting-changed', { key, value: normalizedValue });
     }
   });
   if (
@@ -3657,24 +3727,24 @@ ipcMain.handle('folders:delete', (_e: any, id: string) => {
 // -- Notes --
 // Listados sin `content` (HTML TipTap puede ser muy grande).
 ipcMain.handle('notes:getAll', () => {
-  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`).map(displayImageRow);
+  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`);
 });
 
 ipcMain.handle('notes:getByFolder', (_e: any, folderId: string | null) => {
   if (folderId === 'floating') {
-    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (folder_id IS NULL OR folder_id = "") ORDER BY pinned DESC, updated_at DESC`).map(displayImageRow);
+    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (folder_id IS NULL OR folder_id = "") ORDER BY pinned DESC, updated_at DESC`);
   }
   if (folderId === 'favorites') {
-    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND pinned = 1 ORDER BY updated_at DESC`).map(displayImageRow);
+    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND pinned = 1 ORDER BY updated_at DESC`);
   }
   if (!folderId) {
-    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`).map(displayImageRow);
+    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`);
   }
-  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND folder_id = ? ORDER BY pinned DESC, updated_at DESC`, [folderId]).map(displayImageRow);
+  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND folder_id = ? ORDER BY pinned DESC, updated_at DESC`, [folderId]);
 });
 
 ipcMain.handle('notes:getById', (_e: any, id: string) => {
-  return displayImageRow(queryGet('SELECT * FROM notes WHERE id = ?', [id]));
+  return queryGet('SELECT * FROM notes WHERE id = ?', [id]);
 });
 
 /** Topes de tamano para datos que llegan del renderer o de archivos (A6). */
@@ -3780,7 +3850,7 @@ ipcMain.handle('revisions:get', (_e: any, id: number) => {
     if (typeof id !== 'number' || !Number.isFinite(id)) return { ok: false, error: 'bad-id' };
     const row = queryGet('SELECT id, note_id, title, content, created_at FROM note_revisions WHERE id = ?', [id]);
     if (!row) return { ok: false, error: 'not-found' };
-    return { ok: true, revision: displayImageRow(row) };
+    return { ok: true, revision: row };
   } catch (err) {
     return { ok: false, error: String((err as Error)?.message || err) };
   }
@@ -3803,7 +3873,7 @@ ipcMain.handle('revisions:restore', (_e: any, noteId: string, revisionId: number
       },
       { sql: 'DELETE FROM note_drafts WHERE note_id = ?', params: [noteId] },
     ]);
-    const updated = displayImageRow(queryGet('SELECT * FROM notes WHERE id = ?', [noteId]));
+    const updated = queryGet('SELECT * FROM notes WHERE id = ?', [noteId]);
     return { ok: true, note: updated };
   } catch (err) {
     return { ok: false, error: String((err as Error)?.message || err) };
@@ -3814,10 +3884,10 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
   if (!note || typeof note.id !== 'string' || !note.id || note.id.length > 100) return false;
   if (typeof note.content === 'string' && note.content.length > NOTE_CONTENT_MAX_CHARS) return false;
   const title = typeof note.title === 'string' ? note.title.slice(0, NOTE_TITLE_MAX_CHARS) : '';
-  const content = typeof note.content === 'string' ? toStoredImageText(note.content) : '';
-  const preview = typeof note.preview === 'string' ? toStoredImageText(note.preview).slice(0, NOTE_PREVIEW_MAX_CHARS) : '';
-  const storedThumb = typeof note.thumb === 'string' ? toStoredImageText(note.thumb) : '';
-  const thumb = isThumbUrl(storedThumb) ? storedThumb.slice(0, THUMB_MAX_CHARS) : '';
+  const content = typeof note.content === 'string' ? toImageSchemeUrls(note.content) : '';
+  const preview = typeof note.preview === 'string' ? toImageSchemeUrls(note.preview).slice(0, NOTE_PREVIEW_MAX_CHARS) : '';
+  const normalizedThumb = typeof note.thumb === 'string' ? toImageSchemeUrls(note.thumb) : '';
+  const thumb = isThumbUrl(normalizedThumb) ? normalizedThumb.slice(0, THUMB_MAX_CHARS) : '';
   const folderId = typeof note.folder_id === 'string' || note.folder_id === null ? note.folder_id : null;
   const pinned = note.pinned ? 1 : 0;
   const exists = queryGet('SELECT id, deleted_at, title, content FROM notes WHERE id = ?', [note.id]);
@@ -3841,29 +3911,29 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
     ]);
   }
 
-  // Sincronización en tiempo real
-  const displayNote = displayImageRow({ ...note, content, preview, thumb });
+  // Sincronización en tiempo real (canonical image references already stored)
+  const savedNote = { ...note, content, preview, thumb };
   if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents !== _e.sender) {
-    mainWindow.webContents.send('note:updated', displayNote);
+    mainWindow.webContents.send('note:updated', savedNote);
   }
   stickyWindows.forEach((win) => {
     if (!win.isDestroyed() && win.webContents !== _e.sender) {
-      win.webContents.send('note:updated', displayNote);
+      win.webContents.send('note:updated', savedNote);
     }
   });
-  return displayNote;
+  return savedNote;
 });
 
 ipcMain.handle('drafts:getAll', () => {
   return queryAll(
     'SELECT note_id, title, content, base_updated_at, updated_at FROM note_drafts ORDER BY updated_at DESC'
-  ).map(displayImageRow);
+  );
 });
 
 ipcMain.handle('drafts:save', (_e: any, draft: any, _flushNow = false) => {
   const noteId = typeof draft?.note_id === 'string' ? draft.note_id : '';
   const title = typeof draft?.title === 'string' ? draft.title : '';
-  const content = typeof draft?.content === 'string' ? toStoredImageText(draft.content) : '';
+  const content = typeof draft?.content === 'string' ? toImageSchemeUrls(draft.content) : '';
   const baseUpdatedAt = typeof draft?.base_updated_at === 'string' ? draft.base_updated_at : '';
   const updatedAt = typeof draft?.updated_at === 'string' ? draft.updated_at : '';
   if (!noteId || !baseUpdatedAt || !updatedAt) return false;
@@ -3913,7 +3983,7 @@ ipcMain.handle('notes:delete', (_e: any, id: string) => {
 });
 
 ipcMain.handle('notes:getTrash', () => {
-  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`).map(displayImageRow);
+  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`);
 });
 
 ipcMain.handle('notes:searchTrash', (_e: any, query: string) => {
@@ -3925,7 +3995,7 @@ ipcMain.handle('notes:searchTrash', (_e: any, query: string) => {
   );
   return rows
     .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
-    .map(({ content: _content, ...meta }: any) => displayImageRow(meta));
+    .map(({ content: _content, ...meta }: any) => meta);
 });
 
 ipcMain.handle('notes:getTrashCount', () => {
@@ -3937,7 +4007,7 @@ ipcMain.handle('notes:restore', (_e: any, id: string) => {
   const trashed = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NOT NULL', [id]);
   if (!trashed) return null;
   runQuery('UPDATE notes SET deleted_at = NULL WHERE id = ?', [id]);
-  const restored = displayImageRow(queryGet('SELECT * FROM notes WHERE id = ?', [id]));
+  const restored = queryGet('SELECT * FROM notes WHERE id = ?', [id]);
   if (restored) {
     mainWindow?.webContents.send('note:updated', restored);
     stickyWindows.forEach((win) => {
@@ -3951,17 +4021,14 @@ ipcMain.handle('notes:restoreAll', () => {
   const trashed = queryAll('SELECT * FROM notes WHERE deleted_at IS NOT NULL');
   if (trashed.length === 0) return [];
   runQuery('UPDATE notes SET deleted_at = NULL WHERE deleted_at IS NOT NULL');
-  const restoredRows = trashed.map((row: any) => {
-    row.deleted_at = null;
-    return displayImageRow(row);
-  });
-  restoredRows.forEach((restored: any) => {
+  trashed.forEach((restored) => {
+    restored.deleted_at = null;
     mainWindow?.webContents.send('note:updated', restored);
     stickyWindows.forEach((win) => {
       if (!win.isDestroyed()) win.webContents.send('note:updated', restored);
     });
   });
-  return restoredRows;
+  return trashed;
 });
 
 ipcMain.handle('notes:purge', (_e: any, id: string) => {
@@ -4048,7 +4115,7 @@ ipcMain.handle('notes:search', (_e: any, query: string) => {
   );
   return rows
     .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
-    .map(({ content: _content, ...meta }: any) => displayImageRow(meta));
+    .map(({ content: _content, ...meta }: any) => meta);
 });
 
 // -- Images --
@@ -4079,14 +4146,15 @@ ipcMain.handle('images:selectAndSave', async () => {
   const filename = `${uuidv4()}${ext}`;
   const destPath = path.join(imagesPath, filename);
   fs.copyFileSync(sourcePath, destPath);
-  return toDisplayImageText(`file:///${destPath.replace(/\\/g, '/')}`);
+  return `${IMAGE_SCHEME_PREFIX}${filename}`;
 });
 
 /**
  * Guarda una imagen recibida como binario (pegar / arrastrar al editor) en
- * images/ y devuelve su URL file:. Evita que el HTML de la nota lleve la
- * imagen embebida en base64: la nota pesa menos y la base no crece con cada
- * copia. El tipo real se verifica por magic bytes, no se confía en el MIME.
+ * images/ y devuelve su URL cybernotes-image://. Evita que el HTML de la nota
+ * lleve la imagen embebida en base64: la nota pesa menos y la base no crece
+ * con cada copia. El tipo real se verifica por magic bytes, no se confía en
+ * el MIME.
  */
 ipcMain.handle('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
   try {
@@ -4102,7 +4170,7 @@ ipcMain.handle('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
     fs.mkdirSync(imagesPath, { recursive: true });
     const destPath = path.join(imagesPath, `${uuidv4()}.${ext}`);
     fs.writeFileSync(destPath, buf);
-    return toDisplayImageText(`file:///${destPath.replace(/\\/g, '/')}`);
+    return `${IMAGE_SCHEME_PREFIX}${path.basename(destPath)}`;
   } catch (err) {
     console.error('[CyberNotes] images:saveBinary failed:', err);
     return null;
@@ -4110,6 +4178,34 @@ ipcMain.handle('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
 });
 
 // -- Note document export / print --
+// The print window loads the note as a data: URL, where the app scheme is not
+// available; inline attached images as data: URLs so they always render.
+const PRINT_IMAGE_MIME: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+};
+
+function inlineImagesForPrint(html: string): string {
+  if (typeof html !== 'string' || !html.includes(`${IMAGE_SCHEME}:`)) return html;
+  const root = path.resolve(imagesPath);
+  return html.replace(/cybernotes-image:\/\/images\/([A-Za-z0-9][A-Za-z0-9._-]*)/gi, (match, name: string) => {
+    const ext = path.extname(name).slice(1).toLowerCase();
+    const mime = PRINT_IMAGE_MIME[ext];
+    if (!mime) return match;
+    try {
+      const filePath = path.resolve(root, name);
+      if (path.dirname(filePath) !== root || !fs.existsSync(filePath)) return match;
+      return `data:${mime};base64,${fs.readFileSync(filePath).toString('base64')}`;
+    } catch {
+      return match;
+    }
+  });
+}
+
 ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string; html?: string }) => {
   const title = String(payload?.title || 'cybernotes-note')
     .replace(/[<>:"/\\|?*]/g, '-')
@@ -4129,7 +4225,8 @@ ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string;
     webPreferences: { sandbox: true },
   });
   try {
-    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(String(payload?.html || ''))}`);
+    const html = inlineImagesForPrint(String(payload?.html || ''));
+    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     const pdf = await printWindow.webContents.printToPDF({ printBackground: true });
     fs.writeFileSync(result.filePath, pdf);
     return true;
@@ -4150,7 +4247,8 @@ ipcMain.handle('document:print', async (_e: any, payload: { title?: string; html
     webPreferences: { sandbox: true },
   });
   try {
-    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(String(payload?.html || ''))}`);
+    const html = inlineImagesForPrint(String(payload?.html || ''));
+    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     return await new Promise<boolean>((resolve) => {
       printWindow.webContents.print(
         { silent: false, printBackground: true },
@@ -4167,10 +4265,10 @@ ipcMain.handle('document:print', async (_e: any, payload: { title?: string; html
 
 // -- Import/Export / Respaldo unificado en JSON v2 --
 // Un mismo formato para todo: notas, carpetas, días de uso y las imágenes
-// embebidas en base64 en el mapa "images". Los refs file:///.../images/x se
-// reescriben a la forma relativa images/x para que el archivo sea portable
-// entre equipos y carpetas. Sirve para el export manual, los respaldos
-// automáticos y la restauración desde Ajustes.
+// embebidas en base64 en el mapa "images". Los refs cybernotes-image://images/x
+// (o los legacy file:///.../images/x) se reescriben a la forma relativa
+// images/x para que el archivo sea portable entre equipos y carpetas. Sirve
+// para el export manual, los respaldos automáticos y la restauración.
 
 type ExportPayload = {
   folders: any[];
@@ -4186,24 +4284,17 @@ function buildExportPayload(): ExportPayload {
   const usageDays = queryAll('SELECT day, opens FROM usage_days ORDER BY day ASC');
 
   const images: Record<string, string> = {};
+  const root = path.resolve(imagesPath);
   const portablizeImageRefs = (text: string): string => {
     if (typeof text !== 'string' || !text) return text;
-    return text.replace(/file:\/\/\/[^"'\\\s()<>]+/g, (url) => {
-      let filePath = '';
+    return toPortableImageRefs(toImageSchemeUrls(text), (name) => {
       try {
-        filePath = decodeURIComponent(url.slice('file:///'.length));
+        const filePath = path.resolve(root, name);
+        if (path.dirname(filePath) !== root) return;
+        images[name] = fs.readFileSync(filePath).toString('base64');
       } catch {
-        return url;
+        /* imagen ausente: se conserva la referencia portable */
       }
-      const resolved = path.normalize(filePath);
-      const rel = path.relative(imagesPath, resolved);
-      if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return url;
-      try {
-        images[path.basename(resolved)] = fs.readFileSync(resolved).toString('base64');
-      } catch {
-        return url; // imagen ausente: se deja el ref tal cual
-      }
-      return `images/${path.basename(resolved)}`;
     });
   };
   for (const n of notes) {
@@ -4215,7 +4306,7 @@ function buildExportPayload(): ExportPayload {
   return { folders, notes, usage_days: usageDays, images, version: 2 };
 }
 
-/** Decodifica el mapa "images" a archivos reales en imagesPath: nombre -> file URL. */
+/** Decodifica el mapa "images" a archivos reales en imagesPath: nombre -> URL de la app. */
 function materializeEmbeddedImages(data: any): Map<string, string> {
   const imageUrls = new Map<string, string>();
   const embedded = data?.images;
@@ -4236,7 +4327,7 @@ function materializeEmbeddedImages(data: any): Map<string, string> {
       } catch {
         continue;
       }
-      imageUrls.set(name, `file:///${dest.replace(/\\/g, '/')}`);
+      imageUrls.set(name, `${IMAGE_SCHEME_PREFIX}${name}`);
     }
   }
   return imageUrls;
@@ -4285,9 +4376,9 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
     for (const n of data.notes) {
       const id = idStr(n?.id);
       if (!id) continue;
-      const content = localizeImageRefs(typeof n?.content === 'string' ? n.content : '', imageUrls);
+      const content = toImageSchemeUrls(localizeImageRefs(typeof n?.content === 'string' ? n.content : '', imageUrls));
       if (content.length > NOTE_CONTENT_MAX_CHARS) continue;
-      const thumb = localizeImageRefs(typeof n?.thumb === 'string' ? n.thumb : '', imageUrls);
+      const thumb = toImageSchemeUrls(localizeImageRefs(typeof n?.thumb === 'string' ? n.thumb : '', imageUrls));
       ops.push({
         sql: 'INSERT OR REPLACE INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         params: [
@@ -4295,7 +4386,7 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
           typeof n?.folder_id === 'string' ? n.folder_id : null,
           str(n?.title, NOTE_TITLE_MAX_CHARS),
           content,
-          localizeImageRefs(str(n?.preview, NOTE_PREVIEW_MAX_CHARS), imageUrls),
+          toImageSchemeUrls(localizeImageRefs(str(n?.preview, NOTE_PREVIEW_MAX_CHARS), imageUrls)),
           isThumbUrl(thumb) ? thumb.slice(0, THUMB_MAX_CHARS) : '',
           n?.pinned ? 1 : 0,
           str(n?.created_at, 100),

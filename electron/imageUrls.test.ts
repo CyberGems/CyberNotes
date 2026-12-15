@@ -1,61 +1,62 @@
 import { describe, expect, it } from 'vitest';
-import { parseDisplayImageUrl, toDisplayImageUrls, toStoredImageUrls } from './imageUrls';
+import {
+  hasLegacyImageUrls,
+  parseImageUrl,
+  toImageSchemeUrls,
+  toPortableImageRefs,
+} from './imageUrls';
 
-const IMAGES = 'C:\\Users\\CARLOS\\AppData\\Roaming\\CyberNotes\\images';
-
-describe('dev image URLs', () => {
-  it('rewrites stored file URLs in HTML and thumbnails to the custom scheme', () => {
+describe('attached image URLs', () => {
+  it('rewrites legacy file URLs in HTML and thumbnails to the app scheme', () => {
     const html = '<p><img class="editor-image" src="file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/abc-123.png"></p>';
-    expect(toDisplayImageUrls(html, true)).toBe(
+    expect(toImageSchemeUrls(html)).toBe(
       '<p><img class="editor-image" src="cybernotes-image://images/abc-123.png"></p>',
     );
-    expect(toDisplayImageUrls('file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/thumb_1.webp', true))
+    expect(toImageSchemeUrls('file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/thumb_1.webp'))
       .toBe('cybernotes-image://images/thumb_1.webp');
   });
 
   it('leaves non-image file URLs and other protocols untouched', () => {
     const text = 'file:///C:/Users/CARLOS/Documents/report.pdf https://example.com/images/a.png data:image/png;base64,AAAA';
-    expect(toDisplayImageUrls(text, true)).toBe(text);
+    expect(toImageSchemeUrls(text)).toBe(text);
+    expect(hasLegacyImageUrls(text)).toBe(false);
   });
 
   it('rewrites image paths with raw spaces without swallowing a following URL', () => {
     const html = '<img src="file:///C:/Users/Carlos Smith/AppData/Roaming/CyberNotes/images/a.png">'
       + '<img src="file:///C:/Users/Carlos Smith/Documents/report.pdf">'
       + '<img src="https://example.com/images/b.png">';
-    expect(toDisplayImageUrls(html, true)).toBe(
+    expect(toImageSchemeUrls(html)).toBe(
       '<img src="cybernotes-image://images/a.png">'
       + '<img src="file:///C:/Users/Carlos Smith/Documents/report.pdf">'
       + '<img src="https://example.com/images/b.png">',
     );
   });
 
-  it('is a no-op when disabled (packaged app keeps file URLs)', () => {
-    const html = '<img src="file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/a.png">';
-    expect(toDisplayImageUrls(html, false)).toBe(html);
-    expect(toStoredImageUrls('cybernotes-image://images/a.png', IMAGES, false)).toBe('cybernotes-image://images/a.png');
+  it('is idempotent and reports legacy references', () => {
+    const legacy = '<img src="file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/a.png">';
+    expect(hasLegacyImageUrls(legacy)).toBe(true);
+    const canonical = toImageSchemeUrls(legacy);
+    expect(canonical).toBe('<img src="cybernotes-image://images/a.png">');
+    expect(toImageSchemeUrls(canonical)).toBe(canonical);
+    expect(hasLegacyImageUrls(canonical)).toBe(false);
   });
 
-  it('restores stored file URLs before writing to the database', () => {
-    const html = '<img src="cybernotes-image://images/abc-123.png">';
-    expect(toStoredImageUrls(html, IMAGES, true)).toBe(
-      '<img src="file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/abc-123.png">',
-    );
-  });
-
-  it('round-trips several images and paths with spaces', () => {
+  it('round-trips several images through the portable backup form', () => {
     const stored = '<img src="file:///C:/Users/John%20Doe/AppData/Roaming/CyberNotes/images/one.png">'
-      + '<img src="file:///C:/Users/John%20Doe/AppData/Roaming/CyberNotes/images/two.jpg">';
-    const display = toDisplayImageUrls(stored, true);
-    expect(display).toContain('cybernotes-image://images/one.png');
-    expect(display).toContain('cybernotes-image://images/two.jpg');
-    expect(toStoredImageUrls(display, IMAGES, true)).toContain('file:///C:/Users/CARLOS/AppData/Roaming/CyberNotes/images/one.png');
+      + '<img src="cybernotes-image://images/two.jpg">';
+    const seen: string[] = [];
+    const portable = toPortableImageRefs(toImageSchemeUrls(stored), (name) => seen.push(name));
+    expect(portable).toBe('<img src="images/one.png"><img src="images/two.jpg">');
+    expect(seen).toEqual(['one.png', 'two.jpg']);
+    expect(toPortableImageRefs('plain text')).toBe('plain text');
   });
 
-  it('parses only safe image names from display URLs', () => {
-    expect(parseDisplayImageUrl('cybernotes-image://images/abc-123.png')).toBe('abc-123.png');
-    expect(parseDisplayImageUrl('cybernotes-image://images/..%2Fsecret.png')).toBeNull();
-    expect(parseDisplayImageUrl('cybernotes-image://images/..')).toBeNull();
-    expect(parseDisplayImageUrl('cybernotes-image://other/abc.png')).toBeNull();
-    expect(parseDisplayImageUrl('file:///C:/a/images/abc.png')).toBeNull();
+  it('parses only safe image names from scheme URLs', () => {
+    expect(parseImageUrl('cybernotes-image://images/abc-123.png')).toBe('abc-123.png');
+    expect(parseImageUrl('cybernotes-image://images/..%2Fsecret.png')).toBeNull();
+    expect(parseImageUrl('cybernotes-image://images/..')).toBeNull();
+    expect(parseImageUrl('cybernotes-image://other/abc.png')).toBeNull();
+    expect(parseImageUrl('file:///C:/a/images/abc.png')).toBeNull();
   });
 });
