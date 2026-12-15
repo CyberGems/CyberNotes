@@ -4,13 +4,15 @@
 // critical flow with real input events (click, right click, keyboard) and
 // verifies the result in the SQLite database, not only in the DOM.
 //
-// Determinism comes from four phases:
+// Determinism comes from five phases:
 //   1. Launch once so the app creates its schema and finishes onboarding.
 //   2. Close it and seed real rows with the project's better-sqlite3 driver,
 //      including attached images referenced by canonical and legacy URLs.
 //   3. Relaunch, interact, and assert what was persisted and migrated.
 //   4. Relaunch against an http:// renderer origin (like `npm run dev`) and
 //      assert attached images still load there.
+//   5. Relaunch, create a real JSON backup, mutate the note and background,
+//      restore the backup and assert images, title and background come back.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -35,6 +37,8 @@ const NOTE_ID = 'e2e-note-1';
 const LEGACY_NOTE_ID = 'e2e-legacy-note';
 const SEED_TITLE = 'E2E seeded note';
 const EDITED_TITLE = 'E2E edited title';
+const MUTATED_TITLE = 'E2E mutated after backup';
+const MUTATED_BODY = 'Image removed after backup';
 const BODY_MARKER = 'desktop e2e body marker';
 const IMAGE_NAME = 'e2e-pic.png';
 const LEGACY_IMAGE_NAME = 'e2e-legacy.png';
@@ -494,6 +498,129 @@ async function verifyDevOriginImages(dataDir) {
   }
 }
 
+// Launch 4: real backup -> mutate -> restore cycle. The backup must embed the
+// attached images and the background image, and restoring it must bring the
+// deleted files and the edited note back.
+async function verifyBackupRestoreCycle(dataDir) {
+  const dbPath = path.join(dataDir, 'cybernotes.db');
+  const imagesDir = path.join(dataDir, 'images');
+  const { app, page } = await launch(dataDir);
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
+
+    await page.getByRole('button', { name: new RegExp(`^${FOLDER_NAME}`) }).click();
+    const noteItem = page.locator(`.note-item[data-note-id="${NOTE_ID}"]`);
+    await noteItem.waitFor({ state: 'visible', timeout: 15_000 });
+    await noteItem.click();
+    const titleInput = page.locator('.title-input');
+    await titleInput.waitFor({ state: 'visible', timeout: 15_000 });
+
+    // Create a real backup through the same preload API the UI uses.
+    const backup = await page.evaluate(() => window.cyberNotesAPI.backupNow());
+    assert(backup && backup.ok === true && typeof backup.file === 'string', `backup:now failed: ${JSON.stringify(backup)}`);
+    assert(backup.file.endsWith('.json'), `Expected a unified JSON backup, got ${backup.file}`);
+
+    // The file on disk must carry portable references and the embedded images.
+    const backupPath = path.join(dataDir, 'backups', backup.file);
+    assert(fs.existsSync(backupPath), `Backup file was not written at ${backupPath}`);
+    const payload = JSON.parse(fs.readFileSync(backupPath, 'utf-8'));
+    assert(payload.version === 2, `Expected backup version 2, got ${payload.version}`);
+    assert(
+      payload.settings && payload.settings.bg_image === `images/${LEGACY_IMAGE_NAME}`,
+      `Expected portable bg_image in the backup, got ${JSON.stringify(payload.settings)}`,
+    );
+    assert(
+      payload.images && payload.images[LEGACY_IMAGE_NAME] && payload.images[IMAGE_NAME],
+      `Expected both attached images embedded in the backup, got keys ${Object.keys(payload.images || {})}`,
+    );
+    const backedUpNote = payload.notes.find(note => note.id === NOTE_ID);
+    assert(
+      backedUpNote && backedUpNote.title === EDITED_TITLE && backedUpNote.content.includes(`images/${IMAGE_NAME}`),
+      `Expected the backed-up note to hold the edited title and portable image ref, got ${JSON.stringify(backedUpNote)}`,
+    );
+
+    // Mutate the note (removing the image from its content), clear the
+    // background image and delete both files from disk.
+    await titleInput.click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type(MUTATED_TITLE);
+    const editor = page.locator('.ProseMirror').first();
+    await editor.waitFor({ state: 'visible', timeout: 15_000 });
+    await editor.locator('p', { hasText: 'Seeded body' }).click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type(MUTATED_BODY);
+    await waitForNote(
+      dataDir,
+      note => note.title === MUTATED_TITLE && note.content.includes(MUTATED_BODY) && !note.content.includes(IMAGE_NAME),
+      'the post-backup note mutation',
+    );
+
+    const cleared = await page.evaluate(() => window.cyberNotesAPI.setSetting('bg_image', ''));
+    assert(cleared === true, `Could not clear bg_image: ${JSON.stringify(cleared)}`);
+    fs.rmSync(path.join(imagesDir, IMAGE_NAME), { force: true });
+    fs.rmSync(path.join(imagesDir, LEGACY_IMAGE_NAME), { force: true });
+    const mutatedDb = runDb('read', { dbPath, noteId: NOTE_ID, legacyNoteId: LEGACY_NOTE_ID });
+    assert(mutatedDb.bgImage === '', `Expected bg_image to be cleared, got ${JSON.stringify(mutatedDb.bgImage)}`);
+
+    await page.reload();
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    assert(
+      await page.locator('.app-bg-layer img').count() === 0,
+      'Expected the cleared background image to be gone after reload',
+    );
+
+    // Restore the backup created before the mutation, then reload the renderer
+    // (the Settings dialog does the same after a successful restore).
+    const restored = await page.evaluate((entry) => window.cyberNotesAPI.restoreBackup(entry), backup.file);
+    assert(restored && restored.ok === true, `backup:restore failed: ${JSON.stringify(restored)}`);
+    await page.reload();
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
+
+    // Background image must be re-materialized and decode again.
+    const backgroundImg = page.locator('.app-bg-layer img').first();
+    await backgroundImg.waitFor({ state: 'attached', timeout: 15_000 });
+    const backgroundState = await waitForImageLoaded(backgroundImg, 'restored background image');
+    assert(
+      backgroundState.src.includes(`cybernotes-image://images/${LEGACY_IMAGE_NAME}`),
+      `Expected the restored background image to use the app image scheme, got ${backgroundState.src}`,
+    );
+
+    // The restored note must keep its pre-mutation title and attached image.
+    await page.getByRole('button', { name: new RegExp(`^${FOLDER_NAME}`) }).click();
+    await noteItem.waitFor({ state: 'visible', timeout: 15_000 });
+    await noteItem.click();
+    const restoredTitleInput = page.locator('.title-input');
+    await restoredTitleInput.waitFor({ state: 'visible', timeout: 15_000 });
+    const restoredTitle = await restoredTitleInput.inputValue();
+    assert(restoredTitle === EDITED_TITLE, `Expected restored title ${JSON.stringify(EDITED_TITLE)}, got ${JSON.stringify(restoredTitle)}`);
+    const editorImage = page.locator('.ProseMirror img.editor-image').first();
+    await editorImage.waitFor({ state: 'attached', timeout: 15_000 });
+    const editorState = await waitForImageLoaded(editorImage, 'restored note editor image');
+    assert(
+      editorState.src.includes(`cybernotes-image://images/${IMAGE_NAME}`),
+      `Expected the restored editor image to use the app image scheme, got ${editorState.src}`,
+    );
+  } catch (error) {
+    await captureFailureScreenshot(page, 'backup-restore');
+    throw error;
+  } finally {
+    await app.close();
+  }
+
+  // Closed-database checks: the backup content replaced the mutation and the
+  // deleted image files were materialized again from the embedded map.
+  const { note, bgImage } = runDb('read', { dbPath, noteId: NOTE_ID, legacyNoteId: LEGACY_NOTE_ID });
+  assert(note, `Note ${NOTE_ID} disappeared after restore`);
+  assert(note.title === EDITED_TITLE, `Expected restored title ${JSON.stringify(EDITED_TITLE)}, got ${JSON.stringify(note.title)}`);
+  assert(note.content.includes(`cybernotes-image://images/${IMAGE_NAME}`), `Expected restored content to reference the image, got ${JSON.stringify(note.content)}`);
+  assert(bgImage === `cybernotes-image://images/${LEGACY_IMAGE_NAME}`, `Expected restored bg_image to use the app scheme, got ${JSON.stringify(bgImage)}`);
+  for (const name of [IMAGE_NAME, LEGACY_IMAGE_NAME]) {
+    assert(fs.existsSync(path.join(imagesDir, name)), `Expected restore to re-materialize ${name} in ${imagesDir}`);
+  }
+}
+
 async function main() {
   const entry = path.join(ROOT, 'dist-electron', 'main.js');
   if (!fs.existsSync(entry)) {
@@ -504,15 +631,17 @@ async function main() {
   console.log(`E2E profile: ${dataDir}`);
   let failure = null;
   try {
-    console.log('1/4 first launch: schema + onboarding');
+    console.log('1/5 first launch: schema + onboarding');
     await createProfile(dataDir);
-    console.log('2/4 seeding real rows with better-sqlite3');
+    console.log('2/5 seeding real rows with better-sqlite3');
     seedRows(dataDir);
-    console.log('3/4 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
+    console.log('3/5 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('4/4 relaunch on an http renderer origin: attached images still load');
+    console.log('4/5 relaunch on an http renderer origin: attached images still load');
     await verifyDevOriginImages(dataDir);
-    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, and pin/edit/trash/restore persisted to SQLite');
+    console.log('5/5 relaunch: create backup, mutate note and background, restore and verify');
+    await verifyBackupRestoreCycle(dataDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, and backup/restore round-trips images and background');
   } catch (error) {
     failure = error;
     throw error;
