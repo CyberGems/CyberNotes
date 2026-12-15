@@ -77,6 +77,7 @@ interface Props {
   hiddenToolbarIds: string[];
   onHiddenToolbarIdsChange: (ids: string[]) => void;
   initialTab?: Tab;
+  focusSetting?: string | null;
 }
 
 type Tab = 'general' | 'appearance' | 'floating' | 'security' | 'maintenance' | 'stats';
@@ -637,8 +638,10 @@ export default function SettingsModal({
   showTableToolbar, onShowTableToolbarChange,
   hiddenToolbarIds, onHiddenToolbarIdsChange,
   initialTab = 'general',
+  focusSetting = null,
 }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [highlightedSetting, setHighlightedSetting] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const searching = normalizeSettingsSearch(searchQuery).length > 0;
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -654,6 +657,18 @@ export default function SettingsModal({
   useEffect(() => {
     if (settingsContentRef.current) settingsContentRef.current.scrollTop = 0;
   }, [tab, searchQuery]);
+  useEffect(() => {
+    setHighlightedSetting(null);
+    if (!focusSetting) return;
+    const target = settingsContentRef.current?.querySelector<HTMLElement>(`[data-setting-id="${focusSetting}"]`);
+    if (!target) return;
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ block: 'center' });
+    }
+    setHighlightedSetting(focusSetting);
+    const timer = setTimeout(() => setHighlightedSetting(null), 2400);
+    return () => clearTimeout(timer);
+  }, [focusSetting, tab]);
   const [appVersion, setAppVersion] = useState('');
   const [hasPassword, setHasPassword] = useState(false);
   const [currentPwd, setCurrentPwd] = useState('');
@@ -2033,7 +2048,10 @@ export default function SettingsModal({
                     />
                   </label>
 
-                  <div style={{
+                  <div
+                    data-setting-id="auto-unlock-caps-lock"
+                    className={highlightedSetting === 'auto-unlock-caps-lock' ? 'settings-target-highlight' : undefined}
+                    style={{
                     display: 'flex', 
                     flexDirection: 'column',
                     padding: '12px 16px',

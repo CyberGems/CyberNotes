@@ -171,6 +171,7 @@ export default function MainApp({
   const [searchQuery, setSearchQuery] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'security' | 'maintenance'>('general');
+  const [settingsFocus, setSettingsFocus] = useState<string | null>(null);
   const [showAbout, setShowAbout] = useState(false);
   const [aboutCheckNonce, setAboutCheckNonce] = useState(0);
   const [showTrayPin, setShowTrayPin] = useState(false);
@@ -402,6 +403,7 @@ export default function MainApp({
       if (tab === 'general' || tab === 'appearance' || tab === 'security' || tab === 'maintenance') {
         setSettingsTab(tab);
       }
+      setSettingsFocus(null);
       setShowSettings(true);
     });
 
@@ -2022,7 +2024,12 @@ export default function MainApp({
         uiScale={uiScale}
         displayName={displayName}
         onLock={onLock}
-        onOpenSettings={() => setShowSettings(true)}
+        onOpenSettings={() => { setSettingsFocus(null); setShowSettings(true); }}
+        onOpenAutoUnlockCapsSetting={() => {
+          setSettingsTab('general');
+          setSettingsFocus('auto-unlock-caps-lock');
+          setShowSettings(true);
+        }}
         onOpenAbout={() => setShowAbout(true)}
         onCheckForUpdates={() => {
           setShowAbout(true);
@@ -2109,7 +2116,7 @@ export default function MainApp({
               onCreateFolder={handleCreateFolder}
               onUpdateFolder={handleUpdateFolder}
               onDeleteFolder={handleDeleteFolder}
-              onOpenSettings={() => setShowSettings(true)}
+              onOpenSettings={() => { setSettingsFocus(null); setShowSettings(true); }}
               onLock={onLock}
               searchQuery={searchQuery}
               onSearch={handleSearch}
@@ -2267,6 +2274,7 @@ export default function MainApp({
       {showSettings && (
         <SettingsModal
           initialTab={settingsTab}
+          focusSetting={settingsFocus}
           language={language}
           displayName={displayName}
           onDisplayNameChange={onDisplayNameChange}
@@ -2305,10 +2313,11 @@ export default function MainApp({
           onCapsLockSoundChange={handleCapsLockSoundChange}
           capsLockSoundScope={capsLockSoundScope}
           onCapsLockSoundScopeChange={handleCapsLockSoundScopeChange}
-          onClose={() => setShowSettings(false)}
+          onClose={() => { setShowSettings(false); setSettingsFocus(null); }}
           onLock={onLock}
           onOpenAbout={() => {
             setShowSettings(false);
+            setSettingsFocus(null);
             setShowAbout(true);
           }}
           onOpenTrayPin={(isAuto) => {
