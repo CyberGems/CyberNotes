@@ -117,12 +117,35 @@ async function captureFailureScreenshot(page, phase) {
   }
 }
 
+function isMainWindowPage(page) {
+  if (!page || page.isClosed()) return false;
+  const url = page.url();
+  if (!url || url === 'about:blank') return false;
+  // Floating sticky notes share the renderer with a ?sticky= query; the tray
+  // menu is a separate document. Neither is the main window.
+  if (/[?&]sticky=/.test(url)) return false;
+  if (url.includes('tray-menu.html')) return false;
+  return url.includes('index.html') || url.startsWith('http://') || url.startsWith('https://');
+}
+
+// The startup restore can open a sticky note window alongside the main one, so
+// pick the main window by URL instead of assuming the first window is it.
+async function mainWindowPage(app) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const page = app.windows().find(isMainWindowPage);
+    if (page) return page;
+    await delay(100);
+  }
+  throw new Error('The main window page did not appear');
+}
+
 async function launch(dataDir, extraEnv = {}) {
   const env = { ...process.env, CYBERNOTES_USER_DATA_DIR: dataDir, ...extraEnv };
   delete env.ELECTRON_RUN_AS_NODE;
   if (!extraEnv.VITE_DEV_SERVER_URL) delete env.VITE_DEV_SERVER_URL;
   const app = await electron.launch({ args: [ROOT], env });
-  const page = await app.firstWindow();
+  const page = await mainWindowPage(app);
   await page.waitForLoadState('domcontentloaded');
   return { app, page };
 }
