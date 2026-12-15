@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_LOCK_TOAST_SETTINGS,
   DEFAULT_TOAST_ANCHOR,
   DEFAULT_TOAST_DURATION_MS,
   DEFAULT_TOAST_KEYS,
   DEFAULT_TOAST_OPACITY,
+  LOCK_TOAST_SETTING_KEYS,
+  TOAST_ANCHOR_GRID,
   TOAST_DURATION_MAX_MS,
   TOAST_DURATION_MIN_MS,
   TOAST_OPACITY_MAX,
@@ -15,12 +18,15 @@ import {
   isToastActive,
   isToastKeyEnabled,
   parseLockKeyStateLine,
+  parseLockToastSetting,
+  parseLockToastSettings,
   parseToastAnchor,
   parseToastDurationMs,
   parseToastEnabled,
   parseToastKeys,
   parseToastMonitor,
   parseToastOpacity,
+  serializeLockToastSetting,
   serializeToastKeys,
 } from './toast';
 
@@ -68,6 +74,52 @@ describe('lock keys toast settings', () => {
     expect(parseToastOpacity(0)).toBe(TOAST_OPACITY_MIN);
     expect(parseToastOpacity(500)).toBe(TOAST_OPACITY_MAX);
     expect(parseToastOpacity('55')).toBe(55);
+    expect(parseToastAnchor('center-left')).toBe('center-left');
+    expect(parseToastAnchor('center-right')).toBe('center-right');
+  });
+
+  it('reads, patches and serializes the full lock toast settings record', () => {
+    expect(parseLockToastSettings({})).toEqual(DEFAULT_LOCK_TOAST_SETTINGS);
+    const parsed = parseLockToastSettings({
+      caps_lock_toast_enabled: 'false',
+      caps_lock_toast_keys: '["num","caps"]',
+      caps_lock_toast_anchor: 'bottom-left',
+      caps_lock_toast_monitor: 'primary',
+      caps_lock_toast_duration_ms: '4000',
+      caps_lock_toast_opacity: '65',
+      caps_lock_toast_show_settings_button: 'false',
+      caps_lock_toast_animations: 'false',
+    });
+    expect(parsed).toEqual({
+      enabled: false,
+      keys: ['caps', 'num'],
+      anchor: 'bottom-left',
+      monitor: 'primary',
+      durationMs: 4000,
+      opacity: 65,
+      showSettingsButton: false,
+      animations: false,
+    });
+    expect(parseLockToastSetting('caps_lock_toast_anchor', 'center-right')).toEqual({ anchor: 'center-right' });
+    expect(parseLockToastSetting('caps_lock_toast_keys', 'scroll')).toEqual({ keys: ['scroll'] });
+    expect(parseLockToastSetting('caps_lock_toast_enabled', 'false')).toEqual({ enabled: false });
+    expect(parseLockToastSetting('caps_lock_toast_opacity', '999')).toEqual({ opacity: TOAST_OPACITY_MAX });
+    expect(parseLockToastSetting('unrelated_key', 'x')).toBeNull();
+    expect(serializeLockToastSetting('keys', ['scroll', 'caps'])).toBe('["caps","scroll"]');
+    expect(serializeLockToastSetting('anchor', 'top-center')).toBe('top-center');
+    expect(serializeLockToastSetting('monitor', 'primary')).toBe('primary');
+    expect(serializeLockToastSetting('durationMs', 99999)).toBe(String(TOAST_DURATION_MAX_MS));
+    expect(serializeLockToastSetting('opacity', 10)).toBe(String(TOAST_OPACITY_MIN));
+    expect(serializeLockToastSetting('enabled', false)).toBe('false');
+    expect(serializeLockToastSetting('showSettingsButton', false)).toBe('false');
+    expect(serializeLockToastSetting('animations', true)).toBe('true');
+    expect(LOCK_TOAST_SETTING_KEYS.durationMs).toBe('caps_lock_toast_duration_ms');
+    // The 3×3 selector exposes every anchor once and a decorative center cell.
+    const anchors = TOAST_ANCHOR_GRID.filter((anchor): anchor is NonNullable<typeof anchor> => anchor !== null);
+    expect(anchors).toHaveLength(8);
+    expect(new Set(anchors).size).toBe(8);
+    expect(TOAST_ANCHOR_GRID).toHaveLength(9);
+    expect(TOAST_ANCHOR_GRID[4]).toBeNull();
   });
 });
 
@@ -116,6 +168,12 @@ describe('toast placement', () => {
     });
     expect(computeToastBounds(workArea, size, 'bottom-center', 8)).toEqual({
       x: Math.round((1920 - size.width) / 2), y: 1040 - size.height - 8, width: size.width, height: size.height,
+    });
+    expect(computeToastBounds(workArea, size, 'center-left', 8)).toEqual({
+      x: 8, y: Math.round((1040 - size.height) / 2), width: size.width, height: size.height,
+    });
+    expect(computeToastBounds(workArea, size, 'center-right', 8)).toEqual({
+      x: 1920 - size.width - 8, y: Math.round((1040 - size.height) / 2), width: size.width, height: size.height,
     });
   });
 

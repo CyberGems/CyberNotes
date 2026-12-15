@@ -8,6 +8,7 @@ import Sidebar from './Sidebar';
 import { FOLDER_COLORS } from '../utils/folderPalette';
 import NoteList from './NoteList';
 import { LEGACY_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
+import { DEFAULT_LOCK_TOAST_SETTINGS, LOCK_TOAST_SETTING_KEYS, parseLockToastSetting, parseLockToastSettings, serializeLockToastSetting, type LockToastSettings } from '../../shared/toast';
 import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarItemId } from './NoteEditor';
 import SettingsModal from './SettingsModal';
 import AboutModal from './AboutModal';
@@ -271,6 +272,7 @@ export default function MainApp({
   const [capsStatus, setCapsStatus] = useState<{ active: boolean; timeLeft: number }>({ active: false, timeLeft: 0 });
   const [capsLockSound, setCapsLockSound] = useState('cyber-beep');
   const [capsLockSoundScope, setCapsLockSoundScope] = useState('app');
+  const [lockToast, setLockToast] = useState<LockToastSettings>(DEFAULT_LOCK_TOAST_SETTINGS);
   const [tabsWidthMode, setTabsWidthMode] = useState<'normal' | 'wide'>('normal');
   const [editorFont, setEditorFont] = useState<EditorFontId>(DEFAULT_EDITOR_FONT);
   const [showMinimap, setShowMinimap] = useState(false);
@@ -397,6 +399,8 @@ export default function MainApp({
       }
       if (data.key === 'minimize_to_tray') setMinimizeToTray(data.value === 'true');
       if (data.key === 'close_to_tray') setCloseToTray(data.value === 'true');
+      const lockToastPatch = parseLockToastSetting(data.key, data.value);
+      if (lockToastPatch) setLockToast(prev => ({ ...prev, ...lockToastPatch }));
     });
 
     const unregisterOpenSettings = window.cyberNotesAPI.onOpenSettings((tab?: string, focus?: string) => {
@@ -609,6 +613,8 @@ export default function MainApp({
       'remember_last_note', 'minimize_to_tray', 'close_to_tray', 'show_line_counter', 'show_line_gutter', 'show_wrap_guides', 'autosave_enabled',
       'confirm_leave_note_dismissed', 'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
       'caps_lock_sound', 'caps_lock_sound_scope', 'tabs_width_mode', 'show_minimap',
+      'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor', 'caps_lock_toast_monitor',
+      'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity', 'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
       'show_word_counter', 'show_keyboard_indicators', 'show_floating_toolbar', 'show_image_toolbar', 'show_table_toolbar', 'toolbar_hidden_ids', 'recent_cleared_at', 'opened_history', 'open_note_ids', 'last_note_id',
       'editor_font',
     ]);
@@ -633,6 +639,7 @@ export default function MainApp({
     if (s.auto_unlock_caps_lock_timeout) setAutoUnlockCapsLockTimeout(parseInt(s.auto_unlock_caps_lock_timeout));
     setCapsLockSound(s.caps_lock_sound || 'cyber-beep');
     setCapsLockSoundScope(s.caps_lock_sound_scope || 'app');
+    setLockToast(parseLockToastSettings(s));
     if (s.tabs_width_mode) setTabsWidthMode(s.tabs_width_mode as 'normal' | 'wide');
     if (s.editor_font) {
       setEditorFont(s.editor_font as EditorFontId);
@@ -1919,6 +1926,16 @@ export default function MainApp({
     await window.cyberNotesAPI.setSetting('caps_lock_sound_scope', val);
   };
 
+  const handleLockToastChange = (patch: Partial<LockToastSettings>) => {
+    const next = { ...lockToast, ...patch };
+    setLockToast(next);
+    for (const field of Object.keys(patch) as (keyof LockToastSettings)[]) {
+      void window.cyberNotesAPI
+        .setSetting(LOCK_TOAST_SETTING_KEYS[field], serializeLockToastSetting(field, next[field]))
+        .catch(() => {});
+    }
+  };
+
   const startDragSidebar = (e: React.MouseEvent) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -2313,6 +2330,8 @@ export default function MainApp({
           onCapsLockSoundChange={handleCapsLockSoundChange}
           capsLockSoundScope={capsLockSoundScope}
           onCapsLockSoundScopeChange={handleCapsLockSoundScopeChange}
+          lockToast={lockToast}
+          onLockToastChange={handleLockToastChange}
           onClose={() => { setShowSettings(false); setSettingsFocus(null); }}
           onLock={onLock}
           onOpenAbout={() => {

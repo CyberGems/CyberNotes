@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, isToastActive, parseBooleanSetting, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyId } from '../shared/toast';
+import { computeToastBounds, isToastActive, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyId } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2403,16 +2403,16 @@ function getToastAssetPath(file: string): string {
 function readLockKeyToastSettings() {
   const read = (key: string): string | undefined =>
     queryGet('SELECT value FROM settings WHERE key = ?', [key])?.value;
-  return {
-    enabled: parseToastEnabled(read('caps_lock_toast_enabled')),
-    keys: parseToastKeys(read('caps_lock_toast_keys')),
-    anchor: parseToastAnchor(read('caps_lock_toast_anchor')),
-    monitor: parseToastMonitor(read('caps_lock_toast_monitor')),
-    durationMs: parseToastDurationMs(read('caps_lock_toast_duration_ms')),
-    opacity: parseToastOpacity(read('caps_lock_toast_opacity')),
-    showSettingsButton: parseBooleanSetting(read('caps_lock_toast_show_settings_button'), true),
-    animations: parseBooleanSetting(read('caps_lock_toast_animations'), true),
-  };
+  return parseLockToastSettings({
+    caps_lock_toast_enabled: read('caps_lock_toast_enabled'),
+    caps_lock_toast_keys: read('caps_lock_toast_keys'),
+    caps_lock_toast_anchor: read('caps_lock_toast_anchor'),
+    caps_lock_toast_monitor: read('caps_lock_toast_monitor'),
+    caps_lock_toast_duration_ms: read('caps_lock_toast_duration_ms'),
+    caps_lock_toast_opacity: read('caps_lock_toast_opacity'),
+    caps_lock_toast_show_settings_button: read('caps_lock_toast_show_settings_button'),
+    caps_lock_toast_animations: read('caps_lock_toast_animations'),
+  });
 }
 
 function clearToastFallback(): void {
