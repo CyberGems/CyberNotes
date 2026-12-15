@@ -3,6 +3,7 @@ import { act, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
+import { DEFAULT_LOCK_TOAST_SETTINGS } from '../../shared/toast';
 import SettingsModal from './SettingsModal';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,6 +27,7 @@ describe('settings search', () => {
       getVersions: vi.fn().mockResolvedValue({ app: '1.17.0' }), getAutoStart: vi.fn().mockResolvedValue(false),
       listDictionaryWords: vi.fn().mockResolvedValue({ ok: true, words: [] }),
       listAccessLog: vi.fn().mockResolvedValue({ ok: true, events: [] }), setSetting,
+      previewLockKeyToast: vi.fn().mockResolvedValue(true),
       onSettingChanged: vi.fn((listener) => {
         settingListeners.add(listener);
         return () => settingListeners.delete(listener);
@@ -41,6 +43,7 @@ describe('settings search', () => {
       showWrapGuides: true, onShowWrapGuidesChange: noop, autosaveEnabled: true, onAutosaveEnabledChange: noop,
       autoUnlockCapsLock: false, onAutoUnlockCapsLockChange: noop, autoUnlockCapsLockTimeout: 10, onAutoUnlockCapsLockTimeoutChange: noop,
       capsLockSound: 'cyber-beep', onCapsLockSoundChange: noop, capsLockSoundScope: 'app', onCapsLockSoundScopeChange: noop,
+      lockToast: DEFAULT_LOCK_TOAST_SETTINGS, onLockToastChange: vi.fn(),
       onClose: vi.fn(), onLock: noop, tabsWidthMode: 'normal', onTabsWidthModeChange: noop,
       showMinimap: false, onShowMinimapChange: noop, showWordCounter: true, onShowWordCounterChange: noop,
       showKeyboardIndicators: true, onShowKeyboardIndicatorsChange: noop,
@@ -453,5 +456,73 @@ describe('settings search', () => {
       if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
       else delete (Element.prototype as Partial<Element>).scrollIntoView;
     }
+  });
+
+  it('highlights the lock keys toast card when opened from the toast gear button', async () => {
+    const scrollIntoView = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    try {
+      props = { ...props, initialTab: 'general', focusSetting: 'caps-lock-toast' };
+      await render();
+      const target = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]');
+      expect(target).not.toBeNull();
+      expect(target!.classList.contains('settings-target-highlight')).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(target!.textContent).toContain('Aviso de teclas Lock');
+    } finally {
+      if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it('configures the lock keys toast from its General card and previews it', async () => {
+    props.initialTab = 'general';
+    props.onLockToastChange = vi.fn();
+    await render();
+    const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
+    expect(card).not.toBeNull();
+    expect(card.textContent).toContain('Aviso de teclas Lock');
+    const keyButtons = [...card.querySelectorAll<HTMLButtonElement>('.settings-lock-key-toggle')];
+    expect(keyButtons.map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true']);
+    await act(async () => keyButtons[0].click());
+    expect(props.onLockToastChange).toHaveBeenLastCalledWith({ keys: ['num', 'scroll'] });
+    const anchors = [...card.querySelectorAll<HTMLButtonElement>('.settings-anchor-cell')];
+    expect(anchors).toHaveLength(8);
+    expect(card.querySelectorAll('.settings-anchor-dot')).toHaveLength(1);
+    const topRight = anchors.find(button => button.getAttribute('aria-label') === 'Arriba derecha')!;
+    expect(topRight.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => anchors[0].click());
+    expect(props.onLockToastChange).toHaveBeenLastCalledWith({ anchor: 'top-left' });
+    const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
+    await act(async () => preview.click());
+    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith('caps', true);
+    const enableRow = card.querySelector<HTMLElement>('label.settings-option-row')!;
+    await act(async () => enableRow.click());
+    expect(props.onLockToastChange).toHaveBeenLastCalledWith({ enabled: false });
+  });
+
+  it('hides the toast details when disabled and previews the first enabled key', async () => {
+    props.initialTab = 'general';
+    props.lockToast = { ...DEFAULT_LOCK_TOAST_SETTINGS, enabled: false, keys: ['num'] };
+    props.onLockToastChange = vi.fn();
+    await render();
+    const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
+    expect(card.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(0);
+    expect(card.querySelectorAll('.settings-anchor-cell')).toHaveLength(0);
+    const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
+    await act(async () => preview.click());
+    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith('num', true);
+    expect(props.onLockToastChange).not.toHaveBeenCalled();
+  });
+
+  it('finds the lock keys toast card from search', async () => {
+    await render();
+    await search('posicion');
+    expect(content().textContent).toContain('Posición en pantalla');
+    expect(content().textContent).not.toContain('Opacidad');
+    await search('teclas lock');
+    expect(content().textContent).toContain('Aviso de teclas Lock');
+    expect(content().textContent).toContain('Mostrar aviso de teclas Lock');
   });
 });

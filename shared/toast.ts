@@ -8,6 +8,8 @@ export type ToastAnchor =
   | 'top-left'
   | 'top-center'
   | 'top-right'
+  | 'center-left'
+  | 'center-right'
   | 'bottom-left'
   | 'bottom-center'
   | 'bottom-right';
@@ -37,9 +39,18 @@ export const TOAST_ANCHORS: readonly ToastAnchor[] = [
   'top-left',
   'top-center',
   'top-right',
+  'center-left',
+  'center-right',
   'bottom-left',
   'bottom-center',
   'bottom-right',
+];
+
+/** 3×3 anchor selector layout (center is decorative, like the other suite apps). */
+export const TOAST_ANCHOR_GRID: readonly (ToastAnchor | null)[] = [
+  'top-left', 'top-center', 'top-right',
+  'center-left', null, 'center-right',
+  'bottom-left', 'bottom-center', 'bottom-right',
 ];
 
 export const DEFAULT_TOAST_KEYS: readonly LockKeyId[] = ['caps', 'num', 'scroll'];
@@ -142,6 +153,105 @@ export function isToastActive(enabled: unknown, keys: unknown): boolean {
   return parseToastEnabled(enabled) && parseToastKeys(keys).length > 0;
 }
 
+/** Every persisted setting that controls the lock keys toast. */
+export interface LockToastSettings {
+  enabled: boolean;
+  keys: LockKeyId[];
+  anchor: ToastAnchor;
+  monitor: ToastMonitor;
+  durationMs: number;
+  opacity: number;
+  showSettingsButton: boolean;
+  animations: boolean;
+}
+
+export const DEFAULT_LOCK_TOAST_SETTINGS: LockToastSettings = {
+  enabled: true,
+  keys: [...DEFAULT_TOAST_KEYS],
+  anchor: DEFAULT_TOAST_ANCHOR,
+  monitor: DEFAULT_TOAST_MONITOR,
+  durationMs: DEFAULT_TOAST_DURATION_MS,
+  opacity: DEFAULT_TOAST_OPACITY,
+  showSettingsButton: true,
+  animations: true,
+};
+
+/** Maps each LockToastSettings field to the key used in the settings table. */
+export const LOCK_TOAST_SETTING_KEYS = {
+  enabled: 'caps_lock_toast_enabled',
+  keys: 'caps_lock_toast_keys',
+  anchor: 'caps_lock_toast_anchor',
+  monitor: 'caps_lock_toast_monitor',
+  durationMs: 'caps_lock_toast_duration_ms',
+  opacity: 'caps_lock_toast_opacity',
+  showSettingsButton: 'caps_lock_toast_show_settings_button',
+  animations: 'caps_lock_toast_animations',
+} as const satisfies Record<keyof LockToastSettings, string>;
+
+/** Parses a single persisted toast setting into a partial settings patch. */
+export function parseLockToastSetting(key: string, value: unknown): Partial<LockToastSettings> | null {
+  switch (key) {
+    case LOCK_TOAST_SETTING_KEYS.enabled:
+      return { enabled: parseToastEnabled(value) };
+    case LOCK_TOAST_SETTING_KEYS.keys:
+      return { keys: parseToastKeys(value) };
+    case LOCK_TOAST_SETTING_KEYS.anchor:
+      return { anchor: parseToastAnchor(value) };
+    case LOCK_TOAST_SETTING_KEYS.monitor:
+      return { monitor: parseToastMonitor(value) };
+    case LOCK_TOAST_SETTING_KEYS.durationMs:
+      return { durationMs: parseToastDurationMs(value) };
+    case LOCK_TOAST_SETTING_KEYS.opacity:
+      return { opacity: parseToastOpacity(value) };
+    case LOCK_TOAST_SETTING_KEYS.showSettingsButton:
+      return { showSettingsButton: parseBooleanSetting(value, true) };
+    case LOCK_TOAST_SETTING_KEYS.animations:
+      return { animations: parseBooleanSetting(value, true) };
+    default:
+      return null;
+  }
+}
+
+/** Serializes one toast setting field for `settings:set`. */
+export function serializeLockToastSetting<K extends keyof LockToastSettings>(
+  field: K,
+  value: LockToastSettings[K],
+): string {
+  switch (field) {
+    case 'enabled':
+      return String(parseToastEnabled(value));
+    case 'keys':
+      return serializeToastKeys(value);
+    case 'anchor':
+      return parseToastAnchor(value);
+    case 'monitor':
+      return parseToastMonitor(value);
+    case 'durationMs':
+      return String(parseToastDurationMs(value));
+    case 'opacity':
+      return String(parseToastOpacity(value));
+    case 'showSettingsButton':
+      return String(parseBooleanSetting(value, true));
+    default:
+      return String(parseBooleanSetting(value, true));
+  }
+}
+
+/** Reads every toast setting from a settings record, applying defaults. */
+export function parseLockToastSettings(values: Record<string, string | null | undefined>): LockToastSettings {
+  const read = (key: string): string | null | undefined => values[key];
+  return {
+    enabled: parseToastEnabled(read(LOCK_TOAST_SETTING_KEYS.enabled)),
+    keys: parseToastKeys(read(LOCK_TOAST_SETTING_KEYS.keys)),
+    anchor: parseToastAnchor(read(LOCK_TOAST_SETTING_KEYS.anchor)),
+    monitor: parseToastMonitor(read(LOCK_TOAST_SETTING_KEYS.monitor)),
+    durationMs: parseToastDurationMs(read(LOCK_TOAST_SETTING_KEYS.durationMs)),
+    opacity: parseToastOpacity(read(LOCK_TOAST_SETTING_KEYS.opacity)),
+    showSettingsButton: parseBooleanSetting(read(LOCK_TOAST_SETTING_KEYS.showSettingsButton), true),
+    animations: parseBooleanSetting(read(LOCK_TOAST_SETTING_KEYS.animations), true),
+  };
+}
+
 /** Parses the watcher output line "LOCK <caps> <num> <scroll>". */
 export function parseLockKeyStateLine(line: string): LockKeyState | null {
   const match = /^LOCK\s+([01])\s+([01])\s+([01])\s*$/i.exec(String(line).trim());
@@ -178,16 +288,18 @@ export function computeToastBounds(
   const maxX = workArea.x + Math.max(0, workArea.width - width);
   const maxY = workArea.y + Math.max(0, workArea.height - height);
   let x: number;
-  if (anchor === 'top-left' || anchor === 'bottom-left') {
+  if (anchor.endsWith('-left')) {
     x = workArea.x + margin;
-  } else if (anchor === 'top-right' || anchor === 'bottom-right') {
+  } else if (anchor.endsWith('-right')) {
     x = workArea.x + workArea.width - width - margin;
   } else {
     x = workArea.x + Math.round((workArea.width - width) / 2);
   }
   const y = anchor.startsWith('top')
     ? workArea.y + margin
-    : workArea.y + workArea.height - height - margin;
+    : anchor.startsWith('bottom')
+      ? workArea.y + workArea.height - height - margin
+      : workArea.y + Math.round((workArea.height - height) / 2);
   return {
     x: Math.round(Math.min(maxX, Math.max(workArea.x, x))),
     y: Math.round(Math.min(maxY, Math.max(workArea.y, y))),
