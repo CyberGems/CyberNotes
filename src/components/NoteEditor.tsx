@@ -1458,15 +1458,18 @@ export function FloatingFontSizeSelect({ editor, language, defaultSize = 15 }: {
   );
 }
 
-/** Combo Aa estilo Word: cambia mayúsculas de la selección (o palabra al cursor). */
+/** Combo Aa estilo Word: cambia mayúsculas de la selección. */
 export function ChangeCaseSelect({
-  editor, language, hideTooltip = false,
+  editor, language, hideTooltip = false, disabled = false,
 }: {
-  editor: Editor | null; language: Language; hideTooltip?: boolean;
+  editor: Editor | null; language: Language; hideTooltip?: boolean; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const menuStyle = useWordMenuPosition(open, anchorRef, { dropUp: false, minWidth: 230 });
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
   if (!editor) return null;
   const items: { kind: ChangeCaseKind; label: string }[] = [
     { kind: 'sentence', label: TRANSLATIONS[language].editor.sentenceCase },
@@ -1480,8 +1483,9 @@ export function ChangeCaseSelect({
       ref={anchorRef}
       type="button"
       data-word-combo="changecase"
+      disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={() => setOpen((v) => !v)}
+      onClick={() => { if (!disabled) setOpen((v) => !v); }}
       className="word-combo"
       aria-label={TRANSLATIONS[language].editor.changeCase}
       style={{
@@ -1489,7 +1493,8 @@ export function ChangeCaseSelect({
         height: 30, padding: '0 5px',
         background: open ? 'var(--accent-dim)' : 'var(--bg-surface)',
         border: open ? '1px solid var(--accent)' : '1px solid var(--border)',
-        borderRadius: 6, cursor: 'pointer', color: 'var(--text-muted)',
+        borderRadius: 6, cursor: disabled ? 'default' : 'pointer', color: 'var(--text-muted)',
+        opacity: disabled ? 0.4 : 1,
       }}
     >
       <CaseUpper size={15} />
@@ -5421,7 +5426,7 @@ export default function NoteEditor({
       case 'changeCase':
         return (
           <span onContextMenu={onCtx} style={{ display: 'inline-flex' }}>
-            <ChangeCaseSelect editor={editor} language={language} hideTooltip={tipOff} />
+            <ChangeCaseSelect editor={editor} language={language} hideTooltip={tipOff} disabled={ui.selectionEmpty} />
           </span>
         );
       case 'bold':
