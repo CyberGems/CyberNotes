@@ -4,10 +4,13 @@
 // critical flow with real input events (click, right click, keyboard) and
 // verifies the result in the SQLite database, not only in the DOM.
 //
-// Determinism comes from three phases:
+// Determinism comes from four phases:
 //   1. Launch once so the app creates its schema and finishes onboarding.
-//   2. Close it and seed real rows with the project's better-sqlite3 driver.
-//   3. Relaunch, interact, and assert what was persisted.
+//   2. Close it and seed real rows with the project's better-sqlite3 driver,
+//      including attached images referenced by canonical and legacy URLs.
+//   3. Relaunch, interact, and assert what was persisted and migrated.
+//   4. Relaunch against an http:// renderer origin (like `npm run dev`) and
+//      assert attached images still load there.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -16,6 +19,7 @@
 // shows the seeded E2E rows) so CI can upload it as an artifact.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -28,9 +32,14 @@ const ELECTRON_EXECUTABLE = require('electron');
 const FOLDER_ID = 'e2e-folder';
 const FOLDER_NAME = 'E2E Folder';
 const NOTE_ID = 'e2e-note-1';
+const LEGACY_NOTE_ID = 'e2e-legacy-note';
 const SEED_TITLE = 'E2E seeded note';
 const EDITED_TITLE = 'E2E edited title';
 const BODY_MARKER = 'desktop e2e body marker';
+const IMAGE_NAME = 'e2e-pic.png';
+const LEGACY_IMAGE_NAME = 'e2e-legacy.png';
+// 1x1 PNG; small enough to inline while still decoding in Chromium.
+const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const DB_TIMEOUT_MS = 30_000;
 
 // Runs inside the Electron binary in Node mode, so better-sqlite3 loads with
@@ -43,17 +52,26 @@ const db = new Database(payload.dbPath, { readonly: op === 'read' });
 try {
   if (op === 'seed') {
     const now = new Date().toISOString();
-    db.prepare('INSERT OR REPLACE INTO folders (id, name, icon, color, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(payload.folder.id, payload.folder.name, payload.folder.icon, payload.folder.color, payload.folder.sortOrder, now);
-    db.prepare('INSERT OR REPLACE INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(payload.note.id, payload.note.folderId, payload.note.title, payload.note.content, payload.note.preview, '', 0, now, now);
+    if (payload.folder) {
+      db.prepare('INSERT OR REPLACE INTO folders (id, name, icon, color, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(payload.folder.id, payload.folder.name, payload.folder.icon, payload.folder.color, payload.folder.sortOrder, now);
+    }
+    const insertNote = db.prepare('INSERT OR REPLACE INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    for (const note of payload.notes || []) {
+      insertNote.run(note.id, note.folderId ?? null, note.title, note.content, note.preview || '', note.thumb || '', 0, now, now);
+    }
     const setSetting = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
     for (const [key, value] of Object.entries(payload.settings || {})) setSetting.run(key, String(value));
+    for (const key of payload.deleteSettings || []) db.prepare('DELETE FROM settings WHERE key = ?').run(key);
     process.stdout.write(JSON.stringify({ ok: true }));
   } else if (op === 'read') {
     const note = db.prepare('SELECT id, folder_id, title, content, pinned, deleted_at, updated_at FROM notes WHERE id = ?').get(payload.noteId) || null;
     const draft = db.prepare('SELECT note_id FROM note_drafts WHERE note_id = ?').get(payload.noteId) || null;
-    process.stdout.write(JSON.stringify({ note, draft }));
+    const legacyNote = payload.legacyNoteId
+      ? (db.prepare('SELECT id, content, thumb FROM notes WHERE id = ?').get(payload.legacyNoteId) || null)
+      : null;
+    const bgImage = (db.prepare("SELECT value FROM settings WHERE key = 'bg_image'").get() || {}).value ?? null;
+    process.stdout.write(JSON.stringify({ note, draft, legacyNote, bgImage }));
   } else {
     throw new Error('Unknown db operation: ' + op);
   }
@@ -99,9 +117,10 @@ async function captureFailureScreenshot(page, phase) {
   }
 }
 
-async function launch(dataDir) {
-  const env = { ...process.env, CYBERNOTES_USER_DATA_DIR: dataDir };
+async function launch(dataDir, extraEnv = {}) {
+  const env = { ...process.env, CYBERNOTES_USER_DATA_DIR: dataDir, ...extraEnv };
   delete env.ELECTRON_RUN_AS_NODE;
+  if (!extraEnv.VITE_DEV_SERVER_URL) delete env.VITE_DEV_SERVER_URL;
   const app = await electron.launch({ args: [ROOT], env });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
@@ -118,6 +137,25 @@ async function configureWindow(app, width = 1280, height = 800) {
     win.center();
     win.show();
   }, { width, height });
+}
+
+// Polls an <img> until the browser has decoded it. naturalWidth stays 0 when
+// the renderer is not allowed to load the resource, which is the regression
+// this check guards against.
+async function waitForImageLoaded(locator, label) {
+  const deadline = Date.now() + 15_000;
+  let last = null;
+  while (Date.now() < deadline) {
+    last = await locator.evaluate((img) => ({
+      src: img.getAttribute('src') || '',
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+    })).catch(() => null);
+    if (last && last.complete && last.naturalWidth > 0) return last;
+    await delay(200);
+  }
+  throw new Error(`Image did not load (${label}). Last state: ${JSON.stringify(last)}`);
 }
 
 // Launch 1: let the app create the schema and finish onboarding through the UI.
@@ -141,16 +179,33 @@ async function createProfile(dataDir) {
 }
 
 function seedRows(dataDir) {
+  const imagesDir = path.join(dataDir, 'images');
+  fs.mkdirSync(imagesDir, { recursive: true });
+  const png = Buffer.from(PNG_BASE64, 'base64');
+  fs.writeFileSync(path.join(imagesDir, IMAGE_NAME), png);
+  fs.writeFileSync(path.join(imagesDir, LEGACY_IMAGE_NAME), png);
+  const legacyUrl = `file:///${path.join(imagesDir, LEGACY_IMAGE_NAME).replace(/\\/g, '/')}`;
   runDb('seed', {
     dbPath: path.join(dataDir, 'cybernotes.db'),
     folder: { id: FOLDER_ID, name: FOLDER_NAME, icon: 'folder', color: '#7c3aed', sortOrder: 99 },
-    note: {
-      id: NOTE_ID,
-      folderId: FOLDER_ID,
-      title: SEED_TITLE,
-      content: '<p>Seeded body</p>',
-      preview: 'Seeded body',
-    },
+    notes: [
+      {
+        id: NOTE_ID,
+        folderId: FOLDER_ID,
+        title: SEED_TITLE,
+        content: `<p>Seeded body</p><p><img class="editor-image" src="cybernotes-image://images/${IMAGE_NAME}"></p>`,
+        preview: 'Seeded body',
+        thumb: `cybernotes-image://images/${IMAGE_NAME}`,
+      },
+      {
+        id: LEGACY_NOTE_ID,
+        folderId: FOLDER_ID,
+        title: 'E2E legacy image note',
+        content: `<p>Legacy image</p><p><img class="editor-image" src="${legacyUrl}"></p>`,
+        preview: 'Legacy image',
+        thumb: legacyUrl,
+      },
+    ],
     settings: {
       // Autosave makes the edit flow persist without a manual Ctrl+S.
       autosave_enabled: 'true',
@@ -158,7 +213,12 @@ function seedRows(dataDir) {
       close_choice_remembered: 'true',
       close_to_tray: 'false',
       minimize_to_tray: 'false',
+      // Legacy absolute URL: the startup migration must rewrite it.
+      bg_image: legacyUrl,
     },
+    // Launch 1 already set the one-time migration flag; clear it so launch 2
+    // exercises the upgrade path with the legacy rows seeded above.
+    deleteSettings: ['image_scheme_migrated'],
   });
 }
 
@@ -190,6 +250,28 @@ async function exerciseFlow(dataDir) {
     const noteItem = page.locator(`.note-item[data-note-id="${NOTE_ID}"]`);
     await noteItem.waitFor({ state: 'visible', timeout: 15_000 });
 
+    // Attached image thumbnail in the list must decode from the app scheme.
+    const listThumb = noteItem.locator('img').first();
+    await listThumb.waitFor({ state: 'attached', timeout: 15_000 });
+    const thumbState = await waitForImageLoaded(listThumb, 'note list thumbnail');
+    assert(
+      thumbState.src.includes(`cybernotes-image://images/${IMAGE_NAME}`),
+      `Expected the list thumbnail to use the app image scheme, got ${thumbState.src}`,
+    );
+
+    // Legacy note seeded with an absolute file:/// image URL: startup must
+    // migrate it to the scheme and the attached image must still render.
+    const legacyNoteItem = page.locator(`.note-item[data-note-id="${LEGACY_NOTE_ID}"]`);
+    await legacyNoteItem.waitFor({ state: 'visible', timeout: 15_000 });
+    await legacyNoteItem.click();
+    const legacyEditorImage = page.locator('.ProseMirror img.editor-image').first();
+    await legacyEditorImage.waitFor({ state: 'attached', timeout: 15_000 });
+    const legacyImageState = await waitForImageLoaded(legacyEditorImage, 'migrated legacy note image');
+    assert(
+      legacyImageState.src.includes(`cybernotes-image://images/${LEGACY_IMAGE_NAME}`),
+      `Expected the migrated legacy image to use the app scheme, got ${legacyImageState.src}`,
+    );
+
     // Right click opens the app's own context menu; pin the note.
     await noteItem.click({ button: 'right' });
     const pinAction = page.getByRole('button', { name: 'Add to favorites' });
@@ -201,6 +283,16 @@ async function exerciseFlow(dataDir) {
     await noteItem.click();
     const titleInput = page.locator('.title-input');
     await titleInput.waitFor({ state: 'visible', timeout: 15_000 });
+
+    // The attached image inside the editor must decode too.
+    const editorImage = page.locator('.ProseMirror img.editor-image').first();
+    await editorImage.waitFor({ state: 'attached', timeout: 15_000 });
+    const editorState = await waitForImageLoaded(editorImage, 'note editor image');
+    assert(
+      editorState.src.includes(`cybernotes-image://images/${IMAGE_NAME}`),
+      `Expected the editor image to use the app image scheme, got ${editorState.src}`,
+    );
+
     await titleInput.click();
     await page.keyboard.press('Control+A');
     await page.keyboard.type(EDITED_TITLE);
@@ -238,13 +330,121 @@ async function exerciseFlow(dataDir) {
   }
 
   // Final check on the closed database: the effect survives the app.
-  const { note, draft } = runDb('read', { dbPath: path.join(dataDir, 'cybernotes.db'), noteId: NOTE_ID });
+  const dbPath = path.join(dataDir, 'cybernotes.db');
+  const { note, draft, legacyNote, bgImage } = runDb('read', { dbPath, noteId: NOTE_ID, legacyNoteId: LEGACY_NOTE_ID });
   assert(note, `Note ${NOTE_ID} disappeared from the database`);
   assert(note.pinned === 1, `Expected pinned=1 after the context menu action, got ${note.pinned}`);
   assert(note.title === EDITED_TITLE, `Expected title ${JSON.stringify(EDITED_TITLE)}, got ${JSON.stringify(note.title)}`);
   assert(note.content.includes(BODY_MARKER), `Expected the body to contain ${JSON.stringify(BODY_MARKER)}, got ${JSON.stringify(note.content)}`);
+  assert(note.content.includes(`cybernotes-image://images/${IMAGE_NAME}`), `Expected the canonical image reference to survive edits, got ${JSON.stringify(note.content)}`);
   assert(note.deleted_at === null, `Expected the restored note to have deleted_at NULL, got ${JSON.stringify(note.deleted_at)}`);
   assert(draft === null, `Autosave should have cleared the note draft, found ${JSON.stringify(draft)}`);
+
+  // Legacy file:/// references were migrated to the app scheme in place.
+  assert(legacyNote, `Legacy note ${LEGACY_NOTE_ID} disappeared from the database`);
+  assert(!legacyNote.content.includes('file:///'), `Legacy note content still holds a file URL: ${JSON.stringify(legacyNote.content)}`);
+  assert(legacyNote.content.includes(`cybernotes-image://images/${LEGACY_IMAGE_NAME}`), `Legacy note content was not migrated: ${JSON.stringify(legacyNote.content)}`);
+  assert(legacyNote.thumb === `cybernotes-image://images/${LEGACY_IMAGE_NAME}`, `Legacy thumb was not migrated: ${JSON.stringify(legacyNote.thumb)}`);
+  assert(bgImage === `cybernotes-image://images/${LEGACY_IMAGE_NAME}`, `bg_image was not migrated: ${JSON.stringify(bgImage)}`);
+
+  // A safety copy of the database must exist before rows are rewritten.
+  const backupsDir = path.join(dataDir, 'migration-backups');
+  const backups = fs.existsSync(backupsDir) ? fs.readdirSync(backupsDir).filter(name => name.endsWith('.db')) : [];
+  assert(backups.length >= 1, `Expected a safety database copy in ${backupsDir}`);
+}
+
+const STATIC_MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
+};
+
+// Serves the built renderer over http://127.0.0.1 so the app can be launched
+// with the same http origin `npm run dev` uses, without starting Vite.
+function startStaticRendererServer() {
+  const distDir = path.resolve(ROOT, 'dist');
+  const server = http.createServer((req, res) => {
+    try {
+      const requestPath = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
+      const relative = requestPath === '/' ? 'index.html' : requestPath.replace(/^\/+/, '');
+      const filePath = path.resolve(distDir, relative);
+      if (filePath !== path.join(distDir, 'index.html') && !filePath.startsWith(distDir + path.sep)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': STATIC_MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      });
+      fs.createReadStream(filePath).pipe(res);
+    } catch {
+      res.writeHead(500);
+      res.end('Error');
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      resolve({ server, url: `http://127.0.0.1:${address.port}` });
+    });
+  });
+}
+
+// Launch 3: http:// renderer origin (dev-like). Attached images must load
+// through the app scheme even though the page is not served from file://.
+async function verifyDevOriginImages(dataDir) {
+  const { server, url } = await startStaticRendererServer();
+  const { app, page } = await launch(dataDir, { VITE_DEV_SERVER_URL: url });
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
+    assert(page.url().startsWith(url), `Expected the dev renderer URL ${url}, got ${page.url()}`);
+
+    await page.getByRole('button', { name: new RegExp(`^${FOLDER_NAME}`) }).click();
+    const noteItem = page.locator(`.note-item[data-note-id="${NOTE_ID}"]`);
+    await noteItem.waitFor({ state: 'visible', timeout: 15_000 });
+
+    const listThumb = noteItem.locator('img').first();
+    await listThumb.waitFor({ state: 'attached', timeout: 15_000 });
+    const thumbState = await waitForImageLoaded(listThumb, 'dev origin note list thumbnail');
+    assert(
+      thumbState.src.includes(`cybernotes-image://images/${IMAGE_NAME}`),
+      `Expected the dev list thumbnail to use the app image scheme, got ${thumbState.src}`,
+    );
+
+    await noteItem.click();
+    const editorImage = page.locator('.ProseMirror img.editor-image').first();
+    await editorImage.waitFor({ state: 'attached', timeout: 15_000 });
+    const editorState = await waitForImageLoaded(editorImage, 'dev origin note editor image');
+    assert(
+      editorState.src.includes(`cybernotes-image://images/${IMAGE_NAME}`),
+      `Expected the dev editor image to use the app image scheme, got ${editorState.src}`,
+    );
+  } catch (error) {
+    await captureFailureScreenshot(page, 'dev-origin');
+    throw error;
+  } finally {
+    await app.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
 }
 
 async function main() {
@@ -257,13 +457,15 @@ async function main() {
   console.log(`E2E profile: ${dataDir}`);
   let failure = null;
   try {
-    console.log('1/3 first launch: schema + onboarding');
+    console.log('1/4 first launch: schema + onboarding');
     await createProfile(dataDir);
-    console.log('2/3 seeding real rows with better-sqlite3');
+    console.log('2/4 seeding real rows with better-sqlite3');
     seedRows(dataDir);
-    console.log('3/3 relaunch: pin, edit, trash, restore and verify persistence');
+    console.log('3/4 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('E2E PASS: pin, edit, trash and restore were persisted to SQLite');
+    console.log('4/4 relaunch on an http renderer origin: attached images still load');
+    await verifyDevOriginImages(dataDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, and pin/edit/trash/restore persisted to SQLite');
   } catch (error) {
     failure = error;
     throw error;
