@@ -1,11 +1,11 @@
 import { createGitHubStarAction } from './github-star';
-import { app, BrowserWindow, ipcMain, dialog, shell, Tray, session, screen, clipboard, nativeImage, net, globalShortcut } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Tray, session, screen, clipboard, nativeImage, net, globalShortcut, protocol } from 'electron';
 
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import crypto from 'crypto';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
 import { exec, spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import { initUpdater, setAutoUpdate } from './updater';
@@ -27,6 +27,7 @@ import { LockKeysWorker } from './lockKeys';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
+import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, parseDisplayImageUrl, toDisplayImageUrls, toStoredImageUrls } from './imageUrls';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -46,6 +47,17 @@ const isDev = !app.isPackaged;
 // Vite supplies this URL only to the Electron process it starts. A direct
 // `electron .` launch uses the built renderer instead of a nonexistent server.
 const useDevRenderer = isDev && Boolean(process.env.VITE_DEV_SERVER_URL);
+
+// En dev el renderer vive en http://localhost y no puede cargar file:///.
+// El esquema debe declararse antes de app.whenReady().
+if (useDevRenderer) {
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: IMAGE_SCHEME,
+      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+    },
+  ]);
+}
 
 function getDevRendererUrl(query?: Record<string, string>): string {
   const raw = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5273';
@@ -134,6 +146,45 @@ const userDataPath = app.getPath('userData');
 const dbPath = path.join(userDataPath, 'cybernotes.db');
 const imagesPath = path.join(userDataPath, 'images');
 const DEFAULT_BACKUPS_DIR = path.join(userDataPath, 'backups');
+
+// ─── Imágenes en desarrollo: protocolo cybernotes-image ───────────────────
+// La base guarda siempre URLs file:///; solo en dev se traducen a
+// cybernotes-image://images/<archivo> al salir hacia el renderer y se
+// restauran a file:/// al entrar. En la app empaquetada todo queda igual.
+function toDisplayImageText(text: string): string {
+  return toDisplayImageUrls(text, useDevRenderer);
+}
+function toStoredImageText(text: string): string {
+  return toStoredImageUrls(text, imagesPath, useDevRenderer);
+}
+function displayImageRow(row: any): any {
+  if (!useDevRenderer || !row || typeof row !== 'object') return row;
+  const next = { ...row };
+  if (typeof next.content === 'string') next.content = toDisplayImageText(next.content);
+  if (typeof next.preview === 'string') next.preview = toDisplayImageText(next.preview);
+  if (typeof next.thumb === 'string') next.thumb = toDisplayImageText(next.thumb);
+  return next;
+}
+function displaySettingValue(key: string, value: string): string {
+  return key === 'bg_image' ? toDisplayImageText(value) : value;
+}
+function registerImageProtocol(): void {
+  if (!useDevRenderer) return;
+  protocol.handle(IMAGE_SCHEME, (request) => {
+    try {
+      const name = parseDisplayImageUrl(request.url);
+      if (!name) return new Response('Not found', { status: 404 });
+      const root = path.resolve(imagesPath);
+      const filePath = path.resolve(root, name);
+      if (path.dirname(filePath) !== root || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        return new Response('Not found', { status: 404 });
+      }
+      return net.fetch(pathToFileURL(filePath).toString());
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+  });
+}
 
 // ─── Migración de la carpeta de datos (cyber-notes → CyberNotes) ──────────
 // El directorio userData venía del package.json#name = "cyber-notes". Al
@@ -2734,6 +2785,12 @@ ipcMain.handle('clipboard:writeImage', async (_e: any, url: string) => {
     if (url.startsWith('data:')) {
       if (url.length > CLIPBOARD_DATA_URL_MAX_CHARS) return false;
       img = nativeImage.createFromDataURL(url);
+    } else if (url.startsWith(`${IMAGE_SCHEME}:`)) {
+      const name = parseDisplayImageUrl(url);
+      if (!name) return false;
+      const filePath = path.join(imagesPath, name);
+      if (!fs.existsSync(filePath)) return false;
+      img = nativeImage.createFromPath(filePath);
     } else if (url.startsWith('file:')) {
       let filePath: string;
       try {
@@ -3327,7 +3384,7 @@ ipcMain.on('appearance:get-startup', (event) => {
 ipcMain.handle('settings:get', (_e: any, key: string) => {
   if (typeof key !== 'string' || SETTINGS_RESERVED_KEYS.has(key)) return null;
   const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
-  return row ? row.value : null;
+  return row ? displaySettingValue(key, row.value) : null;
 });
 
 ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
@@ -3339,7 +3396,7 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
       continue;
     }
     const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
-    result[key] = row ? row.value : null;
+    result[key] = row ? displaySettingValue(key, row.value) : null;
   }
   return result;
 });
@@ -3468,11 +3525,14 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
     }
     normalizedValue = trimmed;
   }
+  if (key === 'bg_image') {
+    normalizedValue = toStoredImageText(normalizedValue);
+  }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);
   const openWindows = [mainWindow, ...stickyWindows.values()];
   openWindows.forEach((win) => {
     if (win && !win.isDestroyed()) {
-      win.webContents.send('setting-changed', { key, value: normalizedValue });
+      win.webContents.send('setting-changed', { key, value: displaySettingValue(key, normalizedValue) });
     }
   });
   if (
@@ -3597,24 +3657,24 @@ ipcMain.handle('folders:delete', (_e: any, id: string) => {
 // -- Notes --
 // Listados sin `content` (HTML TipTap puede ser muy grande).
 ipcMain.handle('notes:getAll', () => {
-  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`);
+  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`).map(displayImageRow);
 });
 
 ipcMain.handle('notes:getByFolder', (_e: any, folderId: string | null) => {
   if (folderId === 'floating') {
-    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (folder_id IS NULL OR folder_id = "") ORDER BY pinned DESC, updated_at DESC`);
+    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (folder_id IS NULL OR folder_id = "") ORDER BY pinned DESC, updated_at DESC`).map(displayImageRow);
   }
   if (folderId === 'favorites') {
-    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND pinned = 1 ORDER BY updated_at DESC`);
+    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND pinned = 1 ORDER BY updated_at DESC`).map(displayImageRow);
   }
   if (!folderId) {
-    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`);
+    return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`).map(displayImageRow);
   }
-  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND folder_id = ? ORDER BY pinned DESC, updated_at DESC`, [folderId]);
+  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND folder_id = ? ORDER BY pinned DESC, updated_at DESC`, [folderId]).map(displayImageRow);
 });
 
 ipcMain.handle('notes:getById', (_e: any, id: string) => {
-  return queryGet('SELECT * FROM notes WHERE id = ?', [id]);
+  return displayImageRow(queryGet('SELECT * FROM notes WHERE id = ?', [id]));
 });
 
 /** Topes de tamano para datos que llegan del renderer o de archivos (A6). */
@@ -3631,6 +3691,7 @@ function isThumbUrl(value: unknown): value is string {
   return typeof value === 'string' && (
     value === '' ||
     value.startsWith('file:') ||
+    value.startsWith(IMAGE_SCHEME_PREFIX) ||
     value.startsWith('data:image/') ||
     /^https?:\/\//i.test(value)
   );
@@ -3719,7 +3780,7 @@ ipcMain.handle('revisions:get', (_e: any, id: number) => {
     if (typeof id !== 'number' || !Number.isFinite(id)) return { ok: false, error: 'bad-id' };
     const row = queryGet('SELECT id, note_id, title, content, created_at FROM note_revisions WHERE id = ?', [id]);
     if (!row) return { ok: false, error: 'not-found' };
-    return { ok: true, revision: row };
+    return { ok: true, revision: displayImageRow(row) };
   } catch (err) {
     return { ok: false, error: String((err as Error)?.message || err) };
   }
@@ -3742,7 +3803,7 @@ ipcMain.handle('revisions:restore', (_e: any, noteId: string, revisionId: number
       },
       { sql: 'DELETE FROM note_drafts WHERE note_id = ?', params: [noteId] },
     ]);
-    const updated = queryGet('SELECT * FROM notes WHERE id = ?', [noteId]);
+    const updated = displayImageRow(queryGet('SELECT * FROM notes WHERE id = ?', [noteId]));
     return { ok: true, note: updated };
   } catch (err) {
     return { ok: false, error: String((err as Error)?.message || err) };
@@ -3753,9 +3814,10 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
   if (!note || typeof note.id !== 'string' || !note.id || note.id.length > 100) return false;
   if (typeof note.content === 'string' && note.content.length > NOTE_CONTENT_MAX_CHARS) return false;
   const title = typeof note.title === 'string' ? note.title.slice(0, NOTE_TITLE_MAX_CHARS) : '';
-  const content = typeof note.content === 'string' ? note.content : '';
-  const preview = typeof note.preview === 'string' ? note.preview.slice(0, NOTE_PREVIEW_MAX_CHARS) : '';
-  const thumb = isThumbUrl(note.thumb) ? note.thumb.slice(0, THUMB_MAX_CHARS) : '';
+  const content = typeof note.content === 'string' ? toStoredImageText(note.content) : '';
+  const preview = typeof note.preview === 'string' ? toStoredImageText(note.preview).slice(0, NOTE_PREVIEW_MAX_CHARS) : '';
+  const storedThumb = typeof note.thumb === 'string' ? toStoredImageText(note.thumb) : '';
+  const thumb = isThumbUrl(storedThumb) ? storedThumb.slice(0, THUMB_MAX_CHARS) : '';
   const folderId = typeof note.folder_id === 'string' || note.folder_id === null ? note.folder_id : null;
   const pinned = note.pinned ? 1 : 0;
   const exists = queryGet('SELECT id, deleted_at, title, content FROM notes WHERE id = ?', [note.id]);
@@ -3780,27 +3842,28 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
   }
 
   // Sincronización en tiempo real
+  const displayNote = displayImageRow({ ...note, content, preview, thumb });
   if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents !== _e.sender) {
-    mainWindow.webContents.send('note:updated', note);
+    mainWindow.webContents.send('note:updated', displayNote);
   }
   stickyWindows.forEach((win) => {
     if (!win.isDestroyed() && win.webContents !== _e.sender) {
-      win.webContents.send('note:updated', note);
+      win.webContents.send('note:updated', displayNote);
     }
   });
-  return note;
+  return displayNote;
 });
 
 ipcMain.handle('drafts:getAll', () => {
   return queryAll(
     'SELECT note_id, title, content, base_updated_at, updated_at FROM note_drafts ORDER BY updated_at DESC'
-  );
+  ).map(displayImageRow);
 });
 
 ipcMain.handle('drafts:save', (_e: any, draft: any, _flushNow = false) => {
   const noteId = typeof draft?.note_id === 'string' ? draft.note_id : '';
   const title = typeof draft?.title === 'string' ? draft.title : '';
-  const content = typeof draft?.content === 'string' ? draft.content : '';
+  const content = typeof draft?.content === 'string' ? toStoredImageText(draft.content) : '';
   const baseUpdatedAt = typeof draft?.base_updated_at === 'string' ? draft.base_updated_at : '';
   const updatedAt = typeof draft?.updated_at === 'string' ? draft.updated_at : '';
   if (!noteId || !baseUpdatedAt || !updatedAt) return false;
@@ -3850,7 +3913,7 @@ ipcMain.handle('notes:delete', (_e: any, id: string) => {
 });
 
 ipcMain.handle('notes:getTrash', () => {
-  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`);
+  return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`).map(displayImageRow);
 });
 
 ipcMain.handle('notes:searchTrash', (_e: any, query: string) => {
@@ -3862,7 +3925,7 @@ ipcMain.handle('notes:searchTrash', (_e: any, query: string) => {
   );
   return rows
     .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
-    .map(({ content: _content, ...meta }: any) => meta);
+    .map(({ content: _content, ...meta }: any) => displayImageRow(meta));
 });
 
 ipcMain.handle('notes:getTrashCount', () => {
@@ -3874,7 +3937,7 @@ ipcMain.handle('notes:restore', (_e: any, id: string) => {
   const trashed = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NOT NULL', [id]);
   if (!trashed) return null;
   runQuery('UPDATE notes SET deleted_at = NULL WHERE id = ?', [id]);
-  const restored = queryGet('SELECT * FROM notes WHERE id = ?', [id]);
+  const restored = displayImageRow(queryGet('SELECT * FROM notes WHERE id = ?', [id]));
   if (restored) {
     mainWindow?.webContents.send('note:updated', restored);
     stickyWindows.forEach((win) => {
@@ -3888,14 +3951,17 @@ ipcMain.handle('notes:restoreAll', () => {
   const trashed = queryAll('SELECT * FROM notes WHERE deleted_at IS NOT NULL');
   if (trashed.length === 0) return [];
   runQuery('UPDATE notes SET deleted_at = NULL WHERE deleted_at IS NOT NULL');
-  trashed.forEach((restored) => {
-    restored.deleted_at = null;
+  const restoredRows = trashed.map((row: any) => {
+    row.deleted_at = null;
+    return displayImageRow(row);
+  });
+  restoredRows.forEach((restored: any) => {
     mainWindow?.webContents.send('note:updated', restored);
     stickyWindows.forEach((win) => {
       if (!win.isDestroyed()) win.webContents.send('note:updated', restored);
     });
   });
-  return trashed;
+  return restoredRows;
 });
 
 ipcMain.handle('notes:purge', (_e: any, id: string) => {
@@ -3982,7 +4048,7 @@ ipcMain.handle('notes:search', (_e: any, query: string) => {
   );
   return rows
     .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
-    .map(({ content: _content, ...meta }: any) => meta);
+    .map(({ content: _content, ...meta }: any) => displayImageRow(meta));
 });
 
 // -- Images --
@@ -4013,7 +4079,7 @@ ipcMain.handle('images:selectAndSave', async () => {
   const filename = `${uuidv4()}${ext}`;
   const destPath = path.join(imagesPath, filename);
   fs.copyFileSync(sourcePath, destPath);
-  return `file:///${destPath.replace(/\\/g, '/')}`;
+  return toDisplayImageText(`file:///${destPath.replace(/\\/g, '/')}`);
 });
 
 /**
@@ -4036,7 +4102,7 @@ ipcMain.handle('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
     fs.mkdirSync(imagesPath, { recursive: true });
     const destPath = path.join(imagesPath, `${uuidv4()}.${ext}`);
     fs.writeFileSync(destPath, buf);
-    return `file:///${destPath.replace(/\\/g, '/')}`;
+    return toDisplayImageText(`file:///${destPath.replace(/\\/g, '/')}`);
   } catch (err) {
     console.error('[CyberNotes] images:saveBinary failed:', err);
     return null;
@@ -4515,6 +4581,7 @@ if (!gotTheLock) {
     writeLog('info', `CyberNotes ${app.getVersion()} started (packaged: ${app.isPackaged})`);
     await migrateLegacyDataFolder();
     await initDatabase();
+    registerImageProtocol();
     recordAppOpen();
     // Diccionarios del corrector según preferencia guardada (bilingüe por
     // defecto). Requiere la BD iniciada (lee spellcheck_* de settings), por
