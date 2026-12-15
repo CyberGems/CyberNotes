@@ -156,6 +156,7 @@ export default function Sidebar({
   const [recentMenuLayout, setRecentMenuLayout] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const [railSearchOpen, setRailSearchOpen] = useState(false);
   const [railSearchPos, setRailSearchPos] = useState<{ top: number; left: number } | null>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
   const railSearchBtnRef = useRef<HTMLButtonElement | null>(null);
   const railSearchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -623,13 +624,17 @@ export default function Sidebar({
             }} />
             <Tooltip
               placement="bottom"
-              label={TRANSLATIONS[language].noteList.searchNotesEscToClear}
+              label={searchFocused || searchQuery
+                ? TRANSLATIONS[language].noteList.searchNotesEscToClear
+                : TRANSLATIONS[language].sidebar.searchNotesCtrlF}
             >
             <input
               id="cybernotes-search-input"
               type="text"
               value={searchQuery}
               onChange={e => onSearch(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
               onKeyDown={e => {
                 // Esc limpia la búsqueda y devuelve la lista a su vista normal.
                 if (e.key === 'Escape' && searchQuery) {
