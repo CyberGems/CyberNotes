@@ -1495,9 +1495,9 @@ select option {
 .ProseMirror .copyable-code-block {
   margin: 1em 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--block-border, var(--border));
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: var(--block-surface, var(--bg-surface));
 }
 
 .ProseMirror .copyable-code-block pre {
@@ -1515,7 +1515,7 @@ select option {
 .ProseMirror blockquote.copyable-quote-block {
   padding-left: 0;
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  background: var(--bg-surface);
+  background: var(--block-surface, var(--bg-surface));
 }
 
 .copyable-quote-content {
@@ -1528,7 +1528,7 @@ select option {
   justify-content: space-between;
   gap: 8px;
   padding: 5px 10px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--block-border, var(--border));
   color: var(--text-muted);
   font-family: var(--font-ui);
   font-size: 11px;
@@ -2460,9 +2460,9 @@ html.tab-dragging * {
 }
 
 .editor-tab:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tab-hover-bg, rgba(255, 255, 255, 0.05));
   color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: var(--tab-hover-border, rgba(255, 255, 255, 0.15));
 }
 
 .editor-tab.active {
