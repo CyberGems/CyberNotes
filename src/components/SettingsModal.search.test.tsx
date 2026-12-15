@@ -436,4 +436,22 @@ describe('settings search', () => {
     expect(content().textContent).toContain(language === 'es' ? 'Respaldo manual' : 'Manual Backup');
     expect(content().textContent).toContain(language === 'es' ? 'Respaldos automáticos' : 'Automatic Backups');
   });
+
+  it('scrolls to and highlights the auto-unlock Caps Lock setting when opened from its title bar badge', async () => {
+    const scrollIntoView = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    try {
+      props = { ...props, initialTab: 'general', focusSetting: 'auto-unlock-caps-lock' };
+      await render();
+      const target = container.querySelector<HTMLElement>('[data-setting-id="auto-unlock-caps-lock"]');
+      expect(target).not.toBeNull();
+      expect(target!.classList.contains('settings-target-highlight')).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(target!.textContent).toContain('Desactivar Bloq Mayús por inactividad');
+    } finally {
+      if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
 });

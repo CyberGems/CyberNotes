@@ -70,4 +70,58 @@ describe('More menu', () => {
       container.remove();
     }
   });
+
+  it('opens a settings shortcut menu from the auto-unlock Caps Lock badge on left and right click', async () => {
+    Object.defineProperty(window, 'cyberNotesAPI', {
+      configurable: true,
+      value: { isMaximized: vi.fn().mockResolvedValue(false), onMaximizedState: () => () => {} },
+    });
+    const onOpenAutoUnlockCapsSetting = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => root.render(
+        <TitleBar
+          language="es"
+          capsStatus={{ active: true, timeLeft: 90 }}
+          autoUnlockCapsLock
+          autoUnlockCapsLockTimeout={120}
+          onOpenAutoUnlockCapsSetting={onOpenAutoUnlockCapsSetting}
+        />,
+      ));
+
+      const badge = container.querySelector<HTMLButtonElement>('[data-caps-badge]');
+      expect(badge).not.toBeNull();
+      expect(badge!.getAttribute('aria-haspopup')).toBe('menu');
+      expect(badge!.getAttribute('aria-expanded')).toBe('false');
+
+      await act(async () => badge!.click());
+      const menu = document.querySelector<HTMLElement>('[data-caps-badge-menu]');
+      expect(menu).not.toBeNull();
+      expect(menu!.getAttribute('role')).toBe('menu');
+      expect(badge!.getAttribute('aria-expanded')).toBe('true');
+      const option = menu!.querySelector<HTMLButtonElement>('[role="menuitem"]');
+      expect(option?.textContent).toContain('Abrir ajuste de Auto-apagar Bloq Mayús');
+      expect(document.activeElement).toBe(option);
+
+      await act(async () => option!.click());
+      expect(onOpenAutoUnlockCapsSetting).toHaveBeenCalledOnce();
+      expect(document.querySelector('[data-caps-badge-menu]')).toBeNull();
+
+      await act(async () => badge!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+      expect(document.querySelector('[data-caps-badge-menu]')).not.toBeNull();
+      await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+      expect(document.querySelector('[data-caps-badge-menu]')).toBeNull();
+      expect(document.activeElement).toBe(badge);
+
+      await act(async () => badge!.click());
+      expect(document.querySelector('[data-caps-badge-menu]')).not.toBeNull();
+      await act(async () => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+      expect(document.querySelector('[data-caps-badge-menu]')).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
 });

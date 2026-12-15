@@ -1395,6 +1395,7 @@
     "hTMLHtml": "HTML (.html)",
     "savesChangesAutomaticallyAsYouType": "Enregistre les modifications automatiquement pendant la saisie.",
     "autoUnlockCapsLock": "Désactivation auto de Verr. Maj.",
+    "openAutoUnlockCapsLockSetting": "Ouvrir le paramètre « Désactivation auto de Verr. Maj. »",
     "turnsCapsLockOffAutomaticallyAfterAPeriod": "Désactive Verr. Maj. automatiquement après une période d’inactivité (Alt+C)",
     "showsAnOverviewOfTheDocumentBesideThe": "Affiche un aperçu du document à côté de l’éditeur.",
     "lineCounter": "Compteur de lignes",

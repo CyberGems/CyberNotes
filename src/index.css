@@ -3469,6 +3469,10 @@ html.tab-dragging * {
   box-shadow: none;
 }
 
+.settings-target-highlight {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 16px var(--accent-glow);
+}
+
 /* Settings controls share the available width without squeezing their copy. */
 .settings-content :is(input, select, textarea) {
   min-width: 0;

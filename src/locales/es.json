@@ -1395,6 +1395,7 @@
     "hTMLHtml": "HTML (.html)",
     "savesChangesAutomaticallyAsYouType": "Guarda los cambios automáticamente mientras escribes.",
     "autoUnlockCapsLock": "Auto-apagar Bloq Mayús",
+    "openAutoUnlockCapsLockSetting": "Abrir ajuste de Auto-apagar Bloq Mayús",
     "turnsCapsLockOffAutomaticallyAfterAPeriod": "Desactiva Bloq Mayús automáticamente tras un periodo de inactividad (Alt+C)",
     "showsAnOverviewOfTheDocumentBesideThe": "Muestra una vista general del documento junto al editor.",
     "lineCounter": "Contador líneas",

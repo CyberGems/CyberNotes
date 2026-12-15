@@ -1395,6 +1395,7 @@
     "hTMLHtml": "HTML (.html)",
     "savesChangesAutomaticallyAsYouType": "Speichert Änderungen automatisch beim Tippen.",
     "autoUnlockCapsLock": "Feststelltaste automatisch deaktivieren",
+    "openAutoUnlockCapsLockSetting": "Einstellung „Feststelltaste automatisch deaktivieren“ öffnen",
     "turnsCapsLockOffAutomaticallyAfterAPeriod": "Schaltet die Feststelltaste nach einem Zeitraum der Inaktivität automatisch aus (Alt+C)",
     "showsAnOverviewOfTheDocumentBesideThe": "Zeigt eine Übersicht des Dokuments neben dem Editor.",
     "lineCounter": "Zeilenzähler",

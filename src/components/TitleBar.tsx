@@ -12,6 +12,7 @@ interface Props {
   displayName?: string | null;
   onLock?: () => void;
   onOpenSettings?: () => void;
+  onOpenAutoUnlockCapsSetting?: () => void;
   onOpenAbout?: () => void;
   onCheckForUpdates?: () => void;
   updateVersion?: string | null;
@@ -93,6 +94,7 @@ export default function TitleBar({
   displayName,
   onLock,
   onOpenSettings,
+  onOpenAutoUnlockCapsSetting,
   onOpenAbout,
   onCheckForUpdates,
   updateVersion,
@@ -143,6 +145,10 @@ export default function TitleBar({
   const menuRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
+  const [capsMenuOpen, setCapsMenuOpen] = useState(false);
+  const [capsMenuPos, setCapsMenuPos] = useState({ top: 0, left: 0 });
+  const capsBadgeRef = useRef<HTMLButtonElement>(null);
+  const capsMenuRef = useRef<HTMLDivElement>(null);
   const [exitConfirm, setExitConfirm] = useState(false);
   const [openFlyout, setOpenFlyout] = useState<MoreSectionId | null>(null);
   const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
@@ -249,6 +255,28 @@ export default function TitleBar({
   }, [openFlyout]);
 
   useEffect(() => {
+    if (!capsMenuOpen) return;
+    const onDown = (event: MouseEvent) => {
+      if (capsBadgeRef.current?.contains(event.target as Node)) return;
+      if (capsMenuRef.current?.contains(event.target as Node)) return;
+      setCapsMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setCapsMenuOpen(false);
+      capsBadgeRef.current?.focus();
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    capsMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [capsMenuOpen]);
+
+  useEffect(() => {
     const handleMenuShortcut = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key.toLowerCase() !== 'm') return;
@@ -298,6 +326,10 @@ export default function TitleBar({
   }, []);
 
   const capsOn = !!capsStatus?.active;
+  const autoCapsBadgeVisible = capsOn && !!autoUnlockCapsLock;
+  useEffect(() => {
+    if (!autoCapsBadgeVisible) setCapsMenuOpen(false);
+  }, [autoCapsBadgeVisible]);
   const activateMenuItem = (event: React.KeyboardEvent, action: () => void) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -378,6 +410,22 @@ export default function TitleBar({
   };
 
   flyoutControls.current = { open: openFlyoutFor, close: closeFlyout };
+
+  const toggleCapsMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (capsMenuOpen) {
+      setCapsMenuOpen(false);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const width = 260 * menuScale;
+    setCapsMenuPos({
+      top: rect.bottom + 6,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+    });
+    setCapsMenuOpen(true);
+  };
 
   const moreSectionHeader = (section: { id: MoreSectionId; label: string }) => (
     <button
@@ -736,10 +784,18 @@ export default function TitleBar({
 
           return capsOn && autoOn ? (
             <Tooltip placement="bottom" label={tooltip}>
-              <div
+              <button
+                type="button"
+                ref={capsBadgeRef}
                 data-no-drag
+                data-caps-badge="true"
+                aria-haspopup="menu"
+                aria-expanded={capsMenuOpen}
+                onClick={toggleCapsMenu}
+                onContextMenu={toggleCapsMenu}
                 style={{
                   WebkitAppRegion: 'no-drag',
+                  appearance: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
@@ -747,11 +803,12 @@ export default function TitleBar({
                   padding: '3px 10px',
                   borderRadius: 999,
                   fontSize: 11,
+                  fontFamily: 'inherit',
                   fontWeight: 600,
                   letterSpacing: 0.2,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
-                  cursor: 'default',
+                  cursor: 'pointer',
                   transition: 'background 0.2s, border-color 0.2s, color 0.2s',
                   ...chipStyle,
                 } as any}
@@ -809,7 +866,7 @@ export default function TitleBar({
                     />
                   </span>
                 )}
-              </div>
+              </button>
             </Tooltip>
           ) : null;
         })()}
@@ -1066,6 +1123,47 @@ export default function TitleBar({
         </button>
         </Tooltip>
       </div>
+
+      {capsMenuOpen && createPortal(
+        <div
+          ref={capsMenuRef}
+          data-caps-badge-menu="true"
+          role="menu"
+          aria-label={TRANSLATIONS[language].titleBar.autoUnlockCapsLock}
+          className="glass-effect more-menu"
+          style={{
+            position: 'fixed',
+            top: capsMenuPos.top,
+            left: capsMenuPos.left,
+            minWidth: `${220 * menuScale}px`,
+            maxWidth: 'calc(100vw - 16px)',
+            background: 'var(--bg-modal)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.45))',
+            zIndex: 100000,
+            padding: `${6 * menuScale}px 0`,
+            display: 'flex',
+            flexDirection: 'column',
+            ...menuScaleVars,
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              setCapsMenuOpen(false);
+              onOpenAutoUnlockCapsSetting?.();
+            }}
+            style={{ padding: '4px 10px', fontSize: 11 }}
+          >
+            <Settings size={13} style={{ opacity: 0.7 }} />
+            <span>{TRANSLATIONS[language].titleBar.openAutoUnlockCapsLockSetting}</span>
+          </button>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

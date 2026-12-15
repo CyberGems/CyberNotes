@@ -1395,6 +1395,7 @@
     "hTMLHtml": "HTML (.html)",
     "savesChangesAutomaticallyAsYouType": "Salva le modifiche automaticamente mentre scrivi.",
     "autoUnlockCapsLock": "Sblocco automatico di Caps Lock",
+    "openAutoUnlockCapsLockSetting": "Apri l'impostazione « Sblocco automatico di Caps Lock »",
     "turnsCapsLockOffAutomaticallyAfterAPeriod": "Disattiva automaticamente Caps Lock dopo un periodo di inattività (Alt+C)",
     "showsAnOverviewOfTheDocumentBesideThe": "Mostra una panoramica del documento accanto all'editor.",
     "lineCounter": "Contatore righe",
