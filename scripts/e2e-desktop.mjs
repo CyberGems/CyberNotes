@@ -305,8 +305,10 @@ async function exerciseFlow(dataDir) {
 
     const editor = page.locator('.ProseMirror').first();
     await editor.waitFor({ state: 'visible', timeout: 15_000 });
-    await editor.click();
-    await page.keyboard.press('Control+End');
+    // Click the text paragraph (not the image node) and move to its end so the
+    // typed marker never replaces the attached image.
+    await editor.locator('p', { hasText: 'Seeded body' }).click();
+    await page.keyboard.press('End');
     await page.keyboard.type(` ${BODY_MARKER}`);
 
     await waitForNote(
