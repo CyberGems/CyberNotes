@@ -75,6 +75,22 @@ describe('suite themes', () => {
     }
   });
 
+  it('keeps the original dark tokens for tab hover and block wrappers', () => {
+    const dark = getThemeVars('cyber-dark');
+    expect(dark['--tab-hover-bg']).toBe('rgba(255,255,255,0.05)');
+    expect(dark['--tab-hover-border']).toBe('rgba(255,255,255,0.15)');
+    expect(dark['--block-surface']).toBe(dark['--bg-surface']);
+    expect(dark['--block-border']).toBe(dark['--border']);
+  });
+
+  it('gives the light theme a visible tab hover outline and distinct quote/code wrappers', () => {
+    const light = getThemeVars('light');
+    expect(light['--tab-hover-border']).toBe('#a6abbb');
+    expect(light['--tab-hover-border']).not.toBe(light['--border']);
+    expect(light['--block-surface']).not.toBe(light['--bg-editor']);
+    expect(light['--block-border']).not.toBe(light['--border']);
+  });
+
   it.each([0, 50, 100])('keeps the original fixed CyberNotes control colors at intensity %s', intensity => {
     const vars = getThemeVars('cyber-dark', intensity);
     expect(vars['--switch-off-bg']).toBe('#5e6672');
