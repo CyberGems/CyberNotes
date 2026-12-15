@@ -1208,9 +1208,8 @@ export default function Sidebar({
               variants={{
                 hover: {
                   x: 3,
-                  boxShadow: `0 0 16px ${folder.color}2c, inset 0 0 4px ${folder.color}10, inset 0 1px 0 rgba(255,255,255,0.04)`,
-                  borderColor: `${folder.color}44`,
-                  background: isSelected ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
+                  background: isSelected || isContextActive ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
                   transition: { duration: 0.1 }
                 },
                 tap: {
