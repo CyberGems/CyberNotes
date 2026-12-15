@@ -26,6 +26,7 @@ import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
+import { foldSearchText, matchesNoteSearch } from './noteSearch';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -3853,13 +3854,15 @@ ipcMain.handle('notes:getTrash', () => {
 });
 
 ipcMain.handle('notes:searchTrash', (_e: any, query: string) => {
-  const q = `%${query}%`;
-  const contentClause = !query || query.trim().length < 2 ? '' : ' OR content LIKE ?';
-  const params = contentClause ? [q, q, q] : [q, q];
-  return queryAll(
-    `SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL AND (title LIKE ? OR preview LIKE ?${contentClause}) ORDER BY deleted_at DESC`,
-    params
+  const text = typeof query === 'string' ? query : '';
+  const folded = foldSearchText(text);
+  const includeContent = text.trim().length >= 2;
+  const rows = queryAll(
+    `SELECT ${NOTE_META_COLS}, content FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`
   );
+  return rows
+    .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
+    .map(({ content: _content, ...meta }: any) => meta);
 });
 
 ipcMain.handle('notes:getTrashCount', () => {
@@ -3970,18 +3973,16 @@ ipcMain.handle('sticky:createAndOpen', (event) => createAndOpenStickyNote(event.
 ipcMain.handle('sticky:reveal', (_e: any, noteId: string) => revealStickyNote(noteId));
 
 ipcMain.handle('notes:search', (_e: any, query: string) => {
-  const q = `%${query}%`;
-  // title + preview primero (rápido). content solo si la query tiene ≥2 chars.
-  if (!query || query.trim().length < 2) {
-    return queryAll(
-      `SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (title LIKE ? OR preview LIKE ?) ORDER BY pinned DESC, updated_at DESC`,
-      [q, q]
-    );
-  }
-  return queryAll(
-    `SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (title LIKE ? OR preview LIKE ? OR content LIKE ?) ORDER BY pinned DESC, updated_at DESC`,
-    [q, q, q]
+  const text = typeof query === 'string' ? query : '';
+  const folded = foldSearchText(text);
+  // title + preview always; content solo si la query tiene ≥2 chars.
+  const includeContent = text.trim().length >= 2;
+  const rows = queryAll(
+    `SELECT ${NOTE_META_COLS}, content FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`
   );
+  return rows
+    .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
+    .map(({ content: _content, ...meta }: any) => meta);
 });
 
 // -- Images --
