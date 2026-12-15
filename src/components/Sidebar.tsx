@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type CSSProperties, type ReactNode, type DragEvent as ReactDragEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'motion/react';
+import { motion, type Transition } from 'motion/react';
 import { Folder, Note } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import {
@@ -57,6 +57,14 @@ const FOLDER_ICONS = [
   'archive', 'cloud', 'code', 'users',
   'rocket', 'bookmark', 'wrench', 'layers',
 ];
+
+// Sidebar rows animate with a short tween in both directions. Without an
+// explicit transition prop the hover-out falls back to Motion's default
+// spring, and a CSS `transition: all` on the same element fights the
+// per-frame inline styles that Motion writes, which makes hover feel slow.
+const SIDEBAR_ROW_TRANSITION: Transition = { duration: 0.1, ease: [0.4, 0, 0.2, 1] };
+const SIDEBAR_ROW_ICON_TRANSITION: Transition = { duration: 0.22, ease: 'easeOut' };
+const SIDEBAR_ROW_CSS_TRANSITION = 'border-color 0.12s ease, color 0.12s ease';
 
 function specialFilterBadgeStyle(isSelected: boolean, tint?: string): CSSProperties {
   return {
@@ -851,6 +859,7 @@ export default function Sidebar({
           {...viewDropProps('all')}
           whileHover={isNoteDragging ? undefined : 'hover'}
           whileTap={isNoteDragging ? undefined : 'tap'}
+          transition={SIDEBAR_ROW_TRANSITION}
           style={{
             width: '100%',
             display: 'flex',
@@ -869,7 +878,7 @@ export default function Sidebar({
             fontSize: 'calc(13px * var(--ui-scale))',
             fontWeight: (selectedFolderId === null && !searchQuery) || (isNoteDragging && activeDropTargetId === 'all') ? 600 : 400,
             textAlign: 'left',
-            transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: SIDEBAR_ROW_CSS_TRANSITION,
             marginBottom: 4,
             position: 'relative',
             boxShadow: 'none',
@@ -879,18 +888,18 @@ export default function Sidebar({
               x: 3,
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
               background: selectedFolderId === null && !searchQuery ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             },
             tap: {
               scale: 0.98,
               x: 0,
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             }
           }}
         >
           <motion.span
             variants={{
-              hover: { scale: 1.2, rotate: [0, -5, 5, 0], transition: { type: 'spring', stiffness: 300, damping: 10 } }
+              hover: { scale: 1.2, rotate: [0, -5, 5, 0], transition: SIDEBAR_ROW_ICON_TRANSITION }
             }}
             style={{ display: 'inline-flex', alignItems: 'center', pointerEvents: 'none' }}
           >
@@ -908,6 +917,7 @@ export default function Sidebar({
           {...viewDropProps('favorites')}
           whileHover={isNoteDragging ? undefined : 'hover'}
           whileTap={isNoteDragging ? undefined : 'tap'}
+          transition={SIDEBAR_ROW_TRANSITION}
           style={{
             '--note-drop-color': FILTER_COLORS.favorites,
             width: '100%',
@@ -927,7 +937,7 @@ export default function Sidebar({
             fontSize: 'calc(13px * var(--ui-scale))',
             fontWeight: selectedFolderId === 'favorites' && !searchQuery ? 600 : 400,
             textAlign: 'left',
-            transition: 'all 0.12s ease-out',
+            transition: SIDEBAR_ROW_CSS_TRANSITION,
             marginBottom: 4,
             position: 'relative',
             boxShadow: selectedFolderId === 'favorites' && !searchQuery
@@ -939,18 +949,18 @@ export default function Sidebar({
               x: 3,
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
               background: selectedFolderId === 'favorites' && !searchQuery ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             },
             tap: {
               scale: 0.98,
               x: 0,
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             }
           }}
         >
           <motion.span
             variants={{
-              hover: { scale: 1.2, rotate: [0, -12, 12, 0], transition: { type: 'spring', stiffness: 300, damping: 10 } }
+              hover: { scale: 1.2, rotate: [0, -12, 12, 0], transition: SIDEBAR_ROW_ICON_TRANSITION }
             }}
             style={{
               display: 'inline-flex',
@@ -976,6 +986,7 @@ export default function Sidebar({
           {...viewDropProps('sticky')}
           whileHover={isNoteDragging ? undefined : 'hover'}
           whileTap={isNoteDragging ? undefined : 'tap'}
+          transition={SIDEBAR_ROW_TRANSITION}
           style={{
             '--note-drop-color': FILTER_COLORS.sticky,
             width: '100%',
@@ -995,7 +1006,7 @@ export default function Sidebar({
             fontSize: 'calc(13px * var(--ui-scale))',
             fontWeight: selectedFolderId === 'sticky' && !searchQuery ? 600 : 400,
             textAlign: 'left',
-            transition: 'all 0.12s ease-out',
+            transition: SIDEBAR_ROW_CSS_TRANSITION,
             marginBottom: 4,
             position: 'relative',
             boxShadow: selectedFolderId === 'sticky' && !searchQuery
@@ -1007,18 +1018,18 @@ export default function Sidebar({
               x: 3,
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
               background: selectedFolderId === 'sticky' && !searchQuery ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             },
             tap: {
               scale: 0.98,
               x: 0,
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             }
           }}
         >
           <motion.span
             variants={{
-              hover: { scale: 1.2, rotate: [-3, 3, -3, 0], transition: { type: 'spring', stiffness: 300, damping: 10 } }
+              hover: { scale: 1.2, rotate: [-3, 3, -3, 0], transition: SIDEBAR_ROW_ICON_TRANSITION }
             }}
             style={{ display: 'inline-flex', alignItems: 'center', pointerEvents: 'none' }}
           >
@@ -1036,6 +1047,7 @@ export default function Sidebar({
           {...viewDropProps('floating')}
           whileHover={isNoteDragging ? undefined : 'hover'}
           whileTap={isNoteDragging ? undefined : 'tap'}
+          transition={SIDEBAR_ROW_TRANSITION}
           style={{
             width: '100%',
             display: 'flex',
@@ -1054,7 +1066,7 @@ export default function Sidebar({
             fontSize: 'calc(13px * var(--ui-scale))',
             fontWeight: (selectedFolderId === 'floating' && !searchQuery) || (isNoteDragging && activeDropTargetId === 'floating') ? 600 : 400,
             textAlign: 'left',
-            transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: SIDEBAR_ROW_CSS_TRANSITION,
             marginBottom: 4,
             position: 'relative',
             boxShadow: 'none',
@@ -1064,18 +1076,18 @@ export default function Sidebar({
               x: 3,
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
               background: selectedFolderId === 'floating' && !searchQuery ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             },
             tap: {
               scale: 0.98,
               x: 0,
-              transition: { duration: 0.1 }
+              transition: SIDEBAR_ROW_TRANSITION
             }
           }}
         >
           <motion.span
             variants={{
-              hover: { scale: 1.2, y: [0, -2, 2, 0], transition: { type: 'spring', stiffness: 300, damping: 10 } }
+              hover: { scale: 1.2, y: [0, -2, 2, 0], transition: SIDEBAR_ROW_ICON_TRANSITION }
             }}
             style={{ display: 'inline-flex', alignItems: 'center', pointerEvents: 'none' }}
           >
@@ -1093,6 +1105,7 @@ export default function Sidebar({
           {...viewDropProps('trash')}
           whileHover={isNoteDragging ? undefined : 'hover'}
           whileTap={isNoteDragging ? undefined : 'tap'}
+          transition={SIDEBAR_ROW_TRANSITION}
           style={{
             '--note-drop-color': FILTER_COLORS.trash,
             width: '100%',
@@ -1112,7 +1125,7 @@ export default function Sidebar({
             fontSize: 'calc(13px * var(--ui-scale))',
             fontWeight: selectedFolderId === 'trash' && !searchQuery ? 600 : 400,
             textAlign: 'left',
-            transition: 'all 0.12s ease-out',
+            transition: SIDEBAR_ROW_CSS_TRANSITION,
             marginBottom: 4,
             position: 'relative',
             boxShadow: selectedFolderId === 'trash' && !searchQuery
@@ -1124,14 +1137,14 @@ export default function Sidebar({
               x: 3,
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
               background: selectedFolderId === 'trash' && !searchQuery ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
-              transition: { duration: 0.1 },
+              transition: SIDEBAR_ROW_TRANSITION,
             },
-            tap: { scale: 0.98, x: 0, transition: { duration: 0.1 } },
+            tap: { scale: 0.98, x: 0, transition: SIDEBAR_ROW_TRANSITION },
           }}
         >
           <motion.span
             variants={{
-              hover: { scale: 1.15, rotate: [-4, 4, -2, 0], transition: { type: 'spring', stiffness: 300, damping: 10 } },
+              hover: { scale: 1.15, rotate: [-4, 4, -2, 0], transition: SIDEBAR_ROW_ICON_TRANSITION },
             }}
             style={{ display: 'inline-flex', alignItems: 'center', pointerEvents: 'none' }}
           >
@@ -1175,6 +1188,7 @@ export default function Sidebar({
               onDrop={event => { void handleNoteDrop(event, { folderId: folder.id }); }}
               whileHover={isNoteDragging ? undefined : 'hover'}
               whileTap={isNoteDragging ? undefined : 'tap'}
+              transition={SIDEBAR_ROW_TRANSITION}
               style={{
                 '--note-drop-color': folder.color,
                 width: '100%',
@@ -1196,7 +1210,7 @@ export default function Sidebar({
                 fontSize: 'calc(13px * var(--ui-scale))',
                 fontWeight: isSelected || isTarget || isContextActive ? 600 : 400,
                 textAlign: 'left',
-                transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                transition: SIDEBAR_ROW_CSS_TRANSITION,
                 marginBottom: 4,
                 position: 'relative',
                 boxShadow: isContextActive
@@ -1210,12 +1224,12 @@ export default function Sidebar({
                   x: 3,
                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.03)',
                   background: isSelected || isContextActive ? 'var(--bg-active)' : 'rgba(255, 255, 255, 0.02)',
-                  transition: { duration: 0.1 }
+                  transition: SIDEBAR_ROW_TRANSITION
                 },
                 tap: {
                   scale: 0.98,
                   x: 0,
-                  transition: { duration: 0.1 }
+                  transition: SIDEBAR_ROW_TRANSITION
                 }
               }}
             >
@@ -1234,7 +1248,7 @@ export default function Sidebar({
               )}
               <motion.span 
                 variants={{
-                  hover: { scale: 1.2, rotate: [0, -5, 5, 0], transition: { type: 'spring', stiffness: 300, damping: 10 } }
+                  hover: { scale: 1.2, rotate: [0, -5, 5, 0], transition: SIDEBAR_ROW_ICON_TRANSITION }
                 }}
                 style={{ 
                   display: 'inline-flex',
