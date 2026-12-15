@@ -272,9 +272,12 @@ async function exerciseFlow(dataDir) {
       `Expected the migrated legacy image to use the app scheme, got ${legacyImageState.src}`,
     );
 
-    // Right click opens the app's own context menu; pin the note.
+    // Right click opens the app's own context menu; pin the note. Scope the
+    // click to the menu: the title bar also carries a favorite toggle whose
+    // accessible name contains the same words once a note is open.
+    const noteMenu = () => page.locator('.glass-effect').filter({ has: page.getByRole('button', { name: 'Open note' }) });
     await noteItem.click({ button: 'right' });
-    const pinAction = page.getByRole('button', { name: 'Add to favorites' });
+    const pinAction = noteMenu().getByRole('button', { name: 'Add to favorites', exact: true });
     await pinAction.waitFor({ state: 'visible', timeout: 10_000 });
     await pinAction.click();
     await waitForNote(dataDir, note => note.pinned === 1, 'the pinned flag');
@@ -311,7 +314,6 @@ async function exerciseFlow(dataDir) {
 
     // Move the note to the trash from the context menu, then restore it from
     // the Trash view. Both steps are asserted through deleted_at in SQLite.
-    const noteMenu = () => page.locator('.glass-effect').filter({ has: page.getByRole('button', { name: 'Open note' }) });
     await noteItem.click({ button: 'right' });
     await noteMenu().getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByRole('button', { name: 'Move to trash', exact: true }).click();
