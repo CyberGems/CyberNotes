@@ -268,6 +268,15 @@ async function exerciseFlow(dataDir) {
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
     await configureWindow(app);
 
+    // The seeded legacy bg_image setting must be migrated and rendered.
+    const backgroundImg = page.locator('.app-bg-layer img').first();
+    await backgroundImg.waitFor({ state: 'attached', timeout: 15_000 });
+    const backgroundState = await waitForImageLoaded(backgroundImg, 'migrated background image');
+    assert(
+      backgroundState.src.includes(`cybernotes-image://images/${LEGACY_IMAGE_NAME}`),
+      `Expected the migrated background image to use the app scheme, got ${backgroundState.src}`,
+    );
+
     // Click the seeded folder in the sidebar. Role + name covers both the
     // expanded sidebar (visible text) and the icon rail (aria-label).
     await page.getByRole('button', { name: new RegExp(`^${FOLDER_NAME}`) }).click();
@@ -447,6 +456,14 @@ async function verifyDevOriginImages(dataDir) {
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
     await configureWindow(app);
     assert(page.url().startsWith(url), `Expected the dev renderer URL ${url}, got ${page.url()}`);
+
+    const backgroundImg = page.locator('.app-bg-layer img').first();
+    await backgroundImg.waitFor({ state: 'attached', timeout: 15_000 });
+    const backgroundState = await waitForImageLoaded(backgroundImg, 'dev origin background image');
+    assert(
+      backgroundState.src.includes(`cybernotes-image://images/${LEGACY_IMAGE_NAME}`),
+      `Expected the dev background image to use the app image scheme, got ${backgroundState.src}`,
+    );
 
     await page.getByRole('button', { name: new RegExp(`^${FOLDER_NAME}`) }).click();
     const noteItem = page.locator(`.note-item[data-note-id="${NOTE_ID}"]`);
