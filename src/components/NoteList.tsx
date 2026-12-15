@@ -5,6 +5,7 @@ import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { Plus, Trash2, Star, Search, ArrowUpDown, ChevronDown, ChevronRight, Check, LayoutList, LayoutGrid, StretchHorizontal, FileText, Rows3, Pencil, FolderInput, ExternalLink, RotateCcw, AppWindow, FolderPlus, Eye, Copy, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
+import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import { NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import Tooltip from './Tooltip';
@@ -486,6 +487,8 @@ export default function NoteList({
   }, []);
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, note: Note } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
+  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  useExclusiveMenu(contextMenu !== null, closeContextMenu);
   const [isHovering, setIsHovering] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [hiddenCount, setHiddenCount] = useState(0);
@@ -719,10 +722,18 @@ export default function NoteList({
   }, [handleToggleViewMode]);
 
   useEffect(() => {
-    const closeContextMenu = () => setContextMenu(null);
-    document.addEventListener('click', closeContextMenu);
-    return () => document.removeEventListener('click', closeContextMenu);
-  }, []);
+    if (!contextMenu) return;
+    const closeOutside = (event: MouseEvent) => {
+      if (contextMenuRef.current?.contains(event.target as Node)) return;
+      closeContextMenu();
+    };
+    document.addEventListener('mousedown', closeOutside);
+    document.addEventListener('click', closeOutside);
+    return () => {
+      document.removeEventListener('mousedown', closeOutside);
+      document.removeEventListener('click', closeOutside);
+    };
+  }, [contextMenu, closeContextMenu]);
 
   // Lógica de ordenación
   const sortedNotes = useMemo(() => {

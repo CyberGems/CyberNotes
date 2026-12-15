@@ -9,6 +9,7 @@ import {
   PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
+import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 import { useNoteDragAutoScroll } from '../hooks/useNoteDragAutoScroll';
 import { playSynthSound } from '../utils/audio';
 import { FOLDER_COLORS } from '../utils/folderPalette';
@@ -159,6 +160,9 @@ export default function Sidebar({
   const [newFolderColor, setNewFolderColor] = useState('#7c3aed');
   const [editingFolder, setEditingFolder] = useState<Folder | null>(null);
   const [contextMenu, setContextMenu] = useState<{ folder: Folder; x: number; y: number } | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
+  const closeFolderMenu = useCallback(() => setContextMenu(null), []);
+  useExclusiveMenu(contextMenu !== null, closeFolderMenu);
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
   const [showRecent, setShowRecent] = useState(false);
   const [recentMenuLayout, setRecentMenuLayout] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
@@ -469,10 +473,18 @@ export default function Sidebar({
 
   // Cerrar context menu al hacer click fuera
   useEffect(() => {
-    const handler = () => setContextMenu(null);
+    if (!contextMenu) return;
+    const handler = (event: MouseEvent) => {
+      if (contextMenuRef.current?.contains(event.target as Node)) return;
+      closeFolderMenu();
+    };
+    window.addEventListener('mousedown', handler);
     window.addEventListener('click', handler);
-    return () => window.removeEventListener('click', handler);
-  }, []);
+    return () => {
+      window.removeEventListener('mousedown', handler);
+      window.removeEventListener('click', handler);
+    };
+  }, [contextMenu, closeFolderMenu]);
 
   // Cerrar menú recientes al hacer click fuera
   const recentMenuRef = useRef<HTMLDivElement>(null);
@@ -1611,6 +1623,7 @@ export default function Sidebar({
       {/* Context Menu */}
       {contextMenu && createPortal(
         <div
+          ref={contextMenuRef}
           onClick={e => e.stopPropagation()}
           style={{
             position: 'fixed',

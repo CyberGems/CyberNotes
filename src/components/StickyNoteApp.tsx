@@ -28,6 +28,7 @@ import { CopyableBlockquote, CopyableCodeBlock } from './CopyableBlocks';
 import Tooltip from './Tooltip';
 import GlobalErrorToast from './GlobalErrorToast';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
+import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 import {
   Pin,
   Palette,
@@ -344,6 +345,11 @@ export default function StickyNoteApp({ noteId }: Props) {
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const titleMenuRequestRef = useRef<{ x: number; y: number; at: number } | null>(null);
   const titleMenuRef = useRef<HTMLDivElement | null>(null);
+  useExclusiveMenu(contextMenu !== null, () => setContextMenu(null));
+  useExclusiveMenu(titleMenu !== null, () => {
+    titleMenuRequestRef.current = null;
+    setTitleMenu(null);
+  });
   const [pasteNotice, setPasteNotice] = useState<'too-large' | 'failed' | null>(null);
   const [isAttention, setIsAttention] = useState(false);
 

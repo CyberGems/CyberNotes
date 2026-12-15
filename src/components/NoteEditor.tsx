@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useCallback, useState, useLayoutEffect, useMemo, useId, Fragment, type CSSProperties, type PointerEvent as ReactPointerEvent, type DragEvent as ReactDragEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
+import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEditor, useEditorState, EditorContent, Editor, BubbleMenu, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { NodeSelection, TextSelection, type Selection } from '@tiptap/pm/state';
@@ -2406,6 +2407,7 @@ export default function NoteEditor({
   const draggingTabIdRef = useRef<string | null>(null);
   const [tabDropHint, setTabDropHint] = useState<{ id: string; edge: 'before' | 'after' } | null>(null);
   const [tabContextMenu, setTabContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
+  useExclusiveMenu(tabContextMenu !== null, () => setTabContextMenu(null));
 
   const clearTabDrag = useCallback(() => {
     pressedTabRef.current = null;
@@ -2945,6 +2947,7 @@ export default function NoteEditor({
   } | null>(null);
   contextMenuOpenRef.current = contextMenu !== null;
   const contextMenuRef = useRef<HTMLDivElement>(null);
+  useExclusiveMenu(contextMenu !== null, () => setContextMenu(null));
   const linkInputMenu = useInputContextMenu(language);
   const [editLinkData, setEditLinkData] = useState<{ href: string } | null>(null);
   const [lineInfo, setLineInfo] = useState({ line: 1, col: 1, total: 1 });
@@ -3033,6 +3036,7 @@ export default function NoteEditor({
   const exportMenuStyle = useWordMenuPosition(showExportMenu, exportMenuAnchorRef, { dropUp: false, minWidth: 300, align: 'right' });
   /** Menú dedicado del nodo video bajo el cursor derecho. */
   const [videoMenu, setVideoMenu] = useState<{ x: number; y: number; pos: number } | null>(null);
+  useExclusiveMenu(videoMenu !== null, () => setVideoMenu(null));
   const [videoEdit, setVideoEdit] = useState<{ pos: number; href: string } | null>(null);
   const [isCapsLockActive, setIsCapsLockActive] = useState(false);
   const [isNumLockActive, setIsNumLockActive] = useState(false);
@@ -3120,6 +3124,8 @@ export default function NoteEditor({
   const moreMenuAnchorRef = useRef<HTMLButtonElement | null>(null);
   const moreMenuStyle = useWordMenuPosition(showMoreMenu, moreMenuAnchorRef, { dropUp: false, minWidth: 240, align: 'right', maxHeight: 320 });
   const [toolbarMenu, setToolbarMenu] = useState<{ x: number; y: number; id: ToolbarItemId; inMore: boolean } | null>(null);
+  useExclusiveMenu(toolbarMenu !== null, () => setToolbarMenu(null));
+  useExclusiveMenu(showMoreMenu, () => setShowMoreMenu(false));
   const hiddenToolbarSet = useMemo(() => new Set(hiddenToolbarIds.filter(isToolbarItemId)), [hiddenToolbarIds]);
   // Desbordamiento solo como último recurso: si los controles no caben en dos
   // filas, los sobrantes pasan a "Más" en lugar de crear una tercera fila.

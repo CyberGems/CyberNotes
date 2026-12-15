@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback, type CSSProperties, type Reac
 import { createPortal } from 'react-dom';
 import { Scissors, Copy, Clipboard, CheckSquare, Trash2, Undo2, Redo2 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
+import { useExclusiveMenu } from './useExclusiveMenu';
 
 interface MenuState {
   x: number;
@@ -47,6 +48,7 @@ export function useInputContextMenu(language: Language) {
   }, []);
 
   const close = useCallback(() => setMenu(null), []);
+  useExclusiveMenu(menu !== null, close);
 
   // `open` cambia solo al abrir y cerrar, no cuando el cuerpo del menú se
   // actualiza; usar `menu` como dependencia relanzaría el sondeo en bucle.

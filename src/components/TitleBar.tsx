@@ -5,6 +5,7 @@ import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, Lis
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
+import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 
 interface Props {
   language?: Language;
@@ -147,6 +148,8 @@ export default function TitleBar({
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
   const [capsMenuOpen, setCapsMenuOpen] = useState(false);
   const [capsMenuPos, setCapsMenuPos] = useState({ top: 0, left: 0 });
+  useExclusiveMenu(menuOpen, () => setMenuOpen(false));
+  useExclusiveMenu(capsMenuOpen, () => setCapsMenuOpen(false));
   const capsBadgeRef = useRef<HTMLButtonElement>(null);
   const capsMenuRef = useRef<HTMLDivElement>(null);
   const [exitConfirm, setExitConfirm] = useState(false);
