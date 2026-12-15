@@ -7,7 +7,7 @@ import os from 'os';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { exec, spawn } from 'child_process';
+import { exec, spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import { initUpdater, setAutoUpdate } from './updater';
 import { initLogger, writeLog, logRendererError } from './logger';
 import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_COLOR_IDS, asStickyColorId, normalizeStickyOpacity, type StickyColorId } from '../shared/sticky';
@@ -23,6 +23,7 @@ import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../shared/toolbarDefaults';
 import { fitWindowToWorkArea, isVisiblyMaximized, needsPlacementCorrection } from './windowState';
 import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
+import { LockKeysWorker } from './lockKeys';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
@@ -982,6 +983,9 @@ function startAutoBackupWatcher(): void {
 }
 let hasUnsavedChanges = false;
 let capsLockWorker: any = null;
+const lockKeysWorker = new LockKeysWorker({
+  spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
+});
 
 function startCapsLockWorker() {
   if (capsLockWorker) return;
@@ -2757,6 +2761,8 @@ ipcMain.handle('clipboard:writeImage', async (_e: any, url: string) => {
 });
 ipcMain.handle('unlock-caps-lock', async () => {
   if (process.platform !== 'win32') return false;
+  const state = await lockKeysWorker.run('UNLOCK_CAPS');
+  if (state) return true;
   return new Promise((resolve) => {
     const psScript = "Add-Type -AssemblyName System.Windows.Forms; if ([System.Windows.Forms.Control]::IsKeyLocked('CapsLock')) { (New-Object -ComObject WScript.Shell).SendKeys('{CAPSLOCK}'); Write-Host 'unlocked' } else { Write-Host 'already-off' }";
     exec(`powershell -Command "${psScript}"`, (err, stdout) => {
@@ -2773,6 +2779,8 @@ ipcMain.handle('unlock-caps-lock', async () => {
 
 ipcMain.handle('check-caps-lock', async () => {
   if (process.platform !== 'win32') return false;
+  const state = await lockKeysWorker.run('STATE');
+  if (state) return state.caps;
   return new Promise((resolve) => {
     const psScript = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Control]::IsKeyLocked('CapsLock')";
     exec(`powershell -Command "${psScript}"`, (err, stdout) => {
@@ -2787,6 +2795,8 @@ ipcMain.handle('check-caps-lock', async () => {
 
 ipcMain.handle('check-num-lock', async () => {
   if (process.platform !== 'win32') return false;
+  const state = await lockKeysWorker.run('STATE');
+  if (state) return state.num;
   return new Promise((resolve) => {
     const psScript = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Control]::IsKeyLocked('NumLock')";
     exec(`powershell -Command "${psScript}"`, (err, stdout) => {
@@ -2814,8 +2824,14 @@ function sendSyntheticLockKey(key: 'CAPSLOCK' | 'NUMLOCK'): Promise<boolean> {
   });
 }
 
-ipcMain.handle('toggle-caps-lock', () => sendSyntheticLockKey('CAPSLOCK'));
-ipcMain.handle('toggle-num-lock', () => sendSyntheticLockKey('NUMLOCK'));
+ipcMain.handle('toggle-caps-lock', async () => {
+  const state = await lockKeysWorker.run('TOGGLE_CAPS');
+  return state ? true : sendSyntheticLockKey('CAPSLOCK');
+});
+ipcMain.handle('toggle-num-lock', async () => {
+  const state = await lockKeysWorker.run('TOGGLE_NUM');
+  return state ? true : sendSyntheticLockKey('NUMLOCK');
+});
 
 // ─── Corrector ortográfico (diccionarios) ────────────────────────────────
 // Chromium expone los diccionarios disponibles; la app permite varios a la
@@ -4516,6 +4532,7 @@ if (!gotTheLock) {
     createWindow();
     createTray();
     registerToggleHotkey();
+    lockKeysWorker.warmUp();
 
     const scopeVal = queryGet('SELECT value FROM settings WHERE key = ?', ['caps_lock_sound_scope']);
     if (scopeVal?.value === 'global') {
@@ -4574,6 +4591,7 @@ if (!gotTheLock) {
       autoBackupTimer = null;
     }
     stopCapsLockWorker();
+    lockKeysWorker.dispose();
     // WAL ya persistió todo; cerrar limpio hace checkpoint final.
     try { db?.close(); } catch { /* no bloquear la salida */ }
     db = null;
