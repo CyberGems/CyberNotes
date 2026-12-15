@@ -400,8 +400,11 @@
       "save": "Guardar"
     },
     "capsLockOnHint": "Bloq Mayús activado (clic para cambiar)",
+    "capsLockOffHint": "Bloq Mayús desactivado (clic para cambiar)",
     "numLockOnHint": "Bloq Num activado (clic para cambiar)",
+    "numLockOffHint": "Bloq Num desactivado (clic para cambiar)",
     "overtypeOnHint": "Sobreescritura activada (clic para cambiar)",
+    "insertOnHint": "Inserción (clic para cambiar)",
     "charactersCount": "{chars} caracteres",
     "textFieldActions": "Acciones del campo de texto"
   },

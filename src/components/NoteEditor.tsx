@@ -7303,60 +7303,66 @@ export default function NoteEditor({
         {/* Indicadores de teclado (clic para cambiar) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           {showKeyboardIndicators && <>
-          {isCapsLockActive && (
           <Tooltip
             placement="top"
-            label={TRANSLATIONS[language].editor.capsLockOnHint}
+            label={isCapsLockActive
+              ? TRANSLATIONS[language].editor.capsLockOnHint
+              : TRANSLATIONS[language].editor.capsLockOffHint}
           >
             <button
               type="button"
               className="kb-badge"
-              aria-label={TRANSLATIONS[language].editor.capsLockOnHint}
-              aria-pressed={true}
+              aria-label={isCapsLockActive
+                ? TRANSLATIONS[language].editor.capsLockOnHint
+                : TRANSLATIONS[language].editor.capsLockOffHint}
+              aria-pressed={isCapsLockActive}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { void handleCapsBadgeClick(); }}
-              style={kbBadgeStyle(true)}
+              style={kbBadgeStyle(isCapsLockActive)}
             >
               CAPS
             </button>
           </Tooltip>
-          )}
-          {isNumLockActive && (
           <Tooltip
             placement="top"
-            label={TRANSLATIONS[language].editor.numLockOnHint}
+            label={isNumLockActive
+              ? TRANSLATIONS[language].editor.numLockOnHint
+              : TRANSLATIONS[language].editor.numLockOffHint}
           >
             <button
               type="button"
               className="kb-badge"
-              aria-label={TRANSLATIONS[language].editor.numLockOnHint}
-              aria-pressed={true}
+              aria-label={isNumLockActive
+                ? TRANSLATIONS[language].editor.numLockOnHint
+                : TRANSLATIONS[language].editor.numLockOffHint}
+              aria-pressed={isNumLockActive}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { void handleNumBadgeClick(); }}
-              style={kbBadgeStyle(true)}
+              style={kbBadgeStyle(isNumLockActive)}
             >
               NUM
             </button>
           </Tooltip>
-          )}
-          {isOvertype && (
           <Tooltip
             placement="top"
-            label={TRANSLATIONS[language].editor.overtypeOnHint}
+            label={isOvertype
+              ? TRANSLATIONS[language].editor.overtypeOnHint
+              : TRANSLATIONS[language].editor.insertOnHint}
           >
             <button
               type="button"
               className="kb-badge"
-              aria-label={TRANSLATIONS[language].editor.overtypeOnHint}
-              aria-pressed={true}
+              aria-label={isOvertype
+                ? TRANSLATIONS[language].editor.overtypeOnHint
+                : TRANSLATIONS[language].editor.insertOnHint}
+              aria-pressed={isOvertype}
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleInsBadgeClick}
-              style={kbBadgeStyle(true)}
+              style={kbBadgeStyle(isOvertype)}
             >
               INS
             </button>
           </Tooltip>
-          )}
           {/* Separador: el selector de diccionario es otra familia, no un indicador de tecla. */}
           <span
             aria-hidden="true"
