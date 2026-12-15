@@ -5878,10 +5878,6 @@ export default function NoteEditor({
             })}
 
           </div>
-          <Tooltip label={TRANSLATIONS[language].emptyState.newNote} placement="bottom">
-            <button type="button" className="tab-new-btn" onClick={onCreateNote}
-              aria-label={TRANSLATIONS[language].emptyState.newNote}><Plus size={14} /></button>
-          </Tooltip>
           </div>
           <div className="tab-bar-actions">
             {(tabEdges.left || tabEdges.right) && (
@@ -5895,6 +5891,10 @@ export default function NoteEditor({
                   onClick={event => { if (event.detail === 0) scrollTabs(1); }}><ChevronRight size={15} /></button>
               </Tooltip>
             )}
+            <Tooltip label={TRANSLATIONS[language].emptyState.newNote} placement="bottom">
+              <button type="button" className="tab-new-btn" onClick={onCreateNote}
+                aria-label={TRANSLATIONS[language].emptyState.newNote}><Plus size={14} /></button>
+            </Tooltip>
           </div>
         </div>
       )}

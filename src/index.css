@@ -2331,8 +2331,6 @@ select option {
 
 .tab-strip-viewport {
   position: relative;
-  display: flex;
-  align-items: flex-end;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -2394,8 +2392,7 @@ select option {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: none;
-  flex: 0 1 auto;
-  min-width: 0;
+  flex-shrink: 0;
   user-select: none;
   scrollbar-width: none;
   /* Firefox */
@@ -2595,10 +2592,8 @@ html.tab-dragging * {
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
-  margin: 0 6px 7px 2px;
+  margin-bottom: 2px;
   flex-shrink: 0;
-  position: relative;
-  z-index: 6;
 }
 
 .tab-new-btn:hover {
