@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balancedToolbarBreak } from './balanceToolbar';
+import { balancedToolbarBreak, layoutToolbar } from './balanceToolbar';
 
 describe('balancedToolbarBreak', () => {
   it('fills the first row while respecting the available width and gaps', () => {
@@ -11,5 +11,49 @@ describe('balancedToolbarBreak', () => {
     expect(balancedToolbarBreak([100, 100, 100], 150, 4)).toBeNull();
     expect(balancedToolbarBreak([0, 40], 100, 4)).toBeNull();
     expect(balancedToolbarBreak([200, 30], 100, 4)).toBeNull();
+  });
+});
+
+describe('layoutToolbar', () => {
+  it('keeps all controls in two balanced rows when they fit', () => {
+    const widths = [130, 62, 27, 34, 27, 34, 27, 27, 27, 27, 27];
+    const layout = layoutToolbar(widths, 260, 2, 27, true);
+    expect(layout.overflowed).toBe(false);
+    expect(layout.visibleCount).toBe(widths.length);
+    expect(layout.breakIndex).not.toBeNull();
+  });
+
+  it('moves trailing controls to More instead of forming a third row', () => {
+    const widths = Array.from({ length: 20 }, () => 30);
+    const layout = layoutToolbar(widths, 200, 0, 30, false);
+    // Row one holds 6 controls (180); row two holds 5 (150) plus the 30px More.
+    expect(layout.overflowed).toBe(true);
+    expect(layout.visibleCount).toBe(11);
+    expect(layout.breakIndex).toBe(6);
+  });
+
+  it('keeps the measured layout untouched until every width is known', () => {
+    expect(layoutToolbar([0, 30, 30], 100, 0, 30, true)).toEqual({ visibleCount: 3, breakIndex: null, overflowed: false });
+  });
+
+  it('fits the default and legacy toolbar selections in two rows at the default window size', () => {
+    // Compact control widths at ui scale 1: combos 130/62, icon buttons 27,
+    // divider unit 34, gap 2, More 27; available width at 1100px with the
+    // default 240 + 300 columns and 8px side padding (528 is a conservative
+    // reading that also covers a framed window).
+    const defaults = [130, 62, 34, 27, 34, 27, 27, 27, 27, 27, 34, 27, 34, 27, 27, 34, 27, 34, 27, 27, 27, 27, 27];
+    const legacy = [
+      130, 62, 27, 34, 27, 34, 27, 34, 27, 27, 27, 27, 27,
+      34, 27, 34, 27, 27, 27, 34, 27,
+      34, 27, 27, 27, 27, 27, 27,
+    ];
+    for (const widths of [defaults, legacy]) {
+      const layout = layoutToolbar(widths, 528, 2, 27, true);
+      expect(layout.overflowed).toBe(false);
+      expect(layout.visibleCount).toBe(widths.length);
+      expect(layout.breakIndex).not.toBeNull();
+      expect(layout.breakIndex).toBeGreaterThan(0);
+      expect(layout.breakIndex!).toBeLessThan(widths.length);
+    }
   });
 });

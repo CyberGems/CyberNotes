@@ -408,15 +408,15 @@ body:has(.sticky-note-window),
 .formatting-toolbar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
+  gap: 2px;
+  padding: 7px 8px;
   flex-wrap: wrap;
 }
 
 .formatting-toolbar-unit {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex: 0 0 auto;
   max-width: 100%;
 }
@@ -428,7 +428,7 @@ body:has(.sticky-note-window),
 .formatting-toolbar-divider {
   width: 1px;
   height: 18px;
-  margin: 0 4px;
+  margin: 0 2px;
   flex: 0 0 1px;
   background: var(--border);
 }
@@ -444,7 +444,7 @@ body:has(.sticky-note-window),
   color: var(--text-muted);
   border: 1px solid transparent;
   border-radius: 6px;
-  padding: 6px 8px;
+  padding: 5px 5px;
   display: flex;
   align-items: center;
   justify-content: center;

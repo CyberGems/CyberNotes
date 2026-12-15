@@ -335,17 +335,18 @@ describe('NoteEditor tab hydration', () => {
       const toolbar = container!.querySelector<HTMLElement>('.formatting-toolbar')!;
       const units = () => [...toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit]')];
       const activeBreaks = () => [...toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-break]')].filter(element => element.style.display === 'block');
+      const badge = () => container!.querySelector('[aria-label="Más controles del editor"]')?.textContent?.trim();
       expect(activeBreaks()).toHaveLength(1);
       expect(units()[units().length - 1]?.querySelector('[aria-label="Más controles del editor"]')).not.toBeNull();
       const update = async () => act(async () => {
         observers.filter(observer => observer.targets.includes(toolbar)).forEach(observer => observer.callback([], {} as ResizeObserver));
         vi.advanceTimersToNextFrame();
       });
-      width = 2000; await update(); expect(activeBreaks()).toHaveLength(0);
-      width = 200; await update(); expect(activeBreaks()).toHaveLength(0);
-      width = 550; await update(); expect(activeBreaks()).toHaveLength(1);
+      width = 2000; await update(); expect(activeBreaks()).toHaveLength(0); expect(badge()).toBe('2');
+      // Angosto: dos filas completas y el resto en Más, nunca una tercera fila.
+      width = 200; await update(); expect(activeBreaks()).toHaveLength(1); expect(units()).toHaveLength(9); expect(badge()).toBe('22');
+      width = 550; await update(); expect(activeBreaks()).toHaveLength(1); expect(units()).toHaveLength(29); expect(badge()).toBe('2');
       expect(changed).not.toHaveBeenCalled();
-      expect(container!.querySelector('[aria-label="Más controles del editor"]')?.textContent?.trim()).toBe('2');
     } finally {
       if (descriptor) Object.defineProperty(Element.prototype, 'clientWidth', descriptor);
       else Reflect.deleteProperty(Element.prototype, 'clientWidth');
@@ -424,6 +425,24 @@ describe('NoteEditor tab hydration', () => {
     expect(exportMenu.style.width).toBe('300px');
     await press(exportButton);
     expect(exportButton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes a dropdown opened from More on an outside click without reopening it', async () => {
+    await act(async () => root!.render(<NoteEditor language="es" note={note} hiddenToolbarIds={['table']}
+      onSave={vi.fn()} onCreateNote={vi.fn()} layoutMode={1} onToggleLayout={vi.fn()} showFloatingToolbar={false} />));
+    await act(async () => container!.querySelector<HTMLButtonElement>('[aria-label="Más controles del editor"]')!.click());
+    const table = document.querySelector<HTMLButtonElement>('[data-more-menu] [data-word-combo="table"]')!;
+    expect(table).not.toBeNull();
+    await act(async () => table.click());
+    const dropdown = () => document.querySelector('[data-word-menu]:not([data-more-menu]):not([data-word-menu-overlay])');
+    expect(dropdown()).not.toBeNull();
+    const overlay = document.querySelector<HTMLElement>('[data-word-menu-overlay="true"]')!;
+    await act(async () => {
+      overlay.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      overlay.click();
+    });
+    expect(dropdown()).toBeNull();
+    expect(document.querySelector('[data-more-menu]')).toBeNull();
   });
 
   it('keeps More open while using a nested font menu in its portal', async () => {

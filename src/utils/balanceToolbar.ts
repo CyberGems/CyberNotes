@@ -16,3 +16,68 @@ export function balancedToolbarBreak(widths: readonly number[], available: numbe
   }
   return best;
 }
+
+export interface ToolbarLayout {
+  /** Leading controls that stay in the toolbar; the rest overflow to More. */
+  visibleCount: number;
+  /** Unit index (controls plus trailing More button) where row two starts. */
+  breakIndex: number | null;
+  /** True when at least one control was moved to More for lack of width. */
+  overflowed: boolean;
+}
+
+function rowsNeeded(widths: readonly number[], available: number, gap: number): number {
+  let rows = 1, used = 0;
+  for (const width of widths) {
+    if (used && used + gap + width > available + 0.5) { rows++; used = width; }
+    else used += (used ? gap : 0) + width;
+  }
+  return rows;
+}
+
+/**
+ * Lay out the formatting toolbar in at most two rows.
+ * When everything fits, the two rows are balanced. When it does not, the
+ * trailing controls move to More instead of wrapping into a third row.
+ */
+export function layoutToolbar(
+  widths: readonly number[],
+  available: number,
+  gap: number,
+  moreWidth: number,
+  hasHidden: boolean,
+): ToolbarLayout {
+  const total = widths.length;
+  const fallback: ToolbarLayout = { visibleCount: total, breakIndex: null, overflowed: false };
+  if (available <= 0 || total === 0) return fallback;
+  // Unmeasured controls (0 width) wait for the next pass instead of guessing.
+  if (widths.some(width => width <= 0)) return fallback;
+  const fullUnits = hasHidden ? [...widths, moreWidth] : [...widths];
+  if (rowsNeeded(fullUnits, available, gap) <= 2) {
+    return { visibleCount: total, breakIndex: balancedToolbarBreak(fullUnits, available, gap), overflowed: false };
+  }
+  let row1Count = 0, used1 = 0;
+  for (let index = 0; index < total; index++) {
+    const width = widths[index];
+    const next = row1Count === 0 ? width : used1 + gap + width;
+    if (row1Count > 0 && next > available + 0.5) break;
+    row1Count++;
+    used1 = next;
+  }
+  let row2Count = 0, used2 = 0;
+  const row2Limit = available - moreWidth - gap;
+  for (let index = row1Count; index < total; index++) {
+    if (row2Limit <= 0) break;
+    const width = widths[index];
+    const next = row2Count === 0 ? width : used2 + gap + width;
+    if (next > row2Limit + 0.5) break;
+    row2Count++;
+    used2 = next;
+  }
+  const visibleCount = row1Count + row2Count;
+  return {
+    visibleCount,
+    breakIndex: row1Count > 0 ? row1Count : null,
+    overflowed: visibleCount < total,
+  };
+}
