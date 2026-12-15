@@ -88,10 +88,10 @@ describe('choosing an empty editor', () => {
   }
 
   it.each([
-    { name: 'new profile', value: JSON.stringify(DEFAULT_HIDDEN_TOOLBAR_IDS), count: 8 },
+    { name: 'new profile', value: JSON.stringify(DEFAULT_HIDDEN_TOOLBAR_IDS), count: 0 },
     { name: 'show all', value: '[]', count: 0 },
     { name: 'custom selection', value: '["bold"]', count: 1 },
-    { name: 'implicit legacy preference', value: undefined, count: 2 },
+    { name: 'implicit legacy preference', value: undefined, count: 0 },
   ])('loads the saved toolbar selection without overwriting it: $name', async ({ value, count }) => {
     if (value !== undefined) settings.toolbar_hidden_ids = value;
     await render(); await select();

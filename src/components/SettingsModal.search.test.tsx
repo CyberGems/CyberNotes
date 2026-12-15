@@ -270,15 +270,19 @@ describe('settings search', () => {
     expect(setSetting).toHaveBeenCalledWith('sticky_toggle_hotkey_enabled', 'true');
   });
 
-  it('lets a new profile show any factory-hidden control or show them all', async () => {
+  it('shows every toolbar control by default and still lets a profile hide any of them', async () => {
     props.initialTab = 'appearance'; props.hiddenToolbarIds = [...DEFAULT_HIDDEN_TOOLBAR_IDS]; props.onHiddenToolbarIdsChange = vi.fn();
     await render();
-    const card = container.querySelector('.settings-toolbar-card')!;
-    expect(card.querySelectorAll('input:checked')).toHaveLength(22);
-    expect(card.querySelectorAll('input:not(:checked)')).toHaveLength(8);
+    let card = container.querySelector('.settings-toolbar-card')!;
+    expect(card.querySelectorAll('input:checked')).toHaveLength(30);
+    expect(card.querySelectorAll('input:not(:checked)')).toHaveLength(0);
     const copy = [...card.querySelectorAll('.settings-toolbar-item')].find(row => row.textContent === 'Copiar')!;
     await act(async () => copy.querySelector<HTMLInputElement>('input')!.click());
-    expect(props.onHiddenToolbarIdsChange).toHaveBeenLastCalledWith(DEFAULT_HIDDEN_TOOLBAR_IDS.filter(id => id !== 'copy'));
+    expect(props.onHiddenToolbarIdsChange).toHaveBeenLastCalledWith(['copy']);
+    props.hiddenToolbarIds = ['copy'];
+    await render();
+    card = container.querySelector('.settings-toolbar-card')!;
+    expect(card.querySelectorAll('input:not(:checked)')).toHaveLength(1);
     await act(async () => card.querySelector<HTMLButtonElement>('.settings-toolbar-summary button')!.click());
     expect(props.onHiddenToolbarIdsChange).toHaveBeenLastCalledWith([]);
   });
