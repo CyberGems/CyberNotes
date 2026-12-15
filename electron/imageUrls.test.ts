@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fromPortableImageRefs,
   hasLegacyImageUrls,
   parseImageUrl,
   toImageSchemeUrls,
@@ -50,6 +51,18 @@ describe('attached image URLs', () => {
     expect(portable).toBe('<img src="images/one.png"><img src="images/two.jpg">');
     expect(seen).toEqual(['one.png', 'two.jpg']);
     expect(toPortableImageRefs('plain text')).toBe('plain text');
+  });
+
+  it('restores a backup payload back to canonical scheme references', () => {
+    const stored = '<p><img class="editor-image" src="cybernotes-image://images/a.png"></p>';
+    const portable = toPortableImageRefs(toImageSchemeUrls(stored));
+    expect(portable).toBe('<p><img class="editor-image" src="images/a.png"></p>');
+    const urls = new Map([['a.png', 'cybernotes-image://images/a.png']]);
+    expect(fromPortableImageRefs(portable, urls)).toBe(stored);
+    // Missing images keep their portable ref instead of inventing a URL.
+    expect(fromPortableImageRefs(portable, new Map())).toBe(portable);
+    // Already canonical references are not rewritten a second time.
+    expect(fromPortableImageRefs(stored, urls)).toBe(stored);
   });
 
   it('parses only safe image names from scheme URLs', () => {

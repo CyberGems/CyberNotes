@@ -27,7 +27,7 @@ import { LockKeysWorker } from './lockKeys';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
-import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, hasLegacyImageUrls, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
+import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, fromPortableImageRefs, hasLegacyImageUrls, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -4333,11 +4333,6 @@ function materializeEmbeddedImages(data: any): Map<string, string> {
   return imageUrls;
 }
 
-function localizeImageRefs(text: string, imageUrls: Map<string, string>): string {
-  if (typeof text !== 'string' || !text) return text;
-  return text.replace(/(?<![\w/-])images\/([A-Za-z0-9][A-Za-z0-9._-]*)/g, (m, name) => imageUrls.get(name) || m);
-}
-
 /**
  * Aplica un payload JSON a la base de datos.
  * merge: inserta/actualiza sin borrar lo actual (Importar).
@@ -4376,9 +4371,9 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
     for (const n of data.notes) {
       const id = idStr(n?.id);
       if (!id) continue;
-      const content = toImageSchemeUrls(localizeImageRefs(typeof n?.content === 'string' ? n.content : '', imageUrls));
+      const content = toImageSchemeUrls(fromPortableImageRefs(typeof n?.content === 'string' ? n.content : '', imageUrls));
       if (content.length > NOTE_CONTENT_MAX_CHARS) continue;
-      const thumb = toImageSchemeUrls(localizeImageRefs(typeof n?.thumb === 'string' ? n.thumb : '', imageUrls));
+      const thumb = toImageSchemeUrls(fromPortableImageRefs(typeof n?.thumb === 'string' ? n.thumb : '', imageUrls));
       ops.push({
         sql: 'INSERT OR REPLACE INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         params: [
@@ -4386,7 +4381,7 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
           typeof n?.folder_id === 'string' ? n.folder_id : null,
           str(n?.title, NOTE_TITLE_MAX_CHARS),
           content,
-          toImageSchemeUrls(localizeImageRefs(str(n?.preview, NOTE_PREVIEW_MAX_CHARS), imageUrls)),
+          toImageSchemeUrls(fromPortableImageRefs(str(n?.preview, NOTE_PREVIEW_MAX_CHARS), imageUrls)),
           isThumbUrl(thumb) ? thumb.slice(0, THUMB_MAX_CHARS) : '',
           n?.pinned ? 1 : 0,
           str(n?.created_at, 100),
