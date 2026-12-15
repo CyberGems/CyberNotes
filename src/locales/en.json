@@ -1459,6 +1459,14 @@
     "notNow": "Not now",
     "saveName": "Save name"
   },
+  "lockToast": {
+    "caps": "Caps Lock",
+    "num": "Num Lock",
+    "scroll": "Scroll Lock",
+    "on": "On",
+    "off": "Off",
+    "settings": "Open toast settings"
+  },
   "errors": {
     "unexpected": "An unexpected error occurred. Details were saved to the log.",
     "dismiss": "Dismiss",

@@ -1459,6 +1459,14 @@
     "notNow": "Más tarde",
     "saveName": "Guardar nombre"
   },
+  "lockToast": {
+    "caps": "Bloq Mayús",
+    "num": "Bloq Num",
+    "scroll": "Bloq Despl",
+    "on": "Activado",
+    "off": "Desactivado",
+    "settings": "Abrir ajustes del aviso"
+  },
   "errors": {
     "unexpected": "Ocurrió un error inesperado. Los detalles se guardaron en el registro.",
     "dismiss": "Descartar",

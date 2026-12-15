@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { isToastActive, parseBooleanSetting, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, serializeToastKeys } from '../shared/toast';
+import { computeToastBounds, isToastActive, parseBooleanSetting, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyId } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -1140,6 +1140,7 @@ const lockKeyWatcher = new LockKeyWatcher({
       if (change.key === 'caps' && mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('global-caps-lock-changed', change.active);
       }
+      showLockKeyToast(change.key, change.active);
     }
   },
 });
@@ -2381,6 +2382,211 @@ ipcMain.on('tray-menu-ready', (event, rect) => {
   }
 });
 
+// ─── Lock keys toast overlay ────────────────────────────────────────────────
+// Always-on-top, focusless overlay that reports Caps/Num/Scroll lock changes
+// over any application. Styled after ModernFlyouts and themed with the app
+// tokens so it matches the three themes. The gear button opens Settings at the
+// toast card in General.
+let toastWin: BrowserWindow | null = null;
+let toastLoaded = false;
+let toastPendingPayload: Record<string, unknown> | null = null;
+let toastFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let toastFallbackMs = 2500;
+let suppressCapsOffToastUntil = 0;
+
+function getToastAssetPath(file: string): string {
+  return isDev
+    ? path.join(__dirname, '..', 'public', file)
+    : path.join(app.getAppPath(), 'dist', file);
+}
+
+function readLockKeyToastSettings() {
+  const read = (key: string): string | undefined =>
+    queryGet('SELECT value FROM settings WHERE key = ?', [key])?.value;
+  return {
+    enabled: parseToastEnabled(read('caps_lock_toast_enabled')),
+    keys: parseToastKeys(read('caps_lock_toast_keys')),
+    anchor: parseToastAnchor(read('caps_lock_toast_anchor')),
+    monitor: parseToastMonitor(read('caps_lock_toast_monitor')),
+    durationMs: parseToastDurationMs(read('caps_lock_toast_duration_ms')),
+    opacity: parseToastOpacity(read('caps_lock_toast_opacity')),
+    showSettingsButton: parseBooleanSetting(read('caps_lock_toast_show_settings_button'), true),
+    animations: parseBooleanSetting(read('caps_lock_toast_animations'), true),
+  };
+}
+
+function clearToastFallback(): void {
+  if (toastFallbackTimer) {
+    clearTimeout(toastFallbackTimer);
+    toastFallbackTimer = null;
+  }
+}
+
+// Safety net in case the toast renderer stops answering; it also covers a
+// hovered toast (the renderer pauses its own timer while the pointer is over
+// the card and tells main to pause this one too).
+function armToastFallback(durationMs: number): void {
+  toastFallbackMs = durationMs;
+  clearToastFallback();
+  toastFallbackTimer = setTimeout(() => {
+    toastFallbackTimer = null;
+    hideToastWindow();
+  }, Math.max(500, durationMs) + 30_000);
+}
+
+function ensureToastWin(): BrowserWindow {
+  if (toastWin && !toastWin.isDestroyed()) return toastWin;
+  toastLoaded = false;
+  const win = new BrowserWindow({
+    width: TOAST_WINDOW_WIDTH,
+    height: TOAST_WINDOW_HEIGHT,
+    show: false,
+    frame: false,
+    thickFrame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: false,
+    paintWhenInitiallyHidden: true,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: getToastAssetPath('toast-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  });
+  toastWin = win;
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  win.loadFile(getToastAssetPath('toast.html')).catch((error) => {
+    console.error('Failed to load the lock key toast window:', error);
+  });
+  win.webContents.once('did-finish-load', () => {
+    if (toastWin !== win || win.isDestroyed()) return;
+    toastLoaded = true;
+    if (toastPendingPayload) {
+      const payload = toastPendingPayload;
+      toastPendingPayload = null;
+      win.webContents.send('toast:show', payload);
+      win.showInactive();
+    }
+  });
+  win.on('closed', () => {
+    if (toastWin === win) {
+      toastWin = null;
+      toastLoaded = false;
+      toastPendingPayload = null;
+      clearToastFallback();
+    }
+  });
+  return win;
+}
+
+function hideToastWindow(): void {
+  clearToastFallback();
+  toastPendingPayload = null;
+  const win = toastWin;
+  if (win && !win.isDestroyed()) {
+    if (win.isVisible()) win.hide();
+    win.setIgnoreMouseEvents(true, { forward: true });
+  }
+}
+
+function destroyToastWindow(): void {
+  clearToastFallback();
+  toastPendingPayload = null;
+  const win = toastWin;
+  toastWin = null;
+  toastLoaded = false;
+  if (win && !win.isDestroyed()) win.destroy();
+}
+
+function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean } = {}): void {
+  const settings = readLockKeyToastSettings();
+  if (!options.force) {
+    if (!settings.enabled || !settings.keys.includes(key)) return;
+    if (key === 'caps' && !active && Date.now() < suppressCapsOffToastUntil) return;
+  }
+  const display = settings.monitor === 'primary'
+    ? screen.getPrimaryDisplay()
+    : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const bounds = computeToastBounds(
+    display.workArea,
+    { width: TOAST_WINDOW_WIDTH, height: TOAST_WINDOW_HEIGHT },
+    settings.anchor,
+  );
+  const appearance = readAppearanceSettings();
+  const payload = {
+    key,
+    active,
+    labels: TRANSLATIONS[appearance.language].lockToast,
+    themeVars: appearance.vars,
+    colorScheme: appearance.colorScheme,
+    anchor: settings.anchor,
+    durationMs: settings.durationMs,
+    opacity: settings.opacity,
+    showSettingsButton: settings.showSettingsButton,
+    animations: settings.animations,
+  };
+  const win = ensureToastWin();
+  if (!win.isDestroyed()) {
+    win.setBounds(bounds);
+    if (toastLoaded) {
+      win.webContents.send('toast:show', payload);
+      win.showInactive();
+    } else {
+      toastPendingPayload = payload;
+    }
+  }
+  armToastFallback(settings.durationMs);
+}
+
+function openLockToastSettings(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  // While the session is locked, just bring the app (lock screen) forward;
+  // Settings can be opened after unlocking.
+  const locked = shouldLockBeforeShow();
+  restoreWindow();
+  if (!locked) {
+    mainWindow.webContents.send('open-settings', 'general', 'caps-lock-toast');
+  }
+}
+
+ipcMain.on('toast:hidden', (event) => {
+  if (toastWin && !toastWin.isDestroyed() && event.sender === toastWin.webContents) {
+    hideToastWindow();
+  }
+});
+
+ipcMain.on('toast:set-interactive', (event, interactive: boolean) => {
+  if (!toastWin || toastWin.isDestroyed() || event.sender !== toastWin.webContents) return;
+  toastWin.setIgnoreMouseEvents(!interactive, { forward: true });
+  if (interactive) clearToastFallback();
+  else if (toastWin.isVisible()) armToastFallback(toastFallbackMs);
+});
+
+ipcMain.on('toast:open-settings', (event) => {
+  if (!toastWin || toastWin.isDestroyed() || event.sender !== toastWin.webContents) return;
+  hideToastWindow();
+  openLockToastSettings();
+});
+
+ipcMain.handle('toast:preview', (_e: any, key?: string, active?: boolean) => {
+  const safeKey: LockKeyId = key === 'num' || key === 'scroll' ? key : 'caps';
+  showLockKeyToast(safeKey, typeof active === 'boolean' ? active : true, { force: true });
+  return true;
+});
+
 const MAIN_WINDOW_MIN_WIDTH = 840;
 const MAIN_WINDOW_MIN_HEIGHT = 560;
 const MAIN_WINDOW_HORIZONTAL_MARGIN = 48;
@@ -2588,6 +2794,9 @@ function createWindow() {
     if (placementEndTimer) clearTimeout(placementEndTimer);
     screen.removeListener('display-metrics-changed', onDisplayMetricsChanged);
     screen.removeListener('display-removed', onDisplayRemoved);
+    // The hidden toast window must not keep the process alive after the main
+    // window is gone (window-all-closed never fires while it exists).
+    destroyToastWindow();
   });
 
   // A window moved onto a smaller display needs a smaller native minimum too.
@@ -2889,6 +3098,9 @@ ipcMain.handle('clipboard:writeImage', async (_e: any, url: string) => {
 });
 ipcMain.handle('unlock-caps-lock', async () => {
   if (process.platform !== 'win32') return false;
+  // The editor shows its own "auto-unlocked" toast for this transition, so the
+  // generic Caps Lock Off toast is skipped to avoid two notifications.
+  suppressCapsOffToastUntil = Date.now() + 2500;
   const state = await lockKeysWorker.run('UNLOCK_CAPS');
   if (state) return true;
   return new Promise((resolve) => {
@@ -3651,6 +3863,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   }
   if (key === 'caps_lock_sound_scope' || key.startsWith('caps_lock_toast_')) {
     syncLockKeyWatcher();
+    if (key.startsWith('caps_lock_toast_') && !isLockKeyToastConfigured()) hideToastWindow();
   }
   if (key === 'auto_check_updates') {
     setAutoUpdate(value === 'true');
@@ -4791,6 +5004,7 @@ if (!gotTheLock) {
       autoBackupTimer = null;
     }
     lockKeyWatcher.stop();
+    destroyToastWindow();
     lockKeysWorker.dispose();
     // WAL ya persistió todo; cerrar limpio hace checkpoint final.
     try { db?.close(); } catch { /* no bloquear la salida */ }

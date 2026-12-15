@@ -222,7 +222,8 @@ declare global {
       onContextMenuData: (callback: (data: any) => void) => () => void;
       onSettingChanged: (callback: (data: { key: string, value: string }) => void) => () => void;
       onGlobalCapsLockChanged: (callback: (active: boolean) => void) => () => void;
-      onOpenSettings: (callback: (tab?: string) => void) => () => void;
+      onOpenSettings: (callback: (tab?: string, focus?: string) => void) => () => void;
+      previewLockKeyToast: (key?: string, active?: boolean) => Promise<boolean>;
       onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
       onOpenTrayPin: (callback: () => void) => () => void;
       openTaskbarSettings: () => Promise<{ success: boolean; method: 'native' | 'uri' }>;

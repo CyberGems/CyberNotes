@@ -1,0 +1,14 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('lockToast', {
+  onShow: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on('toast:show', handler);
+    return () => ipcRenderer.removeListener('toast:show', handler);
+  },
+  hidden: () => ipcRenderer.send('toast:hidden'),
+  openSettings: () => ipcRenderer.send('toast:open-settings'),
+  setInteractive: (interactive) => ipcRenderer.send('toast:set-interactive', !!interactive),
+});
