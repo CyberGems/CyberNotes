@@ -3,7 +3,7 @@ import { Lock, Eye, EyeOff, Minus, X, CaseSensitive } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { EnterGlyph } from './ModalActions';
-import Tooltip from './Tooltip';
+import Tooltip, { TooltipShortcut } from './Tooltip';
 import WelcomeGreeting from './WelcomeGreeting';
 
 interface Props {
@@ -307,17 +307,28 @@ export default function LockScreen({
         }}
       >
         <div data-no-drag style={noDragStyle}>
-          <Tooltip placement="bottom" label={t.lockScreen.minimize}>
+          <Tooltip placement="bottom" label={
+            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+              <span>{t.lockScreen.minimize}</span>
+              <TooltipShortcut>Win+↓</TooltipShortcut>
+            </span>
+          }>
             <button
               type="button"
               className="btn-icon"
               onClick={() => window.cyberNotesAPI.windowMinimize()}
+              aria-label={t.lockScreen.minimize}
               style={{ width: 28, height: 28 }}
             >
               <Minus size={12} />
             </button>
           </Tooltip>
-          <Tooltip placement="bottom" label={isMaximized ? (TRANSLATIONS[language].lockScreen.restore) : t.lockScreen.maximize}>
+          <Tooltip placement="bottom" label={
+            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+              <span>{isMaximized ? (TRANSLATIONS[language].lockScreen.restore) : t.lockScreen.maximize}</span>
+              <TooltipShortcut>{isMaximized ? 'Win+↓' : 'Win+↑'}</TooltipShortcut>
+            </span>
+          }>
             <button
               type="button"
               className="btn-icon"
