@@ -91,6 +91,14 @@ describe('suite themes', () => {
     expect(light['--block-border']).not.toBe(light['--border']);
   });
 
+  it('tints the light note list column between the sidebar and the editor', () => {
+    const light = getThemeVars('light');
+    expect(light['--bg-notelist']).toBe('#f6f7fb');
+    expect(light['--bg-notelist']).not.toBe(light['--bg-editor']);
+    expect(light['--bg-notelist']).not.toBe(light['--bg-sidebar']);
+    expect(light['--bg-notelist-glass']).toBe('rgba(246,247,251,0.7)');
+  });
+
   it.each([0, 50, 100])('keeps the original fixed CyberNotes control colors at intensity %s', intensity => {
     const vars = getThemeVars('cyber-dark', intensity);
     expect(vars['--switch-off-bg']).toBe('#5e6672');

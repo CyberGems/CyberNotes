@@ -217,7 +217,7 @@ export const THEMES: ThemeColors[] = [
     vars: {
       '--bg-app': '#f4f5f9',
       '--bg-sidebar': '#e8eaf2',
-      '--bg-notelist': '#ffffff',
+      '--bg-notelist': '#f6f7fb',
       '--bg-editor': '#ffffff',
       '--bg-surface': '#ffffff',
       '--bg-hover': '#f0f2f6',
@@ -242,7 +242,7 @@ export const THEMES: ThemeColors[] = [
       '--scrollbar-track': '#e8eaf2',
       '--scrollbar-thumb': '#838793',
       '--bg-sidebar-glass': 'rgba(232,234,242,0.8)',
-      '--bg-notelist-glass': 'rgba(255,255,255,0.7)',
+      '--bg-notelist-glass': 'rgba(246,247,251,0.7)',
       '--bg-editor-glass': 'rgba(255,255,255,0.6)',
       '--update-rgb': '0,102,112',
       '--gutter-bg': '#f3f5fa',
