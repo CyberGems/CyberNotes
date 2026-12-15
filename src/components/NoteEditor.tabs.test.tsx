@@ -309,7 +309,7 @@ describe('NoteEditor tab hydration', () => {
     expect(props.onSave).not.toHaveBeenCalled();
   });
 
-  it('overflows a single-row toolbar into More on resize without changing toolbar preferences', async () => {
+  it('rebalances on resize without changing toolbar preferences or moving More out of order', async () => {
     const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
     vi.stubGlobal('ResizeObserver', class {
       entry: typeof observers[number];
@@ -334,19 +334,18 @@ describe('NoteEditor tab hydration', () => {
       await act(async () => root!.render(<NoteEditor {...props} />));
       const toolbar = container!.querySelector<HTMLElement>('.formatting-toolbar')!;
       const units = () => [...toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit]')];
+      const activeBreaks = () => [...toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-break]')].filter(element => element.style.display === 'block');
       const badge = () => container!.querySelector('[aria-label="Más controles del editor"]')?.textContent?.trim();
-      // Anchos del mock: 120 + 30 por unidad. A 550px (reserva del disparador
-      // "Más": 30) caben 14 controles; desbordan 14 + los 2 ocultos a mano.
-      expect(badge()).toBe('16');
-      expect(units()).toHaveLength(15);
+      expect(activeBreaks()).toHaveLength(1);
       expect(units()[units().length - 1]?.querySelector('[aria-label="Más controles del editor"]')).not.toBeNull();
       const update = async () => act(async () => {
         observers.filter(observer => observer.targets.includes(toolbar)).forEach(observer => observer.callback([], {} as ResizeObserver));
         vi.advanceTimersToNextFrame();
       });
-      width = 2000; await update(); expect(badge()).toBe('2'); expect(units()).toHaveLength(29);
-      width = 200; await update(); expect(badge()).toBe('28'); expect(units()).toHaveLength(3);
-      width = 550; await update(); expect(badge()).toBe('16');
+      width = 2000; await update(); expect(activeBreaks()).toHaveLength(0); expect(badge()).toBe('2');
+      // Angosto: dos filas completas y el resto en Más, nunca una tercera fila.
+      width = 200; await update(); expect(activeBreaks()).toHaveLength(1); expect(units()).toHaveLength(9); expect(badge()).toBe('22');
+      width = 550; await update(); expect(activeBreaks()).toHaveLength(1); expect(units()).toHaveLength(29); expect(badge()).toBe('2');
       expect(changed).not.toHaveBeenCalled();
     } finally {
       if (descriptor) Object.defineProperty(Element.prototype, 'clientWidth', descriptor);
@@ -426,6 +425,24 @@ describe('NoteEditor tab hydration', () => {
     expect(exportMenu.style.width).toBe('300px');
     await press(exportButton);
     expect(exportButton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes a dropdown opened from More on an outside click without reopening it', async () => {
+    await act(async () => root!.render(<NoteEditor language="es" note={note} hiddenToolbarIds={['table']}
+      onSave={vi.fn()} onCreateNote={vi.fn()} layoutMode={1} onToggleLayout={vi.fn()} showFloatingToolbar={false} />));
+    await act(async () => container!.querySelector<HTMLButtonElement>('[aria-label="Más controles del editor"]')!.click());
+    const table = document.querySelector<HTMLButtonElement>('[data-more-menu] [data-word-combo="table"]')!;
+    expect(table).not.toBeNull();
+    await act(async () => table.click());
+    const dropdown = () => document.querySelector('[data-word-menu]:not([data-more-menu]):not([data-word-menu-overlay])');
+    expect(dropdown()).not.toBeNull();
+    const overlay = document.querySelector<HTMLElement>('[data-word-menu-overlay="true"]')!;
+    await act(async () => {
+      overlay.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      overlay.click();
+    });
+    expect(dropdown()).toBeNull();
+    expect(document.querySelector('[data-more-menu]')).toBeNull();
   });
 
   it('keeps More open while using a nested font menu in its portal', async () => {

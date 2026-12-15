@@ -32,6 +32,7 @@ import { ImageCaret } from '../utils/imageCaret';
 import { cutSelectedImage } from '../utils/editorClipboard';
 import { removeSelectedImage } from '../utils/editorImages';
 import { createMinimapMirror, getMinimapGeometry } from '../utils/minimap';
+import { layoutToolbar } from '../utils/balanceToolbar';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
@@ -847,6 +848,7 @@ export function SpellCheckSelect({ language }: { language: Language }) {
         <>
           <div
             data-word-menu="true"
+            data-word-menu-overlay="true"
             style={{ position: 'fixed', inset: 0, zIndex: WORD_MENU_OVERLAY_Z }}
             onClick={() => setOpen(false)}
           />
@@ -1040,7 +1042,7 @@ export function WordFontFamilySelect({
     ?? ((!editor?.view.hasFocus() && lastMatchedRef.current) || baseFontName);
   const t = TRANSLATIONS[language];
   // Ancho reservado estilo Word (nada salta al cambiar de fuente); el mini mantiene 76 fijos.
-  const buttonWidth: number = compact ? 76 : 140;
+  const buttonWidth: number = compact ? 76 : 130;
 
   if (!editor) return null;
   const trigger = (
@@ -1086,6 +1088,7 @@ export function WordFontFamilySelect({
         <>
           <div
             data-word-menu="true"
+            data-word-menu-overlay="true"
             style={{ position: 'fixed', inset: 0, zIndex: WORD_MENU_OVERLAY_Z }}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setOpen(false)}
@@ -1270,6 +1273,7 @@ export function WordFontSizeSelect({
         <>
           <div
             data-word-menu="true"
+            data-word-menu-overlay="true"
             style={{ position: 'fixed', inset: 0, zIndex: WORD_MENU_OVERLAY_Z }}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setOpen(false); setDraft(null); }}
@@ -1482,7 +1486,7 @@ export function ChangeCaseSelect({
       aria-label={TRANSLATIONS[language].editor.changeCase}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        height: 30, padding: '0 8px',
+        height: 30, padding: '0 5px',
         background: open ? 'var(--accent-dim)' : 'var(--bg-surface)',
         border: open ? '1px solid var(--accent)' : '1px solid var(--border)',
         borderRadius: 6, cursor: 'pointer', color: 'var(--text-muted)',
@@ -1502,6 +1506,7 @@ export function ChangeCaseSelect({
         <>
           <div
             data-word-menu="true"
+            data-word-menu-overlay="true"
             style={{ position: 'fixed', inset: 0, zIndex: WORD_MENU_OVERLAY_Z }}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setOpen(false)}
@@ -1558,7 +1563,7 @@ export function TableSelect({
       onClick={() => setOpen((v) => !v)}
       className={`btn-icon toolbar-btn word-combo${active || open ? ' is-active' : ''}`}
       aria-label={TRANSLATIONS[language].editor.insertTable}
-      style={{ height: 30, padding: '6px 8px' }}
+      style={{ height: 30, padding: '5px 5px' }}
     >
       <TableIcon size={15} />
     </button>
@@ -1575,6 +1580,7 @@ export function TableSelect({
         <>
           <div
             data-word-menu="true"
+            data-word-menu-overlay="true"
             style={{ position: 'fixed', inset: 0, zIndex: WORD_MENU_OVERLAY_Z }}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setOpen(false)}
@@ -1817,7 +1823,7 @@ export function VideoSelect({
       onClick={() => setModalOpen(true)}
       className={`btn-icon toolbar-btn word-combo${active ? ' is-active' : ''}`}
       aria-label={TRANSLATIONS[language].editor.insertVideo}
-      style={{ height: 30, padding: '6px 8px' }}
+      style={{ height: 30, padding: '5px 5px' }}
     >
       <MonitorPlay size={15} />
     </button>
@@ -3100,12 +3106,12 @@ export default function NoteEditor({
   const moreMenuStyle = useWordMenuPosition(showMoreMenu, moreMenuAnchorRef, { dropUp: false, minWidth: 240, align: 'right', maxHeight: 320 });
   const [toolbarMenu, setToolbarMenu] = useState<{ x: number; y: number; id: ToolbarItemId; inMore: boolean } | null>(null);
   const hiddenToolbarSet = useMemo(() => new Set(hiddenToolbarIds.filter(isToolbarItemId)), [hiddenToolbarIds]);
-  // Desbordamiento por ancho: controles que no caben en una fila pasan a
-  // "Más" sin tocar las preferencias guardadas del usuario.
-  const [toolbarOverflowIds, setToolbarOverflowIds] = useState<ToolbarItemId[]>([]);
+  // Desbordamiento solo como último recurso: si los controles no caben en dos
+  // filas, los sobrantes pasan a "Más" en lugar de crear una tercera fila.
+  const [toolbarOverflowCount, setToolbarOverflowCount] = useState(0);
+  const [toolbarBreakIndex, setToolbarBreakIndex] = useState<number | null>(null);
   const toolbarUnitWidthsRef = useRef(new Map<ToolbarItemId, number>());
   const toolbarWidthScaleRef = useRef(uiScale);
-  const overflowToolbarSet = useMemo(() => new Set(toolbarOverflowIds), [toolbarOverflowIds]);
 
   const openToolbarMenu = useCallback((e: React.MouseEvent, id: ToolbarItemId, inMore: boolean) => {
     e.preventDefault();
@@ -3191,7 +3197,10 @@ export default function NoteEditor({
     const onDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && moreMenuAnchorRef.current?.contains(target)) return;
-      if (target?.closest?.('[data-toolbar-menu],[data-more-menu],[data-word-menu]')) return;
+      // Los menús desplegables (y su overlay) viven en un portal: interactuar
+      // con ellos mantiene abierto "Más"; el overlay sí cuenta como fuera.
+      if (target?.closest?.('[data-toolbar-menu],[data-more-menu]')) return;
+      if (target?.closest?.('[data-word-menu]') && !target.closest?.('[data-word-menu-overlay]')) return;
       setToolbarMenu(null);
       setShowMoreMenu(false);
     };
@@ -5357,6 +5366,15 @@ export default function NoteEditor({
     : [`${t.editor.saved} 10:00 PM`, t.editor.unsavedChanges, t.editor.saveError]
   ).reduce((widest, label) => (label.length > widest.length ? label : widest));
 
+  const visibleToolbarIds = useMemo(
+    () => TOOLBAR_GROUPS.flat().filter((gid) => !hiddenToolbarSet.has(gid)),
+    [hiddenToolbarSet],
+  );
+  const keptToolbarCount = Math.max(0, visibleToolbarIds.length - Math.min(toolbarOverflowCount, visibleToolbarIds.length));
+  const overflowToolbarSet = useMemo(
+    () => new Set(visibleToolbarIds.slice(keptToolbarCount)),
+    [visibleToolbarIds, keptToolbarCount],
+  );
   const renderedToolbarGroups = TOOLBAR_GROUPS
     .map((group) => group.filter((gid) => !hiddenToolbarSet.has(gid) && !overflowToolbarSet.has(gid)))
     .filter((group) => group.length > 0);
@@ -5524,9 +5542,7 @@ export default function NoteEditor({
   const formattingToolbarRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const toolbar = formattingToolbarRef.current;
-    if (!toolbar || !editor || typeof ResizeObserver === 'undefined') return;
-    // Al cambiar la escala, los anchos medidos ya no valen: se descartan y
-    // los controles desbordados re-entran para medirse de nuevo.
+    if (!toolbar || !editor) return;
     if (toolbarWidthScaleRef.current !== uiScale) {
       toolbarWidthScaleRef.current = uiScale;
       toolbarUnitWidthsRef.current.clear();
@@ -5541,31 +5557,12 @@ export default function NoteEditor({
         const id = unit.dataset.toolbarId as ToolbarItemId;
         if (id) widths.set(id, unit.getBoundingClientRect().width);
       });
-      const moreAnchorWidth = moreMenuAnchorRef.current?.getBoundingClientRect().width ?? 0;
-      const reserve = hiddenToolbarSet.size > 0 || toolbarOverflowIds.length > 0
-        ? moreAnchorWidth + (moreAnchorWidth > 0 ? gap : 0)
-        : 0;
-      const limit = available - reserve;
-      const nextOverflow: ToolbarItemId[] = [];
-      let used = 0;
-      let overflowing = false;
-      for (const gid of TOOLBAR_GROUPS.flat()) {
-        if (hiddenToolbarSet.has(gid)) continue;
-        if (overflowing) {
-          nextOverflow.push(gid);
-          continue;
-        }
-        const width = widths.get(gid) ?? 0;
-        const nextUsed = used === 0 ? width : used + gap + width;
-        if (used > 0 && nextUsed > limit) {
-          overflowing = true;
-          nextOverflow.push(gid);
-        } else {
-          used = nextUsed;
-        }
-      }
-      setToolbarOverflowIds(prev =>
-        prev.length === nextOverflow.length && prev.every((id, i) => id === nextOverflow[i]) ? prev : nextOverflow);
+      const allWidths = visibleToolbarIds.map((id) => widths.get(id) ?? 0);
+      const moreWidth = moreMenuAnchorRef.current?.getBoundingClientRect().width || 27;
+      const layout = layoutToolbar(allWidths, available, gap, moreWidth, hiddenToolbarSet.size > 0);
+      const nextOverflow = visibleToolbarIds.length - layout.visibleCount;
+      setToolbarOverflowCount((prev) => (prev === nextOverflow ? prev : nextOverflow));
+      setToolbarBreakIndex((prev) => (prev === layout.breakIndex ? prev : layout.breakIndex));
     };
     update();
     let frame = 0;
@@ -5575,7 +5572,19 @@ export default function NoteEditor({
     observer.observe(toolbar);
     toolbar.querySelectorAll(':scope > [data-formatting-unit]').forEach(unit => observer.observe(unit));
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
-  }, [editor, note?.id, hiddenToolbarIds, uiScale, toolbarOverflowIds, hiddenToolbarSet]);
+  }, [editor, note?.id, hiddenToolbarIds, hiddenToolbarSet, visibleToolbarIds, uiScale, toolbarOverflowCount]);
+
+  useLayoutEffect(() => {
+    const toolbar = formattingToolbarRef.current;
+    if (!toolbar) return;
+    const units = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-unit]'));
+    const breaks = Array.from(toolbar.querySelectorAll<HTMLElement>(':scope > [data-formatting-break]'));
+    breaks.forEach((element, index) => {
+      const display = index === toolbarBreakIndex ? 'block' : 'none';
+      if (element.style.display !== display) element.style.display = display;
+      units[index]?.classList.toggle('is-row-start', index === toolbarBreakIndex);
+    });
+  }, [toolbarBreakIndex, toolbarOverflowCount, hiddenToolbarIds, editor, note?.id, uiScale]);
 
   const noteTabs = (
     <>
@@ -6412,6 +6421,7 @@ export default function NoteEditor({
             <>
               {renderedToolbarGroups.map((group, gi) => group.map((gid, index) => (
                 <Fragment key={gid}>
+                  <div data-formatting-break style={{ display: 'none' }} aria-hidden="true" />
                   <div data-formatting-unit data-toolbar-id={gid} className="formatting-toolbar-unit">
                     {gi > 0 && index === 0 && <div className="formatting-toolbar-divider" aria-hidden="true" />}
                     {renderToolbarControl(gid)}
@@ -6421,6 +6431,7 @@ export default function NoteEditor({
 
               {moreToolbarItems.length > 0 && (
                 <>
+                <div data-formatting-break style={{ display: 'none' }} aria-hidden="true" />
                 <div data-formatting-unit className="formatting-toolbar-unit" style={{ position: 'relative' }}>
                   {(() => {
                     const moreTipOff = !!toolbarMenu || showMoreMenu;
@@ -6458,6 +6469,10 @@ export default function NoteEditor({
                         data-word-menu="true"
                         style={{
                         ...moreMenuStyle,
+                        // Igual que el overlay de los desplegables: si uno se
+                        // abre desde aquí, el overlay queda por encima y un
+                        // clic fuera cierra ambos.
+                        zIndex: WORD_MENU_OVERLAY_Z,
                         overflowY: 'auto', padding: 6,
                         borderRadius: 10, background: 'rgba(var(--editor-menu-rgb, 10,10,18), 0.97)',
                         border: '1px solid var(--border)', boxShadow: 'var(--shadow-elevated, 0 10px 28px rgba(0, 0, 0, 0.5))',
@@ -6471,6 +6486,10 @@ export default function NoteEditor({
                             tabIndex={-1}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={(e) => {
+                              // Los portales (menús desplegables y su overlay)
+                              // burbujean por el árbol React: un clic fuera de
+                              // esta fila no debe reenviarse al control.
+                              if (!e.currentTarget.contains(e.target as Node)) return;
                               // Clic en la etiqueta o el relleno: reenvía al control.
                               // Clics directos sobre el control se dejan pasar.
                               if ((e.target as HTMLElement).closest('button, input, select, textarea, a')) return;
@@ -6542,6 +6561,7 @@ export default function NoteEditor({
                 {toolbarItemLabel(toolbarMenu.id)}
               </div>
               {toolbarMenu.inMore ? (
+                hiddenToolbarSet.has(toolbarMenu.id) ? (
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
@@ -6556,6 +6576,7 @@ export default function NoteEditor({
                   <Eye size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
                   <span>{TRANSLATIONS[language].editor.showInToolbar}</span>
                 </button>
+                ) : null
               ) : (
                 <button
                   type="button"
@@ -7480,6 +7501,7 @@ export default function NoteEditor({
         <>
           <div
             data-word-menu="true"
+            data-word-menu-overlay="true"
             style={{ position: 'fixed', inset: 0, zIndex: WORD_MENU_OVERLAY_Z }}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setVideoMenu(null)}
