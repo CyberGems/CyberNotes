@@ -54,11 +54,12 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
     ipcRenderer.on('global-caps-lock-changed', listener);
     return () => ipcRenderer.removeListener('global-caps-lock-changed', listener);
   },
-  onOpenSettings: (callback: (tab?: string) => void) => {
-    const listener = (_e: any, tab?: string) => callback(tab);
+  onOpenSettings: (callback: (tab?: string, focus?: string) => void) => {
+    const listener = (_e: any, tab?: string, focus?: string) => callback(tab, focus);
     ipcRenderer.on('open-settings', listener);
     return () => ipcRenderer.removeListener('open-settings', listener);
   },
+  previewLockKeyToast: (key?: string, active?: boolean) => ipcRenderer.invoke('toast:preview', key, active),
   onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => {
     const listener = (_e: any, opts?: { checkUpdates?: boolean }) => callback(opts);
     ipcRenderer.on('open-about', listener);

@@ -1459,6 +1459,14 @@
     "notNow": "Non ora",
     "saveName": "Salva nome"
   },
+  "lockToast": {
+    "caps": "Bloc Maiusc",
+    "num": "Bloc Num",
+    "scroll": "Bloc Scorr",
+    "on": "Attivo",
+    "off": "Disattivo",
+    "settings": "Apri impostazioni dell'avviso"
+  },
   "errors": {
     "unexpected": "Si è verificato un errore imprevisto. I dettagli sono stati salvati nel log.",
     "dismiss": "Ignora",

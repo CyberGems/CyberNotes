@@ -1459,6 +1459,14 @@
     "notNow": "Jetzt nicht",
     "saveName": "Namen speichern"
   },
+  "lockToast": {
+    "caps": "Feststelltaste",
+    "num": "Num Lock",
+    "scroll": "Rollen",
+    "on": "Ein",
+    "off": "Aus",
+    "settings": "Toast-Einstellungen öffnen"
+  },
   "errors": {
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Die Details wurden im Protokoll gespeichert.",
     "dismiss": "Verwerfen",

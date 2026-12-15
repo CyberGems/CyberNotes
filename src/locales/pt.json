@@ -1459,6 +1459,14 @@
     "notNow": "Agora não",
     "saveName": "Salvar nome"
   },
+  "lockToast": {
+    "caps": "Caps Lock",
+    "num": "Num Lock",
+    "scroll": "Scroll Lock",
+    "on": "Ativado",
+    "off": "Desativado",
+    "settings": "Abrir configurações do aviso"
+  },
   "errors": {
     "unexpected": "Ocorreu um erro inesperado. Os detalhes foram salvos no log.",
     "dismiss": "Dispensar",

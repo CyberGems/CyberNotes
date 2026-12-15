@@ -399,11 +399,11 @@ export default function MainApp({
       if (data.key === 'close_to_tray') setCloseToTray(data.value === 'true');
     });
 
-    const unregisterOpenSettings = window.cyberNotesAPI.onOpenSettings((tab?: string) => {
+    const unregisterOpenSettings = window.cyberNotesAPI.onOpenSettings((tab?: string, focus?: string) => {
       if (tab === 'general' || tab === 'appearance' || tab === 'security' || tab === 'maintenance') {
         setSettingsTab(tab);
       }
-      setSettingsFocus(null);
+      setSettingsFocus(typeof focus === 'string' && /^[a-z0-9-]{1,64}$/.test(focus) ? focus : null);
       setShowSettings(true);
     });
 

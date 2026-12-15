@@ -1459,6 +1459,14 @@
     "notNow": "Pas maintenant",
     "saveName": "Enregistrer le nom"
   },
+  "lockToast": {
+    "caps": "Verr. Maj",
+    "num": "Verr. Num",
+    "scroll": "Arrêt défil",
+    "on": "Activé",
+    "off": "Désactivé",
+    "settings": "Ouvrir les paramètres de la notification"
+  },
   "errors": {
     "unexpected": "Une erreur inattendue s’est produite. Les détails ont été enregistrés dans le journal.",
     "dismiss": "Ignorer",
