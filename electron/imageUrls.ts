@@ -48,6 +48,31 @@ export function fromPortableImageRefs(text: string, imageUrls: Map<string, strin
   return text.replace(/(?<![\w/-])images\/([A-Za-z0-9][A-Za-z0-9._-]*)/g, (match, name: string) => imageUrls.get(name) || match);
 }
 
+const SAFE_EXTERNAL_URL_RE = /^https?:\/\/[^\s]+$/i;
+
+/**
+ * Normalizes an image setting imported from a JSON backup (for example
+ * settings.bg_image): portable images/<name> references become app-scheme URLs.
+ * Accepts the app scheme, data:image/ and http(s) URLs; returns null for any
+ * other value so the current setting is left untouched.
+ */
+export function normalizeImportedImageValue(
+  value: unknown,
+  imageUrls: Map<string, string>,
+  maxLength: number,
+): string | null {
+  if (typeof value !== 'string' || value.length > maxLength) return null;
+  const localized = toImageSchemeUrls(fromPortableImageRefs(value, imageUrls));
+  if (localized === '') return '';
+  if (localized.startsWith(IMAGE_SCHEME_PREFIX)) {
+    // Missing embedded images keep the portable ref, which is not a usable URL.
+    return parseImageUrl(localized) ? localized : null;
+  }
+  if (localized.startsWith('data:image/')) return localized;
+  if (SAFE_EXTERNAL_URL_RE.test(localized)) return localized;
+  return null;
+}
+
 /** Extracts the file name from a cybernotes-image://images/<name> URL. */
 export function parseImageUrl(url: string): string | null {
   if (typeof url !== 'string') return null;

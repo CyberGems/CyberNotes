@@ -27,7 +27,7 @@ import { LockKeysWorker } from './lockKeys';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
-import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, fromPortableImageRefs, hasLegacyImageUrls, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
+import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, fromPortableImageRefs, hasLegacyImageUrls, normalizeImportedImageValue, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -4283,17 +4283,19 @@ ipcMain.handle('document:print', async (_e: any, payload: { title?: string; html
 });
 
 // -- Import/Export / Respaldo unificado en JSON v2 --
-// Un mismo formato para todo: notas, carpetas, días de uso y las imágenes
-// embebidas en base64 en el mapa "images". Los refs cybernotes-image://images/x
-// (o los legacy file:///.../images/x) se reescriben a la forma relativa
-// images/x para que el archivo sea portable entre equipos y carpetas. Sirve
-// para el export manual, los respaldos automáticos y la restauración.
+// Un mismo formato para todo: notas, carpetas, días de uso, la imagen de fondo
+// (settings.bg_image) y las imágenes embebidas en base64 en el mapa "images".
+// Los refs cybernotes-image://images/x (o los legacy file:///.../images/x) se
+// reescriben a la forma relativa images/x para que el archivo sea portable
+// entre equipos y carpetas. Sirve para el export manual, los respaldos
+// automáticos y la restauración.
 
 type ExportPayload = {
   folders: any[];
   notes: any[];
   usage_days: any[];
   images: Record<string, string>;
+  settings?: { bg_image?: string };
   version: number;
 };
 
@@ -4322,7 +4324,12 @@ function buildExportPayload(): ExportPayload {
     n.thumb = portablizeImageRefs(n.thumb);
   }
 
-  return { folders, notes, usage_days: usageDays, images, version: 2 };
+  const payload: ExportPayload = { folders, notes, usage_days: usageDays, images, version: 2 };
+  const bgRow = queryGet("SELECT value FROM settings WHERE key = 'bg_image'");
+  if (bgRow && typeof bgRow.value === 'string' && bgRow.value) {
+    payload.settings = { bg_image: portablizeImageRefs(bgRow.value) };
+  }
+  return payload;
 }
 
 /** Decodifica el mapa "images" a archivos reales en imagesPath: nombre -> URL de la app. */
@@ -4353,10 +4360,19 @@ function materializeEmbeddedImages(data: any): Map<string, string> {
 }
 
 /**
+ * Normaliza el bg_image de un respaldo: portable images/<name> → esquema de la
+ * app. Devuelve null si el valor no es una referencia de imagen admitida.
+ */
+function normalizeImportedBgImage(value: unknown, imageUrls: Map<string, string>): string | null {
+  return normalizeImportedImageValue(value, imageUrls, SETTINGS_MAX_VALUE_LENGTH);
+}
+
+/**
  * Aplica un payload JSON a la base de datos.
  * merge: inserta/actualiza sin borrar lo actual (Importar).
  * replace: deja notas, carpetas, borradores y uso tal cual el respaldo
- * (Restaurar); ajustes, contraseña e historial de versiones no se tocan.
+ * (Restaurar); ajustes, contraseña e historial de versiones no se tocan,
+ * salvo el fondo bg_image cuando el respaldo lo incluye.
  */
 function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean; error?: string } {
   try {
@@ -4412,6 +4428,16 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
     // Imported data replaces the saved baseline, so existing drafts could no longer
     // be safely associated with their original versions.
     ops.push({ sql: 'DELETE FROM note_drafts' });
+    // Optional background image from the backup; older backups omit settings.
+    const backupBgImage = (data as any)?.settings && typeof (data as any).settings === 'object'
+      ? (data as any).settings.bg_image
+      : undefined;
+    if (backupBgImage !== undefined) {
+      const bgImage = normalizeImportedBgImage(backupBgImage, imageUrls);
+      if (bgImage !== null) {
+        ops.push({ sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['bg_image', bgImage] });
+      }
+    }
     // Uso: fusionar días válidos (fecha real + aperturas sanas, con tope).
     // Si el usuario lo tiene desactivado, no resucitar historial importado.
     const usageEnabledRow = queryGet('SELECT value FROM settings WHERE key = ?', ['usage_stats_enabled']);

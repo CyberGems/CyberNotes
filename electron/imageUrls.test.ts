@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   fromPortableImageRefs,
   hasLegacyImageUrls,
+  normalizeImportedImageValue,
   parseImageUrl,
   toImageSchemeUrls,
   toPortableImageRefs,
@@ -63,6 +64,22 @@ describe('attached image URLs', () => {
     expect(fromPortableImageRefs(portable, new Map())).toBe(portable);
     // Already canonical references are not rewritten a second time.
     expect(fromPortableImageRefs(stored, urls)).toBe(stored);
+  });
+
+  it('normalizes an imported image setting and rejects unusable values', () => {
+    const urls = new Map([['bg.png', 'cybernotes-image://images/bg.png']]);
+    expect(normalizeImportedImageValue('images/bg.png', urls, 100_000)).toBe('cybernotes-image://images/bg.png');
+    expect(normalizeImportedImageValue('cybernotes-image://images/bg.png', new Map(), 100_000))
+      .toBe('cybernotes-image://images/bg.png');
+    expect(normalizeImportedImageValue('', urls, 100_000)).toBe('');
+    expect(normalizeImportedImageValue('data:image/png;base64,AAAA', urls, 100_000)).toBe('data:image/png;base64,AAAA');
+    expect(normalizeImportedImageValue('https://example.com/bg.jpg', urls, 100_000)).toBe('https://example.com/bg.jpg');
+    // Missing embedded images, unsafe URLs, oversized values and wrong types are rejected.
+    expect(normalizeImportedImageValue('images/missing.png', urls, 100_000)).toBeNull();
+    expect(normalizeImportedImageValue('javascript:alert(1)', urls, 100_000)).toBeNull();
+    expect(normalizeImportedImageValue('cybernotes-image://images/..%2Fsecret.png', urls, 100_000)).toBeNull();
+    expect(normalizeImportedImageValue('https://example.com/bg.jpg', urls, 10)).toBeNull();
+    expect(normalizeImportedImageValue(42, urls, 100_000)).toBeNull();
   });
 
   it('parses only safe image names from scheme URLs', () => {
