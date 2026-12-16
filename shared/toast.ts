@@ -375,6 +375,22 @@ export function changedNotifiedLockKeys(
 }
 
 /**
+ * True when a screen point falls inside the toast card, excluding the
+ * transparent shadow padding around it.
+ */
+export function isPointInsideToastCard(
+  point: { x: number; y: number },
+  windowBounds: RectLike,
+  pad = TOAST_SHADOW_PAD,
+): boolean {
+  const left = windowBounds.x + pad;
+  const top = windowBounds.y + pad;
+  const right = windowBounds.x + windowBounds.width - pad;
+  const bottom = windowBounds.y + windowBounds.height - pad;
+  return point.x >= left && point.x <= right && point.y >= top && point.y <= bottom;
+}
+
+/**
  * Top-left corner of the toast window for the given anchor inside a display's
  * work area. Coordinates are clamped so the window never leaves the display
  * even on very small work areas.

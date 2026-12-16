@@ -30,6 +30,7 @@ function mountOverlay() {
   document.body.innerHTML = parsed.body.innerHTML;
   const api = {
     onShow: vi.fn(),
+    onHover: vi.fn(),
     setInteractive: vi.fn(),
     hidden: vi.fn(),
     cancelPreview: vi.fn(),
@@ -38,9 +39,11 @@ function mountOverlay() {
   (window as unknown as { lockToast: typeof api }).lockToast = api;
   new Function(overlayScript)();
   const show = api.onShow.mock.calls[0]?.[0] as (payload: typeof basePayload) => void;
+  const hoverListener = api.onHover.mock.calls[0]?.[0] as ((hovered: boolean) => void) | undefined;
   return {
     api,
     show,
+    hoverListener,
     card: document.getElementById('card') as HTMLDivElement,
     title: document.getElementById('title') as HTMLDivElement,
     settingsBtn: document.getElementById('settingsBtn') as HTMLButtonElement,
@@ -96,8 +99,27 @@ describe('lock key toast overlay', () => {
     expect(card.classList.contains('is-leaving')).toBe(true);
   });
 
-  it('dismisses the toast when clicking its body', () => {
-    const { api, show, card, title } = mountOverlay();
+  it('pauses and resumes from the main-process hover signal and marks the card hovered', () => {
+    const { api, show, hoverListener, card } = mountOverlay();
+    show({ ...basePayload, durationMs: 1000 });
+
+    vi.advanceTimersByTime(700);
+    hoverListener?.(true);
+    expect(card.classList.contains('is-hovered')).toBe(true);
+
+    vi.advanceTimersByTime(5000);
+    expect(card.classList.contains('is-visible')).toBe(true);
+    expect(api.hidden).not.toHaveBeenCalled();
+
+    hoverListener?.(false);
+    expect(card.classList.contains('is-hovered')).toBe(false);
+    vi.advanceTimersByTime(299);
+    expect(card.classList.contains('is-leaving')).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(card.classList.contains('is-leaving')).toBe(true);
+  });
+
+  it('dismisses the toast when clicking its body', () => {    const { api, show, card, title } = mountOverlay();
     show({ ...basePayload, durationMs: 0, persistent: true });
 
     title.dispatchEvent(new MouseEvent('click', { bubbles: true }));

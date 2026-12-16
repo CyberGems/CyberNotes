@@ -208,6 +208,7 @@ html, body {
 }
 
 .card.has-close .settings-btn.close-btn,
+.card.is-hovered .settings-btn.close-btn,
 .card:hover .settings-btn.close-btn {
   opacity: 1;
   pointer-events: auto;
