@@ -628,6 +628,8 @@
     "chooseTheHorizontalSizeOfTabsInThe": "Choose the horizontal size of tabs in the editor",
     "normal": "Normal",
     "wide30": "Wide (+30%)",
+    "tabTitleMarquee": "Tab title scroll",
+    "scrollLongTabTitlesOnHover": "Scroll long tab titles when hovering over them",
     "showLineCounter2": "Show line counter",
     "displayCurrentLineAndColumnInTheEditor": "Display current line and column in the editor",
     "lineNumbersGutter": "Line numbers (gutter)",

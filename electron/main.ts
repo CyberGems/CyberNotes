@@ -3822,7 +3822,7 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'caps_lock_toast_monitor', 'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity',
   'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
   'caps_lock_toast_hide_fullscreen', 'caps_lock_toast_anchors',
-  'tabs_width_mode', 'note_list_group_by_date', 'note_list_view_mode',
+  'tabs_width_mode', 'tabs_marquee_enabled', 'note_list_group_by_date', 'note_list_view_mode',
   'note_list_collapsed_groups', 'note_list_floating_group_ready',
   'sticky_restore_on_startup', 'sticky_skip_taskbar', 'sticky_lock_action',
   'sticky_default_color', 'sticky_default_opacity', 'sticky_default_pinned', 'sticky_default_zoom', 'sticky_default_size',
@@ -4022,7 +4022,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   if (key === 'caps_lock_toast_opacity') {
     normalizedValue = String(parseToastOpacity(value));
   }
-  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations' || key === 'caps_lock_toast_hide_fullscreen' || key === 'caps_lock_sound_enabled') {
+  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations' || key === 'caps_lock_toast_hide_fullscreen' || key === 'caps_lock_sound_enabled' || key === 'tabs_marquee_enabled') {
     normalizedValue = String(parseBooleanSetting(value, true));
   }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);

@@ -767,6 +767,32 @@ describe('NoteEditor tab hydration', () => {
     observer.disconnect();
   });
 
+  it('starts the tab title marquee on hover only when the setting is enabled', async () => {
+    const second = { ...note, id: 'second', title: 'Second' };
+    const props: ComponentProps<typeof NoteEditor> = {
+      language: 'es', note, notes: [note, second], openNoteIds: [note.id, second.id],
+      onSave: vi.fn(), onCreateNote: vi.fn(), onSelectNote: vi.fn(),
+      layoutMode: 1, onToggleLayout: vi.fn(), showFloatingToolbar: false,
+    };
+    await act(async () => root!.render(<NoteEditor {...props} />));
+    const tab = container!.querySelector<HTMLElement>('[data-note-id="first"]')!;
+    const title = tab.querySelector<HTMLElement>('.editor-tab-title')!;
+    const text = tab.querySelector<HTMLElement>('.editor-tab-title-text')!;
+    Object.defineProperty(title, 'clientWidth', { configurable: true, value: 60 });
+    Object.defineProperty(text, 'scrollWidth', { configurable: true, value: 160 });
+
+    await act(async () => { tab.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+    expect(text.classList.contains('is-marquee')).toBe(true);
+    expect(title.classList.contains('has-marquee')).toBe(true);
+    await act(async () => { tab.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })); });
+    expect(text.classList.contains('is-marquee')).toBe(false);
+
+    await act(async () => root!.render(<NoteEditor {...props} tabsMarqueeEnabled={false} />));
+    await act(async () => { tab.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+    expect(text.classList.contains('is-marquee')).toBe(false);
+    expect(title.classList.contains('has-marquee')).toBe(false);
+  });
+
   it('copies rich content to the minimap without moving editor nodes or embedding a second player', async () => {
     const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
     const props: ComponentProps<typeof NoteEditor> = {

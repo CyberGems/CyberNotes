@@ -628,6 +628,8 @@
     "chooseTheHorizontalSizeOfTabsInThe": "Elige el tamaño horizontal de las pestañas en el editor",
     "normal": "Normal",
     "wide30": "Ancho (+30%)",
+    "tabTitleMarquee": "Desplazamiento del título de pestañas",
+    "scrollLongTabTitlesOnHover": "Desplaza los títulos largos de las pestañas al pasar el cursor",
     "showLineCounter2": "Mostrar contador de líneas",
     "displayCurrentLineAndColumnInTheEditor": "Muestra la línea y columna actual en el editor",
     "lineNumbersGutter": "Líneas numeradas (gutter)",

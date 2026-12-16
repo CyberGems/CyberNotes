@@ -628,6 +628,8 @@
     "chooseTheHorizontalSizeOfTabsInThe": "Choisissez la largeur horizontale des onglets dans l’éditeur",
     "normal": "Normal",
     "wide30": "Large (+30 %)",
+    "tabTitleMarquee": "Défilement du titre des onglets",
+    "scrollLongTabTitlesOnHover": "Faire défiler les titres longs des onglets au survol",
     "showLineCounter2": "Afficher le compteur de lignes",
     "displayCurrentLineAndColumnInTheEditor": "Afficher la ligne et la colonne actuelles dans l’éditeur",
     "lineNumbersGutter": "Numéros de ligne (gouttière)",

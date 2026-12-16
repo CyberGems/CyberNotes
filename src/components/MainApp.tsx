@@ -275,6 +275,7 @@ export default function MainApp({
   const [capsLockSoundScope, setCapsLockSoundScope] = useState('app');
   const [lockToast, setLockToast] = useState<LockToastSettings>(DEFAULT_LOCK_TOAST_SETTINGS);
   const [tabsWidthMode, setTabsWidthMode] = useState<'normal' | 'wide'>('normal');
+  const [tabsMarqueeEnabled, setTabsMarqueeEnabled] = useState(true);
   const [editorFont, setEditorFont] = useState<EditorFontId>(DEFAULT_EDITOR_FONT);
   const [showMinimap, setShowMinimap] = useState(false);
   const [showWordCounter, setShowWordCounter] = useState(false);
@@ -613,7 +614,7 @@ export default function MainApp({
       'ui_scale', 'bg_image', 'glass_blur', 'bg_opacity', 'auto_lock_minutes',
       'remember_last_note', 'minimize_to_tray', 'close_to_tray', 'show_line_counter', 'show_line_gutter', 'show_wrap_guides', 'autosave_enabled',
       'confirm_leave_note_dismissed', 'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
-      'caps_lock_sound', 'caps_lock_sound_scope', 'caps_lock_sound_enabled', 'tabs_width_mode', 'show_minimap',
+      'caps_lock_sound', 'caps_lock_sound_scope', 'caps_lock_sound_enabled', 'tabs_width_mode', 'tabs_marquee_enabled', 'show_minimap',
       'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor', 'caps_lock_toast_anchors', 'caps_lock_toast_monitor',
       'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity', 'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
       'caps_lock_toast_hide_fullscreen',
@@ -653,6 +654,7 @@ export default function MainApp({
     setCapsLockSoundScope(s.caps_lock_sound_scope || 'app');
     setLockToast(parseLockToastSettings(s));
     if (s.tabs_width_mode) setTabsWidthMode(s.tabs_width_mode as 'normal' | 'wide');
+    setTabsMarqueeEnabled(s.tabs_marquee_enabled !== 'false');
     if (s.editor_font) {
       setEditorFont(s.editor_font as EditorFontId);
       applyEditorFont(s.editor_font);
@@ -1858,6 +1860,11 @@ export default function MainApp({
     await window.cyberNotesAPI.setSetting('tabs_width_mode', mode);
   };
 
+  const handleTabsMarqueeEnabledChange = async (v: boolean) => {
+    setTabsMarqueeEnabled(v);
+    await window.cyberNotesAPI.setSetting('tabs_marquee_enabled', v.toString());
+  };
+
   const handleEditorFontChange = async (fontId: EditorFontId) => {
     setEditorFont(fontId);
     applyEditorFont(fontId);
@@ -2289,6 +2296,7 @@ export default function MainApp({
           onRegisterDraftFlush={registerDraftFlush}
           draftRecoveryNonce={draftRecoveryNonce}
           tabsWidthMode={tabsWidthMode}
+          tabsMarqueeEnabled={tabsMarqueeEnabled}
           editorFontId={editorFont}
           showMinimap={showMinimap}
           onShowMinimapChange={handleShowMinimapChange}
@@ -2366,6 +2374,8 @@ export default function MainApp({
           }}
           tabsWidthMode={tabsWidthMode}
           onTabsWidthModeChange={handleTabsWidthModeChange}
+          tabsMarqueeEnabled={tabsMarqueeEnabled}
+          onTabsMarqueeEnabledChange={handleTabsMarqueeEnabledChange}
           editorFont={editorFont}
           onEditorFontChange={handleEditorFontChange}
           showMinimap={showMinimap}

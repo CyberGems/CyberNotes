@@ -57,6 +57,7 @@ describe('settings search', () => {
       capsLockSound: 'cyber-beep', onCapsLockSoundChange: noop, capsLockSoundEnabled: true, onCapsLockSoundEnabledChange: noop, capsLockSoundScope: 'app', onCapsLockSoundScopeChange: noop,
       lockToast: DEFAULT_LOCK_TOAST_SETTINGS, onLockToastChange: vi.fn(),
       onClose: vi.fn(), onLock: noop, tabsWidthMode: 'normal', onTabsWidthModeChange: noop,
+      tabsMarqueeEnabled: true, onTabsMarqueeEnabledChange: noop,
       showMinimap: false, onShowMinimapChange: noop, showWordCounter: true, onShowWordCounterChange: noop,
       showKeyboardIndicators: true, onShowKeyboardIndicatorsChange: noop,
       showFloatingToolbar: true, onShowFloatingToolbarChange: vi.fn(),
@@ -623,6 +624,24 @@ describe('settings search', () => {
     expect(mutedSound.textContent).toContain('Reproducir sonido de teclas Lock');
     expect(mutedSound.textContent).not.toContain('Escuchar');
     expect(mutedSound.textContent).not.toContain('Ámbito del sonido');
+  });
+
+  it('toggles the tab title marquee from the editor card', async () => {
+    props.initialTab = 'appearance';
+    props.onTabsMarqueeEnabledChange = vi.fn();
+    await render();
+    const row = [...container.querySelectorAll<HTMLElement>('label.settings-option-row')]
+      .find(label => label.textContent?.includes('Desplazamiento del título de pestañas'))!;
+    expect(row).not.toBeNull();
+    expect(row.querySelector('.custom-switch')?.classList.contains('active')).toBe(true);
+    await act(async () => row.click());
+    expect(props.onTabsMarqueeEnabledChange).toHaveBeenCalledWith(false);
+
+    props.tabsMarqueeEnabled = false;
+    await render();
+    const offRow = [...container.querySelectorAll<HTMLElement>('label.settings-option-row')]
+      .find(label => label.textContent?.includes('Desplazamiento del título de pestañas'))!;
+    expect(offRow.querySelector('.custom-switch')?.classList.contains('active')).toBe(false);
   });
 
   it('finds the lock keys toast card from search', async () => {
