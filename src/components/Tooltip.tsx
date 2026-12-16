@@ -29,6 +29,30 @@ if (typeof window !== 'undefined') {
   window.addEventListener('mousedown', markPointer, true);
 }
 
+// Campos de texto: al hacer clic en ellos el foco es deliberado y el tooltip
+// de ayuda (por ejemplo el atajo Esc de la búsqueda) debe seguir apareciendo.
+function isTextEntryElement(el: Element): boolean {
+  const tag = el.tagName;
+  if (tag === 'TEXTAREA') return true;
+  if (tag === 'INPUT') {
+    const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
+    return !['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'range', 'color'].includes(type);
+  }
+  return (el as HTMLElement).isContentEditable === true;
+}
+
+function focusShowsTooltip(el: HTMLElement): boolean {
+  // En navegadores reales :focus-visible separa el foco de teclado o de un
+  // campo de texto del foco devuelto por código tras un clic.
+  try {
+    if (!el.matches(':focus-visible')) return false;
+  } catch {
+    /* motores sin :focus-visible: decide la modalidad */
+  }
+  // jsdom trata :focus-visible como :focus; la modalidad mantiene el filtro.
+  return lastInputWasKeyboard || isTextEntryElement(el);
+}
+
 export function TooltipShortcut({ children }: { children: ReactNode }) {
   return <kbd className="tooltip-shortcut-key">{children}</kbd>;
 }
@@ -186,7 +210,7 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
   // fue del puntero.
   const focusShow = (e: React.FocusEvent<HTMLElement>) => {
     child.props.onFocus?.(e);
-    if (!lastInputWasKeyboard) return;
+    if (!focusShowsTooltip(e.currentTarget)) return;
     clearTimer();
     anchorElRef.current = e.currentTarget;
     if (!label) return;

@@ -84,6 +84,24 @@ describe('Tooltip keyboard support', () => {
     expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
   });
 
+  it('still shows the tooltip when a text field is focused with the pointer', async () => {
+    await act(async () => {
+      root.render(
+        <Tooltip label="Press Esc to clear" delay={0}>
+          <input type="search" aria-label="Search" />
+        </Tooltip>,
+      );
+    });
+
+    const input = container.querySelector<HTMLInputElement>('input')!;
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      input.focus();
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Esc');
+  });
+
   it('hides a keyboard-focused tooltip as soon as the pointer moves elsewhere', async () => {
     await act(async () => {
       root.render(
