@@ -124,4 +124,27 @@ describe('search bar tooltip', () => {
     expect(tip?.textContent).toContain('Esc');
     expect(tip?.textContent).not.toContain('Ctrl+F');
   });
+
+  it('closes the rail search popup back to its button without opening the tooltip', async () => {
+    await act(async () => root.render(<Sidebar {...sidebarProps} rail />));
+    const searchButton = container.querySelector<HTMLButtonElement>('button[aria-label="Buscar notas..."]')!;
+    expect(searchButton).not.toBeNull();
+    await act(async () => {
+      searchButton.click();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+    });
+    const input = document.querySelector<HTMLInputElement>('[data-rail-search] input')!;
+    expect(input).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      vi.advanceTimersByTime(300);
+    });
+    expect(document.querySelector('[data-rail-search]')).toBeNull();
+    expect(document.activeElement).toBe(searchButton);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+  });
 });

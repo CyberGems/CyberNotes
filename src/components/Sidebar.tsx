@@ -15,6 +15,7 @@ import { playSynthSound } from '../utils/audio';
 import { FOLDER_COLORS } from '../utils/folderPalette';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import Tooltip from './Tooltip';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, useDialogFocusTrap } from './ModalActions';
 import { NOTE_DROP_RESULT_EVENT, isNoteDrag, readNoteDragIds, type NoteDropResult } from '../utils/noteDrag';
@@ -183,7 +184,10 @@ export default function Sidebar({
       setRailSearchOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setRailSearchOpen(false);
+      if (e.key === 'Escape') {
+        setRailSearchOpen(false);
+        restoreFocusWithoutTooltip(railSearchBtnRef.current);
+      }
     };
     window.addEventListener('mousedown', onDown, true);
     window.addEventListener('keydown', onKey);

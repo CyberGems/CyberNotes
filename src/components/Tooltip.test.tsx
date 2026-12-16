@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import Tooltip from './Tooltip';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -125,6 +126,33 @@ describe('Tooltip keyboard support', () => {
       document.body.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
     });
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
+  it('never shows a tooltip for focus restored programmatically by a closing dialog, even on text fields', async () => {
+    await act(async () => {
+      root.render(
+        <Tooltip label="Press Esc to clear" delay={0}>
+          <input type="search" aria-label="Search" />
+        </Tooltip>,
+      );
+    });
+    const input = container.querySelector<HTMLInputElement>('input')!;
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      restoreFocusWithoutTooltip(input);
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.activeElement).toBe(input);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+
+    // A real pointer focus on the same field still shows the hint.
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      input.blur();
+      input.focus();
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Esc');
   });
 
   it('does not override an existing aria-describedby on the child', async () => {

@@ -84,7 +84,7 @@ describe('keyboard inventory', () => {
   });
 
   it('modal focus capture and restore stay wired in ModalActions', () => {
-    for (const anchor of ['savedFocusRef.current = active instanceof HTMLElement', 'saved.focus()', 'initialDialogFocusTarget(dialog)?.focus()', 'useLayoutEffect(() => {']) {
+    for (const anchor of ['savedFocusRef.current = active instanceof HTMLElement', 'restoreFocusWithoutTooltip(saved)', 'initialDialogFocusTarget(dialog)?.focus()', 'useLayoutEffect(() => {']) {
       expect(modalActions).toContain(anchor);
     }
   });

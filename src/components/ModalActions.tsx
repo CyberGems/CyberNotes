@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CornerDownLeft } from 'lucide-react';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 
 export const modalOverlayMotion = {
   initial: { opacity: 0 },
@@ -147,7 +148,7 @@ export function useDialogFocusTrap(options?: { enabled?: boolean; initialFocus?:
       if (initialFocus) {
         const saved = savedFocusRef.current;
         savedFocusRef.current = null;
-        if (saved && saved.isConnected) saved.focus();
+        if (saved && saved.isConnected) restoreFocusWithoutTooltip(saved);
       }
     };
   }, [enabled, initialFocus]);

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, type ComponentProps } from 'react';
+import { act, useState, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS } from '../../shared/toast';
 import SettingsModal from './SettingsModal';
+import Tooltip from './Tooltip';
 
 const audio = vi.hoisted(() => ({ playSynthSound: vi.fn() }));
 vi.mock('../utils/audio', () => ({ playSynthSound: audio.playSynthSound }));
@@ -707,5 +708,43 @@ describe('settings search', () => {
     await search('teclas lock');
     expect(content().textContent).toContain('Aviso de teclas Lock');
     expect(content().textContent).toContain('Mostrar aviso de teclas Lock');
+  });
+
+  it('returns focus to its opener without leaving the opener tooltip open', async () => {
+    const onClose = vi.fn();
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Tooltip label="Configuración" delay={0}>
+            <button type="button" id="open-settings" onClick={() => setOpen(true)}>S</button>
+          </Tooltip>
+          {open && <SettingsModal {...props} onClose={() => { setOpen(false); onClose(); }} />}
+        </>
+      );
+    }
+    await act(async () => root.render(<Host />));
+    const opener = container.querySelector<HTMLButtonElement>('#open-settings')!;
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      window.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      opener.focus();
+      opener.click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(document.querySelector('.settings-panel')).not.toBeNull();
+    // The search field inside Settings owns focus while the dialog is open.
+    expect(document.activeElement?.getAttribute('type')).toBe('search');
+
+    const close = document.querySelector<HTMLButtonElement>('.settings-header-close')!;
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      close.click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(document.querySelector('.settings-panel')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(opener);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
 });
