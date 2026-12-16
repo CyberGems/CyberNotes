@@ -4,7 +4,7 @@
 // critical flow with real input events (click, right click, keyboard) and
 // verifies the result in the SQLite database, not only in the DOM.
 //
-// Determinism comes from six phases:
+// Determinism comes from seven phases:
 //   1. Launch once so the app creates its schema and finishes onboarding.
 //   2. Close it and seed real rows with the project's better-sqlite3 driver,
 //      including attached images referenced by canonical and legacy URLs.
@@ -15,6 +15,8 @@
 //      restore the backup and assert images, title and background come back.
 //   6. Relaunch, preview the lock keys toast from Settings and use the toast
 //      gear button to return to the toast card in the Lock keys tab.
+//   7. Relaunch with a long tab title open and verify the hover marquee starts
+//      and can be disabled from Settings.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -37,6 +39,8 @@ const FOLDER_ID = 'e2e-folder';
 const FOLDER_NAME = 'E2E Folder';
 const NOTE_ID = 'e2e-note-1';
 const LEGACY_NOTE_ID = 'e2e-legacy-note';
+const MARQUEE_NOTE_ID = 'e2e-marquee-note';
+const MARQUEE_TITLE = 'A very long tab title that scrolls on hover so every word can be read';
 const SEED_TITLE = 'E2E seeded note';
 const EDITED_TITLE = 'E2E edited title';
 const MUTATED_TITLE = 'E2E mutated after backup';
@@ -982,6 +986,94 @@ async function verifyLockToast(dataDir) {
   );
 }
 
+// Launch 6: long tab titles scroll on hover while the setting is on, and stop
+// scrolling once it is turned off from Settings > Appearance.
+async function verifyTabMarquee(dataDir) {
+  const dbPath = path.join(dataDir, 'cybernotes.db');
+  runDb('seed', {
+    dbPath,
+    notes: [{
+      id: MARQUEE_NOTE_ID,
+      title: MARQUEE_TITLE,
+      content: '<p>Marquee body</p>',
+      preview: 'Marquee body',
+      thumb: '',
+    }],
+    settings: {
+      remember_last_note: 'true',
+      open_note_ids: MARQUEE_NOTE_ID,
+      last_note_id: MARQUEE_NOTE_ID,
+      tabs_width_mode: 'normal',
+      tabs_marquee_enabled: 'true',
+      autosave_enabled: 'true',
+      close_to_tray: 'false',
+      minimize_to_tray: 'false',
+    },
+  });
+  const { app, page } = await launch(dataDir);
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
+    const tab = page.locator(`.editor-tab[data-note-id="${MARQUEE_NOTE_ID}"]`);
+    await tab.waitFor({ state: 'visible', timeout: 15_000 });
+    // The title must actually overflow its tab, otherwise no marquee can start.
+    const overflow = await tab.locator('.editor-tab-title').evaluate((container) => {
+      const span = container.querySelector('.editor-tab-title-text');
+      return span ? span.scrollWidth - container.clientWidth : 0;
+    });
+    assert(overflow > 2, `Expected the long tab title to overflow its tab, got ${overflow}px`);
+    await tab.hover();
+    await page.waitForFunction((id) => {
+      const tabEl = document.querySelector(`.editor-tab[data-note-id="${id}"]`);
+      const title = tabEl?.querySelector('.editor-tab-title');
+      const span = tabEl?.querySelector('.editor-tab-title-text');
+      return !!title?.classList.contains('has-marquee') && !!span?.classList.contains('is-marquee');
+    }, MARQUEE_NOTE_ID, { timeout: 5_000 });
+
+    // Turning the setting off from Settings > Appearance stops the marquee.
+    await page.getByRole('button', { name: 'General settings (Ctrl+,)' }).click();
+    const appearanceNav = page.locator('.settings-nav-btn', { hasText: 'Appearance' });
+    await appearanceNav.waitFor({ state: 'visible', timeout: 10_000 });
+    await appearanceNav.click();
+    const marqueeRow = page.locator('label.settings-option-row', { hasText: 'Tab title scroll' });
+    await marqueeRow.waitFor({ state: 'visible', timeout: 10_000 });
+    await marqueeRow.click();
+    await page.keyboard.press('Escape');
+    await page.locator('.settings-content').waitFor({ state: 'detached', timeout: 10_000 });
+    assert(
+      await page.evaluate(() => window.cyberNotesAPI.getSetting('tabs_marquee_enabled')) === 'false',
+      'Expected turning off the tab title scroll setting to persist',
+    );
+    await page.mouse.move(10, 400);
+    await tab.hover();
+    await delay(300);
+    const marqueeClasses = await tab.evaluate((tabEl) => ({
+      title: tabEl.querySelector('.editor-tab-title')?.classList.contains('has-marquee') ?? false,
+      text: tabEl.querySelector('.editor-tab-title-text')?.classList.contains('is-marquee') ?? false,
+    }));
+    assert(
+      !marqueeClasses.title && !marqueeClasses.text,
+      `Expected no marquee when the setting is off, got ${JSON.stringify(marqueeClasses)}`,
+    );
+  } catch (error) {
+    await captureFailureScreenshot(page, 'tab-marquee');
+    throw error;
+  } finally {
+    await app.close();
+  }
+  // Leave the throwaway profile tidy for any later inspection.
+  runDb('seed', {
+    dbPath,
+    notes: [],
+    settings: {
+      tabs_marquee_enabled: 'true',
+      remember_last_note: 'false',
+      open_note_ids: '',
+      last_note_id: '',
+    },
+  });
+}
+
 async function main() {
   const entry = path.join(ROOT, 'dist-electron', 'main.js');
   if (!fs.existsSync(entry)) {
@@ -992,19 +1084,21 @@ async function main() {
   console.log(`E2E profile: ${dataDir}`);
   let failure = null;
   try {
-    console.log('1/6 first launch: schema + onboarding');
+    console.log('1/7 first launch: schema + onboarding');
     await createProfile(dataDir);
-    console.log('2/6 seeding real rows with better-sqlite3');
+    console.log('2/7 seeding real rows with better-sqlite3');
     seedRows(dataDir);
-    console.log('3/6 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
+    console.log('3/7 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('4/6 relaunch on an http renderer origin: attached images still load');
+    console.log('4/7 relaunch on an http renderer origin: attached images still load');
     await verifyDevOriginImages(dataDir);
-    console.log('5/6 relaunch: create backup, mutate note and background, restore and verify');
+    console.log('5/7 relaunch: create backup, mutate note and background, restore and verify');
     await verifyBackupRestoreCycle(dataDir);
-    console.log('6/6 relaunch: preview the lock keys toast and open Settings from its gear button');
+    console.log('6/7 relaunch: preview the lock keys toast and open Settings from its gear button');
     await verifyLockToast(dataDir);
-    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, and the lock keys toast previews and opens its settings card');
+    console.log('7/7 relaunch: long tab title marquee on hover and its settings toggle');
+    await verifyTabMarquee(dataDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, and the tab title marquee follows its setting');
   } catch (error) {
     failure = error;
     throw error;
