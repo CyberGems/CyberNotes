@@ -2653,6 +2653,9 @@ function startToastPreview(keys: LockKeyId[]): void {
     const step = steps[index++];
     if (!step) return;
     showLockKeyToast(step.key, step.active, { force: true, durationMs: previewDuration });
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('lock-toast-preview-step', { key: step.key, active: step.active });
+    }
     if (index < steps.length) {
       toastPreviewTimer = setTimeout(runNext, index === 1 ? TOAST_PREVIEW_FIRST_STEP_MS : TOAST_PREVIEW_STEP_MS);
     }
