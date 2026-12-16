@@ -2379,9 +2379,9 @@ ipcMain.on('tray-menu-ready', (event, rect) => {
 
 // ─── Lock keys toast overlay ────────────────────────────────────────────────
 // Always-on-top, focusless overlay that reports Caps/Num/Scroll lock changes
-// over any application. Styled after ModernFlyouts and themed with the app
-// tokens so it matches the three themes. The gear button opens Settings at the
-// toast card in General.
+// over any application, plus the editor's Insert (overtype) toggle. Styled
+// after ModernFlyouts and themed with the app tokens so it matches the three
+// themes. The gear button opens Settings at the toast card in General.
 let toastWin: BrowserWindow | null = null;
 let toastLoaded = false;
 let toastPendingPayload: Record<string, unknown> | null = null;
@@ -2390,6 +2390,7 @@ let toastFallbackMs = 2500;
 let toastPreviewTimer: ReturnType<typeof setTimeout> | null = null;
 let toastHoverTimer: ReturnType<typeof setInterval> | null = null;
 let toastInteractive = false;
+let insertKeyActive = false;
 const TOAST_PREVIEW_STEP_MS = 800;
 const TOAST_PREVIEW_FIRST_STEP_MS = 1400;
 const TOAST_HOVER_POLL_MS = 30;
@@ -2694,7 +2695,7 @@ function startToastPreview(keys: LockKeyId[]): void {
 }
 
 ipcMain.handle('toast:preview', (_e: any, key?: string, active?: boolean) => {
-  if (key === 'caps' || key === 'num' || key === 'scroll') {
+  if (key === 'caps' || key === 'num' || key === 'scroll' || key === 'insert') {
     cancelToastPreview();
     showLockKeyToast(key, typeof active === 'boolean' ? active : true, { force: true });
     return true;
@@ -2702,6 +2703,18 @@ ipcMain.handle('toast:preview', (_e: any, key?: string, active?: boolean) => {
   const settings = readLockKeyToastSettings();
   startToastPreview(settings.keys);
   return true;
+});
+
+// Insert has no system-wide lock state on Windows, so the editor reports its
+// overtype toggle here; the toast and the global sound then treat INS like the
+// other lock keys.
+ipcMain.on('insert-key-changed', (event, active: unknown) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
+  const next = !!active;
+  if (next === insertKeyActive) return;
+  insertKeyActive = next;
+  mainWindow.webContents.send('lock-key-changed', { key: 'insert', active: next });
+  showLockKeyToast('insert', next);
 });
 
 ipcMain.handle('toast:get-target-display', () => {

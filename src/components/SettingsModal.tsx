@@ -2934,7 +2934,9 @@ export default function SettingsModal({
                             ? TRANSLATIONS[language].settings.lockToastKeyCaps
                             : key === 'num'
                               ? TRANSLATIONS[language].settings.lockToastKeyNum
-                              : TRANSLATIONS[language].settings.lockToastKeyScroll;
+                              : key === 'scroll'
+                                ? TRANSLATIONS[language].settings.lockToastKeyScroll
+                                : TRANSLATIONS[language].settings.lockToastKeyInsert;
                           const active = lockToast.keys.includes(key);
                           return (
                             <button

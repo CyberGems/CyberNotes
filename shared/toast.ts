@@ -2,7 +2,7 @@
 // settings parsing, lock-state transitions and screen anchoring, testable in
 // Vitest and shared by the main process and the renderer.
 
-export type LockKeyId = 'caps' | 'num' | 'scroll';
+export type LockKeyId = 'caps' | 'num' | 'scroll' | 'insert';
 
 export type ToastAnchor =
   | 'top-left'
@@ -20,6 +20,7 @@ export interface LockKeyState {
   caps: boolean;
   num: boolean;
   scroll: boolean;
+  insert: boolean;
 }
 
 export interface LockKeyChange {
@@ -34,7 +35,7 @@ export interface RectLike {
   height: number;
 }
 
-export const LOCK_KEY_IDS: readonly LockKeyId[] = ['caps', 'num', 'scroll'];
+export const LOCK_KEY_IDS: readonly LockKeyId[] = ['caps', 'num', 'scroll', 'insert'];
 export const TOAST_ANCHORS: readonly ToastAnchor[] = [
   'top-left',
   'top-center',
@@ -53,7 +54,7 @@ export const TOAST_ANCHOR_GRID: readonly (ToastAnchor | null)[] = [
   'bottom-left', 'bottom-center', 'bottom-right',
 ];
 
-export const DEFAULT_TOAST_KEYS: readonly LockKeyId[] = ['caps', 'num', 'scroll'];
+export const DEFAULT_TOAST_KEYS: readonly LockKeyId[] = ['caps', 'num', 'scroll', 'insert'];
 export const DEFAULT_TOAST_ANCHOR: ToastAnchor = 'top-right';
 export const DEFAULT_TOAST_MONITOR: ToastMonitor = 'cursor';
 export const DEFAULT_TOAST_DURATION_MS = 2500;
@@ -333,11 +334,16 @@ export function parseLockToastSettings(values: Record<string, string | null | un
   };
 }
 
-/** Parses the watcher output line "LOCK <caps> <num> <scroll>". */
+/** Parses the watcher output line "LOCK <caps> <num> <scroll> <insert>". */
 export function parseLockKeyStateLine(line: string): LockKeyState | null {
-  const match = /^LOCK\s+([01])\s+([01])\s+([01])\s*$/i.exec(String(line).trim());
+  const match = /^LOCK\s+([01])\s+([01])\s+([01])(?:\s+([01]))?\s*$/i.exec(String(line).trim());
   if (!match) return null;
-  return { caps: match[1] === '1', num: match[2] === '1', scroll: match[3] === '1' };
+  return {
+    caps: match[1] === '1',
+    num: match[2] === '1',
+    scroll: match[3] === '1',
+    insert: match[4] === '1',
+  };
 }
 
 /** Parses the watcher output line "FULLSCREEN <0|1>". */

@@ -10,7 +10,7 @@ const statePill = document.getElementById('statePill');
 const settingsBtn = document.getElementById('settingsBtn');
 const closeBtn = document.getElementById('closeBtn');
 
-const GLYPHS = { caps: 'A', num: '1', scroll: '\u2195' };
+const GLYPHS = { caps: 'A', num: '1', scroll: '\u2195', insert: 'INS' };
 
 let hideTimer = null;
 let leaveTimer = null;
@@ -120,7 +120,7 @@ function show(payload) {
   clearLeaveTimer();
   applyTheme(payload);
 
-  const key = payload.key === 'num' || payload.key === 'scroll' ? payload.key : 'caps';
+  const key = payload.key === 'num' || payload.key === 'scroll' || payload.key === 'insert' ? payload.key : 'caps';
   const active = !!payload.active;
   const labels = payload.labels || {};
 

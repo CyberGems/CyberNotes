@@ -56,6 +56,8 @@ describe('lock keys toast settings', () => {
     expect(parseToastKeys('scroll, caps, scroll')).toEqual(['caps', 'scroll']);
     expect(parseToastKeys('["num","bogus","caps"]')).toEqual(['caps', 'num']);
     expect(parseToastKeys(['scroll'])).toEqual(['scroll']);
+    expect(parseToastKeys('insert, caps')).toEqual(['caps', 'insert']);
+    expect(parseToastKeys('["insert","num"]')).toEqual(['num', 'insert']);
     // An explicit empty selection is respected; invalid names fall back to all.
     expect(parseToastKeys('[]')).toEqual([]);
     expect(parseToastKeys(['bogus'])).toEqual([...DEFAULT_TOAST_KEYS]);
@@ -186,11 +188,14 @@ describe('lock keys toast settings', () => {
 
 describe('lock key watcher transitions', () => {
   it('parses watcher lines and ignores malformed ones', () => {
-    expect(parseLockKeyStateLine('LOCK 1 0 1')).toEqual({ caps: true, num: false, scroll: true });
-    expect(parseLockKeyStateLine('  lock 0 1 0  ')).toEqual({ caps: false, num: true, scroll: false });
+    expect(parseLockKeyStateLine('LOCK 1 0 1')).toEqual({ caps: true, num: false, scroll: true, insert: false });
+    expect(parseLockKeyStateLine('  lock 0 1 0  ')).toEqual({ caps: false, num: true, scroll: false, insert: false });
+    expect(parseLockKeyStateLine('LOCK 1 0 1 1')).toEqual({ caps: true, num: false, scroll: true, insert: true });
+    expect(parseLockKeyStateLine('lock 0 0 0 0')).toEqual({ caps: false, num: false, scroll: false, insert: false });
     expect(parseLockKeyStateLine('STATE 1 0')).toBeNull();
     expect(parseLockKeyStateLine('LOCK 1 0')).toBeNull();
     expect(parseLockKeyStateLine('LOCK 2 0 0')).toBeNull();
+    expect(parseLockKeyStateLine('LOCK 1 0 0 2')).toBeNull();
     expect(parseFullscreenStateLine('FULLSCREEN 1')).toBe(true);
     expect(parseFullscreenStateLine('  fullscreen 0 ')).toBe(false);
     expect(parseFullscreenStateLine('FULLSCREEN 2')).toBeNull();
@@ -198,25 +203,27 @@ describe('lock key watcher transitions', () => {
   });
 
   it('treats the first reading as baseline and reports only real changes', () => {
-    const first = { caps: false, num: true, scroll: false };
+    const first = { caps: false, num: true, scroll: false, insert: false };
     expect(diffLockKeyStates(null, first)).toEqual([]);
     expect(diffLockKeyStates(first, first)).toEqual([]);
-    expect(diffLockKeyStates(first, { caps: true, num: true, scroll: false })).toEqual([
+    expect(diffLockKeyStates(first, { caps: true, num: true, scroll: false, insert: false })).toEqual([
       { key: 'caps', active: true },
     ]);
-    expect(diffLockKeyStates(first, { caps: false, num: false, scroll: true })).toEqual([
+    expect(diffLockKeyStates(first, { caps: false, num: false, scroll: true, insert: true })).toEqual([
       { key: 'num', active: false },
       { key: 'scroll', active: true },
+      { key: 'insert', active: true },
     ]);
   });
 
   it('reports only notified keys that changed for the shared sound', () => {
-    const first = { caps: false, num: true, scroll: false };
-    const next = { caps: true, num: false, scroll: true };
-    expect(changedNotifiedLockKeys(null, next, ['caps', 'num', 'scroll'])).toEqual([]);
-    expect(changedNotifiedLockKeys(first, first, ['caps', 'num', 'scroll'])).toEqual([]);
-    expect(changedNotifiedLockKeys(first, next, ['caps', 'num', 'scroll'])).toEqual(['caps', 'num', 'scroll']);
+    const first = { caps: false, num: true, scroll: false, insert: false };
+    const next = { caps: true, num: false, scroll: true, insert: true };
+    expect(changedNotifiedLockKeys(null, next, ['caps', 'num', 'scroll', 'insert'])).toEqual([]);
+    expect(changedNotifiedLockKeys(first, first, ['caps', 'num', 'scroll', 'insert'])).toEqual([]);
+    expect(changedNotifiedLockKeys(first, next, ['caps', 'num', 'scroll', 'insert'])).toEqual(['caps', 'num', 'scroll', 'insert']);
     expect(changedNotifiedLockKeys(first, next, ['num'])).toEqual(['num']);
+    expect(changedNotifiedLockKeys(first, next, ['insert'])).toEqual(['insert']);
     expect(changedNotifiedLockKeys(first, next, [])).toEqual([]);
   });
 });
