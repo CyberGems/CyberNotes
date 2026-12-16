@@ -2,7 +2,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
-import Tooltip, { restoreFocusWithoutTooltip } from './Tooltip';
+import Tooltip from './Tooltip';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

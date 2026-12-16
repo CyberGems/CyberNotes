@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CornerDownLeft } from 'lucide-react';
-import { restoreFocusWithoutTooltip } from './Tooltip';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 
 export const modalOverlayMotion = {
   initial: { opacity: 0 },

@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useId, cloneElement, isValidElement } from 'react';
 import type { ReactElement, ReactNode, MouseEvent as ReactMouseEvent, CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { isRestoringDialogFocus, wasLastInputKeyboard } from '../utils/focusModality';
 
 type Placement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -17,30 +18,6 @@ const VIEWPORT_MARGIN = 8; // separación mínima respecto al borde de la ventan
 const GAP = 8;             // separación respecto al elemento ancla
 const SHORTCUT_PATTERN = /(?:(?:Control|Ctrl|Alt|Shift|Mayús|Win|Meta)(?:\+(?:Control|Ctrl|Alt|Shift|Mayús|Win|Meta))*\+(?:F\d{1,2}|Enter|Space|Espacio|Supr|Delete|Del|Backspace|Tab|Escape|Esc|[A-Z0-9]|,|\.)(?![A-Za-z0-9]))|\b(?:F\d{1,2}|Enter|Space|Espacio|Supr|Backspace|Tab|Escape|Esc)\b/i;
 
-// Última modalidad de entrada: solo el foco de teclado muestra el tooltip.
-// Al cerrar un diálogo el foco vuelve de forma programática al botón que lo
-// abrió; si el usuario venía usando el ratón ese foco no debe abrir un tooltip
-// que se quedaría pegado hasta el siguiente blur.
-let lastInputWasKeyboard = false;
-// Un diálogo que devuelve el foco a su disparador al cerrarse no debe abrir
-// su tooltip: el usuario cerró el diálogo, no enfocó ese botón.
-let restoringDialogFocus = false;
-export function restoreFocusWithoutTooltip(element: HTMLElement | null | undefined): void {
-  if (!element || !element.isConnected) return;
-  restoringDialogFocus = true;
-  try {
-    element.focus();
-  } finally {
-    restoringDialogFocus = false;
-  }
-}
-if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', () => { lastInputWasKeyboard = true; }, true);
-  const markPointer = () => { lastInputWasKeyboard = false; };
-  window.addEventListener('pointerdown', markPointer, true);
-  window.addEventListener('mousedown', markPointer, true);
-}
-
 // Campos de texto: al hacer clic en ellos el foco es deliberado y el tooltip
 // de ayuda (por ejemplo el atajo Esc de la búsqueda) debe seguir apareciendo.
 function isTextEntryElement(el: Element): boolean {
@@ -54,7 +31,10 @@ function isTextEntryElement(el: Element): boolean {
 }
 
 function focusShowsTooltip(el: HTMLElement): boolean {
-  if (restoringDialogFocus) return false;
+  // Última modalidad de entrada: solo el foco de teclado muestra el tooltip.
+  // Al cerrar un diálogo el foco vuelve de forma programática al botón que lo
+  // abrió; ese foco no debe abrir un tooltip que se quede pegado.
+  if (isRestoringDialogFocus()) return false;
   // En navegadores reales :focus-visible separa el foco de teclado o de un
   // campo de texto del foco devuelto por código tras un clic.
   try {
@@ -63,7 +43,7 @@ function focusShowsTooltip(el: HTMLElement): boolean {
     /* motores sin :focus-visible: decide la modalidad */
   }
   // jsdom trata :focus-visible como :focus; la modalidad mantiene el filtro.
-  return lastInputWasKeyboard || isTextEntryElement(el);
+  return wasLastInputKeyboard() || isTextEntryElement(el);
 }
 
 export function TooltipShortcut({ children }: { children: ReactNode }) {
