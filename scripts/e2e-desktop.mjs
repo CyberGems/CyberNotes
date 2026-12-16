@@ -709,6 +709,38 @@ async function verifyLockToast(dataDir) {
       Object.values(anchorMap).includes('bottom-left'),
       `Expected the target monitor anchor to persist, got ${JSON.stringify(anchorMap)}`,
     );
+    // Selecting an anchor previews the toast at the new location right away.
+    let anchorPreviewVisible = false;
+    const anchorPreviewDeadline = Date.now() + 3000;
+    while (Date.now() < anchorPreviewDeadline) {
+      const visible = await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+        return !!win && win.isVisible();
+      });
+      if (visible) { anchorPreviewVisible = true; break; }
+      await delay(50);
+    }
+    assert(anchorPreviewVisible, 'Expected selecting a toast anchor to preview the toast at the new location');
+
+    // The sound card has a master toggle that hides its controls when muted.
+    const soundCard = page.locator('[data-setting-id="lock-keys-sound"]');
+    await soundCard.waitFor({ state: 'visible', timeout: 10_000 });
+    assert(
+      await soundCard.locator('.settings-option-row').count() === 3,
+      'Expected the sound card to show its toggle plus preset and scope rows',
+    );
+    await soundCard.locator('label.settings-option-row').first().click();
+    await soundCard.locator('.settings-option-row').nth(1).waitFor({ state: 'detached', timeout: 5_000 });
+    assert(
+      await soundCard.locator('.settings-option-row').count() === 1,
+      'Expected the sound controls to hide when the sound is disabled',
+    );
+    await soundCard.locator('label.settings-option-row').first().click();
+    await soundCard.locator('.settings-option-row').nth(2).waitFor({ state: 'visible', timeout: 5_000 });
+    assert(
+      await page.evaluate(() => window.cyberNotesAPI.getSetting('caps_lock_sound_enabled')) === 'true',
+      'Expected re-enabling the sound to persist',
+    );
 
     // Preview the toast from the card button.
     await toastCard.locator('.settings-lock-toast-preview').click();

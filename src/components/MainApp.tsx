@@ -271,6 +271,7 @@ export default function MainApp({
   const [autoUnlockCapsLockTimeout, setAutoUnlockCapsLockTimeout] = useState(120);
   const [capsStatus, setCapsStatus] = useState<{ active: boolean; timeLeft: number }>({ active: false, timeLeft: 0 });
   const [capsLockSound, setCapsLockSound] = useState('cyber-beep');
+  const [capsLockSoundEnabled, setCapsLockSoundEnabled] = useState(true);
   const [capsLockSoundScope, setCapsLockSoundScope] = useState('app');
   const [lockToast, setLockToast] = useState<LockToastSettings>(DEFAULT_LOCK_TOAST_SETTINGS);
   const [tabsWidthMode, setTabsWidthMode] = useState<'normal' | 'wide'>('normal');
@@ -612,7 +613,7 @@ export default function MainApp({
       'ui_scale', 'bg_image', 'glass_blur', 'bg_opacity', 'auto_lock_minutes',
       'remember_last_note', 'minimize_to_tray', 'close_to_tray', 'show_line_counter', 'show_line_gutter', 'show_wrap_guides', 'autosave_enabled',
       'confirm_leave_note_dismissed', 'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
-      'caps_lock_sound', 'caps_lock_sound_scope', 'tabs_width_mode', 'show_minimap',
+      'caps_lock_sound', 'caps_lock_sound_scope', 'caps_lock_sound_enabled', 'tabs_width_mode', 'show_minimap',
       'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor', 'caps_lock_toast_anchors', 'caps_lock_toast_monitor',
       'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity', 'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
       'caps_lock_toast_hide_fullscreen',
@@ -638,7 +639,17 @@ export default function MainApp({
     setConfirmLeaveDismissed(s.confirm_leave_note_dismissed === 'true');
     setAutoUnlockCapsLock(s.auto_unlock_caps_lock === 'true');
     if (s.auto_unlock_caps_lock_timeout) setAutoUnlockCapsLockTimeout(parseInt(s.auto_unlock_caps_lock_timeout));
-    setCapsLockSound(s.caps_lock_sound || 'cyber-beep');
+    const storedCapsSound = s.caps_lock_sound || 'cyber-beep';
+    if (storedCapsSound === 'off') {
+      // Older builds stored "off" as a preset; migrate it to the sound toggle.
+      setCapsLockSound('cyber-beep');
+      setCapsLockSoundEnabled(false);
+      void window.cyberNotesAPI.setSetting('caps_lock_sound', 'cyber-beep').catch(() => {});
+      void window.cyberNotesAPI.setSetting('caps_lock_sound_enabled', 'false').catch(() => {});
+    } else {
+      setCapsLockSound(storedCapsSound);
+      setCapsLockSoundEnabled(s.caps_lock_sound_enabled !== 'false');
+    }
     setCapsLockSoundScope(s.caps_lock_sound_scope || 'app');
     setLockToast(parseLockToastSettings(s));
     if (s.tabs_width_mode) setTabsWidthMode(s.tabs_width_mode as 'normal' | 'wide');
@@ -1922,6 +1933,11 @@ export default function MainApp({
     await window.cyberNotesAPI.setSetting('caps_lock_sound', val);
   };
 
+  const handleCapsLockSoundEnabledChange = async (val: boolean) => {
+    setCapsLockSoundEnabled(val);
+    await window.cyberNotesAPI.setSetting('caps_lock_sound_enabled', val.toString());
+  };
+
   const handleCapsLockSoundScopeChange = async (val: string) => {
     setCapsLockSoundScope(val);
     await window.cyberNotesAPI.setSetting('caps_lock_sound_scope', val);
@@ -2243,6 +2259,7 @@ export default function MainApp({
           autoUnlockCapsLockTimeout={autoUnlockCapsLockTimeout}
           onCapsStatusChange={setCapsStatus}
           capsLockSound={capsLockSound}
+          capsLockSoundEnabled={capsLockSoundEnabled}
           capsLockSoundScope={capsLockSoundScope}
           notifiedLockKeys={lockToast.keys}
           uiScale={uiScale}
@@ -2330,6 +2347,8 @@ export default function MainApp({
           onAutoUnlockCapsLockTimeoutChange={handleAutoUnlockCapsLockTimeoutChange}
           capsLockSound={capsLockSound}
           onCapsLockSoundChange={handleCapsLockSoundChange}
+          capsLockSoundEnabled={capsLockSoundEnabled}
+          onCapsLockSoundEnabledChange={handleCapsLockSoundEnabledChange}
           capsLockSoundScope={capsLockSoundScope}
           onCapsLockSoundScopeChange={handleCapsLockSoundScopeChange}
           lockToast={lockToast}

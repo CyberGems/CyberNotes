@@ -1161,7 +1161,10 @@ function isLockKeyToastConfigured(): boolean {
 function syncLockKeyWatcher(): void {
   if (process.platform !== 'win32') return;
   const soundScope = queryGet("SELECT value FROM settings WHERE key = 'caps_lock_sound_scope'")?.value;
-  if (soundScope === 'global' || isLockKeyToastConfigured()) lockKeyWatcher.start();
+  const soundPreset = queryGet("SELECT value FROM settings WHERE key = 'caps_lock_sound'")?.value;
+  const soundEnabled = queryGet("SELECT value FROM settings WHERE key = 'caps_lock_sound_enabled'")?.value;
+  const soundOn = soundEnabled !== 'false' && soundPreset !== 'off';
+  if ((soundScope === 'global' && soundOn) || isLockKeyToastConfigured()) lockKeyWatcher.start();
   else {
     lockKeyWatcher.stop();
     foregroundFullscreen = false;
@@ -2393,6 +2396,7 @@ let toastInteractive = false;
 let insertKeyActive = false;
 const TOAST_PREVIEW_STEP_MS = 800;
 const TOAST_PREVIEW_FIRST_STEP_MS = 1400;
+const TOAST_ANCHOR_PREVIEW_MS = 1600;
 const TOAST_HOVER_POLL_MS = 30;
 let suppressCapsOffToastUntil = 0;
 
@@ -2735,6 +2739,14 @@ ipcMain.handle('toast:set-anchor', (_e: any, anchor: unknown) => {
   const value = serializeToastAnchorMap(nextAnchors);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['caps_lock_toast_anchors', value]);
   broadcastSettingChanged('caps_lock_toast_anchors', value);
+  // Show a short toast at the newly chosen corner so the location is visible
+  // immediately, even when the configured duration is persistent.
+  cancelToastPreview();
+  const previewKey = settings.keys[0] ?? 'caps';
+  const previewDuration = settings.durationMs === TOAST_DURATION_PERSISTENT_MS
+    ? TOAST_ANCHOR_PREVIEW_MS
+    : Math.min(settings.durationMs, TOAST_ANCHOR_PREVIEW_MS);
+  showLockKeyToast(previewKey, true, { force: true, durationMs: previewDuration });
   return { ok: true, displayId: String(display.id), anchor: safeAnchor };
 });
 
@@ -3805,7 +3817,7 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'show_line_counter', 'show_line_gutter', 'show_word_counter', 'show_minimap', 'show_keyboard_indicators',
   'autosave_enabled', 'confirm_leave_note_dismissed', 'confirm_move_note_to_trash_dismissed',
   'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
-  'caps_lock_sound', 'caps_lock_sound_scope',
+  'caps_lock_sound', 'caps_lock_sound_scope', 'caps_lock_sound_enabled',
   'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor',
   'caps_lock_toast_monitor', 'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity',
   'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
@@ -4010,7 +4022,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   if (key === 'caps_lock_toast_opacity') {
     normalizedValue = String(parseToastOpacity(value));
   }
-  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations' || key === 'caps_lock_toast_hide_fullscreen') {
+  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations' || key === 'caps_lock_toast_hide_fullscreen' || key === 'caps_lock_sound_enabled') {
     normalizedValue = String(parseBooleanSetting(value, true));
   }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);
@@ -4036,7 +4048,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
     }
     updateTrayMenu();
   }
-  if (key === 'caps_lock_sound_scope' || key.startsWith('caps_lock_toast_')) {
+  if (key === 'caps_lock_sound' || key === 'caps_lock_sound_scope' || key === 'caps_lock_sound_enabled' || key.startsWith('caps_lock_toast_')) {
     syncLockKeyWatcher();
     if (key.startsWith('caps_lock_toast_') && !isLockKeyToastConfigured()) hideToastWindow();
   }

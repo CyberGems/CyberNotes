@@ -3488,7 +3488,8 @@ html.tab-dragging * {
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  /* Snappy toggle: the active state must feel immediate on click. */
+  transition: background 0.05s linear, border-color 0.05s linear, color 0.05s linear;
 }
 
 .settings-lock-key-toggle:hover {
