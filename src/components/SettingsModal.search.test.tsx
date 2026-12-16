@@ -6,12 +6,16 @@ import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS } from '../../shared/toast';
 import SettingsModal from './SettingsModal';
 
+const audio = vi.hoisted(() => ({ playSynthSound: vi.fn() }));
+vi.mock('../utils/audio', () => ({ playSynthSound: audio.playSynthSound }));
+
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('settings search', () => {
   let root: ReturnType<typeof createRoot>;
   let container: HTMLDivElement;
   let props: ComponentProps<typeof SettingsModal>;
+  let previewStepListener: ((step: { key: string; active: boolean }) => void) | undefined;
   const setSetting = vi.fn().mockResolvedValue(true);
   const settingListeners = new Set<(change: { key: string; value: string }) => void>();
   const publishSetting = (change: { key: string; value: string }) => {
@@ -21,6 +25,8 @@ describe('settings search', () => {
   beforeEach(() => {
     setSetting.mockReset().mockResolvedValue(true);
     settingListeners.clear();
+    audio.playSynthSound.mockReset();
+    previewStepListener = undefined;
     vi.stubGlobal('cyberNotesAPI', {
       hasPassword: vi.fn().mockResolvedValue(false), hasRecoveryCode: vi.fn().mockResolvedValue(false),
       getSetting: vi.fn().mockResolvedValue(null), getSettings: vi.fn().mockResolvedValue({}),
@@ -28,6 +34,10 @@ describe('settings search', () => {
       listDictionaryWords: vi.fn().mockResolvedValue({ ok: true, words: [] }),
       listAccessLog: vi.fn().mockResolvedValue({ ok: true, events: [] }), setSetting,
       previewLockKeyToast: vi.fn().mockResolvedValue(true),
+      onLockToastPreviewStep: vi.fn((listener: (step: { key: string; active: boolean }) => void) => {
+        previewStepListener = listener;
+        return () => { previewStepListener = undefined; };
+      }),
       getToastTargetDisplay: vi.fn().mockResolvedValue({ displayId: '1', anchor: 'top-right', label: 'Monitor 1' }),
       setLockToastAnchor: vi.fn().mockResolvedValue({ ok: true }),
       onSettingChanged: vi.fn((listener) => {
@@ -573,6 +583,24 @@ describe('settings search', () => {
     const fallbackActive = container.querySelector('.settings-anchor-cell.is-active');
     expect(fallbackActive?.getAttribute('aria-label')).toBe('Centro derecha');
     expect(container.querySelector('.settings-anchor-target')?.textContent).toBe('Editando: DELL U2415');
+  });
+
+  it('plays the shared lock-key sound with each toast preview step', async () => {
+    props.initialTab = 'lockKeys';
+    await render();
+    const preview = container.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
+    await act(async () => preview.click());
+    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
+    await act(async () => previewStepListener?.({ key: 'caps', active: true }));
+    await act(async () => previewStepListener?.({ key: 'num', active: false }));
+    expect(audio.playSynthSound).toHaveBeenCalledTimes(2);
+    expect(audio.playSynthSound).toHaveBeenNthCalledWith(1, 'cyber-beep');
+    expect(audio.playSynthSound).toHaveBeenNthCalledWith(2, 'cyber-beep');
+
+    props.capsLockSound = 'off';
+    await render();
+    await act(async () => previewStepListener?.({ key: 'caps', active: false }));
+    expect(audio.playSynthSound).toHaveBeenCalledTimes(2);
   });
 
   it('finds the lock keys toast card from search', async () => {

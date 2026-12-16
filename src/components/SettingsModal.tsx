@@ -663,6 +663,14 @@ export default function SettingsModal({
   // monitor setting (primary or display under the cursor).
   const [anchorTargetId, setAnchorTargetId] = useState<string | null>(null);
   const [anchorTargetLabel, setAnchorTargetLabel] = useState<string | null>(null);
+  // The toast preview rotates through the notified keys in the main process;
+  // mirror each step with the shared lock-key sound so both are previewed.
+  useEffect(() => {
+    if (capsLockSound === 'off') return;
+    return window.cyberNotesAPI?.onLockToastPreviewStep?.(() => {
+      playSynthSound(capsLockSound);
+    });
+  }, [capsLockSound]);
   const refreshAnchorTarget = useCallback(async () => {
     try {
       const target = await window.cyberNotesAPI?.getToastTargetDisplay?.();
