@@ -108,6 +108,7 @@ interface Props {
   autoUnlockCapsLockTimeout?: number;
   onAutoUnlockCapsLockChange?: (v: boolean) => void;
   capsLockSound?: string;
+  capsLockSoundEnabled?: boolean;
   capsLockSoundScope?: string;
   /** Lock keys enabled in the toast; the shared sound plays for these keys. */
   notifiedLockKeys?: LockKeyId[];
@@ -2234,6 +2235,7 @@ export default function NoteEditor({
   autoUnlockCapsLockTimeout = 120,
   onAutoUnlockCapsLockChange,
   capsLockSound = 'cyber-beep',
+  capsLockSoundEnabled = true,
   capsLockSoundScope = 'app',
   notifiedLockKeys = DEFAULT_NOTIFIED_LOCK_KEYS,
   onCapsStatusChange,
@@ -3393,9 +3395,10 @@ export default function NoteEditor({
     prevLockKeysForSoundRef.current = next;
     if (changed.length === 0) return;
     if (capsLockSoundScope !== 'app') return;
+    if (!capsLockSoundEnabled) return;
     if (!capsLockSound || capsLockSound === 'off') return;
     playSynthSound(capsLockSound);
-  }, [isCapsLockActive, isNumLockActive, isScrollLockActive, isOvertype, capsLockSound, capsLockSoundScope, notifiedLockKeys]);
+  }, [isCapsLockActive, isNumLockActive, isScrollLockActive, isOvertype, capsLockSound, capsLockSoundEnabled, capsLockSoundScope, notifiedLockKeys]);
 
   // 3.6 Report the INS (overtype) toggle to the main process so the toast and
   //     the global sound treat Insert like the other lock keys.
@@ -3425,12 +3428,12 @@ export default function NoteEditor({
       }
       // Insert has no system-wide lock state: the editor owns the overtype
       // state and the main-process echo only drives the global sound.
-      if (capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
+      if (capsLockSoundEnabled && capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
         playSynthSound(capsLockSound);
       }
     });
     return unsubscribe;
-  }, [capsLockSoundScope, capsLockSound, autoUnlockCapsLock, autoUnlockCapsLockTimeout, notifiedLockKeys]);
+  }, [capsLockSoundScope, capsLockSound, capsLockSoundEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout, notifiedLockKeys]);
 
   // 3.8 Resync Caps Lock when returning to the app (tray / other window).
   // Covers missed IPC while hidden and app-scope (no global worker).

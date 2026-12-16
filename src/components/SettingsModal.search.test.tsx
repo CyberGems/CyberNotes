@@ -54,7 +54,7 @@ describe('settings search', () => {
       showLineCounter: true, onShowLineCounterChange: noop, showLineGutter: false, onShowLineGutterChange: noop,
       showWrapGuides: true, onShowWrapGuidesChange: noop, autosaveEnabled: true, onAutosaveEnabledChange: noop,
       autoUnlockCapsLock: false, onAutoUnlockCapsLockChange: noop, autoUnlockCapsLockTimeout: 10, onAutoUnlockCapsLockTimeoutChange: noop,
-      capsLockSound: 'cyber-beep', onCapsLockSoundChange: noop, capsLockSoundScope: 'app', onCapsLockSoundScopeChange: noop,
+      capsLockSound: 'cyber-beep', onCapsLockSoundChange: noop, capsLockSoundEnabled: true, onCapsLockSoundEnabledChange: noop, capsLockSoundScope: 'app', onCapsLockSoundScopeChange: noop,
       lockToast: DEFAULT_LOCK_TOAST_SETTINGS, onLockToastChange: vi.fn(),
       onClose: vi.fn(), onLock: noop, tabsWidthMode: 'normal', onTabsWidthModeChange: noop,
       showMinimap: false, onShowMinimapChange: noop, showWordCounter: true, onShowWordCounterChange: noop,
@@ -597,10 +597,32 @@ describe('settings search', () => {
     expect(audio.playSynthSound).toHaveBeenNthCalledWith(1, 'cyber-beep');
     expect(audio.playSynthSound).toHaveBeenNthCalledWith(2, 'cyber-beep');
 
-    props.capsLockSound = 'off';
+    props.capsLockSoundEnabled = false;
     await render();
     await act(async () => previewStepListener?.({ key: 'caps', active: false }));
     expect(audio.playSynthSound).toHaveBeenCalledTimes(2);
+  });
+
+  it('toggles the lock keys sound section off and hides its controls', async () => {
+    props.initialTab = 'lockKeys';
+    props.onCapsLockSoundEnabledChange = vi.fn();
+    await render();
+    const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
+    const rows = [...sound.querySelectorAll<HTMLElement>('.settings-option-row')];
+    expect(rows).toHaveLength(3);
+    expect(sound.textContent).toContain('Reproducir sonido de teclas Lock');
+    expect(sound.textContent).toContain('Escuchar');
+    expect(sound.textContent).toContain('Ámbito del sonido');
+    await act(async () => rows[0].click());
+    expect(props.onCapsLockSoundEnabledChange).toHaveBeenCalledWith(false);
+
+    props.capsLockSoundEnabled = false;
+    await render();
+    const mutedSound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
+    expect(mutedSound.querySelectorAll('.settings-option-row')).toHaveLength(1);
+    expect(mutedSound.textContent).toContain('Reproducir sonido de teclas Lock');
+    expect(mutedSound.textContent).not.toContain('Escuchar');
+    expect(mutedSound.textContent).not.toContain('Ámbito del sonido');
   });
 
   it('finds the lock keys toast card from search', async () => {

@@ -64,6 +64,8 @@ interface Props {
   onAutoUnlockCapsLockTimeoutChange: (v: number) => void;
   capsLockSound: string;
   onCapsLockSoundChange: (v: string) => void;
+  capsLockSoundEnabled?: boolean;
+  onCapsLockSoundEnabledChange?: (v: boolean) => void;
   capsLockSoundScope: string;
   onCapsLockSoundScopeChange: (v: string) => void;
   lockToast?: LockToastSettings;
@@ -640,6 +642,7 @@ export default function SettingsModal({
   autoUnlockCapsLock, onAutoUnlockCapsLockChange,
   autoUnlockCapsLockTimeout, onAutoUnlockCapsLockTimeoutChange,
   capsLockSound, onCapsLockSoundChange,
+  capsLockSoundEnabled = true, onCapsLockSoundEnabledChange,
   capsLockSoundScope, onCapsLockSoundScopeChange,
   lockToast = DEFAULT_LOCK_TOAST_SETTINGS, onLockToastChange,
   onClose, onLock, onOpenAbout, onOpenTrayPin,
@@ -665,12 +668,14 @@ export default function SettingsModal({
   const [anchorTargetLabel, setAnchorTargetLabel] = useState<string | null>(null);
   // The toast preview rotates through the notified keys in the main process;
   // mirror each step with the shared lock-key sound so both are previewed.
+  // A legacy "off" preset is treated as the default preset with sound muted.
+  const soundPreset = capsLockSound === 'off' ? 'cyber-beep' : (capsLockSound || 'cyber-beep');
   useEffect(() => {
-    if (capsLockSound === 'off') return;
+    if (!capsLockSoundEnabled) return;
     return window.cyberNotesAPI?.onLockToastPreviewStep?.(() => {
-      playSynthSound(capsLockSound);
+      playSynthSound(soundPreset);
     });
-  }, [capsLockSound]);
+  }, [capsLockSoundEnabled, soundPreset]);
   const refreshAnchorTarget = useCallback(async () => {
     try {
       const target = await window.cyberNotesAPI?.getToastTargetDisplay?.();
@@ -1138,7 +1143,7 @@ export default function SettingsModal({
         language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
         autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
         autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-        capsLockSound, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
+        capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
         closeToTray: ctt, minimizeToTray: mtt, autoStart: isAutoStart, toggleHotkey: currentHk,
         stickyRestoreOnStartup: sStickyRestore !== 'false',
         stickySkipTaskbar: sStickySkip !== 'false',
@@ -1164,7 +1169,7 @@ export default function SettingsModal({
       language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
       autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
       autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-      capsLockSound, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
+      capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
       closeToTray, minimizeToTray, autoStart, toggleHotkey,
       stickyRestoreOnStartup, stickySkipTaskbar, stickyLockAction,
       stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
@@ -1179,7 +1184,7 @@ export default function SettingsModal({
     language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
     autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
     autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-    capsLockSound, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
+    capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
     closeToTray, minimizeToTray, autoStart, toggleHotkey,
     stickyRestoreOnStartup, stickySkipTaskbar, stickyLockAction,
     stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
@@ -3178,54 +3183,72 @@ export default function SettingsModal({
                     {TRANSLATIONS[language].settings.lockKeysSoundTitle}
                   </SettingsHeading>
                   <div className="settings-option-stack">
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Volume2 />}>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {TRANSLATIONS[language].settings.lockKeysSoundDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <CustomSelect
-                          value={capsLockSound}
-                          onChange={(val) => onCapsLockSoundChange(val)}
-                          options={[
-                            { value: 'off', label: TRANSLATIONS[language].settings.soundPresets.off },
-                            { value: 'mechanical-click', label: TRANSLATIONS[language].settings.soundPresets.click },
-                            { value: 'cyber-beep', label: TRANSLATIONS[language].settings.soundPresets.beep },
-                            { value: 'digital-chime', label: TRANSLATIONS[language].settings.soundPresets.chime },
-                            { value: 'glitch-blip', label: TRANSLATIONS[language].settings.soundPresets.glitch },
-                          ]}
-                          ariaLabel={TRANSLATIONS[language].settings.capsLockSound}
-                          shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
-                        />
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          onClick={() => playSynthSound(capsLockSound)}
-                          style={{ gap: 4, fontSize: 12, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', flexShrink: 0 }}
-                        >
-                          <Volume2 size={14} />
-                          {TRANSLATIONS[language].settings.soundPreview}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="settings-option-row">
+                    <label
+                      className="settings-option-row"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => onCapsLockSoundEnabledChange?.(!capsLockSoundEnabled)}
+                    >
                       <SettingsOptionCopy icon={<Volume2 />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.soundScope}
+                          {TRANSLATIONS[language].settings.lockKeysSoundEnabled}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {TRANSLATIONS[language].settings.lockKeysSoundEnabledDesc}
                         </span>
                       </SettingsOptionCopy>
-                      <CustomSelect
-                        value={capsLockSoundScope}
-                        onChange={(val) => onCapsLockSoundScopeChange(val)}
-                        options={[
-                          { value: 'app', label: TRANSLATIONS[language].settings.scopeApp },
-                          { value: 'global', label: TRANSLATIONS[language].settings.scopeGlobal },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.soundScope}
-                        shellStyle={{ width: '100%', maxWidth: 320 }}
-                      />
-                    </div>
+                      <div className={`custom-switch ${capsLockSoundEnabled ? 'active' : ''}`} />
+                    </label>
+                    {capsLockSoundEnabled && (
+                      <>
+                        <div className="settings-option-row">
+                          <SettingsOptionCopy icon={<Volume2 />}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              {TRANSLATIONS[language].settings.lockKeysSoundDesc}
+                            </span>
+                          </SettingsOptionCopy>
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <CustomSelect
+                              value={soundPreset}
+                              onChange={(val) => onCapsLockSoundChange(val)}
+                              options={[
+                                { value: 'mechanical-click', label: TRANSLATIONS[language].settings.soundPresets.click },
+                                { value: 'cyber-beep', label: TRANSLATIONS[language].settings.soundPresets.beep },
+                                { value: 'digital-chime', label: TRANSLATIONS[language].settings.soundPresets.chime },
+                                { value: 'glitch-blip', label: TRANSLATIONS[language].settings.soundPresets.glitch },
+                              ]}
+                              ariaLabel={TRANSLATIONS[language].settings.capsLockSound}
+                              shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              onClick={() => playSynthSound(soundPreset)}
+                              style={{ gap: 4, fontSize: 12, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', flexShrink: 0 }}
+                            >
+                              <Volume2 size={14} />
+                              {TRANSLATIONS[language].settings.soundPreview}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="settings-option-row">
+                          <SettingsOptionCopy icon={<Volume2 />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.soundScope}
+                            </span>
+                          </SettingsOptionCopy>
+                          <CustomSelect
+                            value={capsLockSoundScope}
+                            onChange={(val) => onCapsLockSoundScopeChange(val)}
+                            options={[
+                              { value: 'app', label: TRANSLATIONS[language].settings.scopeApp },
+                              { value: 'global', label: TRANSLATIONS[language].settings.scopeGlobal },
+                            ]}
+                            ariaLabel={TRANSLATIONS[language].settings.soundScope}
+                            shellStyle={{ width: '100%', maxWidth: 320 }}
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
