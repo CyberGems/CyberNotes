@@ -3360,6 +3360,13 @@ ipcMain.handle('check-scroll-lock', async () => {
   });
 });
 
+// Insert has no IsKeyLocked entry; the worker reads its toggle bit. Returns
+// null when the worker is unavailable so the editor keeps its local state.
+ipcMain.handle('check-insert-lock', async () => {
+  const state = await lockKeysWorker.run('STATE');
+  return state ? state.insert : null;
+});
+
 function sendSyntheticLockKey(key: 'CAPSLOCK' | 'NUMLOCK'): Promise<boolean> {
   if (process.platform !== 'win32') return Promise.resolve(false);
   return new Promise((resolve) => {

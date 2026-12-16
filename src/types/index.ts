@@ -248,6 +248,7 @@ declare global {
       checkCapsLock: () => Promise<boolean>;
       checkNumLock: () => Promise<boolean>;
       checkScrollLock: () => Promise<boolean>;
+      checkInsertLock: () => Promise<boolean | null>;
       toggleCapsLock: () => Promise<boolean>;
       toggleNumLock: () => Promise<boolean>;
       toggleInsertLock: () => Promise<boolean | null>;

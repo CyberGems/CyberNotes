@@ -43,11 +43,12 @@ describe('NoteEditor keyboard badges', () => {
     else delete (Range.prototype as Partial<Range>).getClientRects;
   });
 
-  function renderEditor() {
+  function renderEditor(overrides: Partial<ComponentProps<typeof NoteEditor>> = {}) {
     const props: ComponentProps<typeof NoteEditor> = {
       language: 'es', note, notes: [note], openNoteIds: ['first'],
       onSave: vi.fn(), onCreateNote: vi.fn(), onSelectNote: vi.fn(),
       layoutMode: 1, onToggleLayout: vi.fn(), showFloatingToolbar: false,
+      ...overrides,
     };
     return act(async () => root.render(<NoteEditor {...props} />));
   }
@@ -90,6 +91,45 @@ describe('NoteEditor keyboard badges', () => {
     await act(async () => {
       badge.click();
       await Promise.resolve();
+    });
+    expect(badge.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('syncs the INS badge with the system state when returning to the app', async () => {
+    const checkInsertLock = vi.fn()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    vi.stubGlobal('cyberNotesAPI', { setUnsavedChanges: vi.fn(), checkInsertLock });
+
+    await renderEditor();
+    await act(async () => { await Promise.resolve(); });
+    const badge = [...container.querySelectorAll<HTMLButtonElement>('.kb-badge')]
+      .find(button => button.textContent === 'INS')!;
+    expect(badge.getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      await Promise.resolve();
+    });
+    expect(checkInsertLock).toHaveBeenCalledTimes(2);
+    expect(badge.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('updates the INS badge when the global watcher reports an Insert change', async () => {
+    let listener: ((change: { key: string; active: boolean }) => void) | null = null;
+    const onLockKeyChanged = vi.fn((callback: (change: { key: string; active: boolean }) => void) => {
+      listener = callback;
+      return () => {};
+    });
+    vi.stubGlobal('cyberNotesAPI', { setUnsavedChanges: vi.fn(), checkInsertLock: vi.fn().mockResolvedValue(null), onLockKeyChanged });
+
+    await renderEditor({ capsLockSoundScope: 'global', capsLockSound: 'off' });
+    const badge = [...container.querySelectorAll<HTMLButtonElement>('.kb-badge')]
+      .find(button => button.textContent === 'INS')!;
+    expect(badge.getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => {
+      listener?.({ key: 'insert', active: true });
     });
     expect(badge.getAttribute('aria-pressed')).toBe('true');
   });

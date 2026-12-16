@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   checkCapsLock: () => ipcRenderer.invoke('check-caps-lock'),
   checkNumLock: () => ipcRenderer.invoke('check-num-lock'),
   checkScrollLock: () => ipcRenderer.invoke('check-scroll-lock'),
+  checkInsertLock: () => ipcRenderer.invoke('check-insert-lock'),
   toggleCapsLock: () => ipcRenderer.invoke('toggle-caps-lock'),
   toggleNumLock: () => ipcRenderer.invoke('toggle-num-lock'),
   toggleInsertLock: () => ipcRenderer.invoke('toggle-insert-lock'),
