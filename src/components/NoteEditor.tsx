@@ -3403,14 +3403,10 @@ export default function NoteEditor({
     playSynthSound(capsLockSound);
   }, [isCapsLockActive, isNumLockActive, isScrollLockActive, isOvertype, capsLockSound, capsLockSoundEnabled, capsLockSoundScope, notifiedLockKeys]);
 
-  // 3.6 Report the INS (overtype) toggle to the main process so the toast and
-  //     the global sound treat Insert like the other lock keys.
-  useEffect(() => {
-    window.cyberNotesAPI?.notifyInsertKeyChanged?.(isOvertype);
-  }, [isOvertype]);
-
-  // 3.7 Global lock keys from background watcher: keep UI + timer in sync and
-  //     play the shared sound for the notified keys.
+  // 3.6 Global lock keys from background watcher: keep UI + timer in sync and
+  //     play the shared sound for the notified keys. The watcher also polls
+  //     Insert via GetKeyState(VK_INSERT), so INS toasts and sounds work even
+  //     when the key is pressed outside the editor.
   useEffect(() => {
     if (capsLockSoundScope !== 'global') return;
     if (!window.cyberNotesAPI?.onLockKeyChanged) return;
@@ -3429,8 +3425,9 @@ export default function NoteEditor({
       } else if (change.key === 'scroll') {
         setIsScrollLockActive(!!change.active);
       }
-      // Insert has no system-wide lock state: the editor owns the overtype
-      // state and the main-process echo only drives the global sound.
+      // Insert keeps its own editor overtype state (toggled locally by the
+      // keydown handler and the badge); the watcher notification drives the
+      // global sound for it.
       if (capsLockSoundEnabled && capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
         playSynthSound(capsLockSound);
       }
@@ -3438,7 +3435,7 @@ export default function NoteEditor({
     return unsubscribe;
   }, [capsLockSoundScope, capsLockSound, capsLockSoundEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout, notifiedLockKeys]);
 
-  // 3.8 Resync Caps Lock when returning to the app (tray / other window).
+  // 3.7 Resync Caps Lock when returning to the app (tray / other window).
   // Covers missed IPC while hidden and app-scope (no global worker).
   useEffect(() => {
     const syncCapsFromSystem = async () => {

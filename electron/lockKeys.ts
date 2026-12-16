@@ -10,13 +10,22 @@ export type LockKeyCommand = 'STATE' | 'TOGGLE_CAPS' | 'TOGGLE_NUM' | 'UNLOCK_CA
  */
 const PS_SCRIPT = `
 Add-Type -AssemblyName System.Windows.Forms;
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CnLockState {
+  [DllImport("user32.dll")] static extern short GetKeyState(int nVirtKey);
+  public static int IsInsertToggled() { return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0; }
+}
+'@
 $ws = New-Object -ComObject WScript.Shell;
 function Emit-State {
   $caps = 0; $num = 0; $scroll = 0;
   if ([System.Windows.Forms.Control]::IsKeyLocked('CapsLock')) { $caps = 1 }
   if ([System.Windows.Forms.Control]::IsKeyLocked('NumLock')) { $num = 1 }
   if ([System.Windows.Forms.Control]::IsKeyLocked('Scroll')) { $scroll = 1 }
-  [Console]::Out.WriteLine("STATE $caps $num $scroll");
+  $insert = [CnLockState]::IsInsertToggled()
+  [Console]::Out.WriteLine("STATE $caps $num $scroll $insert");
   [Console]::Out.Flush();
 }
 while ($true) {

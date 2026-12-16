@@ -33,7 +33,6 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   checkCapsLock: () => ipcRenderer.invoke('check-caps-lock'),
   checkNumLock: () => ipcRenderer.invoke('check-num-lock'),
   checkScrollLock: () => ipcRenderer.invoke('check-scroll-lock'),
-  notifyInsertKeyChanged: (active: boolean) => ipcRenderer.send('insert-key-changed', !!active),
   toggleCapsLock: () => ipcRenderer.invoke('toggle-caps-lock'),
   toggleNumLock: () => ipcRenderer.invoke('toggle-num-lock'),
   onContextMenuData: (callback: (data: any) => void) => {

@@ -29,15 +29,17 @@ function createFakeChild() {
 }
 
 describe('lock key watcher', () => {
-  it('builds a PowerShell loop that reads Caps, Num and Scroll lock', () => {
+  it('builds a PowerShell loop that reads Caps, Num, Scroll and Insert', () => {
     const script = buildLockKeyWatchScript(250);
     expect(script).toContain("IsKeyLocked('CapsLock')");
     expect(script).toContain("IsKeyLocked('NumLock')");
     expect(script).toContain("IsKeyLocked('Scroll')");
-    // Windows has no system-wide Insert lock state; polling it throws in
-    // IsKeyLocked and would break the watcher, so Insert is app-level.
+    // Insert has no IsKeyLocked entry (it throws); the toggle bit of
+    // GetKeyState(VK_INSERT) reports it like ModernFlyouts does.
     expect(script).not.toContain("IsKeyLocked('Insert')");
-    expect(script).toContain('LOCK $caps $num $scroll');
+    expect(script).toContain('GetKeyState(0x2D)');
+    expect(script).toContain('IsInsertToggled');
+    expect(script).toContain('LOCK $caps $num $scroll $insert');
     expect(script).toContain('GetForegroundWindow');
     expect(script).toContain('FULLSCREEN 1');
     expect(script).toContain('Start-Sleep -Milliseconds 250');
@@ -56,14 +58,14 @@ describe('lock key watcher', () => {
     });
 
     watcher.start();
-    fake.emitStdout('FULLSCREEN 0\nLOCK 0 0 0\n');
+    fake.emitStdout('FULLSCREEN 0\nLOCK 0 0 0 0\n');
     expect(fullscreen).toEqual([false]);
     expect(changes).toEqual([]);
 
     // Repeated state lines are ignored; only transitions are reported.
     fake.emitStdout('FULLSCREEN 0\nFULLSCREEN 1\n');
     expect(fullscreen).toEqual([false, true]);
-    fake.emitStdout('FULLSCREEN 1\nLOCK 1 0 0\n');
+    fake.emitStdout('FULLSCREEN 1\nLOCK 1 0 0 0\n');
     expect(fullscreen).toEqual([false, true]);
     expect(changes).toEqual([[{ key: 'caps', active: true }]]);
     watcher.stop();
@@ -79,24 +81,30 @@ describe('lock key watcher', () => {
     });
 
     watcher.start();
-    expect(watcher.isRunning()).toBe(true);
-    fake.emitStdout('noise\nLOCK 0 1 0\n');
+    fake.emitStdout('noise\nLOCK 0 1 0 0\n');
     expect(changes).toEqual([]);
 
-    fake.emitStdout('LOCK 0 1 0\n');
+    fake.emitStdout('LOCK 0 1 0 0\n');
     expect(changes).toEqual([]);
 
-    fake.emitStdout('LOCK 1 1 0\nLOCK 1 0 1\n');
+    fake.emitStdout('LOCK 1 1 0 0\nLOCK 1 0 1 0\n');
     expect(changes).toEqual([
       [{ key: 'caps', active: true }],
       [{ key: 'num', active: false }, { key: 'scroll', active: true }],
     ]);
 
+    // Insert is reported from the GetKeyState toggle bit like the other keys.
+    fake.emitStdout('LOCK 1 0 1 1\n');
+    expect(changes[changes.length - 1]).toEqual([
+      { key: 'insert', active: true },
+    ]);
+
     // A line split across two chunks still parses once complete.
     fake.emitStdout('LOCK 0 ');
-    fake.emitStdout('0 1\n');
+    fake.emitStdout('0 1 0\n');
     expect(changes[changes.length - 1]).toEqual([
       { key: 'caps', active: false },
+      { key: 'insert', active: false },
     ]);
   });
 

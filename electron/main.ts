@@ -1131,8 +1131,8 @@ const lockKeysWorker = new LockKeysWorker({
 });
 
 // One global watcher feeds both the Lock keys sound (scope=global) and the
-// Lock keys toast. It polls Caps/Num/Scroll and emits only real transitions;
-// it also tracks whether a fullscreen window is in the foreground.
+// Lock keys toast. It polls Caps/Num/Scroll and Insert and emits only real
+// transitions; it also tracks whether a fullscreen window is in the foreground.
 let foregroundFullscreen = false;
 const lockKeyWatcher = new LockKeyWatcher({
   spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
@@ -2381,10 +2381,10 @@ ipcMain.on('tray-menu-ready', (event, rect) => {
 });
 
 // ─── Lock keys toast overlay ────────────────────────────────────────────────
-// Always-on-top, focusless overlay that reports Caps/Num/Scroll lock changes
-// over any application, plus the editor's Insert (overtype) toggle. Styled
-// after ModernFlyouts and themed with the app tokens so it matches the three
-// themes. The gear button opens Settings at the toast card in General.
+// Always-on-top, focusless overlay that reports Caps/Num/Scroll/Insert lock
+// changes over any application. Styled after ModernFlyouts and themed with the
+// app tokens so it matches the three themes. The gear button opens Settings at
+// the toast card in the Lock keys tab.
 let toastWin: BrowserWindow | null = null;
 let toastLoaded = false;
 let toastPendingPayload: Record<string, unknown> | null = null;
@@ -2398,7 +2398,6 @@ let toastInteractive = false;
 // hidden window's reported visibility or bounds after a hide/show cycle.
 let toastVisible = false;
 let toastBounds: RectLike | null = null;
-let insertKeyActive = false;
 const TOAST_PREVIEW_STEP_MS = 800;
 const TOAST_PREVIEW_FIRST_STEP_MS = 1400;
 const TOAST_ANCHOR_PREVIEW_MS = 1600;
@@ -2738,18 +2737,6 @@ ipcMain.handle('toast:preview', (_e: any, key?: unknown, active?: boolean) => {
   const settings = readLockKeyToastSettings();
   startToastPreview(settings.keys);
   return true;
-});
-
-// Insert has no system-wide lock state on Windows, so the editor reports its
-// overtype toggle here; the toast and the global sound then treat INS like the
-// other lock keys.
-ipcMain.on('insert-key-changed', (event, active: unknown) => {
-  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return;
-  const next = !!active;
-  if (next === insertKeyActive) return;
-  insertKeyActive = next;
-  mainWindow.webContents.send('lock-key-changed', { key: 'insert', active: next });
-  showLockKeyToast('insert', next);
 });
 
 ipcMain.handle('toast:get-target-display', () => {

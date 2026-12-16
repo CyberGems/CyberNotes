@@ -8,14 +8,15 @@ export type SpawnLike = (
 ) => ChildProcessWithoutNullStreams;
 
 /**
- * Persistent PowerShell watcher: polls the three system lock keys (Caps, Num,
- * Scroll) and prints a LOCK line only when the combined state changes. Insert
- * is not polled here because Windows has no system-wide Insert lock state: the
- * editor reports its overtype toggle to the main process separately. It also
- * polls whether a foreground window covers its monitor (fullscreen) and prints
- * FULLSCREEN lines on change, so the toast can stay out of fullscreen apps.
- * One warm process replaces the old Caps-only loop and feeds both the global
- * Caps Lock sound and the lock keys toast.
+ * Persistent PowerShell watcher: polls the lock keys (Caps, Num, Scroll and
+ * Insert) and prints a LOCK line only when the combined state changes. Caps,
+ * Num and Scroll come from IsKeyLocked; Insert has no IsKeyLocked entry, so it
+ * reads the toggle bit of GetKeyState(VK_INSERT) the same way ModernFlyouts
+ * does with Keyboard.IsKeyToggled(Key.Insert). It also polls whether a
+ * foreground window covers its monitor (fullscreen) and prints FULLSCREEN
+ * lines on change, so the toast can stay out of fullscreen apps. One warm
+ * process replaces the old Caps-only loop and feeds both the global Caps Lock
+ * sound and the lock keys toast.
  */
 export function buildLockKeyWatchScript(pollMs: number): string {
   const interval = Math.max(100, Math.round(Number.isFinite(pollMs) ? pollMs : 250));
@@ -32,7 +33,9 @@ public static class CnForeground {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, StringBuilder name, int maxCount);
+  [DllImport("user32.dll")] static extern short GetKeyState(int nVirtKey);
   public static IntPtr ForegroundWindow() { return GetForegroundWindow(); }
+  public static int IsInsertToggled() { return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0; }
   public static bool IsForegroundFullscreen(int left, int top, int right, int bottom) {
     IntPtr h = GetForegroundWindow();
     if (h == IntPtr.Zero || !IsWindowVisible(h)) return false;
@@ -51,7 +54,8 @@ function Read-LockState {
   if ([System.Windows.Forms.Control]::IsKeyLocked('CapsLock')) { $caps = 1 }
   if ([System.Windows.Forms.Control]::IsKeyLocked('NumLock')) { $num = 1 }
   if ([System.Windows.Forms.Control]::IsKeyLocked('Scroll')) { $scroll = 1 }
-  return "LOCK $caps $num $scroll"
+  $insert = [CnForeground]::IsInsertToggled()
+  return "LOCK $caps $num $scroll $insert"
 }
 function Read-Fullscreen {
   $h = [CnForeground]::ForegroundWindow()
