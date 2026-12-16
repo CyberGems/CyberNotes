@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balancedToolbarBreak, layoutToolbar } from './balanceToolbar';
+import { balancedToolbarBreak, layoutSingleRowToolbar, layoutToolbar } from './balanceToolbar';
 
 describe('balancedToolbarBreak', () => {
   it('fills the first row while respecting the available width and gaps', () => {
@@ -63,5 +63,23 @@ describe('layoutToolbar', () => {
     expect(layout.overflowed).toBe(false);
     expect(layout.visibleCount).toBe(28);
     expect(layout.breakIndex).not.toBeNull();
+  });
+});
+
+describe('layoutSingleRowToolbar', () => {
+  it('keeps every control visible when the full row fits', () => {
+    expect(layoutSingleRowToolbar([30, 30, 30], 100, 2, 24)).toEqual({ visibleCount: 3, overflowed: false });
+  });
+
+  it('moves trailing controls to More when the row is too narrow', () => {
+    const widths = Array.from({ length: 10 }, () => 30);
+    expect(layoutSingleRowToolbar(widths, 200, 2, 24)).toEqual({ visibleCount: 5, overflowed: true });
+  });
+
+  it('reserves the gap before the More button and handles unmeasured or tiny widths', () => {
+    expect(layoutSingleRowToolbar([30, 30], 60, 2, 24)).toEqual({ visibleCount: 1, overflowed: true });
+    expect(layoutSingleRowToolbar([0, 30], 100, 2, 24)).toEqual({ visibleCount: 2, overflowed: false });
+    expect(layoutSingleRowToolbar([30, 30], 20, 2, 24)).toEqual({ visibleCount: 0, overflowed: true });
+    expect(layoutSingleRowToolbar([], 100, 2, 24)).toEqual({ visibleCount: 0, overflowed: false });
   });
 });

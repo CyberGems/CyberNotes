@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { EditorView } from '@tiptap/pm/view';
@@ -23,7 +24,8 @@ import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } f
 import { setWindowTitle } from '../utils/windowTitle';
 import { getInitialSelection } from '../utils/editorContent';
 import { ImageCaret } from '../utils/imageCaret';
-import { CustomTextStyle, WordFontFamilySelect, WordFontSizeSelect, VideoEmbed } from './NoteEditor';
+import { CustomTextStyle, WordFontFamilySelect, WordFontSizeSelect, VideoEmbed, useWordMenuPosition, WORD_MENU_OVERLAY_Z } from './NoteEditor';
+import { layoutSingleRowToolbar } from '../utils/balanceToolbar';
 import { CopyableBlockquote, CopyableCodeBlock } from './CopyableBlocks';
 import Tooltip from './Tooltip';
 import GlobalErrorToast from './GlobalErrorToast';
@@ -59,6 +61,7 @@ import {
   AlignCenter,
   AlignRight,
   AlignJustify,
+  MoreHorizontal,
 } from 'lucide-react';
 
 interface Props {
@@ -261,6 +264,24 @@ function loadStickyEditorContent(editor: Editor, raw: string) {
 
 const STICKY_FOOTER_TIP_DELAY = 500;
 
+type StickyToolbarId =
+  | 'undo' | 'redo'
+  | 'bold' | 'italic' | 'underline' | 'strike' | 'highlight'
+  | 'fontFamily' | 'fontSize'
+  | 'bulletList' | 'orderedList'
+  | 'alignLeft' | 'alignCenter' | 'alignRight' | 'alignJustify'
+  | 'codeBlock';
+
+const STICKY_TOOLBAR_GROUPS: readonly (readonly StickyToolbarId[])[] = [
+  ['undo', 'redo'],
+  ['bold', 'italic', 'underline', 'strike', 'highlight'],
+  ['fontFamily', 'fontSize'],
+  ['bulletList', 'orderedList'],
+  ['alignLeft', 'alignCenter', 'alignRight', 'alignJustify'],
+  ['codeBlock'],
+];
+const STICKY_TOOLBAR_IDS: readonly StickyToolbarId[] = STICKY_TOOLBAR_GROUPS.flat();
+
 function StickyFooterBtn({
   label,
   onClick,
@@ -269,6 +290,7 @@ function StickyFooterBtn({
   accent,
   accentGlow,
   danger = false,
+  hideTooltip = false,
   children,
 }: {
   label: string;
@@ -278,11 +300,11 @@ function StickyFooterBtn({
   accent?: string;
   accentGlow?: string;
   danger?: boolean;
+  hideTooltip?: boolean;
   children: React.ReactNode;
 }) {
   const idle = danger ? 'rgba(244, 63, 94, 0.65)' : 'rgba(255, 255, 255, 0.5)';
-  return (
-    <Tooltip label={label} placement="top" delay={STICKY_FOOTER_TIP_DELAY}>
+  const button = (
       <button
         className="sticky-note-button"
         type="button"
@@ -301,6 +323,10 @@ function StickyFooterBtn({
       >
         {children}
       </button>
+  );
+  return hideTooltip ? button : (
+    <Tooltip label={label} placement="top" delay={STICKY_FOOTER_TIP_DELAY}>
+      {button}
     </Tooltip>
   );
 }
@@ -323,6 +349,8 @@ export default function StickyNoteApp({ noteId }: Props) {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [isSessionLocked, setIsSessionLocked] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showStickyMore, setShowStickyMore] = useState(false);
+  const [stickyOverflowCount, setStickyOverflowCount] = useState(0);
   useDialogFocusTrap({ enabled: showDeleteConfirm && !isSessionLocked, initialFocus: true });
   useDialogFocusTrap({ enabled: isSessionLocked, initialFocus: true });
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -350,6 +378,7 @@ export default function StickyNoteApp({ noteId }: Props) {
     titleMenuRequestRef.current = null;
     setTitleMenu(null);
   });
+  useExclusiveMenu(showStickyMore, () => setShowStickyMore(false));
   const [pasteNotice, setPasteNotice] = useState<'too-large' | 'failed' | null>(null);
   const [isAttention, setIsAttention] = useState(false);
 
@@ -360,7 +389,14 @@ export default function StickyNoteApp({ noteId }: Props) {
   const pasteNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorScrollRef = useRef<HTMLDivElement | null>(null);
-  const stickyToolbarScrollRef = useRef<HTMLDivElement | null>(null);
+  const stickyToolbarRef = useRef<HTMLDivElement | null>(null);
+  const stickyMoreAnchorRef = useRef<HTMLButtonElement | null>(null);
+  const stickyUnitWidthsRef = useRef<Map<StickyToolbarId, number>>(new Map());
+  const stickyMoreMenuStyle = useWordMenuPosition(showStickyMore, stickyMoreAnchorRef, {
+    dropUp: true,
+    minWidth: 200,
+    maxHeight: 280,
+  });
   const stickyEditorRef = useRef<Editor | null>(null);
   const zoomRef = useRef(1);
   const editorContentRef = useRef<string>('');
@@ -407,7 +443,7 @@ export default function StickyNoteApp({ noteId }: Props) {
     : `${saveStatusLabel} · ${t.editor.notSavedYet}`;
   // Electron applies opacity to the entire window, including context menus.
   // Temporarily show the window at full opacity while either menu is open.
-  const previewOpacity = contextMenu || titleMenu ? 1 : hoveredOpacity ?? opacity;
+  const previewOpacity = contextMenu || titleMenu || showStickyMore ? 1 : hoveredOpacity ?? opacity;
 
   /** Mismo rango que la escala del editor principal (0.8–1.5). */
   const clampZoom = (value: number): number => {
@@ -575,22 +611,61 @@ export default function StickyNoteApp({ noteId }: Props) {
     },
   });
 
-  // La rueda desplaza horizontalmente la barra cuando los botones no caben.
-  useEffect(() => {
+  // Los controles que no caben en el ancho disponible se mueven al menú Más,
+  // igual que la barra del editor principal.
+  useLayoutEffect(() => {
     if (loading || !editor) return;
-    const toolbar = stickyToolbarScrollRef.current;
+    const toolbar = stickyToolbarRef.current;
     if (!toolbar) return;
-    const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey) return;
-      const delta = event.deltaX || event.deltaY;
-      if (!delta || toolbar.scrollWidth <= toolbar.clientWidth) return;
-      const previousScrollLeft = toolbar.scrollLeft;
-      toolbar.scrollLeft += delta;
-      if (toolbar.scrollLeft !== previousScrollLeft) event.preventDefault();
+    const widths = stickyUnitWidthsRef.current;
+    const update = () => {
+      const style = getComputedStyle(toolbar);
+      const available = toolbar.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
+      const gap = parseFloat(style.columnGap || '0') || 0;
+      if (available <= 0) return;
+      toolbar.querySelectorAll<HTMLElement>(':scope > [data-sticky-toolbar-unit][data-sticky-toolbar-id]').forEach((unit) => {
+        const id = unit.dataset.stickyToolbarId as StickyToolbarId;
+        if (id) widths.set(id, unit.getBoundingClientRect().width);
+      });
+      const allWidths = STICKY_TOOLBAR_IDS.map(id => widths.get(id) ?? 0);
+      const moreWidth = stickyMoreAnchorRef.current?.getBoundingClientRect().width || 24;
+      const layout = layoutSingleRowToolbar(allWidths, available, gap, moreWidth);
+      const nextOverflow = STICKY_TOOLBAR_IDS.length - layout.visibleCount;
+      setStickyOverflowCount(prev => (prev === nextOverflow ? prev : nextOverflow));
     };
-    toolbar.addEventListener('wheel', onWheel, { passive: false });
-    return () => toolbar.removeEventListener('wheel', onWheel);
-  }, [editor, loading]);
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); });
+    });
+    observer.observe(toolbar);
+    toolbar.querySelectorAll(':scope > [data-sticky-toolbar-unit]').forEach(unit => observer.observe(unit));
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [editor, loading, language, zoom, stickyOverflowCount]);
+
+  useEffect(() => {
+    if (!showStickyMore) return;
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && stickyMoreAnchorRef.current?.contains(target)) return;
+      if (target?.closest?.('[data-sticky-more-menu]')) return;
+      if (target?.closest?.('[data-word-menu]') && !target.closest?.('[data-word-menu-overlay]')) return;
+      setShowStickyMore(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowStickyMore(false);
+    };
+    window.addEventListener('mousedown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [showStickyMore]);
 
   // Ref sincronizado para los atajos de teclado (el handler se define antes).
   stickyEditorRef.current = editor;
@@ -1179,6 +1254,122 @@ export default function StickyNoteApp({ noteId }: Props) {
       </div>
     );
   }
+
+  const stickyToolbarLabel = (id: StickyToolbarId): string => {
+    const toolbar = t.editor.toolbar as Record<string, string>;
+    switch (id) {
+      case 'bulletList': return toolbar.bullet ?? id;
+      case 'orderedList': return toolbar.ordered ?? id;
+      case 'codeBlock': return toolbar.code ?? id;
+      case 'alignLeft': return t.sticky.alignLeft;
+      case 'alignCenter': return t.sticky.center;
+      case 'alignRight': return t.sticky.alignRight;
+      case 'alignJustify': return t.sticky.justify;
+      default: return toolbar[id] ?? id;
+    }
+  };
+
+  const renderStickyToolbarControl = (id: StickyToolbarId, inMore = false): React.ReactNode => {
+    if (!editor) return null;
+    const accent = colorMeta.accent;
+    const accentGlow = colorMeta.accentGlow;
+    switch (id) {
+      case 'undo':
+        return (
+          <StickyFooterBtn label={t.editor.undo} hideTooltip={inMore} onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}>
+            <Undo2 size={12} />
+          </StickyFooterBtn>
+        );
+      case 'redo':
+        return (
+          <StickyFooterBtn label={t.editor.redo} hideTooltip={inMore} onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()}>
+            <Redo2 size={12} />
+          </StickyFooterBtn>
+        );
+      case 'bold':
+        return (
+          <StickyFooterBtn label={t.editor.bold} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive('bold')} accent={accent} accentGlow={accentGlow}>
+            <Bold size={12} />
+          </StickyFooterBtn>
+        );
+      case 'italic':
+        return (
+          <StickyFooterBtn label={t.editor.italic} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive('italic')} accent={accent} accentGlow={accentGlow}>
+            <Italic size={12} />
+          </StickyFooterBtn>
+        );
+      case 'underline':
+        return (
+          <StickyFooterBtn label={t.editor.underline} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive('underline')} accent={accent} accentGlow={accentGlow}>
+            <UnderlineIcon size={12} />
+          </StickyFooterBtn>
+        );
+      case 'strike':
+        return (
+          <StickyFooterBtn label={t.editor.strike} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive('strike')} accent={accent} accentGlow={accentGlow}>
+            <Strikethrough size={12} />
+          </StickyFooterBtn>
+        );
+      case 'highlight':
+        return (
+          <StickyFooterBtn label={t.editor.highlight} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleHighlight().run()} active={editor.isActive('highlight')} accent={accent} accentGlow={accentGlow}>
+            <Highlighter size={12} />
+          </StickyFooterBtn>
+        );
+      case 'fontFamily':
+        return <WordFontFamilySelect editor={editor} language={language} compact tooltipSide="top" dropUp hideTooltip={inMore} baseFontId={editorFontId} />;
+      case 'fontSize':
+        return <WordFontSizeSelect editor={editor} language={language} compact tooltipSide="top" dropUp hideTooltip={inMore} defaultSize={Math.round(13.5 * zoom)} />;
+      case 'bulletList':
+        return (
+          <StickyFooterBtn label={t.editor.bulletList} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleBulletList().run()} active={editor.isActive('bulletList')} accent={accent} accentGlow={accentGlow}>
+            <List size={12} />
+          </StickyFooterBtn>
+        );
+      case 'orderedList':
+        return (
+          <StickyFooterBtn label={t.editor.orderedList} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive('orderedList')} accent={accent} accentGlow={accentGlow}>
+            <ListOrdered size={12} />
+          </StickyFooterBtn>
+        );
+      case 'alignLeft':
+        return (
+          <StickyFooterBtn label={t.sticky.alignLeft} hideTooltip={inMore} onClick={() => editor.chain().focus().setTextAlign('left').run()} active={editor.isActive({ textAlign: 'left' })} accent={accent} accentGlow={accentGlow}>
+            <AlignLeft size={12} />
+          </StickyFooterBtn>
+        );
+      case 'alignCenter':
+        return (
+          <StickyFooterBtn label={t.sticky.center} hideTooltip={inMore} onClick={() => editor.chain().focus().setTextAlign('center').run()} active={editor.isActive({ textAlign: 'center' })} accent={accent} accentGlow={accentGlow}>
+            <AlignCenter size={12} />
+          </StickyFooterBtn>
+        );
+      case 'alignRight':
+        return (
+          <StickyFooterBtn label={t.sticky.alignRight} hideTooltip={inMore} onClick={() => editor.chain().focus().setTextAlign('right').run()} active={editor.isActive({ textAlign: 'right' })} accent={accent} accentGlow={accentGlow}>
+            <AlignRight size={12} />
+          </StickyFooterBtn>
+        );
+      case 'alignJustify':
+        return (
+          <StickyFooterBtn label={t.sticky.justify} hideTooltip={inMore} onClick={() => editor.chain().focus().setTextAlign('justify').run()} active={editor.isActive({ textAlign: 'justify' })} accent={accent} accentGlow={accentGlow}>
+            <AlignJustify size={12} />
+          </StickyFooterBtn>
+        );
+      case 'codeBlock':
+        return (
+          <StickyFooterBtn label={t.editor.codeBlock} hideTooltip={inMore} onClick={() => editor.chain().focus().toggleCodeBlock().run()} active={editor.isActive('codeBlock')} accent={accent} accentGlow={accentGlow}>
+            <Code size={12} />
+          </StickyFooterBtn>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const keptStickyCount = Math.max(0, STICKY_TOOLBAR_IDS.length - Math.min(stickyOverflowCount, STICKY_TOOLBAR_IDS.length));
+  const visibleStickyIds = STICKY_TOOLBAR_IDS.slice(0, keptStickyCount);
+  const hiddenStickyIds = STICKY_TOOLBAR_IDS.slice(keptStickyCount);
 
   return (
     <div
@@ -1832,136 +2023,56 @@ export default function StickyNoteApp({ noteId }: Props) {
             gap: 4,
           }}
         >
-          <div ref={stickyToolbarScrollRef} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <StickyFooterBtn
-              label={t.editor.undo}
-              onClick={() => editor.chain().focus().undo().run()}
-              disabled={!editor.can().undo()}
-            >
-              <Undo2 size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={t.editor.redo}
-              onClick={() => editor.chain().focus().redo().run()}
-              disabled={!editor.can().redo()}
-            >
-              <Redo2 size={12} />
-            </StickyFooterBtn>
-            <div style={{ width: 1, height: 15, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />
-            <StickyFooterBtn
-              label={t.editor.bold}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-              active={editor.isActive('bold')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <Bold size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={t.editor.italic}
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-              active={editor.isActive('italic')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <Italic size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={t.editor.underline}
-              onClick={() => editor.chain().focus().toggleUnderline().run()}
-              active={editor.isActive('underline')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <UnderlineIcon size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={t.editor.strike}
-              onClick={() => editor.chain().focus().toggleStrike().run()}
-              active={editor.isActive('strike')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <Strikethrough size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={t.editor.highlight}
-              onClick={() => editor.chain().focus().toggleHighlight().run()}
-              active={editor.isActive('highlight')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <Highlighter size={12} />
-            </StickyFooterBtn>
-            <div style={{ width: 1, height: 15, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />
-            <WordFontFamilySelect editor={editor} language={language} compact tooltipSide="top" dropUp baseFontId={editorFontId} />
-            <WordFontSizeSelect editor={editor} language={language} compact tooltipSide="top" dropUp defaultSize={Math.round(13.5 * zoom)} />
-            <div style={{ width: 1, height: 14, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />
-            <StickyFooterBtn
-              label={t.editor.bulletList}
-              onClick={() => editor.chain().focus().toggleBulletList().run()}
-              active={editor.isActive('bulletList')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <List size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={t.editor.orderedList}
-              onClick={() => editor.chain().focus().toggleOrderedList().run()}
-              active={editor.isActive('orderedList')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <ListOrdered size={12} />
-            </StickyFooterBtn>
-            <div style={{ width: 1, height: 14, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />
-            <StickyFooterBtn
-              label={TRANSLATIONS[language].sticky.alignLeft}
-              onClick={() => editor.chain().focus().setTextAlign('left').run()}
-              active={editor.isActive({ textAlign: 'left' })}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <AlignLeft size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={TRANSLATIONS[language].sticky.center}
-              onClick={() => editor.chain().focus().setTextAlign('center').run()}
-              active={editor.isActive({ textAlign: 'center' })}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <AlignCenter size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={TRANSLATIONS[language].sticky.alignRight}
-              onClick={() => editor.chain().focus().setTextAlign('right').run()}
-              active={editor.isActive({ textAlign: 'right' })}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <AlignRight size={12} />
-            </StickyFooterBtn>
-            <StickyFooterBtn
-              label={TRANSLATIONS[language].sticky.justify}
-              onClick={() => editor.chain().focus().setTextAlign('justify').run()}
-              active={editor.isActive({ textAlign: 'justify' })}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <AlignJustify size={12} />
-            </StickyFooterBtn>
-            <div style={{ width: 1, height: 14, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />
-            <StickyFooterBtn
-              label={t.editor.codeBlock}
-              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-              active={editor.isActive('codeBlock')}
-              accent={colorMeta.accent}
-              accentGlow={colorMeta.accentGlow}
-            >
-              <Code size={12} />
-            </StickyFooterBtn>
+          <div ref={stickyToolbarRef} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            {visibleStickyIds.map((id, index) => {
+              const group = STICKY_TOOLBAR_GROUPS.find(entries => entries.includes(id));
+              const showDivider = index > 0 && group?.[0] === id;
+              return (
+                <div
+                  key={id}
+                  data-sticky-toolbar-unit
+                  data-sticky-toolbar-id={id}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}
+                >
+                  {showDivider && <div style={{ width: 1, height: 14, background: 'rgba(255, 255, 255, 0.1)', margin: '0 2px' }} />}
+                  {renderStickyToolbarControl(id)}
+                </div>
+              );
+            })}
+            {hiddenStickyIds.length > 0 && (
+              <div data-sticky-toolbar-unit style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                <Tooltip label={fill(t.editor.moreLength, { length: hiddenStickyIds.length })} placement="top" delay={STICKY_FOOTER_TIP_DELAY}>
+                  <button
+                    ref={stickyMoreAnchorRef}
+                    className="sticky-note-button"
+                    type="button"
+                    onClick={() => setShowStickyMore(value => !value)}
+                    aria-haspopup="menu"
+                    aria-expanded={showStickyMore}
+                    aria-label={t.editor.moreEditorControls}
+                    style={{
+                      position: 'relative',
+                      background: showStickyMore ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
+                      color: 'rgba(255, 255, 255, 0.55)',
+                      border: 'none',
+                      borderRadius: 4,
+                      padding: 4,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <MoreHorizontal size={12} />
+                    <span style={{
+                      position: 'absolute', top: 0, right: 0, minWidth: 11, height: 11,
+                      borderRadius: 6, background: colorMeta.accent, color: '#0a0a10',
+                      fontSize: 7.5, fontWeight: 800, lineHeight: '11px', textAlign: 'center',
+                      padding: '0 1px',
+                    }}>
+                      {hiddenStickyIds.length}
+                    </span>
+                  </button>
+                </Tooltip>
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -2010,6 +2121,63 @@ export default function StickyNoteApp({ noteId }: Props) {
             </StickyFooterBtn>
           </div>
         </div>
+      )}
+
+      {showStickyMore && hiddenStickyIds.length > 0 && createPortal(
+        <div
+          data-sticky-more-menu="true"
+          data-word-menu="true"
+          style={{
+            ...stickyMoreMenuStyle,
+            zIndex: WORD_MENU_OVERLAY_Z,
+            overflowY: 'auto',
+            padding: 6,
+            borderRadius: 10,
+            background: 'rgba(var(--editor-menu-rgb, 10,10,18), 0.97)',
+            border: '1px solid var(--border)',
+            boxShadow: 'var(--shadow-elevated, 0 10px 28px rgba(0, 0, 0, 0.5))',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+          }}
+        >
+          {hiddenStickyIds.map((id) => (
+            <div
+              key={id}
+              role="button"
+              tabIndex={-1}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                if (!event.currentTarget.contains(event.target as Node)) return;
+                if ((event.target as HTMLElement).closest('button, input, select, textarea, a')) return;
+                const control = event.currentTarget.querySelector('button, input') as HTMLElement | null;
+                control?.click();
+                if (control instanceof HTMLInputElement) control.focus();
+              }}
+              className="word-menu-item"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, padding: '3px 6px',
+                borderRadius: 6, cursor: 'pointer',
+              }}
+            >
+              <span style={{ display: 'inline-flex', flexShrink: 0 }}>
+                {renderStickyToolbarControl(id, true)}
+              </span>
+              <span
+                className="more-label"
+                style={{
+                  flex: 1, fontSize: 12,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}
+              >
+                {stickyToolbarLabel(id)}
+              </span>
+            </div>
+          ))}
+        </div>,
+        document.body,
       )}
 
       {/* ── Modal de Confirmación de Eliminación ── */}
