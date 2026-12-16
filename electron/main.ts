@@ -2404,6 +2404,7 @@ let toastFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let toastFallbackMs = 2500;
 let toastPreviewTimer: ReturnType<typeof setTimeout> | null = null;
 const TOAST_PREVIEW_STEP_MS = 800;
+const TOAST_PREVIEW_FIRST_STEP_MS = 1400;
 let suppressCapsOffToastUntil = 0;
 
 function getToastAssetPath(file: string): string {
@@ -2530,7 +2531,7 @@ function destroyToastWindow(): void {
   if (win && !win.isDestroyed()) win.destroy();
 }
 
-function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean } = {}): void {
+function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean; durationMs?: number } = {}): void {
   if (!options.force) cancelToastPreview();
   const settings = readLockKeyToastSettings();
   if (!options.force) {
@@ -2538,6 +2539,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     if (settings.hideFullscreen && foregroundFullscreen) return;
     if (key === 'caps' && !active && Date.now() < suppressCapsOffToastUntil) return;
   }
+  const durationMs = options.durationMs ?? settings.durationMs;
   const display = settings.monitor === 'primary'
     ? screen.getPrimaryDisplay()
     : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
@@ -2554,8 +2556,8 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     themeVars: appearance.vars,
     colorScheme: appearance.colorScheme,
     anchor: settings.anchor,
-    durationMs: settings.durationMs,
-    persistent: settings.durationMs === TOAST_DURATION_PERSISTENT_MS,
+    durationMs,
+    persistent: durationMs === TOAST_DURATION_PERSISTENT_MS,
     opacity: settings.opacity,
     showSettingsButton: settings.showSettingsButton,
     animations: settings.animations,
@@ -2570,7 +2572,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
       toastPendingPayload = payload;
     }
   }
-  armToastFallback(settings.durationMs);
+  armToastFallback(durationMs);
 }
 
 function openLockToastSettings(): void {
@@ -2622,20 +2624,26 @@ function cancelToastPreview(): void {
 // the user can check every glyph, state pill and the shared sound mapping.
 function startToastPreview(keys: LockKeyId[]): void {
   cancelToastPreview();
+  const settings = readLockKeyToastSettings();
   const targetKeys = keys.length > 0 ? keys : [...LOCK_KEY_IDS];
   const steps: LockKeyChange[] = [];
   for (const key of targetKeys) {
     steps.push({ key, active: true });
     steps.push({ key, active: false });
   }
+  // Keep timed previews on screen long enough that a short configured
+  // duration never cuts a step before the next one replaces it.
+  const previewDuration = settings.durationMs === TOAST_DURATION_PERSISTENT_MS
+    ? TOAST_DURATION_PERSISTENT_MS
+    : Math.max(settings.durationMs, TOAST_PREVIEW_FIRST_STEP_MS + 400);
   let index = 0;
   const runNext = () => {
     toastPreviewTimer = null;
     const step = steps[index++];
     if (!step) return;
-    showLockKeyToast(step.key, step.active, { force: true });
+    showLockKeyToast(step.key, step.active, { force: true, durationMs: previewDuration });
     if (index < steps.length) {
-      toastPreviewTimer = setTimeout(runNext, TOAST_PREVIEW_STEP_MS);
+      toastPreviewTimer = setTimeout(runNext, index === 1 ? TOAST_PREVIEW_FIRST_STEP_MS : TOAST_PREVIEW_STEP_MS);
     }
   };
   runNext();
