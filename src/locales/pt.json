@@ -426,6 +426,7 @@
     },
     "tabs": {
       "general": "Geral",
+      "lockKeys": "Teclas Lock",
       "security": "Segurança",
       "about": "Sobre"
     },
@@ -436,7 +437,7 @@
     "behavior": "Preferências",
     "startWithWindows": "Iniciar com o Windows (minimizado)",
     "autosave": "Salvamento automático",
-    "capsLockSound": "Som do Caps Lock",
+    "capsLockSound": "Efeito sonoro",
     "soundPreview": "Prévia",
     "soundPresets": {
       "off": "Mudo (sem som)",
@@ -580,6 +581,10 @@
     "autoUnlockCapsLockOnInactivity": "Desativar Caps Lock por inatividade",
     "physicallyTurnsOffCapsLockAfterAConfigurable": "Desativa fisicamente o Caps Lock após um período configurável de inatividade do teclado no editor",
     "inactivityTimeout": "Tempo de inatividade",
+    "lockKeysAutoUnlockTitle": "Desbloqueio automático de Caps Lock",
+    "lockToastKeysDesc": "Teclas que mostram o aviso e tocam o som ao serem ativadas ou desativadas",
+    "lockKeysSoundTitle": "Som das teclas Lock",
+    "lockKeysSoundDesc": "Um único som para mudanças das teclas Lock e o desbloqueio automático do Caps Lock. Segue as teclas notificadas acima.",
     "lockToastTitle": "Aviso de teclas Lock",
     "lockToastEnabled": "Mostrar aviso de teclas Lock",
     "lockToastEnabledDesc": "Mostra um aviso sobre todas as janelas quando Caps Lock, Num Lock ou Scroll Lock é ativado ou desativado",

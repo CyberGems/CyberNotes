@@ -94,7 +94,7 @@ interface Props {
   focusSetting?: string | null;
 }
 
-type Tab = 'general' | 'appearance' | 'floating' | 'security' | 'maintenance' | 'stats';
+type Tab = 'general' | 'appearance' | 'floating' | 'lockKeys' | 'security' | 'maintenance' | 'stats';
 
 /** Atajo global por defecto (misma fuente que electron/main.ts). */
 const DEFAULT_TOGGLE_HOTKEY = 'Alt+Shift+N';
@@ -1206,6 +1206,7 @@ export default function SettingsModal({
     { id: 'general', label: TRANSLATIONS[language].settings.tabs.general, icon: <SlidersHorizontal size={13} /> },
     { id: 'appearance', label: TRANSLATIONS[language].settings.appearance, icon: <Palette size={13} /> },
     { id: 'floating', label: TRANSLATIONS[language].settings.floatingNotes, icon: <StickyNote size={13} /> },
+    { id: 'lockKeys', label: TRANSLATIONS[language].settings.tabs.lockKeys, icon: <Keyboard size={13} /> },
     { id: 'security', label: TRANSLATIONS[language].settings.tabs.security, icon: <Shield size={13} /> },
     { id: 'maintenance', label: TRANSLATIONS[language].maintenance.title, icon: <Database size={13} /> },
     { id: 'stats', label: TRANSLATIONS[language].settings.statistics, icon: <BarChart3 size={13} />, separator: true },
@@ -2063,346 +2064,7 @@ export default function SettingsModal({
                     />
                   </label>
 
-                  <div
-                    data-setting-id="auto-unlock-caps-lock"
-                    className={highlightedSetting === 'auto-unlock-caps-lock' ? 'settings-target-highlight' : undefined}
-                    style={{
-                    display: 'flex', 
-                    flexDirection: 'column',
-                    padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                    gap: 12,
-                  }}>
-                    <label
-                      className="settings-inline-row"
-                      onClick={() => onAutoUnlockCapsLockChange(!autoUnlockCapsLock)}
-                    >
-                      <SettingsOptionCopy icon={<Keyboard />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}</span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}</span>
-                      </SettingsOptionCopy>
-                      <div
-                        className={`custom-switch ${autoUnlockCapsLock ? 'active' : ''}`}
-                        style={{ flexShrink: 0 }}
-                      />
-                    </label>
-
-                    {autoUnlockCapsLock && (
-                      <div
-                        className="settings-caps-lock-details"
-                        style={{
-                          marginTop: 4,
-                          padding: '10px 14px',
-                          background: 'var(--bg-notelist)',
-                          borderRadius: 'var(--radius-sm)',
-                          border: '1px solid var(--border)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
-                            <Clock3 size={13} aria-hidden="true" />
-                            {TRANSLATIONS[language].settings.inactivityTimeout}
-                          </span>
-                          <span style={{ fontSize: 11, color: 'var(--accent-light)', fontWeight: 700 }}>
-                            {(() => {
-                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                              // Relative units are the same in every language.
-                              const CAPS_LOCK_LABELS = ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
-                              const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
-                              return idx !== -1 ? CAPS_LOCK_LABELS[idx] : '2m';
-                            })()}
-                          </span>
-                        </div>
-                        <input 
-                          type="range"
-                          className="cfg-range"
-                          min="0"
-                          max="16"
-                          step="1"
-                          value={(() => {
-                            const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                            const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
-                            return idx !== -1 ? idx : 6;
-                          })()}
-                          onChange={(e) => {
-                            const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                            const idx = parseInt(e.target.value);
-                            onAutoUnlockCapsLockTimeoutChange(CAPS_LOCK_STEPS[idx]);
-                          }}
-                          style={{ width: '100%', accentColor: 'var(--accent)', cursor: 'pointer' }}
-                        />
-
-                        {/* Sound Selection */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
-                            <Volume2 size={13} aria-hidden="true" />
-                            {TRANSLATIONS[language].settings.capsLockSound}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          <CustomSelect
-                            value={capsLockSound}
-                            onChange={(val) => onCapsLockSoundChange(val)}
-                            options={[
-                              { value: 'off', label: TRANSLATIONS[language].settings.soundPresets.off },
-                              { value: 'mechanical-click', label: TRANSLATIONS[language].settings.soundPresets.click },
-                              { value: 'cyber-beep', label: TRANSLATIONS[language].settings.soundPresets.beep },
-                              { value: 'digital-chime', label: TRANSLATIONS[language].settings.soundPresets.chime },
-                              { value: 'glitch-blip', label: TRANSLATIONS[language].settings.soundPresets.glitch },
-                            ]}
-                            ariaLabel={TRANSLATIONS[language].settings.capsLockSound}
-                            shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
-                          />
-                          <button
-                            className="btn btn-ghost"
-                            onClick={() => playSynthSound(capsLockSound)}
-                            style={{ gap: 4, fontSize: 12, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', flexShrink: 0 }}
-                          >
-                            <Volume2 size={14} />
-                            {TRANSLATIONS[language].settings.soundPreview}
-                          </button>
-                        </div>
-
-                        {/* Sound Scope Selection */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
-                            <Volume2 size={13} aria-hidden="true" />
-                            {TRANSLATIONS[language].settings.soundScope}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          <CustomSelect
-                            value={capsLockSoundScope}
-                            onChange={(val) => onCapsLockSoundScopeChange(val)}
-                            options={[
-                              { value: 'app', label: TRANSLATIONS[language].settings.scopeApp },
-                              { value: 'global', label: TRANSLATIONS[language].settings.scopeGlobal },
-                            ]}
-                            ariaLabel={TRANSLATIONS[language].settings.soundScope}
-                            shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </div>
-            </div>
-            <div
-              className={`settings-card settings-lock-toast-card${highlightedSetting === 'caps-lock-toast' ? ' settings-target-highlight' : ''}`}
-              data-setting-id="caps-lock-toast"
-            >
-              <SettingsHeading icon={<Bell />}>
-                {TRANSLATIONS[language].settings.lockToastTitle}
-              </SettingsHeading>
-              <div className="settings-option-stack">
-                <label
-                  className="settings-option-row"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onLockToastChange?.({ enabled: !lockToast.enabled })}
-                >
-                  <SettingsOptionCopy icon={<Bell />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {TRANSLATIONS[language].settings.lockToastEnabled}
-                    </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {TRANSLATIONS[language].settings.lockToastEnabledDesc}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${lockToast.enabled ? 'active' : ''}`} />
-                </label>
-
-                {lockToast.enabled && (
-                  <>
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Keyboard />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastKeys}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div
-                        className="settings-lock-key-group"
-                        role="group"
-                        aria-label={TRANSLATIONS[language].settings.lockToastKeys}
-                      >
-                        {LOCK_KEY_IDS.map(key => {
-                          const keyLabel = key === 'caps'
-                            ? TRANSLATIONS[language].settings.lockToastKeyCaps
-                            : key === 'num'
-                              ? TRANSLATIONS[language].settings.lockToastKeyNum
-                              : TRANSLATIONS[language].settings.lockToastKeyScroll;
-                          const active = lockToast.keys.includes(key);
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              className={`settings-lock-key-toggle${active ? ' is-active' : ''}`}
-                              aria-pressed={active}
-                              onClick={() => {
-                                const next = active
-                                  ? lockToast.keys.filter(item => item !== key)
-                                  : [...lockToast.keys, key];
-                                onLockToastChange?.({ keys: LOCK_KEY_IDS.filter(item => next.includes(item)) });
-                              }}
-                            >
-                              {keyLabel}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<MapPin />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastPosition}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div
-                        className="settings-anchor-grid"
-                        role="group"
-                        aria-label={TRANSLATIONS[language].settings.lockToastPosition}
-                      >
-                        {TOAST_ANCHOR_GRID.map((anchor, index) => {
-                          if (!anchor) {
-                            return <span key={`center-${index}`} className="settings-anchor-dot" aria-hidden="true" />;
-                          }
-                          const anchorLabels: Record<ToastAnchor, string> = {
-                            'top-left': TRANSLATIONS[language].settings.lockToastAnchorTopLeft,
-                            'top-center': TRANSLATIONS[language].settings.lockToastAnchorTopCenter,
-                            'top-right': TRANSLATIONS[language].settings.lockToastAnchorTopRight,
-                            'center-left': TRANSLATIONS[language].settings.lockToastAnchorCenterLeft,
-                            'center-right': TRANSLATIONS[language].settings.lockToastAnchorCenterRight,
-                            'bottom-left': TRANSLATIONS[language].settings.lockToastAnchorBottomLeft,
-                            'bottom-center': TRANSLATIONS[language].settings.lockToastAnchorBottomCenter,
-                            'bottom-right': TRANSLATIONS[language].settings.lockToastAnchorBottomRight,
-                          };
-                          const active = lockToast.anchor === anchor;
-                          return (
-                            <button
-                              key={anchor}
-                              type="button"
-                              className={`settings-anchor-cell${active ? ' is-active' : ''}`}
-                              aria-pressed={active}
-                              aria-label={anchorLabels[anchor]}
-                              onClick={() => onLockToastChange?.({ anchor })}
-                            >
-                              <span className="settings-anchor-pin" aria-hidden="true" />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Monitor />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastMonitor}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={lockToast.monitor}
-                        onChange={(val) => onLockToastChange?.({ monitor: parseToastMonitor(val) })}
-                        options={[
-                          { value: 'cursor', label: TRANSLATIONS[language].settings.lockToastMonitorCursor },
-                          { value: 'primary', label: TRANSLATIONS[language].settings.lockToastMonitorPrimary },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.lockToastMonitor}
-                        shellStyle={{ width: '100%', maxWidth: 320 }}
-                      />
-                    </div>
-
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Clock3 />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastDuration}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={lockToast.durationMs}
-                        onChange={(val) => onLockToastChange?.({ durationMs: parseToastDurationMs(val) })}
-                        options={[1500, 2500, 4000, 6000].map(ms => ({
-                          value: ms,
-                          label: `${new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 1 }).format(ms / 1000)} s`,
-                        }))}
-                        ariaLabel={TRANSLATIONS[language].settings.lockToastDuration}
-                        shellStyle={{ width: '100%', maxWidth: 320 }}
-                      />
-                    </div>
-
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Droplets />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastOpacity}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className="settings-lock-toast-slider">
-                        <input
-                          type="range"
-                          className="cfg-range"
-                          min={TOAST_OPACITY_MIN}
-                          max={TOAST_OPACITY_MAX}
-                          step={5}
-                          value={lockToast.opacity}
-                          aria-label={TRANSLATIONS[language].settings.lockToastOpacity}
-                          onChange={(e) => onLockToastChange?.({ opacity: parseToastOpacity(e.target.value) })}
-                        />
-                        <span>{lockToast.opacity}%</span>
-                      </div>
-                    </div>
-
-                    <label
-                      className="settings-option-row"
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => onLockToastChange?.({ showSettingsButton: !lockToast.showSettingsButton })}
-                    >
-                      <SettingsOptionCopy icon={<Settings />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastShowSettingsButton}
-                        </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {TRANSLATIONS[language].settings.lockToastShowSettingsButtonDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${lockToast.showSettingsButton ? 'active' : ''}`} />
-                    </label>
-
-                    <label
-                      className="settings-option-row"
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => onLockToastChange?.({ animations: !lockToast.animations })}
-                    >
-                      <SettingsOptionCopy icon={<Sparkles />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-                          {TRANSLATIONS[language].settings.lockToastAnimations}
-                        </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {TRANSLATIONS[language].settings.lockToastAnimationsDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${lockToast.animations ? 'active' : ''}`} />
-                    </label>
-                  </>
-                )}
-
-                <div className="settings-lock-toast-preview-row">
-                  <button
-                    type="button"
-                    className="btn btn-ghost settings-lock-toast-preview"
-                    onClick={() => {
-                      const previewKey = LOCK_KEY_IDS.find(key => lockToast.keys.includes(key)) ?? 'caps';
-                      void window.cyberNotesAPI.previewLockKeyToast?.(previewKey, true);
-                    }}
-                  >
-                    <Bell size={14} aria-hidden="true" />
-                    {TRANSLATIONS[language].settings.lockToastPreview}
-                  </button>
-                </div>
-              </div>
             </div>
             <SettingsSearchItem searchText={TRANSLATIONS[language].settings.personalDictionarySpellCheckerWords}>
               <DictionaryWordsManager language={language} />
@@ -3137,6 +2799,365 @@ export default function SettingsModal({
                         ]}
                         ariaLabel={TRANSLATIONS[language].settings.stickyDefaultSize}
                         className="settings-option-select"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </SettingsSearchGroup>
+          )}
+
+          {/* ── TECLAS DE BLOQUEO / LOCK KEYS ── */}
+          {(searching || tab === 'lockKeys') && (
+            <SettingsSearchGroup label={getTabLabel('lockKeys')}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {/* Card: auto-unlock Caps Lock */}
+                <div
+                  className={`settings-card settings-lock-keys-card${highlightedSetting === 'auto-unlock-caps-lock' ? ' settings-target-highlight' : ''}`}
+                  data-setting-id="auto-unlock-caps-lock"
+                >
+                  <SettingsHeading icon={<Keyboard />}>
+                    {TRANSLATIONS[language].settings.lockKeysAutoUnlockTitle}
+                  </SettingsHeading>
+                  <div className="settings-option-stack">
+                    <label
+                      className="settings-option-row"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => onAutoUnlockCapsLockChange(!autoUnlockCapsLock)}
+                    >
+                      <SettingsOptionCopy icon={<Keyboard />}>
+                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                          {TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}
+                        </span>
+                      </SettingsOptionCopy>
+                      <div className={`custom-switch ${autoUnlockCapsLock ? 'active' : ''}`} />
+                    </label>
+
+                    {autoUnlockCapsLock && (
+                      <div className="settings-option-row">
+                        <SettingsOptionCopy icon={<Clock3 />}>
+                          <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            {TRANSLATIONS[language].settings.inactivityTimeout}
+                          </span>
+                        </SettingsOptionCopy>
+                        <div className="settings-lock-keys-timeout">
+                          <input
+                            type="range"
+                            className="cfg-range"
+                            min="0"
+                            max="16"
+                            step="1"
+                            value={(() => {
+                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+                              const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
+                              return idx !== -1 ? idx : 6;
+                            })()}
+                            onChange={(e) => {
+                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+                              const idx = parseInt(e.target.value);
+                              onAutoUnlockCapsLockTimeoutChange(CAPS_LOCK_STEPS[idx]);
+                            }}
+                            aria-label={TRANSLATIONS[language].settings.inactivityTimeout}
+                            style={{ flex: '1 1 auto', minWidth: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                          />
+                          <span className="settings-lock-keys-timeout-value">
+                            {(() => {
+                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+                              // Relative units are the same in every language.
+                              const CAPS_LOCK_LABELS = ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
+                              const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
+                              return idx !== -1 ? CAPS_LOCK_LABELS[idx] : '2m';
+                            })()}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Card: notified keys (shared by the toast and the sound) */}
+                <div
+                  className={`settings-card settings-lock-keys-card${highlightedSetting === 'lock-keys-keys' ? ' settings-target-highlight' : ''}`}
+                  data-setting-id="lock-keys-keys"
+                >
+                  <SettingsHeading icon={<Keyboard />}>
+                    {TRANSLATIONS[language].settings.lockToastKeys}
+                  </SettingsHeading>
+                  <div className="settings-option-stack">
+                    <div className="settings-option-row">
+                      <SettingsOptionCopy icon={<Keyboard />}>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {TRANSLATIONS[language].settings.lockToastKeysDesc}
+                        </span>
+                      </SettingsOptionCopy>
+                      <div
+                        className="settings-lock-key-group"
+                        role="group"
+                        aria-label={TRANSLATIONS[language].settings.lockToastKeys}
+                      >
+                        {LOCK_KEY_IDS.map(key => {
+                          const keyLabel = key === 'caps'
+                            ? TRANSLATIONS[language].settings.lockToastKeyCaps
+                            : key === 'num'
+                              ? TRANSLATIONS[language].settings.lockToastKeyNum
+                              : TRANSLATIONS[language].settings.lockToastKeyScroll;
+                          const active = lockToast.keys.includes(key);
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`settings-lock-key-toggle${active ? ' is-active' : ''}`}
+                              aria-pressed={active}
+                              onClick={() => {
+                                const next = active
+                                  ? lockToast.keys.filter(item => item !== key)
+                                  : [...lockToast.keys, key];
+                                onLockToastChange?.({ keys: LOCK_KEY_IDS.filter(item => next.includes(item)) });
+                              }}
+                            >
+                              {keyLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card: on-screen toast */}
+                <div
+                  className={`settings-card settings-lock-toast-card${highlightedSetting === 'caps-lock-toast' ? ' settings-target-highlight' : ''}`}
+                  data-setting-id="caps-lock-toast"
+                >
+                  <SettingsHeading icon={<Bell />}>
+                    {TRANSLATIONS[language].settings.lockToastTitle}
+                  </SettingsHeading>
+                  <div className="settings-option-stack">
+                    <label
+                      className="settings-option-row"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => onLockToastChange?.({ enabled: !lockToast.enabled })}
+                    >
+                      <SettingsOptionCopy icon={<Bell />}>
+                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                          {TRANSLATIONS[language].settings.lockToastEnabled}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {TRANSLATIONS[language].settings.lockToastEnabledDesc}
+                        </span>
+                      </SettingsOptionCopy>
+                      <div className={`custom-switch ${lockToast.enabled ? 'active' : ''}`} />
+                    </label>
+
+                    {lockToast.enabled && (
+                      <>
+                        <div className="settings-option-row">
+                          <SettingsOptionCopy icon={<MapPin />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastPosition}
+                            </span>
+                          </SettingsOptionCopy>
+                          <div
+                            className="settings-anchor-grid"
+                            role="group"
+                            aria-label={TRANSLATIONS[language].settings.lockToastPosition}
+                          >
+                            {TOAST_ANCHOR_GRID.map((anchor, index) => {
+                              if (!anchor) {
+                                return <span key={`center-${index}`} className="settings-anchor-dot" aria-hidden="true" />;
+                              }
+                              const anchorLabels: Record<ToastAnchor, string> = {
+                                'top-left': TRANSLATIONS[language].settings.lockToastAnchorTopLeft,
+                                'top-center': TRANSLATIONS[language].settings.lockToastAnchorTopCenter,
+                                'top-right': TRANSLATIONS[language].settings.lockToastAnchorTopRight,
+                                'center-left': TRANSLATIONS[language].settings.lockToastAnchorCenterLeft,
+                                'center-right': TRANSLATIONS[language].settings.lockToastAnchorCenterRight,
+                                'bottom-left': TRANSLATIONS[language].settings.lockToastAnchorBottomLeft,
+                                'bottom-center': TRANSLATIONS[language].settings.lockToastAnchorBottomCenter,
+                                'bottom-right': TRANSLATIONS[language].settings.lockToastAnchorBottomRight,
+                              };
+                              const active = lockToast.anchor === anchor;
+                              return (
+                                <button
+                                  key={anchor}
+                                  type="button"
+                                  className={`settings-anchor-cell${active ? ' is-active' : ''}`}
+                                  aria-pressed={active}
+                                  aria-label={anchorLabels[anchor]}
+                                  onClick={() => onLockToastChange?.({ anchor })}
+                                >
+                                  <span className="settings-anchor-pin" aria-hidden="true" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="settings-option-row">
+                          <SettingsOptionCopy icon={<Monitor />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastMonitor}
+                            </span>
+                          </SettingsOptionCopy>
+                          <CustomSelect
+                            value={lockToast.monitor}
+                            onChange={(val) => onLockToastChange?.({ monitor: parseToastMonitor(val) })}
+                            options={[
+                              { value: 'cursor', label: TRANSLATIONS[language].settings.lockToastMonitorCursor },
+                              { value: 'primary', label: TRANSLATIONS[language].settings.lockToastMonitorPrimary },
+                            ]}
+                            ariaLabel={TRANSLATIONS[language].settings.lockToastMonitor}
+                            shellStyle={{ width: '100%', maxWidth: 320 }}
+                          />
+                        </div>
+
+                        <div className="settings-option-row">
+                          <SettingsOptionCopy icon={<Clock3 />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastDuration}
+                            </span>
+                          </SettingsOptionCopy>
+                          <CustomSelect
+                            value={lockToast.durationMs}
+                            onChange={(val) => onLockToastChange?.({ durationMs: parseToastDurationMs(val) })}
+                            options={[1500, 2500, 4000, 6000].map(ms => ({
+                              value: ms,
+                              label: `${new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 1 }).format(ms / 1000)} s`,
+                            }))}
+                            ariaLabel={TRANSLATIONS[language].settings.lockToastDuration}
+                            shellStyle={{ width: '100%', maxWidth: 320 }}
+                          />
+                        </div>
+
+                        <div className="settings-option-row">
+                          <SettingsOptionCopy icon={<Droplets />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastOpacity}
+                            </span>
+                          </SettingsOptionCopy>
+                          <div className="settings-lock-toast-slider">
+                            <input
+                              type="range"
+                              className="cfg-range"
+                              min={TOAST_OPACITY_MIN}
+                              max={TOAST_OPACITY_MAX}
+                              step={5}
+                              value={lockToast.opacity}
+                              aria-label={TRANSLATIONS[language].settings.lockToastOpacity}
+                              onChange={(e) => onLockToastChange?.({ opacity: parseToastOpacity(e.target.value) })}
+                            />
+                            <span>{lockToast.opacity}%</span>
+                          </div>
+                        </div>
+
+                        <label
+                          className="settings-option-row"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => onLockToastChange?.({ showSettingsButton: !lockToast.showSettingsButton })}
+                        >
+                          <SettingsOptionCopy icon={<Settings />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastShowSettingsButton}
+                            </span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              {TRANSLATIONS[language].settings.lockToastShowSettingsButtonDesc}
+                            </span>
+                          </SettingsOptionCopy>
+                          <div className={`custom-switch ${lockToast.showSettingsButton ? 'active' : ''}`} />
+                        </label>
+
+                        <label
+                          className="settings-option-row"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => onLockToastChange?.({ animations: !lockToast.animations })}
+                        >
+                          <SettingsOptionCopy icon={<Sparkles />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastAnimations}
+                            </span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              {TRANSLATIONS[language].settings.lockToastAnimationsDesc}
+                            </span>
+                          </SettingsOptionCopy>
+                          <div className={`custom-switch ${lockToast.animations ? 'active' : ''}`} />
+                        </label>
+                      </>
+                    )}
+
+                    <div className="settings-lock-toast-preview-row">
+                      <button
+                        type="button"
+                        className="btn btn-ghost settings-lock-toast-preview"
+                        onClick={() => {
+                          const previewKey = LOCK_KEY_IDS.find(key => lockToast.keys.includes(key)) ?? 'caps';
+                          void window.cyberNotesAPI.previewLockKeyToast?.(previewKey, true);
+                        }}
+                      >
+                        <Bell size={14} aria-hidden="true" />
+                        {TRANSLATIONS[language].settings.lockToastPreview}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card: shared sound for auto-unlock and notifications */}
+                <div
+                  className={`settings-card settings-lock-keys-card${highlightedSetting === 'lock-keys-sound' ? ' settings-target-highlight' : ''}`}
+                  data-setting-id="lock-keys-sound"
+                >
+                  <SettingsHeading icon={<Volume2 />}>
+                    {TRANSLATIONS[language].settings.lockKeysSoundTitle}
+                  </SettingsHeading>
+                  <div className="settings-option-stack">
+                    <div className="settings-option-row">
+                      <SettingsOptionCopy icon={<Volume2 />}>
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {TRANSLATIONS[language].settings.lockKeysSoundDesc}
+                        </span>
+                      </SettingsOptionCopy>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <CustomSelect
+                          value={capsLockSound}
+                          onChange={(val) => onCapsLockSoundChange(val)}
+                          options={[
+                            { value: 'off', label: TRANSLATIONS[language].settings.soundPresets.off },
+                            { value: 'mechanical-click', label: TRANSLATIONS[language].settings.soundPresets.click },
+                            { value: 'cyber-beep', label: TRANSLATIONS[language].settings.soundPresets.beep },
+                            { value: 'digital-chime', label: TRANSLATIONS[language].settings.soundPresets.chime },
+                            { value: 'glitch-blip', label: TRANSLATIONS[language].settings.soundPresets.glitch },
+                          ]}
+                          ariaLabel={TRANSLATIONS[language].settings.capsLockSound}
+                          shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          onClick={() => playSynthSound(capsLockSound)}
+                          style={{ gap: 4, fontSize: 12, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', flexShrink: 0 }}
+                        >
+                          <Volume2 size={14} />
+                          {TRANSLATIONS[language].settings.soundPreview}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="settings-option-row">
+                      <SettingsOptionCopy icon={<Volume2 />}>
+                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                          {TRANSLATIONS[language].settings.soundScope}
+                        </span>
+                      </SettingsOptionCopy>
+                      <CustomSelect
+                        value={capsLockSoundScope}
+                        onChange={(val) => onCapsLockSoundScopeChange(val)}
+                        options={[
+                          { value: 'app', label: TRANSLATIONS[language].settings.scopeApp },
+                          { value: 'global', label: TRANSLATIONS[language].settings.scopeGlobal },
+                        ]}
+                        ariaLabel={TRANSLATIONS[language].settings.soundScope}
+                        shellStyle={{ width: '100%', maxWidth: 320 }}
                       />
                     </div>
                   </div>

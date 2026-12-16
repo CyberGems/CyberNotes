@@ -3616,6 +3616,21 @@ html.tab-dragging * {
   background: var(--bg-surface);
 }
 
+.settings-lock-keys-timeout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-lock-keys-timeout-value {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-light);
+  min-width: 36px;
+  text-align: right;
+}
+
 .settings-target-highlight {
   box-shadow: 0 0 0 2px var(--accent), 0 0 16px var(--accent-glow);
 }

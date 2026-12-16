@@ -14,7 +14,7 @@
 //   5. Relaunch, create a real JSON backup, mutate the note and background,
 //      restore the backup and assert images, title and background come back.
 //   6. Relaunch, preview the lock keys toast from Settings and use the toast
-//      gear button to return to the toast card in General.
+//      gear button to return to the toast card in the Lock keys tab.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -638,9 +638,9 @@ async function waitForToastPage(app) {
   throw new Error('The lock keys toast window did not appear');
 }
 
-// Launch 5: lock keys toast overlay. Settings > General exposes the toast card,
+// Launch 5: lock keys toast overlay. Settings > Lock keys exposes the toast card,
 // previewing shows the overlay window, and the gear button on the toast reopens
-// Settings > General focused on the toast card.
+// Settings > Lock keys focused on the toast card.
 async function verifyLockToast(dataDir) {
   const dbPath = path.join(dataDir, 'cybernotes.db');
   const { app, page } = await launch(dataDir);
@@ -669,8 +669,11 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '10000');
     });
 
-    // Open Settings from the title bar and check the General toast card.
+    // Open Settings from the title bar and switch to the Lock keys tab.
     await page.getByRole('button', { name: 'General settings (Ctrl+,)' }).click();
+    const lockKeysNav = page.locator('.settings-nav-btn', { hasText: 'Lock keys' });
+    await lockKeysNav.waitFor({ state: 'visible', timeout: 10_000 });
+    await lockKeysNav.click();
     const toastCard = page.locator('[data-setting-id="caps-lock-toast"]');
     await toastCard.waitFor({ state: 'visible', timeout: 10_000 });
     assert(
@@ -697,7 +700,7 @@ async function verifyLockToast(dataDir) {
     assert(toastWindowVisible, 'Expected the lock key toast window to be visible');
 
     // Close Settings, then use the gear button on the toast to come back to the
-    // toast card in General.
+    // toast card in the Lock keys tab.
     await page.keyboard.press('Escape');
     await page.locator('.settings-content').waitFor({ state: 'detached', timeout: 10_000 });
     await toastPage.locator('#settingsBtn').click();
@@ -706,6 +709,10 @@ async function verifyLockToast(dataDir) {
     assert(
       await page.locator('.settings-content').isVisible(),
       'Expected the gear button to open Settings',
+    );
+    assert(
+      (await page.locator('.settings-nav-btn.active').textContent()) === 'Lock keys',
+      'Expected the gear button to open the Lock keys tab',
     );
     const toastHidden = await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));

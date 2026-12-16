@@ -426,6 +426,7 @@
     },
     "tabs": {
       "general": "General",
+      "lockKeys": "Teclas de bloqueo",
       "security": "Seguridad",
       "about": "Acerca de"
     },
@@ -436,7 +437,7 @@
     "behavior": "Preferencias",
     "startWithWindows": "Iniciar con Windows (minimizado)",
     "autosave": "Autoguardado",
-    "capsLockSound": "Sonido de Bloq Mayús",
+    "capsLockSound": "Efecto de sonido",
     "soundPreview": "Escuchar",
     "soundPresets": {
       "off": "Silenciar (Sin sonido)",
@@ -580,6 +581,10 @@
     "autoUnlockCapsLockOnInactivity": "Desactivar Bloq Mayús por inactividad",
     "physicallyTurnsOffCapsLockAfterAConfigurable": "Desactiva físicamente el Bloq Mayús tras un periodo ajustable de inactividad de teclado en el editor",
     "inactivityTimeout": "Tiempo de inactividad",
+    "lockKeysAutoUnlockTitle": "Auto-desbloqueo de Bloq Mayús",
+    "lockToastKeysDesc": "Teclas que muestran el aviso y suenan al activarse o desactivarse",
+    "lockKeysSoundTitle": "Sonido de teclas Lock",
+    "lockKeysSoundDesc": "Un único sonido para los cambios de teclas Lock y el auto-desbloqueo de Bloq Mayús. Sigue las teclas notificadas de arriba.",
     "lockToastTitle": "Aviso de teclas Lock",
     "lockToastEnabled": "Mostrar aviso de teclas Lock",
     "lockToastEnabledDesc": "Muestra un aviso sobre todas las ventanas al activar o desactivar Bloq Mayús, Bloq Num o Bloq Despl",

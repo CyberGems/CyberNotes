@@ -2559,7 +2559,7 @@ function openLockToastSettings(): void {
   const locked = shouldLockBeforeShow();
   restoreWindow();
   if (!locked) {
-    mainWindow.webContents.send('open-settings', 'general', 'caps-lock-toast');
+    mainWindow.webContents.send('open-settings', 'lockKeys', 'caps-lock-toast');
   }
 }
 
