@@ -76,4 +76,24 @@ describe('NoteList date group order', () => {
     const weekIds = [...weekGroup.querySelectorAll<HTMLElement>('.note-item[data-note-id]')].map(el => el.dataset.noteId);
     expect(weekIds).toEqual(['pinned-week', 'week']);
   });
+
+  it('refreshes date groups when the calendar day rolls over at midnight', async () => {
+    vi.setSystemTime(new Date(2026, 11, 16, 23, 59, 50));
+    props.notes = [
+      {
+        id: 'late', title: 'Late note', content: '', preview: 'Preview', pinned: 0,
+        folder_id: null, created_at: iso(2026, 11, 16, 20), updated_at: iso(2026, 11, 16, 20),
+      },
+      {
+        id: 'prev', title: 'Prev note', content: '', preview: 'Preview', pinned: 0,
+        folder_id: null, created_at: iso(2026, 11, 15, 15), updated_at: iso(2026, 11, 15, 15),
+      },
+    ];
+    await act(async () => root.render(<NoteList {...props} />));
+    const titles = () => [...container.querySelectorAll('.note-group-title')].map(el => el.textContent?.trim());
+    expect(titles()).toEqual(['Hoy', 'Ayer']);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    expect(titles()).toEqual(['Ayer', 'Últimos 7 días']);
+  });
 });
