@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ListPlus, X } from 'lucide-react';
 import { Language, TRANSLATIONS, fill } from '../languages';
+import { emojiDisplayName } from '../utils/emojiNames';
 import NativeGlyph from './NativeGlyph';
 
 // `es`/`en` are the name pair only emoji entries still carry. Symbols read
@@ -130,9 +131,9 @@ export function PickerTray({ language, kind, entries, fontFamily, onRemove, onRe
         }}
         aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
         aria-label={fill(TRANSLATIONS[language].picker.removeItemAtPosition, {
-          // Symbols take their name from the catalog; emoji still carry the
-          // English/Spanish Unicode annotation pair.
-          item: describe ? describe(entry) : language === 'es' ? (entry.es ?? entry.value) : (entry.en ?? entry.value),
+          // Symbols take their name from the catalog; emoji resolve it in
+          // every shipped language, with English as the fallback.
+          item: describe ? describe(entry) : emojiDisplayName(entry.value, entry.es, entry.en, language),
           position: index + 1,
         })}
         onClick={() => {
