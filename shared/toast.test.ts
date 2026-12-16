@@ -12,6 +12,7 @@ import {
   TOAST_DURATION_PERSISTENT_MS,
   TOAST_OPACITY_MAX,
   TOAST_OPACITY_MIN,
+  TOAST_SHADOW_PAD,
   TOAST_WINDOW_HEIGHT,
   TOAST_WINDOW_WIDTH,
   computeToastBounds,
@@ -271,12 +272,14 @@ describe('toast placement', () => {
 
   it('detects points inside the toast card but outside the shadow padding', () => {
     const bounds = computeToastBounds(workArea, size, 'top-right', 8);
-    const cardLeft = bounds.x + 20;
-    const cardTop = bounds.y + 20;
+    const cardLeft = bounds.x + TOAST_SHADOW_PAD;
+    const cardTop = bounds.y + TOAST_SHADOW_PAD;
     expect(isPointInsideToastCard({ x: cardLeft, y: cardTop }, bounds)).toBe(true);
     expect(isPointInsideToastCard({ x: cardLeft + 40, y: cardTop + 40 }, bounds)).toBe(true);
     expect(isPointInsideToastCard({ x: bounds.x + 10, y: cardTop + 40 }, bounds)).toBe(false);
     expect(isPointInsideToastCard({ x: cardLeft + 40, y: bounds.y + bounds.height - 5 }, bounds)).toBe(false);
     expect(isPointInsideToastCard({ x: bounds.x, y: bounds.y }, bounds)).toBe(false);
+    // The padding is wide enough for the 40px shadow blur plus its 18px offset.
+    expect(TOAST_SHADOW_PAD).toBeGreaterThanOrEqual(40 + 18);
   });
 });

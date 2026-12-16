@@ -32,7 +32,6 @@ function mountOverlay() {
   const api = {
     onShow: vi.fn(),
     onHover: vi.fn(),
-    setInteractive: vi.fn(),
     hidden: vi.fn(),
     cancelPreview: vi.fn(),
     openSettings: vi.fn(),
@@ -69,14 +68,14 @@ describe('lock key toast overlay', () => {
 
     vi.advanceTimersByTime(600);
     card.dispatchEvent(new MouseEvent('mouseenter'));
-    expect(api.setInteractive).toHaveBeenCalledWith(true);
+    expect(card.classList.contains('is-hovered')).toBe(true);
 
     vi.advanceTimersByTime(5000);
     expect(card.classList.contains('is-visible')).toBe(true);
     expect(api.hidden).not.toHaveBeenCalled();
 
     card.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(api.setInteractive).toHaveBeenLastCalledWith(false);
+    expect(card.classList.contains('is-hovered')).toBe(false);
 
     vi.advanceTimersByTime(399);
     expect(card.classList.contains('is-leaving')).toBe(false);
@@ -120,7 +119,8 @@ describe('lock key toast overlay', () => {
     expect(card.classList.contains('is-leaving')).toBe(true);
   });
 
-  it('dismisses the toast when clicking its body', () => {    const { api, show, card, title } = mountOverlay();
+  it('dismisses the toast when clicking its body', () => {
+    const { api, show, card, title } = mountOverlay();
     show({ ...basePayload, durationMs: 0, persistent: true });
 
     title.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -128,6 +128,22 @@ describe('lock key toast overlay', () => {
     expect(card.classList.contains('is-leaving')).toBe(true);
     vi.advanceTimersByTime(1);
     expect(api.hidden).toHaveBeenCalledTimes(1);
+  });
+
+  it('dismisses again on a later appearance after the first click', () => {
+    const { api, show, card, title } = mountOverlay();
+    show({ ...basePayload, durationMs: 0, persistent: true });
+    title.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    vi.advanceTimersByTime(1);
+    expect(api.hidden).toHaveBeenCalledTimes(1);
+
+    show({ ...basePayload, key: 'num', durationMs: 0, persistent: true });
+    expect(card.classList.contains('is-visible')).toBe(true);
+    expect(card.classList.contains('is-leaving')).toBe(false);
+    title.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(card.classList.contains('is-leaving')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(api.hidden).toHaveBeenCalledTimes(2);
   });
 
   it('renders the INS glyph and label for the insert key', () => {
