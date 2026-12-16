@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, isToastActive, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyId } from '../shared/toast';
+import { computeToastBounds, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2402,6 +2402,9 @@ let toastLoaded = false;
 let toastPendingPayload: Record<string, unknown> | null = null;
 let toastFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let toastFallbackMs = 2500;
+let toastPreviewTimer: ReturnType<typeof setTimeout> | null = null;
+const TOAST_PREVIEW_STEP_MS = 800;
+const TOAST_PREVIEW_FIRST_STEP_MS = 1400;
 let suppressCapsOffToastUntil = 0;
 
 function getToastAssetPath(file: string): string {
@@ -2519,6 +2522,7 @@ function hideToastWindow(): void {
 }
 
 function destroyToastWindow(): void {
+  cancelToastPreview();
   clearToastFallback();
   toastPendingPayload = null;
   const win = toastWin;
@@ -2527,13 +2531,15 @@ function destroyToastWindow(): void {
   if (win && !win.isDestroyed()) win.destroy();
 }
 
-function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean } = {}): void {
+function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean; durationMs?: number } = {}): void {
+  if (!options.force) cancelToastPreview();
   const settings = readLockKeyToastSettings();
   if (!options.force) {
     if (!settings.enabled || !settings.keys.includes(key)) return;
     if (settings.hideFullscreen && foregroundFullscreen) return;
     if (key === 'caps' && !active && Date.now() < suppressCapsOffToastUntil) return;
   }
+  const durationMs = options.durationMs ?? settings.durationMs;
   const display = settings.monitor === 'primary'
     ? screen.getPrimaryDisplay()
     : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
@@ -2550,8 +2556,8 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     themeVars: appearance.vars,
     colorScheme: appearance.colorScheme,
     anchor: settings.anchor,
-    durationMs: settings.durationMs,
-    persistent: settings.durationMs === TOAST_DURATION_PERSISTENT_MS,
+    durationMs,
+    persistent: durationMs === TOAST_DURATION_PERSISTENT_MS,
     opacity: settings.opacity,
     showSettingsButton: settings.showSettingsButton,
     animations: settings.animations,
@@ -2566,7 +2572,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
       toastPendingPayload = payload;
     }
   }
-  armToastFallback(settings.durationMs);
+  armToastFallback(durationMs);
 }
 
 function openLockToastSettings(): void {
@@ -2582,7 +2588,14 @@ function openLockToastSettings(): void {
 
 ipcMain.on('toast:hidden', (event) => {
   if (toastWin && !toastWin.isDestroyed() && event.sender === toastWin.webContents) {
+    cancelToastPreview();
     hideToastWindow();
+  }
+});
+
+ipcMain.on('toast:cancel-preview', (event) => {
+  if (toastWin && !toastWin.isDestroyed() && event.sender === toastWin.webContents) {
+    cancelToastPreview();
   }
 });
 
@@ -2595,13 +2608,55 @@ ipcMain.on('toast:set-interactive', (event, interactive: boolean) => {
 
 ipcMain.on('toast:open-settings', (event) => {
   if (!toastWin || toastWin.isDestroyed() || event.sender !== toastWin.webContents) return;
+  cancelToastPreview();
   hideToastWindow();
   openLockToastSettings();
 });
 
+function cancelToastPreview(): void {
+  if (toastPreviewTimer) {
+    clearTimeout(toastPreviewTimer);
+    toastPreviewTimer = null;
+  }
+}
+
+// Preview rotates through the notified keys, showing each key On and Off so
+// the user can check every glyph, state pill and the shared sound mapping.
+function startToastPreview(keys: LockKeyId[]): void {
+  cancelToastPreview();
+  const settings = readLockKeyToastSettings();
+  const targetKeys = keys.length > 0 ? keys : [...LOCK_KEY_IDS];
+  const steps: LockKeyChange[] = [];
+  for (const key of targetKeys) {
+    steps.push({ key, active: true });
+    steps.push({ key, active: false });
+  }
+  // Keep timed previews on screen long enough that a short configured
+  // duration never cuts a step before the next one replaces it.
+  const previewDuration = settings.durationMs === TOAST_DURATION_PERSISTENT_MS
+    ? TOAST_DURATION_PERSISTENT_MS
+    : Math.max(settings.durationMs, TOAST_PREVIEW_FIRST_STEP_MS + 400);
+  let index = 0;
+  const runNext = () => {
+    toastPreviewTimer = null;
+    const step = steps[index++];
+    if (!step) return;
+    showLockKeyToast(step.key, step.active, { force: true, durationMs: previewDuration });
+    if (index < steps.length) {
+      toastPreviewTimer = setTimeout(runNext, index === 1 ? TOAST_PREVIEW_FIRST_STEP_MS : TOAST_PREVIEW_STEP_MS);
+    }
+  };
+  runNext();
+}
+
 ipcMain.handle('toast:preview', (_e: any, key?: string, active?: boolean) => {
-  const safeKey: LockKeyId = key === 'num' || key === 'scroll' ? key : 'caps';
-  showLockKeyToast(safeKey, typeof active === 'boolean' ? active : true, { force: true });
+  if (key === 'caps' || key === 'num' || key === 'scroll') {
+    cancelToastPreview();
+    showLockKeyToast(key, typeof active === 'boolean' ? active : true, { force: true });
+    return true;
+  }
+  const settings = readLockKeyToastSettings();
+  startToastPreview(settings.keys);
   return true;
 });
 

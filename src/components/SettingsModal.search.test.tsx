@@ -519,13 +519,13 @@ describe('settings search', () => {
     expect(props.onLockToastChange).toHaveBeenLastCalledWith({ anchor: 'top-left' });
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
-    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith('caps', true);
+    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
     const enableRow = card.querySelector<HTMLElement>('label.settings-option-row')!;
     await act(async () => enableRow.click());
     expect(props.onLockToastChange).toHaveBeenLastCalledWith({ enabled: false });
   });
 
-  it('hides the toast details when disabled and previews the first enabled key', async () => {
+  it('hides the toast details when disabled and previews the rotation', async () => {
     props.initialTab = 'lockKeys';
     props.lockToast = { ...DEFAULT_LOCK_TOAST_SETTINGS, enabled: false, keys: ['num'] };
     props.onLockToastChange = vi.fn();
@@ -537,7 +537,7 @@ describe('settings search', () => {
     expect(keysCard.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(3);
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
-    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith('num', true);
+    expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
     expect(props.onLockToastChange).not.toHaveBeenCalled();
   });
 

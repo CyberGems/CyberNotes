@@ -126,6 +126,7 @@ if (api) {
 
   closeBtn.addEventListener('click', (event) => {
     event.stopPropagation();
+    if (api.cancelPreview) api.cancelPreview();
     beginLeave();
   });
 
