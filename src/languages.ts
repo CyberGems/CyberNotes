@@ -42,6 +42,11 @@ export const LANGUAGES: readonly LanguageInfo[] = (Object.keys(registry.language
 /** Shipped codes, in registry order. */
 export const LANGUAGE_CODES: readonly Language[] = LANGUAGES.map((language) => language.code);
 
+/** True when the value is one of the shipped language codes. */
+export function isLanguage(value: unknown): value is Language {
+  return typeof value === 'string' && (LANGUAGE_CODES as readonly string[]).includes(value);
+}
+
 /** Picker options for the shipped languages, labelled in their own language. */
 export const LANGUAGE_OPTIONS: readonly { value: Language; label: string }[] = LANGUAGES.map(
   (language) => ({ value: language.code, label: language.nativeName })

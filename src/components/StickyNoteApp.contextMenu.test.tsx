@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Note } from '../types';
+import { LANGUAGE_CODES, TRANSLATIONS } from '../languages';
 import StickyNoteApp from './StickyNoteApp';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -69,7 +70,7 @@ describe('floating note title context menu', () => {
         input!.dispatchEvent(event);
       });
       expect(event.defaultPrevented).toBe(false);
-      expect(container.querySelector('.sticky-context-menu')?.textContent).toContain('Seleccionar todo');
+      expect(container.querySelector('.sticky-context-menu')?.textContent).toContain('Select all');
       expect(window.cyberNotesAPI.setStickyWindowChrome).toHaveBeenLastCalledWith(note.id, 'cyber-yellow', 1);
 
       await act(async () => {
@@ -94,7 +95,48 @@ describe('floating note title context menu', () => {
     }
   });
 
-  it.each(['es', 'en'])('uses shared delete actions with working Esc and Enter in %s', async language => {
+  it('follows a runtime language change broadcast to the sticky window', async () => {
+    let sendSetting: ((data: { key: string; value: string }) => void) | undefined;
+    Object.defineProperty(window, 'cyberNotesAPI', {
+      configurable: true,
+      value: {
+        getSettings: vi.fn().mockResolvedValue({ language: 'en' }),
+        isSessionLocked: vi.fn().mockResolvedValue(false),
+        getStickyConfig: vi.fn().mockResolvedValue({ opacity: 1 }),
+        getNoteById: vi.fn().mockResolvedValue(note),
+        setStickyWindowChrome: vi.fn(),
+        onNoteUpdated: () => () => {}, onNoteDeleted: () => () => {},
+        onForceLock: () => () => {}, onContextMenuData: () => () => {},
+        onSettingChanged: (callback: (data: { key: string; value: string }) => void) => {
+          sendSetting = callback;
+          return () => {};
+        },
+      },
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => root.render(<StickyNoteApp noteId={note.id} />));
+      expect(document.documentElement.lang).toBe('en');
+      const input = container.querySelector('.sticky-note-header input')!;
+      await act(async () => input.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, button: 2, clientX: 30, clientY: 20 })));
+      expect(container.querySelector('.sticky-context-menu')?.textContent)
+        .toContain(TRANSLATIONS.en.editor.stickySelectAll);
+
+      await act(async () => sendSetting?.({ key: 'language', value: 'fr' }));
+      expect(document.documentElement.lang).toBe('fr');
+      expect(container.querySelector('.sticky-context-menu')?.textContent)
+        .toContain(TRANSLATIONS.fr.editor.stickySelectAll);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      document.documentElement.lang = '';
+    }
+  });
+
+  it.each(LANGUAGE_CODES)('uses shared delete actions with working Esc and Enter in %s', async language => {
     const deleteNote = vi.fn().mockResolvedValue(true);
     Object.defineProperty(window, 'cyberNotesAPI', {
       configurable: true,

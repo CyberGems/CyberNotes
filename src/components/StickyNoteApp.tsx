@@ -16,7 +16,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Note, ThemeId } from '../types';
 import { DEFAULT_STICKY_COLOR, type StickyColorId } from '../../shared/sticky';
 import { DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_OPACITY_OPTIONS, normalizeStickyOpacity } from '../../shared/sticky';
-import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
+import { DEFAULT_LANGUAGE, Language, TRANSLATIONS, fill, intlLocale, isLanguage } from '../languages';
 import { applyThemeVars } from '../themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -309,7 +309,7 @@ export default function StickyNoteApp({ noteId }: Props) {
   const [note, setNote] = useState<Note | null>(null);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
-  const [language, setLanguage] = useState<Language>('es');
+  const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
   const [editorFontId, setEditorFontId] = useState<EditorFontId>(DEFAULT_EDITOR_FONT);
   const [color, setColor] = useState<StickyColorId>(DEFAULT_STICKY_COLOR);
   const [opacity, setOpacity] = useState<number>(DEFAULT_STICKY_OPACITY);
@@ -377,6 +377,15 @@ export default function StickyNoteApp({ noteId }: Props) {
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
+  // The main process broadcasts settings changes to every sticky window, but
+  // this window used to ignore them, so an open floating note kept the language
+  // it had at mount time. Follow the same event the other windows already use.
+  useEffect(() => {
+    const off = window.cyberNotesAPI.onSettingChanged?.(({ key, value }) => {
+      if (key === 'language' && isLanguage(value)) setLanguage(value);
+    });
+    return () => off?.();
+  }, []);
   const colorMeta = STICKY_COLORS[hoveredColor || color] || STICKY_COLORS[DEFAULT_STICKY_COLOR];
   const saveStatusLabel = saveStatus === 'error'
     ? t.editor.saveError
@@ -603,7 +612,7 @@ export default function StickyNoteApp({ noteId }: Props) {
           'editor_font',
         ]);
         if (mounted) {
-          if (s.language === 'en' || s.language === 'es') setLanguage(s.language);
+          if (isLanguage(s.language)) setLanguage(s.language);
           applyThemeVars((s.theme as ThemeId) || 'cyber-dark', s.colorIntensity ? parseInt(s.colorIntensity) : 50, s.accent);
           applyEditorFont(s.editor_font || DEFAULT_EDITOR_FONT);
           if (typeof s.editor_font === 'string' && s.editor_font) {
