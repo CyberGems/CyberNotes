@@ -896,6 +896,26 @@ async function verifyLockToast(dataDir) {
       return false;
     })();
     assert(clickDismissHidden, 'Expected clicking the toast body to dismiss it');
+    // A second appearance after a body-click dismissal must stay dismissable.
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.previewLockKeyToast('scroll', true);
+    });
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await toastPage.locator('#card').hover();
+    await toastPage.locator('#title').click();
+    const secondClickDismissHidden = await (async () => {
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const hidden = await app.evaluate(({ BrowserWindow }) => {
+          const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+          return !win || !win.isVisible();
+        });
+        if (hidden) return true;
+        await delay(100);
+      }
+      return false;
+    })();
+    assert(secondClickDismissHidden, 'Expected clicking the toast body to dismiss it on a later appearance');
     // Insert preview renders its own glyph and localized title.
     await page.evaluate(async () => {
       await window.cyberNotesAPI.previewLockKeyToast('insert', true);

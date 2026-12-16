@@ -11,7 +11,6 @@ contextBridge.exposeInMainWorld('lockToast', {
   hidden: () => ipcRenderer.send('toast:hidden'),
   cancelPreview: () => ipcRenderer.send('toast:cancel-preview'),
   openSettings: () => ipcRenderer.send('toast:open-settings'),
-  setInteractive: (interactive) => ipcRenderer.send('toast:set-interactive', !!interactive),
   onHover: (callback) => {
     const handler = (_event, hovered) => callback(!!hovered);
     ipcRenderer.on('toast:hover', handler);

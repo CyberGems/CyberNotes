@@ -67,11 +67,14 @@ export const TOAST_OPACITY_MIN = 30;
 export const TOAST_OPACITY_MAX = 100;
 
 // Window geometry shared by the main process (placement) and toast.css.
-// The transparent padding around the card leaves room for the drop shadow.
+// The transparent padding around the card leaves room for the drop shadow:
+// the largest blur (40px) plus the 18px vertical offset fades out inside
+// 60px, so the shadow is never clipped by the window edges. Keep in sync with
+// `.shell { padding }` in public/toast.css.
 export const TOAST_EDGE_MARGIN = 8;
 export const TOAST_CARD_WIDTH = 344;
 export const TOAST_CARD_HEIGHT = 88;
-export const TOAST_SHADOW_PAD = 20;
+export const TOAST_SHADOW_PAD = 60;
 export const TOAST_WINDOW_WIDTH = TOAST_CARD_WIDTH + TOAST_SHADOW_PAD * 2;
 export const TOAST_WINDOW_HEIGHT = TOAST_CARD_HEIGHT + TOAST_SHADOW_PAD * 2;
 

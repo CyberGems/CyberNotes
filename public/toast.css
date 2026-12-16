@@ -20,11 +20,12 @@ html, body {
   user-select: none;
 }
 
-/* Transparent bleed around the card leaves room for the drop shadow. */
+/* Transparent bleed around the card leaves room for the drop shadow. Keep in
+   sync with TOAST_SHADOW_PAD in shared/toast.ts. */
 .shell {
   width: 100%;
   height: 100%;
-  padding: 20px;
+  padding: 60px;
   background: transparent;
 }
 

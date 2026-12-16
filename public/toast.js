@@ -156,13 +156,14 @@ if (api) {
   api.onShow(show);
   if (api.onHover) api.onHover(setHovered);
 
+  // Hover state comes from the main process cursor poll (toast:hover) and
+  // these DOM listeners; the window hit-testing is owned by the main process
+  // alone so the two sides can never disagree about whether clicks are active.
   card.addEventListener('mouseenter', () => {
-    api.setInteractive(true);
     setHovered(true);
   });
 
   card.addEventListener('mouseleave', () => {
-    api.setInteractive(false);
     setHovered(false);
   });
 
