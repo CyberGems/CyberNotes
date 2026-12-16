@@ -17,6 +17,18 @@ const VIEWPORT_MARGIN = 8; // separación mínima respecto al borde de la ventan
 const GAP = 8;             // separación respecto al elemento ancla
 const SHORTCUT_PATTERN = /(?:(?:Control|Ctrl|Alt|Shift|Mayús|Win|Meta)(?:\+(?:Control|Ctrl|Alt|Shift|Mayús|Win|Meta))*\+(?:F\d{1,2}|Enter|Space|Espacio|Supr|Delete|Del|Backspace|Tab|Escape|Esc|[A-Z0-9]|,|\.)(?![A-Za-z0-9]))|\b(?:F\d{1,2}|Enter|Space|Espacio|Supr|Backspace|Tab|Escape|Esc)\b/i;
 
+// Última modalidad de entrada: solo el foco de teclado muestra el tooltip.
+// Al cerrar un diálogo el foco vuelve de forma programática al botón que lo
+// abrió; si el usuario venía usando el ratón ese foco no debe abrir un tooltip
+// que se quedaría pegado hasta el siguiente blur.
+let lastInputWasKeyboard = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => { lastInputWasKeyboard = true; }, true);
+  const markPointer = () => { lastInputWasKeyboard = false; };
+  window.addEventListener('pointerdown', markPointer, true);
+  window.addEventListener('mousedown', markPointer, true);
+}
+
 export function TooltipShortcut({ children }: { children: ReactNode }) {
   return <kbd className="tooltip-shortcut-key">{children}</kbd>;
 }
@@ -68,6 +80,7 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
   const cardRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; arrow: CSSProperties } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const anchorElRef = useRef<HTMLElement | null>(null);
   const tooltipId = useId();
 
   const clearTimer = () => {
@@ -124,13 +137,22 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
   useEffect(() => {
     if (!anchor) return;
     const hide = () => { clearTimer(); setAnchor(null); };
+    // Un tooltip abierto por foco (teclado) debe desaparecer en cuanto el
+    // puntero se mueve fuera del control, aunque no haya pasado por hover.
+    const hideIfPointerOutside = (event: PointerEvent) => {
+      const el = anchorElRef.current;
+      const target = event.target as Node | null;
+      if (el && target && !el.contains(target)) hide();
+    };
     window.addEventListener('scroll', hide, true);
     window.addEventListener('wheel', hide, true);
     window.addEventListener('blur', hide);
+    window.addEventListener('pointermove', hideIfPointerOutside, true);
     return () => {
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('wheel', hide, true);
       window.removeEventListener('blur', hide);
+      window.removeEventListener('pointermove', hideIfPointerOutside, true);
     };
   }, [anchor]);
 
@@ -140,6 +162,7 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
   const show = (e: ReactMouseEvent<HTMLElement>) => {
     child.props.onMouseEnter?.(e);
     clearTimer();
+    anchorElRef.current = e.currentTarget;
     if (!label) return;
     const rect = e.currentTarget.getBoundingClientRect();
     timerRef.current = setTimeout(() => {
@@ -158,10 +181,14 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
   };
 
   // El foco de teclado muestra el mismo tooltip que el hover: sin esto, un
-  // control alcanzado con Tab quedaba sin explicación posible.
+  // control alcanzado con Tab quedaba sin explicación posible. El foco
+  // devuelto por código tras cerrar un diálogo no cuenta si el último input
+  // fue del puntero.
   const focusShow = (e: React.FocusEvent<HTMLElement>) => {
     child.props.onFocus?.(e);
+    if (!lastInputWasKeyboard) return;
     clearTimer();
+    anchorElRef.current = e.currentTarget;
     if (!label) return;
     const rect = e.currentTarget.getBoundingClientRect();
     timerRef.current = setTimeout(() => {

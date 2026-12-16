@@ -22,7 +22,7 @@ describe('Tooltip keyboard support', () => {
     document.querySelectorAll('[role="tooltip"]').forEach(el => el.remove());
   });
 
-  it('shows on focus (not only hover) and hides on blur, linked via aria-describedby', async () => {
+  it('shows on keyboard focus (not only hover) and hides on blur, linked via aria-describedby', async () => {
     await act(async () => {
       root.render(
         <Tooltip label="Bold (Control+B)" delay={0}>
@@ -38,6 +38,8 @@ describe('Tooltip keyboard support', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
 
     await act(async () => {
+      // Keyboard navigation sets the input modality before focus moves.
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
       button.focus();
       await new Promise(resolve => setTimeout(resolve, 10));
     });
@@ -49,6 +51,60 @@ describe('Tooltip keyboard support', () => {
 
     await act(async () => {
       button.blur();
+    });
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
+  it('does not show on focus restored after pointer interaction (closing a dialog)', async () => {
+    await act(async () => {
+      root.render(
+        <Tooltip label="General settings (Ctrl+,)" delay={0}>
+          <button type="button" aria-label="Settings">S</button>
+        </Tooltip>,
+      );
+    });
+
+    const button = container.querySelector<HTMLButtonElement>('button')!;
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      window.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      // A dialog closing returns focus programmatically to its trigger.
+      button.focus();
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+
+    // Keyboard focus still works after the pointer interaction.
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      button.blur();
+      button.focus();
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
+  });
+
+  it('hides a keyboard-focused tooltip as soon as the pointer moves elsewhere', async () => {
+    await act(async () => {
+      root.render(
+        <Tooltip label="More options" delay={0}>
+          <button type="button" aria-label="More">...</button>
+        </Tooltip>,
+      );
+    });
+
+    const button = container.querySelector<HTMLButtonElement>('button')!;
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      button.focus();
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
+
+    await act(async () => {
+      // Moving the pointer over another control (not the anchor) hides it so
+      // the neighboring button can show its own tooltip.
+      document.body.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
     });
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
