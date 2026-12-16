@@ -75,7 +75,7 @@ export const TOAST_SHADOW_PAD = 20;
 export const TOAST_WINDOW_WIDTH = TOAST_CARD_WIDTH + TOAST_SHADOW_PAD * 2;
 export const TOAST_WINDOW_HEIGHT = TOAST_CARD_HEIGHT + TOAST_SHADOW_PAD * 2;
 
-function isLockKeyId(value: unknown): value is LockKeyId {
+export function isLockKeyId(value: unknown): value is LockKeyId {
   return typeof value === 'string' && (LOCK_KEY_IDS as readonly string[]).includes(value);
 }
 

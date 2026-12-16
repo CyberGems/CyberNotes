@@ -3422,11 +3422,9 @@ export default function NoteEditor({
         setIsNumLockActive(!!change.active);
       } else if (change.key === 'scroll') {
         setIsScrollLockActive(!!change.active);
-      } else if (change.key === 'insert') {
-        // The editor owns the overtype state; the echo only drives the sound.
-      } else {
-        return;
       }
+      // Insert has no system-wide lock state: the editor owns the overtype
+      // state and the main-process echo only drives the global sound.
       if (capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
         playSynthSound(capsLockSound);
       }

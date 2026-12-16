@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, formatToastDisplayLabel, isPointInsideToastCard, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
+import { computeToastBounds, formatToastDisplayLabel, isLockKeyId, isPointInsideToastCard, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2694,8 +2694,8 @@ function startToastPreview(keys: LockKeyId[]): void {
   runNext();
 }
 
-ipcMain.handle('toast:preview', (_e: any, key?: string, active?: boolean) => {
-  if (key === 'caps' || key === 'num' || key === 'scroll' || key === 'insert') {
+ipcMain.handle('toast:preview', (_e: any, key?: unknown, active?: boolean) => {
+  if (isLockKeyId(key)) {
     cancelToastPreview();
     showLockKeyToast(key, typeof active === 'boolean' ? active : true, { force: true });
     return true;
