@@ -3383,6 +3383,13 @@ ipcMain.handle('toggle-num-lock', async () => {
   const state = await lockKeysWorker.run('TOGGLE_NUM');
   return state ? true : sendSyntheticLockKey('NUMLOCK');
 });
+// Clicking the INS badge injects a real Insert key so the watcher (and with
+// it the toast and the global sound) reacts to it like the physical key.
+// Returns the resulting overtype state, or null when the worker is unavailable.
+ipcMain.handle('toggle-insert-lock', async () => {
+  const state = await lockKeysWorker.run('TOGGLE_INSERT');
+  return state ? state.insert : null;
+});
 
 // ─── Corrector ortográfico (diccionarios) ────────────────────────────────
 // Chromium expone los diccionarios disponibles; la app permite varios a la
