@@ -1151,6 +1151,31 @@ async function verifyLockToast(dataDir) {
     });
     await page.keyboard.press('Escape');
     await page.locator('.settings-content').waitFor({ state: 'detached', timeout: 10_000 });
+
+    // Clicking the INS badge in the editor injects a real Insert press, so the
+    // watcher must raise the toast with the INS glyph.
+    const insBadge = page.locator('.kb-badge', { hasText: 'INS' });
+    if (await insBadge.count() === 0) {
+      await page.locator('.note-item').first().click();
+    }
+    await insBadge.first().waitFor({ state: 'visible', timeout: 10_000 });
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_keys', '["caps","num","scroll","insert"]');
+    });
+    await insBadge.first().click();
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    assert(
+      (await toastPage.locator('#title').textContent()) === 'Insert',
+      `Expected the INS badge click to show the Insert toast, got ${JSON.stringify(await toastPage.locator('#title').textContent())}`,
+    );
+    assert(
+      (await toastPage.locator('#iconGlyph').textContent()) === 'INS',
+      `Expected the INS glyph after clicking the badge, got ${JSON.stringify(await toastPage.locator('#iconGlyph').textContent())}`,
+    );
+    await toastPage.locator('#closeBtn').click();
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_keys', '["caps","num","scroll"]');
+    });
     await verifyNativeToastClicks(app, page, toastPage);
   } catch (error) {
     await captureFailureScreenshot(page, 'lock-toast');
