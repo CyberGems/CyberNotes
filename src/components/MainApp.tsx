@@ -1953,10 +1953,15 @@ export default function MainApp({
   const handleLockToastChange = (patch: Partial<LockToastSettings>) => {
     const next = { ...lockToast, ...patch };
     setLockToast(next);
-    for (const field of Object.keys(patch) as (keyof LockToastSettings)[]) {
-      void window.cyberNotesAPI
+    const fields = Object.keys(patch) as (keyof LockToastSettings)[];
+    const saves = fields.map(field =>
+      window.cyberNotesAPI
         .setSetting(LOCK_TOAST_SETTING_KEYS[field], serializeLockToastSetting(field, next[field]))
-        .catch(() => {});
+        .catch(() => {}),
+    );
+    if ('monitor' in patch) {
+      // Preview once the new monitor is persisted so the toast lands on it.
+      void Promise.all(saves).then(() => window.cyberNotesAPI?.previewLockToastPosition?.());
     }
   };
 

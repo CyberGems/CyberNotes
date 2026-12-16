@@ -722,6 +722,32 @@ async function verifyLockToast(dataDir) {
     }
     assert(anchorPreviewVisible, 'Expected selecting a toast anchor to preview the toast at the new location');
 
+    // Changing the target monitor also previews the toast at its new position.
+    const toastWindowVisibleState = async () => app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+      return !!win && win.isVisible();
+    });
+    const waitForToastWindowState = async (expected) => {
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline) {
+        if (await toastWindowVisibleState() === expected) return true;
+        await delay(50);
+      }
+      return false;
+    };
+    assert(
+      await waitForToastWindowState(false),
+      'Expected the anchor preview to hide before changing the toast monitor',
+    );
+    const monitorTrigger = toastCard.locator('button[role="combobox"][aria-label^="Monitor"]');
+    await monitorTrigger.click();
+    await page.locator('[role="option"]', { hasText: 'Primary monitor' }).click();
+    assert(
+      await waitForToastWindowState(true),
+      'Expected changing the toast monitor to preview the toast on the new monitor',
+    );
+    await page.evaluate(() => window.cyberNotesAPI.setSetting('caps_lock_toast_monitor', 'cursor'));
+
     // The sound card has a master toggle that hides its controls when muted.
     const soundCard = page.locator('[data-setting-id="lock-keys-sound"]');
     await soundCard.waitFor({ state: 'visible', timeout: 10_000 });

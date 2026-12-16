@@ -227,6 +227,7 @@ declare global {
       onLockToastPreviewStep: (callback: (step: { key: string; active: boolean }) => void) => () => void;
       getToastTargetDisplay: () => Promise<{ displayId: string; anchor: string; label?: string } | null>;
       setLockToastAnchor: (anchor: string) => Promise<{ ok: boolean; displayId?: string; anchor?: string }>;
+      previewLockToastPosition: () => Promise<boolean>;
       onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
       onOpenTrayPin: (callback: () => void) => () => void;
       openTaskbarSettings: () => Promise<{ success: boolean; method: 'native' | 'uri' }>;
