@@ -5,6 +5,8 @@ import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, Lis
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
+import RecentNotesButton from './RecentNotesButton';
+import type { Folder, Note } from '../types';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 
 interface Props {
@@ -59,6 +61,15 @@ interface Props {
   closeToTray?: boolean;
   /** Caps Lock físico activo + countdown (desde NoteEditor) */
   capsStatus?: { active: boolean; timeLeft: number };
+  /** Recent notes data for the title bar button next to Settings. */
+  recent?: {
+    notes: Note[];
+    folders: Folder[];
+    openedHistory: Record<string, number>;
+    recentClearedAt: number;
+    onClearRecent: () => void;
+    onSelectNote: (id: string) => void;
+  };
 }
 
 function formatCapsTime(sec: number): string {
@@ -140,6 +151,7 @@ export default function TitleBar({
   minimizeToTray = false,
   closeToTray = false,
   capsStatus,
+  recent,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
@@ -898,6 +910,29 @@ export default function TitleBar({
             </button>
           </Tooltip>
         )}
+        {/* Recent notes and Lock sit left of Settings */}
+        {recent && (
+          <RecentNotesButton
+            language={language}
+            notes={recent.notes}
+            folders={recent.folders}
+            openedHistory={recent.openedHistory}
+            recentClearedAt={recent.recentClearedAt}
+            onClearRecent={recent.onClearRecent}
+            onSelectNote={recent.onSelectNote}
+          />
+        )}
+        <Tooltip placement="bottom" label={TRANSLATIONS[language].sidebar.lockApplication}>
+          <button
+            type="button"
+            className="btn-icon titlebar-btn"
+            onClick={onLock}
+            aria-label={TRANSLATIONS[language].sidebar.lockApplication}
+            style={{ width: 28, height: 28 }}
+          >
+            <Lock size={14} />
+          </button>
+        </Tooltip>
         {/* Settings Button */}
         <Tooltip placement="bottom" label={TRANSLATIONS[language].titleBar.generalSettingsCtrl}>
           <button

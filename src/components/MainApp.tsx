@@ -1899,6 +1899,21 @@ export default function MainApp({
     setSidebarRailOverride(!isSidebarRail);
   };
 
+  const handleSelectNoteFromList = useCallback((id: string) => {
+    const note = allNotes.find(n => n.id === id);
+    if (!note) return;
+    setSelectedNoteId(id);
+    setSelectedFolderId(prev => prev === 'sticky' ? prev : note.folder_id);
+  }, [allNotes]);
+
+  const handleClearRecent = useCallback(async () => {
+    const now = Date.now().toString();
+    await window.cyberNotesAPI.setSetting('recent_cleared_at', now);
+    await window.cyberNotesAPI.setSetting('opened_history', '{}');
+    setRecentClearedAt(parseInt(now));
+    setOpenedHistory({});
+  }, []);
+
   const handleShowKeyboardIndicatorsChange = async (v: boolean) => {
     setShowKeyboardIndicators(v);
     await window.cyberNotesAPI.setSetting('show_keyboard_indicators', v.toString());
@@ -2145,6 +2160,14 @@ export default function MainApp({
         onRememberLastNoteChange={handleRememberLastNoteChange}
         minimizeToTray={minimizeToTray}
         closeToTray={closeToTray}
+        recent={{
+          notes: allNotes,
+          folders,
+          openedHistory,
+          recentClearedAt,
+          onClearRecent: handleClearRecent,
+          onSelectNote: handleSelectNoteFromList,
+        }}
       />
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -2161,28 +2184,11 @@ export default function MainApp({
               trashCount={trashCount}
               allNotes={allNotes}
               stickyNoteIds={openStickyIds}
-              openedHistory={openedHistory}
-              recentClearedAt={recentClearedAt}
-              onClearRecent={async () => {
-                const now = Date.now().toString();
-                await window.cyberNotesAPI.setSetting('recent_cleared_at', now);
-                await window.cyberNotesAPI.setSetting('opened_history', '{}');
-                setRecentClearedAt(parseInt(now));
-                setOpenedHistory({});
-              }}
-              onSelectNote={(id) => {
-                const note = allNotes.find(n => n.id === id);
-                if (note) {
-                  setSelectedNoteId(id);
-                  setSelectedFolderId(prev => prev === 'sticky' ? prev : note!.folder_id);
-                }
-              }}
+              onSelectNote={handleSelectNoteFromList}
               onSelectFolder={handleSelectFolder}
               onCreateFolder={handleCreateFolder}
               onUpdateFolder={handleUpdateFolder}
               onDeleteFolder={handleDeleteFolder}
-              onOpenSettings={() => { setSettingsFocus(null); setShowSettings(true); }}
-              onLock={onLock}
               searchQuery={searchQuery}
               onSearch={handleSearch}
               getAvailableColors={getAvailableColors}
