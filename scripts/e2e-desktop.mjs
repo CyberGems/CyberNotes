@@ -694,6 +694,16 @@ async function verifyLockToast(dataDir) {
       'Expected exactly one active toast anchor',
     );
 
+    // Choosing a corner saves it for the target monitor only.
+    await toastCard.locator('.settings-anchor-cell[aria-label="Bottom left"]').click();
+    await toastCard.locator('.settings-anchor-cell.is-active[aria-label="Bottom left"]').waitFor({ state: 'visible', timeout: 10_000 });
+    const anchorMapRaw = await page.evaluate(() => window.cyberNotesAPI.getSetting('caps_lock_toast_anchors'));
+    const anchorMap = JSON.parse(anchorMapRaw || '{}');
+    assert(
+      Object.values(anchorMap).includes('bottom-left'),
+      `Expected the target monitor anchor to persist, got ${JSON.stringify(anchorMap)}`,
+    );
+
     // Preview the toast from the card button.
     await toastCard.locator('.settings-lock-toast-preview').click();
     const toastPage = await waitForToastPage(app);
@@ -764,12 +774,16 @@ async function verifyLockToast(dataDir) {
   const { settings } = runDb('read', {
     dbPath,
     noteId: NOTE_ID,
-    settingKeys: ['caps_lock_toast_keys', 'caps_lock_toast_opacity', 'caps_lock_toast_duration_ms', 'caps_lock_toast_hide_fullscreen'],
+    settingKeys: ['caps_lock_toast_keys', 'caps_lock_toast_opacity', 'caps_lock_toast_duration_ms', 'caps_lock_toast_hide_fullscreen', 'caps_lock_toast_anchors'],
   });
   assert(settings.caps_lock_toast_keys === '["caps","num","scroll"]', `Expected persisted toast keys, got ${JSON.stringify(settings.caps_lock_toast_keys)}`);
   assert(settings.caps_lock_toast_opacity === '80', `Expected persisted toast opacity, got ${JSON.stringify(settings.caps_lock_toast_opacity)}`);
   assert(settings.caps_lock_toast_duration_ms === '0', `Expected persisted persistent toast duration, got ${JSON.stringify(settings.caps_lock_toast_duration_ms)}`);
   assert(settings.caps_lock_toast_hide_fullscreen === 'true', `Expected persisted fullscreen toast preference, got ${JSON.stringify(settings.caps_lock_toast_hide_fullscreen)}`);
+  assert(
+    Object.values(JSON.parse(settings.caps_lock_toast_anchors || '{}')).includes('bottom-left'),
+    `Expected persisted per-monitor toast anchor, got ${JSON.stringify(settings.caps_lock_toast_anchors)}`,
+  );
 }
 
 async function main() {

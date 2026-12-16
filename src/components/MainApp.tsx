@@ -613,8 +613,9 @@ export default function MainApp({
       'remember_last_note', 'minimize_to_tray', 'close_to_tray', 'show_line_counter', 'show_line_gutter', 'show_wrap_guides', 'autosave_enabled',
       'confirm_leave_note_dismissed', 'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
       'caps_lock_sound', 'caps_lock_sound_scope', 'tabs_width_mode', 'show_minimap',
-      'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor', 'caps_lock_toast_monitor',
+      'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor', 'caps_lock_toast_anchors', 'caps_lock_toast_monitor',
       'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity', 'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
+      'caps_lock_toast_hide_fullscreen',
       'show_word_counter', 'show_keyboard_indicators', 'show_floating_toolbar', 'show_image_toolbar', 'show_table_toolbar', 'toolbar_hidden_ids', 'recent_cleared_at', 'opened_history', 'open_note_ids', 'last_note_id',
       'editor_font',
     ]);

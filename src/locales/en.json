@@ -593,6 +593,7 @@
     "lockToastKeyNum": "Num Lock",
     "lockToastKeyScroll": "Scroll Lock",
     "lockToastPosition": "Screen position",
+    "lockToastPositionDesc": "Each monitor remembers its own corner. The selector edits the primary monitor or the one under the cursor, depending on the Monitor setting.",
     "lockToastAnchorTopLeft": "Top left",
     "lockToastAnchorTopCenter": "Top center",
     "lockToastAnchorTopRight": "Top right",

@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId } from '../shared/toast';
+import { computeToastBounds, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2420,6 +2420,7 @@ function readLockKeyToastSettings() {
     caps_lock_toast_enabled: read('caps_lock_toast_enabled'),
     caps_lock_toast_keys: read('caps_lock_toast_keys'),
     caps_lock_toast_anchor: read('caps_lock_toast_anchor'),
+    caps_lock_toast_anchors: read('caps_lock_toast_anchors'),
     caps_lock_toast_monitor: read('caps_lock_toast_monitor'),
     caps_lock_toast_duration_ms: read('caps_lock_toast_duration_ms'),
     caps_lock_toast_opacity: read('caps_lock_toast_opacity'),
@@ -2531,6 +2532,12 @@ function destroyToastWindow(): void {
   if (win && !win.isDestroyed()) win.destroy();
 }
 
+function getToastTargetDisplay(monitor: ToastMonitor) {
+  return monitor === 'primary'
+    ? screen.getPrimaryDisplay()
+    : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+}
+
 function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean; durationMs?: number } = {}): void {
   if (!options.force) cancelToastPreview();
   const settings = readLockKeyToastSettings();
@@ -2540,13 +2547,12 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     if (key === 'caps' && !active && Date.now() < suppressCapsOffToastUntil) return;
   }
   const durationMs = options.durationMs ?? settings.durationMs;
-  const display = settings.monitor === 'primary'
-    ? screen.getPrimaryDisplay()
-    : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const display = getToastTargetDisplay(settings.monitor);
+  const anchor = resolveToastAnchor(settings.anchors, settings.anchor, display.id);
   const bounds = computeToastBounds(
     display.workArea,
     { width: TOAST_WINDOW_WIDTH, height: TOAST_WINDOW_HEIGHT },
-    settings.anchor,
+    anchor,
   );
   const appearance = readAppearanceSettings();
   const payload = {
@@ -2555,7 +2561,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     labels: TRANSLATIONS[appearance.language].lockToast,
     themeVars: appearance.vars,
     colorScheme: appearance.colorScheme,
-    anchor: settings.anchor,
+    anchor,
     durationMs,
     persistent: durationMs === TOAST_DURATION_PERSISTENT_MS,
     opacity: settings.opacity,
@@ -2658,6 +2664,26 @@ ipcMain.handle('toast:preview', (_e: any, key?: string, active?: boolean) => {
   const settings = readLockKeyToastSettings();
   startToastPreview(settings.keys);
   return true;
+});
+
+ipcMain.handle('toast:get-target-display', () => {
+  const settings = readLockKeyToastSettings();
+  const display = getToastTargetDisplay(settings.monitor);
+  return {
+    displayId: String(display.id),
+    anchor: resolveToastAnchor(settings.anchors, settings.anchor, display.id),
+  };
+});
+
+ipcMain.handle('toast:set-anchor', (_e: any, anchor: unknown) => {
+  const safeAnchor = parseToastAnchor(anchor);
+  const settings = readLockKeyToastSettings();
+  const display = getToastTargetDisplay(settings.monitor);
+  const nextAnchors = { ...settings.anchors, [String(display.id)]: safeAnchor };
+  const value = serializeToastAnchorMap(nextAnchors);
+  runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['caps_lock_toast_anchors', value]);
+  broadcastSettingChanged('caps_lock_toast_anchors', value);
+  return { ok: true, displayId: String(display.id), anchor: safeAnchor };
 });
 
 const MAIN_WINDOW_MIN_WIDTH = 840;
@@ -3731,7 +3757,7 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor',
   'caps_lock_toast_monitor', 'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity',
   'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
-  'caps_lock_toast_hide_fullscreen',
+  'caps_lock_toast_hide_fullscreen', 'caps_lock_toast_anchors',
   'tabs_width_mode', 'note_list_group_by_date', 'note_list_view_mode',
   'note_list_collapsed_groups', 'note_list_floating_group_ready',
   'sticky_restore_on_startup', 'sticky_skip_taskbar', 'sticky_lock_action',
@@ -3872,6 +3898,15 @@ ipcMain.handle('data:wipe-all', async () => {
   }
 });
 
+function broadcastSettingChanged(key: string, value: string): void {
+  const openWindows = [mainWindow, ...stickyWindows.values()];
+  openWindows.forEach((win) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('setting-changed', { key, value });
+    }
+  });
+}
+
 ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   if (typeof key !== 'string' || typeof value !== 'string') return false;
   if (SETTINGS_RESERVED_KEYS.has(key) || !RENDERER_WRITABLE_SETTINGS.has(key)) {
@@ -3911,6 +3946,9 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   if (key === 'caps_lock_toast_anchor') {
     normalizedValue = parseToastAnchor(value);
   }
+  if (key === 'caps_lock_toast_anchors') {
+    normalizedValue = serializeToastAnchorMap(value);
+  }
   if (key === 'caps_lock_toast_monitor') {
     normalizedValue = parseToastMonitor(value);
   }
@@ -3924,12 +3962,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
     normalizedValue = String(parseBooleanSetting(value, true));
   }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);
-  const openWindows = [mainWindow, ...stickyWindows.values()];
-  openWindows.forEach((win) => {
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('setting-changed', { key, value: normalizedValue });
-    }
-  });
+  broadcastSettingChanged(key, normalizedValue);
   if (
     key === 'auto_unlock_caps_lock' ||
     key === 'language' ||

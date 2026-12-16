@@ -25,12 +25,15 @@ import {
   parseLockToastSetting,
   parseLockToastSettings,
   parseToastAnchor,
+  parseToastAnchorMap,
   parseToastDurationMs,
   parseToastEnabled,
   parseToastKeys,
   parseToastMonitor,
   parseToastOpacity,
+  resolveToastAnchor,
   serializeLockToastSetting,
+  serializeToastAnchorMap,
   serializeToastKeys,
 } from './toast';
 
@@ -88,12 +91,37 @@ describe('lock keys toast settings', () => {
     expect(parseToastAnchor('center-right')).toBe('center-right');
   });
 
+  it('parses, serializes and resolves per-monitor anchors with fallback', () => {
+    expect(parseToastAnchorMap(undefined)).toEqual({});
+    expect(parseToastAnchorMap('')).toEqual({});
+    expect(parseToastAnchorMap('{bad')).toEqual({});
+    expect(parseToastAnchorMap('["top-left"]')).toEqual({});
+    expect(parseToastAnchorMap('{"1":"top-left","2":"bogus","3":5,"":"bottom-right","4":"center-left"}')).toEqual({
+      '1': 'top-left',
+      '4': 'center-left',
+    });
+    expect(parseToastAnchorMap({ b: 'bottom-left', a: 'top-right' })).toEqual({
+      b: 'bottom-left',
+      a: 'top-right',
+    });
+    expect(serializeToastAnchorMap({ b: 'bottom-left', a: 'top-right', c: 'nope' })).toBe(
+      '{"a":"top-right","b":"bottom-left"}',
+    );
+    expect(resolveToastAnchor({ '2': 'bottom-left' }, 'top-right', 2)).toBe('bottom-left');
+    expect(resolveToastAnchor('{"2":"bottom-left"}', 'top-right', '2')).toBe('bottom-left');
+    expect(resolveToastAnchor({ '2': 'bottom-left' }, 'top-right', 3)).toBe('top-right');
+    expect(resolveToastAnchor({ '2': 'bottom-left' }, 'invalid', 3)).toBe(DEFAULT_TOAST_ANCHOR);
+    expect(resolveToastAnchor({ '2': 'bottom-left' }, 'center-left', null)).toBe('center-left');
+    expect(resolveToastAnchor(undefined, 'center-left', undefined)).toBe('center-left');
+  });
+
   it('reads, patches and serializes the full lock toast settings record', () => {
     expect(parseLockToastSettings({})).toEqual(DEFAULT_LOCK_TOAST_SETTINGS);
     const parsed = parseLockToastSettings({
       caps_lock_toast_enabled: 'false',
       caps_lock_toast_keys: '["num","caps"]',
       caps_lock_toast_anchor: 'bottom-left',
+      caps_lock_toast_anchors: '{"2":"center-right","1":"top-center"}',
       caps_lock_toast_monitor: 'primary',
       caps_lock_toast_duration_ms: '4000',
       caps_lock_toast_opacity: '65',
@@ -105,6 +133,7 @@ describe('lock keys toast settings', () => {
       enabled: false,
       keys: ['caps', 'num'],
       anchor: 'bottom-left',
+      anchors: { '1': 'top-center', '2': 'center-right' },
       monitor: 'primary',
       durationMs: 4000,
       opacity: 65,
@@ -129,6 +158,12 @@ describe('lock keys toast settings', () => {
     expect(parseLockToastSetting('caps_lock_toast_hide_fullscreen', 'false')).toEqual({ hideFullscreen: false });
     expect(parseLockToastSetting('caps_lock_toast_hide_fullscreen', 'nonsense')).toEqual({ hideFullscreen: true });
     expect(serializeLockToastSetting('hideFullscreen', false)).toBe('false');
+    expect(parseLockToastSetting('caps_lock_toast_anchors', '{"1":"bottom-left"}')).toEqual({
+      anchors: { '1': 'bottom-left' },
+    });
+    expect(serializeLockToastSetting('anchors', { '1': 'bottom-left', '2': 'top-right' })).toBe(
+      '{"1":"bottom-left","2":"top-right"}',
+    );
     expect(LOCK_TOAST_SETTING_KEYS.durationMs).toBe('caps_lock_toast_duration_ms');
     // The 3×3 selector exposes every anchor once and a decorative center cell.
     const anchors = TOAST_ANCHOR_GRID.filter((anchor): anchor is NonNullable<typeof anchor> => anchor !== null);

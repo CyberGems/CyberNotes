@@ -593,6 +593,7 @@
     "lockToastKeyNum": "Num Lock",
     "lockToastKeyScroll": "Scroll Lock",
     "lockToastPosition": "Posição na tela",
+    "lockToastPositionDesc": "Cada monitor lembra seu próprio canto. O seletor edita o monitor principal ou o que está sob o cursor, conforme o ajuste de Monitor.",
     "lockToastAnchorTopLeft": "Superior esquerda",
     "lockToastAnchorTopCenter": "Superior centro",
     "lockToastAnchorTopRight": "Superior direita",

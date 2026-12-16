@@ -130,6 +130,50 @@ export function parseToastAnchor(value: unknown): ToastAnchor {
     : DEFAULT_TOAST_ANCHOR;
 }
 
+export type ToastAnchorMap = Record<string, ToastAnchor>;
+
+/** Parses a per-display anchor map (JSON string or object), dropping invalid entries. */
+export function parseToastAnchorMap(value: unknown): ToastAnchorMap {
+  let raw: unknown = value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return {};
+    try {
+      raw = JSON.parse(trimmed);
+    } catch {
+      return {};
+    }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: ToastAnchorMap = {};
+  for (const [rawKey, rawValue] of Object.entries(raw as Record<string, unknown>)) {
+    const key = String(rawKey).trim();
+    if (!key || key.length > 64) continue;
+    if (typeof rawValue !== 'string' || !(TOAST_ANCHORS as readonly string[]).includes(rawValue)) continue;
+    result[key] = rawValue as ToastAnchor;
+  }
+  return result;
+}
+
+/** Canonical JSON for the per-display anchor map (keys sorted for stable diffs). */
+export function serializeToastAnchorMap(value: unknown): string {
+  const map = parseToastAnchorMap(value);
+  const sorted: ToastAnchorMap = {};
+  for (const key of Object.keys(map).sort()) sorted[key] = map[key];
+  return JSON.stringify(sorted);
+}
+
+/** Anchor for a display: its saved corner, or the default anchor when unset. */
+export function resolveToastAnchor(
+  anchors: unknown,
+  fallback: unknown,
+  displayId: string | number | null | undefined,
+): ToastAnchor {
+  const safeFallback = parseToastAnchor(fallback);
+  if (displayId === null || displayId === undefined) return safeFallback;
+  return parseToastAnchorMap(anchors)[String(displayId)] ?? safeFallback;
+}
+
 export function parseToastMonitor(value: unknown): ToastMonitor {
   return value === 'primary' || value === 'cursor' ? value : DEFAULT_TOAST_MONITOR;
 }
@@ -169,6 +213,7 @@ export interface LockToastSettings {
   enabled: boolean;
   keys: LockKeyId[];
   anchor: ToastAnchor;
+  anchors: ToastAnchorMap;
   monitor: ToastMonitor;
   durationMs: number;
   opacity: number;
@@ -181,6 +226,7 @@ export const DEFAULT_LOCK_TOAST_SETTINGS: LockToastSettings = {
   enabled: true,
   keys: [...DEFAULT_TOAST_KEYS],
   anchor: DEFAULT_TOAST_ANCHOR,
+  anchors: {},
   monitor: DEFAULT_TOAST_MONITOR,
   durationMs: DEFAULT_TOAST_DURATION_MS,
   opacity: DEFAULT_TOAST_OPACITY,
@@ -194,6 +240,7 @@ export const LOCK_TOAST_SETTING_KEYS = {
   enabled: 'caps_lock_toast_enabled',
   keys: 'caps_lock_toast_keys',
   anchor: 'caps_lock_toast_anchor',
+  anchors: 'caps_lock_toast_anchors',
   monitor: 'caps_lock_toast_monitor',
   durationMs: 'caps_lock_toast_duration_ms',
   opacity: 'caps_lock_toast_opacity',
@@ -211,6 +258,8 @@ export function parseLockToastSetting(key: string, value: unknown): Partial<Lock
       return { keys: parseToastKeys(value) };
     case LOCK_TOAST_SETTING_KEYS.anchor:
       return { anchor: parseToastAnchor(value) };
+    case LOCK_TOAST_SETTING_KEYS.anchors:
+      return { anchors: parseToastAnchorMap(value) };
     case LOCK_TOAST_SETTING_KEYS.monitor:
       return { monitor: parseToastMonitor(value) };
     case LOCK_TOAST_SETTING_KEYS.durationMs:
@@ -240,6 +289,8 @@ export function serializeLockToastSetting<K extends keyof LockToastSettings>(
       return serializeToastKeys(value);
     case 'anchor':
       return parseToastAnchor(value);
+    case 'anchors':
+      return serializeToastAnchorMap(value);
     case 'monitor':
       return parseToastMonitor(value);
     case 'durationMs':
@@ -260,6 +311,7 @@ export function parseLockToastSettings(values: Record<string, string | null | un
     enabled: parseToastEnabled(read(LOCK_TOAST_SETTING_KEYS.enabled)),
     keys: parseToastKeys(read(LOCK_TOAST_SETTING_KEYS.keys)),
     anchor: parseToastAnchor(read(LOCK_TOAST_SETTING_KEYS.anchor)),
+    anchors: parseToastAnchorMap(read(LOCK_TOAST_SETTING_KEYS.anchors)),
     monitor: parseToastMonitor(read(LOCK_TOAST_SETTING_KEYS.monitor)),
     durationMs: parseToastDurationMs(read(LOCK_TOAST_SETTING_KEYS.durationMs)),
     opacity: parseToastOpacity(read(LOCK_TOAST_SETTING_KEYS.opacity)),

@@ -593,6 +593,7 @@
     "lockToastKeyNum": "Bloq Num",
     "lockToastKeyScroll": "Bloq Despl",
     "lockToastPosition": "Posición en pantalla",
+    "lockToastPositionDesc": "Cada monitor recuerda su propia esquina. El selector edita el monitor principal o el que esté bajo el cursor, según el ajuste de Monitor.",
     "lockToastAnchorTopLeft": "Arriba izquierda",
     "lockToastAnchorTopCenter": "Arriba centro",
     "lockToastAnchorTopRight": "Arriba derecha",
