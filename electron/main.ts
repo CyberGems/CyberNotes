@@ -1855,21 +1855,6 @@ function suiteIconFile(slug: string): string | undefined {
   return undefined;
 }
 
-// Descripciones cortas del submenú "Más de CyberGems" (bilingües aquí porque
-// el tray las pide ya resueltas según el idioma).
-const SUITE_SHORT: Record<string, { es: string; en: string }> = {
-  cyberclock: { es: 'Reloj de escritorio', en: 'Desktop Clock' },
-  cyberfeeds: { es: 'Lector RSS', en: 'RSS Reader' },
-  cyberlauncher: { es: 'Lanzador de apps', en: 'App Launcher' },
-  cybermanager: { es: 'Administrador de tareas', en: 'Task Manager' },
-  cybernotes: { es: 'Notas', en: 'Note Taking' },
-  cyberpaste: { es: 'Portapapeles', en: 'Clipboard Manager' },
-  cybersnap: { es: 'Captura de pantalla', en: 'Screen Capture' },
-  cybertray: { es: 'Accesos directos', en: 'Shortcut Manager' },
-  cyberviewer: { es: 'Visor de imágenes', en: 'Image Viewer' },
-  cyberwall: { es: 'Firewall', en: 'Firewall' },
-};
-
 function readAppearanceSettings() {
   const theme = normalizeThemeId(queryGet('SELECT value FROM settings WHERE key = ?', ['theme'])?.value);
   const savedIntensity = Number(queryGet('SELECT value FROM settings WHERE key = ?', ['colorIntensity'])?.value ?? 50);

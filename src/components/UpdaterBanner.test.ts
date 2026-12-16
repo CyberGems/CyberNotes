@@ -105,6 +105,15 @@ Resumen en español.
     expect(items.some((i) => /español|novedad/i.test(i))).toBe(false);
   });
 
+  // The GitHub release body only publishes English plus a Spanish details
+  // block, so the other shipped languages necessarily read the English notes.
+  it.each(['de', 'fr', 'it', 'pt'] as const)('reads the English notes for %s without the Spanish block', (language) => {
+    const items = releaseNotesHighlights(BILINGUAL_NOTES, language);
+    expect(items.length).toBe(2);
+    expect(items[0]).toBe('English first feature with docs');
+    expect(items.some((i) => /español|novedad/i.test(i))).toBe(false);
+  });
+
   it('falls back to English notes for es when no Spanish block exists', () => {
     const items = releaseNotesHighlights(RAW_MARKDOWN_NOTES, 'es');
     expect(items.length).toBe(2);
