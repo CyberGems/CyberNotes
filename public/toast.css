@@ -204,13 +204,13 @@ html, body {
   right: 10px;
   opacity: 0;
   pointer-events: none;
-  transition: background 140ms ease, color 140ms ease, opacity 140ms ease;
 }
 
 .card.has-close .settings-btn.close-btn,
 .card:hover .settings-btn.close-btn {
   opacity: 1;
   pointer-events: auto;
+  transition: background 140ms ease, color 140ms ease, opacity 140ms ease;
 }
 
 .settings-btn svg {

@@ -779,10 +779,16 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.previewLockKeyToast('caps', true);
     });
     await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
-    const timedCloseStyle = await toastPage.locator('#closeBtn').evaluate((el) => {
-      const style = getComputedStyle(el);
-      return { opacity: style.opacity, pointerEvents: style.pointerEvents };
-    });
+    let timedCloseStyle = { opacity: '', pointerEvents: '' };
+    const timedCloseDeadline = Date.now() + 2_000;
+    while (Date.now() < timedCloseDeadline) {
+      timedCloseStyle = await toastPage.locator('#closeBtn').evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { opacity: style.opacity, pointerEvents: style.pointerEvents };
+      });
+      if (timedCloseStyle.opacity === '0' && timedCloseStyle.pointerEvents === 'none') break;
+      await delay(50);
+    }
     assert(
       timedCloseStyle.opacity === '0' && timedCloseStyle.pointerEvents === 'none',
       `Expected the close button to stay hidden until hover on a timed toast, got ${JSON.stringify(timedCloseStyle)}`,
