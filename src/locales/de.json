@@ -628,6 +628,8 @@
     "chooseTheHorizontalSizeOfTabsInThe": "Wähle die horizontale Größe der Tabs im Editor",
     "normal": "Normal",
     "wide30": "Breit (+30 %)",
+    "tabTitleMarquee": "Titel der Tabs scrollen",
+    "scrollLongTabTitlesOnHover": "Lange Tab-Titel beim Überfahren scrollen",
     "showLineCounter2": "Zeilenzähler anzeigen",
     "displayCurrentLineAndColumnInTheEditor": "Aktuelle Zeile und Spalte im Editor anzeigen",
     "lineNumbersGutter": "Zeilennummern (Rand)",

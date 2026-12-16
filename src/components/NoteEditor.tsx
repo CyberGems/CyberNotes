@@ -140,6 +140,8 @@ interface Props {
   onRegisterDraftFlush?: (flush: (() => Promise<boolean>) | null) => void;
   draftRecoveryNonce?: number;
   tabsWidthMode?: 'normal' | 'wide';
+  /** Scroll long tab titles on hover (default on). */
+  tabsMarqueeEnabled?: boolean;
   editorFontId?: EditorFontId;
   showMinimap?: boolean;
   onShowMinimapChange?: (v: boolean) => void;
@@ -2265,6 +2267,7 @@ export default function NoteEditor({
   onRegisterDraftFlush,
   draftRecoveryNonce = 0,
   tabsWidthMode = 'normal',
+  tabsMarqueeEnabled = true,
   editorFontId = DEFAULT_EDITOR_FONT,
   showMinimap = false,
   onShowMinimapChange,
@@ -2435,7 +2438,7 @@ export default function NoteEditor({
     const pointerPos = { x: e.clientX, y: e.clientY };
     const container = tab.querySelector<HTMLElement>('.editor-tab-title');
     const text = tab.querySelector<HTMLElement>('.editor-tab-title-text');
-    if (container && text) {
+    if (tabsMarqueeEnabled && container && text) {
       const overflow = text.scrollWidth - container.clientWidth;
       if (overflow > 2) {
         const travel = overflow + 12;
@@ -2486,7 +2489,7 @@ export default function NoteEditor({
         });
       }
     }, TAB_HOVER_REVEAL_MS);
-  }, [clearTabHoverRevealTimer]);
+  }, [clearTabHoverRevealTimer, tabsMarqueeEnabled]);
 
   const handleTabMouseLeave = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     clearTabHoverRevealTimer();

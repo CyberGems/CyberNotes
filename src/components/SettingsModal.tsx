@@ -76,6 +76,8 @@ interface Props {
   onOpenTrayPin?: (isAutomatic?: boolean) => void;
   tabsWidthMode: 'normal' | 'wide';
   onTabsWidthModeChange: (v: 'normal' | 'wide') => void;
+  tabsMarqueeEnabled?: boolean;
+  onTabsMarqueeEnabledChange?: (v: boolean) => void;
   editorFont?: EditorFontId;
   onEditorFontChange?: (font: EditorFontId) => void;
   showMinimap: boolean;
@@ -647,6 +649,7 @@ export default function SettingsModal({
   lockToast = DEFAULT_LOCK_TOAST_SETTINGS, onLockToastChange,
   onClose, onLock, onOpenAbout, onOpenTrayPin,
   tabsWidthMode, onTabsWidthModeChange,
+  tabsMarqueeEnabled = true, onTabsMarqueeEnabledChange,
   editorFont = DEFAULT_EDITOR_FONT, onEditorFontChange,
   showMinimap, onShowMinimapChange,
   showWordCounter, onShowWordCounterChange,
@@ -1143,7 +1146,7 @@ export default function SettingsModal({
         language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
         autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
         autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-        capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
+        capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, tabsMarqueeEnabled, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
         closeToTray: ctt, minimizeToTray: mtt, autoStart: isAutoStart, toggleHotkey: currentHk,
         stickyRestoreOnStartup: sStickyRestore !== 'false',
         stickySkipTaskbar: sStickySkip !== 'false',
@@ -1169,7 +1172,7 @@ export default function SettingsModal({
       language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
       autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
       autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-      capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
+      capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, tabsMarqueeEnabled, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
       closeToTray, minimizeToTray, autoStart, toggleHotkey,
       stickyRestoreOnStartup, stickySkipTaskbar, stickyLockAction,
       stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
@@ -1184,7 +1187,7 @@ export default function SettingsModal({
     language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
     autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
     autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-    capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
+    capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, tabsMarqueeEnabled, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
     closeToTray, minimizeToTray, autoStart, toggleHotkey,
     stickyRestoreOnStartup, stickySkipTaskbar, stickyLockAction,
     stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
@@ -2293,6 +2296,18 @@ export default function SettingsModal({
                     className="settings-option-select"
                   />
                 </div>
+
+                <label className="settings-option-row" onClick={() => onTabsMarqueeEnabledChange?.(!tabsMarqueeEnabled)}>
+                  <SettingsOptionCopy icon={<Rows3 />}>
+                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      {TRANSLATIONS[language].settings.tabTitleMarquee}
+                    </span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      {TRANSLATIONS[language].settings.scrollLongTabTitlesOnHover}
+                    </span>
+                  </SettingsOptionCopy>
+                  <div className={`custom-switch ${tabsMarqueeEnabled ? 'active' : ''}`} />
+                </label>
 
                 <label className="settings-option-row" onClick={() => onShowLineCounterChange(!showLineCounter)}>
                   <SettingsOptionCopy icon={<Rows3 />}>

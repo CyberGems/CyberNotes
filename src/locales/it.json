@@ -628,6 +628,8 @@
     "chooseTheHorizontalSizeOfTabsInThe": "Scegli la larghezza orizzontale delle schede nell'editor",
     "normal": "Normale",
     "wide30": "Larghe (+30%)",
+    "tabTitleMarquee": "Scorrimento del titolo delle schede",
+    "scrollLongTabTitlesOnHover": "Scorri i titoli lunghi delle schede al passaggio del mouse",
     "showLineCounter2": "Mostra contatore righe",
     "displayCurrentLineAndColumnInTheEditor": "Mostra la riga e la colonna correnti nell'editor",
     "lineNumbersGutter": "Numeri di riga (margine)",

@@ -628,6 +628,8 @@
     "chooseTheHorizontalSizeOfTabsInThe": "Escolha o tamanho horizontal das abas no editor",
     "normal": "Normal",
     "wide30": "Largo (+30%)",
+    "tabTitleMarquee": "Rolagem do título das abas",
+    "scrollLongTabTitlesOnHover": "Rola títulos longos das abas ao passar o mouse",
     "showLineCounter2": "Mostrar contador de linhas",
     "displayCurrentLineAndColumnInTheEditor": "Exibir a linha e a coluna atuais no editor",
     "lineNumbersGutter": "Números de linha (margem)",
