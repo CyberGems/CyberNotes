@@ -953,7 +953,7 @@ const ToolbarBtn = ({
 };
 
 /** z-index por encima del BubbleMenu de TipTap (tippy usa 9999). */
-const WORD_MENU_OVERLAY_Z = 10000;
+export const WORD_MENU_OVERLAY_Z = 10000;
 const WORD_MENU_Z = 10001;
 
 /**
@@ -962,7 +962,7 @@ const WORD_MENU_Z = 10001;
  * encima de la barra flotante, que nunca se desmonta (desmontar el
  * BubbleMenu de TipTap con el tippy visible rompe su DOM y tumba la app).
  */
-function useWordMenuPosition(
+export function useWordMenuPosition(
   open: boolean,
   anchorRef: React.RefObject<HTMLElement | null>,
   opts: { dropUp: boolean; minWidth: number; align?: 'left' | 'right'; width?: number; maxHeight?: number },
@@ -1073,7 +1073,6 @@ export function WordFontFamilySelect({
             style={{
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0, textAlign: 'left',
               fontFamily: matched ? matched.family : baseFont.family,
-              color: 'var(--accent-light)',
             }}
           >
         {shownLabel}

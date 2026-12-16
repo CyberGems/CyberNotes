@@ -26,6 +26,39 @@ export interface ToolbarLayout {
   overflowed: boolean;
 }
 
+export interface SingleRowToolbarLayout {
+  /** Leading controls that stay in the toolbar; the rest overflow to More. */
+  visibleCount: number;
+  /** True when at least one control was moved to More for lack of width. */
+  overflowed: boolean;
+}
+
+/**
+ * Lay out a single-row toolbar. Trailing controls move to More when the full
+ * row (including the More button) does not fit the available width.
+ */
+export function layoutSingleRowToolbar(
+  widths: readonly number[],
+  available: number,
+  gap: number,
+  moreWidth: number,
+): SingleRowToolbarLayout {
+  const total = widths.length;
+  const fallback: SingleRowToolbarLayout = { visibleCount: total, overflowed: false };
+  if (available <= 0 || total === 0) return fallback;
+  if (widths.some(width => width <= 0)) return fallback;
+  const fullWidth = widths.reduce((sum, width) => sum + width, 0) + Math.max(0, total - 1) * gap;
+  if (fullWidth <= available + 0.5) return fallback;
+  let best = 0;
+  let used = 0;
+  for (let count = 1; count < total; count++) {
+    used = count === 1 ? widths[0] : used + gap + widths[count - 1];
+    if (used + gap + moreWidth <= available + 0.5) best = count;
+    else break;
+  }
+  return { visibleCount: best, overflowed: best < total };
+}
+
 function rowsNeeded(widths: readonly number[], available: number, gap: number): number {
   let rows = 1, used = 0;
   for (const width of widths) {

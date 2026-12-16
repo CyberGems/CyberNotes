@@ -4423,15 +4423,8 @@ body.sticky-is-dragging * {
 .sticky-note-footer>div:first-child {
   flex: 1 1 auto;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  overflow: hidden;
   white-space: nowrap;
-}
-
-.sticky-note-footer>div:first-child::-webkit-scrollbar {
-  width: 0;
-  height: 0;
 }
 
 .sticky-note-footer>div:first-child>* {
