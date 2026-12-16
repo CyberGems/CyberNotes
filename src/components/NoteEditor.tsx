@@ -35,6 +35,7 @@ import { cutSelectedImage } from '../utils/editorClipboard';
 import { removeSelectedImage } from '../utils/editorImages';
 import { createMinimapMirror, getMinimapGeometry } from '../utils/minimap';
 import { layoutToolbar } from '../utils/balanceToolbar';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
@@ -74,6 +75,8 @@ export interface NoteActionHandlers {
   toggleRaw: () => void;
   cycleLayout: () => void;
   showHistory: () => void;
+  /** Returns keyboard focus to the editor without opening a tooltip. */
+  focusEditor: () => boolean;
 }
 
 type NoteSaveStatus = 'saved' | 'pending' | 'saving' | 'error';
@@ -5052,6 +5055,14 @@ export default function NoteEditor({
     toggleRaw: () => setIsRaw(v => !v),
     cycleLayout: () => onToggleLayout(),
     showHistory: () => { if (note) setShowHistory(true); },
+    focusEditor: () => {
+      const ed = editorRef.current;
+      const dom = ed?.view?.dom as HTMLElement | undefined;
+      if (!dom || !dom.isConnected) return false;
+      restoreFocusWithoutTooltip(dom);
+      setIsFocused(true);
+      return true;
+    },
   }), [handleManualSave, note, onRequestDeleteNote, handlePin, toggleStickyNote, onToggleLayout]);
 
   useEffect(() => {
