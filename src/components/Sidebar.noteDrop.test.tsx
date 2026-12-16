@@ -42,7 +42,7 @@ describe('dragging note selections into the sidebar', () => {
       onDeleteNote: noop, onDeleteNotes: vi.fn().mockResolvedValue([]), onRestoreNote: noop, onRestoreAllTrash: noop, onPurgeNote: noop,
       onEmptyTrash: noop, trashCount: 0, onTogglePin: noop, onMoveNote: move, onRenameNote: noop, onDuplicateNote: noop, selectedFolder: null, searchQuery: '' };
     sidebarProps = { language: 'es', folders, selectedFolderId: null, noteCount: notes.length, trashCount: 0, allNotes: notes, stickyNoteIds: [],
-      onSelectNote: noop, onSelectFolder: noop, onCreateFolder: noop, onUpdateFolder: noop, onDeleteFolder: noop, onOpenSettings: noop, onLock: noop,
+      onSelectNote: noop, onSelectFolder: noop, onCreateFolder: noop, onUpdateFolder: noop, onDeleteFolder: noop,
       searchQuery: '', onSearch: noop, onMoveNote: move, onTogglePin: pin, onDeleteNotes: trash, onToggleRail: noop,
       getAvailableColors: () => ({ all: ['#6c63e6'], available: ['#6c63e6'], usedColors: new Set() }) };
     container = document.createElement('div');

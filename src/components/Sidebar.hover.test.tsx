@@ -27,7 +27,7 @@ describe('sidebar row hover animation', () => {
     const notes = [{ id: 'n0', title: 'Note 0', content: '', preview: '', folder_id: null, pinned: 0, created_at: '2026-01-01', updated_at: '2026-01-01' }];
     const folders = [{ id: 'folder', name: 'Destination', icon: 'folder', color: '#6c63e6', sort_order: 0, created_at: '2026-01-01' }];
     sidebarProps = { language: 'es', folders, selectedFolderId: null, noteCount: notes.length, trashCount: 0, allNotes: notes, stickyNoteIds: [],
-      onSelectNote: noop, onSelectFolder: noop, onCreateFolder: noop, onUpdateFolder: noop, onDeleteFolder: noop, onOpenSettings: noop, onLock: noop,
+      onSelectNote: noop, onSelectFolder: noop, onCreateFolder: noop, onUpdateFolder: noop, onDeleteFolder: noop,
       searchQuery: '', onSearch: noop, onMoveNote: noop, onTogglePin: noop, onDeleteNotes: vi.fn().mockResolvedValue([]), onToggleRail: noop,
       getAvailableColors: () => ({ all: ['#6c63e6'], available: ['#6c63e6'], usedColors: new Set() }) };
     container = document.createElement('div');

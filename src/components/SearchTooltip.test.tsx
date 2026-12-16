@@ -34,7 +34,7 @@ describe('search bar tooltip', () => {
     const folders: ComponentProps<typeof Sidebar>['folders'] = [];
     sidebarProps = {
       language: 'es', folders, selectedFolderId: null, noteCount: notes.length, trashCount: 0, allNotes: notes, stickyNoteIds: [],
-      onSelectNote: noop, onSelectFolder: noop, onCreateFolder: noop, onUpdateFolder: noop, onDeleteFolder: noop, onOpenSettings: noop, onLock: noop,
+      onSelectNote: noop, onSelectFolder: noop, onCreateFolder: noop, onUpdateFolder: noop, onDeleteFolder: noop,
       searchQuery: '', onSearch: noop, onMoveNote: noop, onTogglePin: noop, onDeleteNotes: vi.fn().mockResolvedValue([]), onToggleRail: noop,
       getAvailableColors: () => ({ all: [], available: [], usedColors: new Set() }),
     };

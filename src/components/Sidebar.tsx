@@ -1,11 +1,11 @@
-import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type CSSProperties, type ReactNode, type DragEvent as ReactDragEvent } from 'react';
+import { useState, useRef, useEffect, useCallback, type CSSProperties, type ReactNode, type DragEvent as ReactDragEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, type Transition } from 'motion/react';
 import { Folder, Note } from '../types';
-import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import {
-  Plus, Lock, Search, X,
-  ChevronRight, Pencil, Trash2, BrushCleaning, FileText, Clock, Inbox, Star, AppWindow,
+  Plus, Search, X,
+  ChevronRight, Pencil, Trash2, FileText, Inbox, Star, AppWindow,
   PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
@@ -28,16 +28,11 @@ interface Props {
   trashCount: number;
   allNotes: Note[];
   stickyNoteIds: string[];
-  openedHistory?: Record<string, number>;
-  recentClearedAt?: number;
-  onClearRecent?: () => void;
   onSelectNote: (id: string) => void;
   onSelectFolder: (id: string | null) => void;
   onCreateFolder: (name: string, icon: string, color: string) => void;
   onUpdateFolder: (folder: Folder) => void;
   onDeleteFolder: (id: string) => void;
-  onOpenSettings: () => void;
-  onLock: () => void;
   searchQuery: string;
   onSearch: (q: string) => void;
   onMoveNote: (noteId: string, folderId: string | null) => void | Promise<void>;
@@ -87,24 +82,6 @@ function specialFilterBadgeStyle(isSelected: boolean, tint?: string): CSSPropert
   };
 }
 
-function timeAgo(iso: string, language: Language): string {
-  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  const text = TRANSLATIONS[language].sidebar.timeAgo;
-  if (minutes < 1) return text.justNow;
-  if (minutes < 60) return fill(text.minutes, { minutes });
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return fill(text.hours, { hours });
-  const days = Math.floor(hours / 24);
-  if (days < 7) {
-    // English says "1d ago", Spanish "hace 1 día"; the plural form is a
-    // property of the language, so each catalog carries both.
-    return fill(days === 1 ? text.day : text.days, { days });
-  }
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return fill(text.weeks, { weeks });
-  return new Date(iso).toLocaleDateString(intlLocale(language), { month: 'short', day: 'numeric' });
-}
-
 function RailIconBtn({
   label, active, tint, dropState, dropColor, onClick, onContextMenu, onDragOver, onDragLeave, onDrop, children,
 }: {
@@ -149,8 +126,7 @@ function RailIconBtn({
 export default function Sidebar({
   language, folders, selectedFolderId, noteCount, trashCount, allNotes, stickyNoteIds, onSelectNote,
   onSelectFolder, onCreateFolder, onUpdateFolder, onDeleteFolder,
-  onOpenSettings, onLock, searchQuery, onSearch, onMoveNote, onTogglePin, onDeleteNotes, rail = false, onToggleRail, getAvailableColors,
-  openedHistory = {}, recentClearedAt = 0, onClearRecent,
+  searchQuery, onSearch, onMoveNote, onTogglePin, onDeleteNotes, rail = false, onToggleRail, getAvailableColors,
   triggerNewFolderSignal,
 }: Props) {
   useDialogFocusTrap();
@@ -165,8 +141,6 @@ export default function Sidebar({
   const closeFolderMenu = useCallback(() => setContextMenu(null), []);
   useExclusiveMenu(contextMenu !== null, closeFolderMenu);
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
-  const [showRecent, setShowRecent] = useState(false);
-  const [recentMenuLayout, setRecentMenuLayout] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const [railSearchOpen, setRailSearchOpen] = useState(false);
   const [railSearchPos, setRailSearchPos] = useState<{ top: number; left: number } | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -201,9 +175,6 @@ export default function Sidebar({
   useEffect(() => {
     if (!rail) setRailSearchOpen(false);
   }, [rail]);
-  const [recentTab, setRecentTab] = useState<'edited' | 'opened' | 'created'>('edited');
-  const [clearConfirm, setClearConfirm] = useState(false);
-  const recentBtnRef = useRef<HTMLButtonElement>(null);
   const newFolderInputRef = useRef<HTMLInputElement>(null);
   const inputMenu = useInputContextMenu(language);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -490,64 +461,6 @@ export default function Sidebar({
     };
   }, [contextMenu, closeFolderMenu]);
 
-  // Cerrar menú recientes al hacer click fuera
-  const recentMenuRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!showRecent || !recentBtnRef.current) {
-      setRecentMenuLayout(null);
-      return;
-    }
-
-    const updateLayout = () => {
-      const anchor = recentBtnRef.current?.getBoundingClientRect();
-      if (!anchor) return;
-
-      const edge = 8;
-      const gap = 4;
-      const width = Math.min(360, window.innerWidth - edge * 2);
-      const left = Math.max(edge, Math.min(anchor.left, window.innerWidth - width - edge));
-      const spaceAbove = Math.max(0, anchor.top - gap - edge);
-      const spaceBelow = Math.max(0, window.innerHeight - anchor.bottom - gap - edge);
-      const opensBelow = spaceBelow > spaceAbove;
-      const availableSpace = opensBelow ? spaceBelow : spaceAbove;
-
-      // On very short windows, use the viewport instead of squeezing the list
-      // and confirmation controls into the space beside the anchor.
-      if (availableSpace < 240 && window.innerHeight - edge * 2 > availableSpace) {
-        setRecentMenuLayout({ left, width, top: edge, maxHeight: Math.max(0, window.innerHeight - edge * 2) });
-        return;
-      }
-
-      setRecentMenuLayout({
-        left,
-        width,
-        maxHeight: availableSpace,
-        ...(opensBelow
-          ? { top: anchor.bottom + gap }
-          : { bottom: window.innerHeight - anchor.top + gap }),
-      });
-    };
-
-    updateLayout();
-    window.addEventListener('resize', updateLayout);
-    return () => window.removeEventListener('resize', updateLayout);
-  }, [showRecent, rail]);
-
-  useEffect(() => {
-    if (!showRecent) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        recentBtnRef.current && !recentBtnRef.current.contains(e.target as Node) &&
-        recentMenuRef.current && !recentMenuRef.current.contains(e.target as Node)
-      ) {
-        setShowRecent(false);
-        setClearConfirm(false);
-      }
-    };
-    setTimeout(() => document.addEventListener('click', handler), 0);
-    return () => document.removeEventListener('click', handler);
-  }, [showRecent]);
-
   const handleCreateFolder = useCallback(() => {
     if (!newFolderName.trim()) return;
     onCreateFolder(newFolderName.trim(), newFolderIcon, newFolderColor);
@@ -596,35 +509,13 @@ export default function Sidebar({
     return () => window.removeEventListener('keydown', onKey);
   }, [showNewFolder, editingFolder, folderToDelete, newFolderName, newFolderIcon, newFolderColor, onDeleteFolder, onCreateFolder, onUpdateFolder, handleCreateFolder, handleSaveEdit]);
 
-  // Lista de notas recientes según la pestaña activa (Editadas / Abiertas / Creadas).
-  // Memoizada: antes se reordenaba con Date parsing en cada render (cada click de tab).
-  const RECENT_LIMIT = 10;
-  const recentForTab = useMemo(() => {
-    if (recentTab === 'opened') {
-      return [...allNotes]
-        .filter(n => openedHistory[n.id] && openedHistory[n.id] > recentClearedAt)
-        .sort((a, b) => openedHistory[b.id] - openedHistory[a.id])
-        .slice(0, RECENT_LIMIT)
-        .map(n => ({ note: n, ts: new Date(openedHistory[n.id]).toISOString() }));
-    }
-    const field = recentTab === 'created' ? 'created_at' : 'updated_at';
-    return [...allNotes]
-      .filter(n => !recentClearedAt || new Date(n[field]).getTime() > recentClearedAt)
-      .sort((a, b) => new Date(b[field]).getTime() - new Date(a[field]).getTime())
-      .slice(0, RECENT_LIMIT)
-      .map(n => ({ note: n, ts: n[field] }));
-  }, [recentTab, allNotes, openedHistory, recentClearedAt]);
-
-  const recentListRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (showRecent && recentListRef.current) recentListRef.current.scrollTop = 0;
-  }, [showRecent, recentTab]);
-
-  const recentTabs: { id: 'edited' | 'opened' | 'created'; label: string }[] = [
-    { id: 'edited', label: t.sidebar.recentEdited },
-    { id: 'opened', label: t.sidebar.recentOpened },
-    { id: 'created', label: t.sidebar.recentCreated },
-  ];
+  const openNewFolderDialog = () => {
+    setNewFolderName('');
+    setNewFolderIcon('folder');
+    const { available } = getAvailableColors();
+    setNewFolderColor(available[0] || '#7c3aed');
+    setShowNewFolder(true);
+  };
 
   return (
     <div className={`glass-effect sidebar-glass${rail ? ' sidebar-rail' : ''}`} data-leave-guard="nav" style={{
@@ -690,20 +581,6 @@ export default function Sidebar({
               </Tooltip>
             )}
           </div>
-          <Tooltip
-            placement="bottom"
-            label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}
-          >
-            <button
-              type="button"
-              className="btn-icon"
-              aria-label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}
-              onClick={onToggleRail}
-              style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 8 }}
-            >
-              <PanelLeftClose size={15} />
-            </button>
-          </Tooltip>
         </div>
       </div>
       )}
@@ -830,23 +707,6 @@ export default function Sidebar({
           );
         })}
         {folders.length > 0 && <div role="separator" data-rail-folders-end style={{ height: 1, flexShrink: 0, width: 24, background: 'var(--border)', margin: '4px 0' }} />}
-        <Tooltip placement="right" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => {
-              setNewFolderName('');
-              setNewFolderIcon('folder');
-              const { available } = getAvailableColors();
-              setNewFolderColor(available[0] || '#7c3aed');
-              setShowNewFolder(true);
-            }}
-            aria-label={t.sidebar.newFolder}
-            style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Plus size={16} />
-          </button>
-        </Tooltip>
       </div>
       ) : (
       <>
@@ -1300,329 +1160,82 @@ export default function Sidebar({
             </motion.button>
           );
         })}
-
-        <Tooltip placement="bottom" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
-          <button
-            className="btn btn-ghost"
-            onClick={() => {
-              setNewFolderName('');
-              setNewFolderIcon('folder');
-              const { available } = getAvailableColors();
-              setNewFolderColor(available[0] || '#7c3aed');
-              setShowNewFolder(true);
-            }}
-            style={{ width: '100%', justifyContent: 'flex-start', marginTop: 4, fontSize: 'calc(12px * var(--ui-scale))', gap: 8, padding: '7px 10px' }}
-          >
-            <Plus size={14} />
-            {t.sidebar.newFolder}
-          </button>
-        </Tooltip>
           </>
         )}
       </div>
       </>
       )}
 
-      {/* Bottom actions */}
+      {/* Footer: anchored new folder and sidebar toggle */}
       <div className="divider" />
-      <div style={{ padding: '8px', display: 'flex', gap: 6, justifyContent: 'space-between', flexDirection: rail ? 'column' : 'row' }}>
-        <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.recentNotes}>
-          <button
-            ref={recentBtnRef}
-            className="btn btn-ghost"
-            onClick={(e) => { e.stopPropagation(); setShowRecent(prev => !prev); setClearConfirm(false); }}
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              fontSize: 'calc(12px * var(--ui-scale))',
-              padding: '7px 8px',
-              ...(showRecent ? {
-                background: 'var(--accent-dim)',
-                borderColor: 'var(--accent)',
-                color: 'var(--accent-light)',
-                boxShadow: '0 0 8px var(--accent-glow)',
-              } : null),
-            }}
-          >
-            <Clock size={14} />
-            {!rail && <span>{TRANSLATIONS[language].noteList.recent}</span>}
-          </button>
-        </Tooltip>
-        <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.lockApplication}>
-          <button
-            className="btn btn-ghost"
-            onClick={onLock}
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              fontSize: 'calc(12px * var(--ui-scale))',
-              padding: '7px 8px',
-            }}
-          >
-            <Lock size={14} />
-            {!rail && <span>{TRANSLATIONS[language].sidebar.lock}</span>}
-          </button>
-        </Tooltip>
-        {rail && (
-          <Tooltip
-            placement="top"
-            label={TRANSLATIONS[language].sidebar.expandLeftSidebar}
-          >
-            <button
-              type="button"
-              className="btn btn-ghost"
-              aria-label={TRANSLATIONS[language].sidebar.expandLeftSidebar}
-              onClick={onToggleRail}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '7px 8px',
-              }}
-            >
-              <PanelLeftOpen size={14} />
-            </button>
-          </Tooltip>
+      <div
+        data-sidebar-footer="true"
+        style={{
+          padding: 8,
+          display: 'flex',
+          gap: 6,
+          alignItems: rail ? 'flex-start' : 'center',
+          flexDirection: rail ? 'column' : 'row',
+        }}
+      >
+        {rail ? (
+          <>
+            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={openNewFolderDialog}
+                aria-label={t.sidebar.newFolder}
+                style={{ width: '100%', height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Plus size={16} />
+              </button>
+            </Tooltip>
+            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.expandLeftSidebar}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label={TRANSLATIONS[language].sidebar.expandLeftSidebar}
+                onClick={onToggleRail}
+                style={{ width: 34, height: 34, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <PanelLeftOpen size={15} />
+              </button>
+            </Tooltip>
+          </>
+        ) : (
+          <>
+            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}
+                onClick={onToggleRail}
+                style={{ width: 34, height: 34, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <PanelLeftClose size={15} />
+              </button>
+            </Tooltip>
+            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
+              <button
+                className="btn btn-ghost"
+                onClick={openNewFolderDialog}
+                style={{
+                  flex: 1,
+                  height: 34,
+                  padding: '0 10px',
+                  justifyContent: 'flex-start',
+                  fontSize: 'calc(12px * var(--ui-scale))',
+                  gap: 8,
+                }}
+              >
+                <Plus size={14} />
+                {t.sidebar.newFolder}
+              </button>
+            </Tooltip>
+          </>
         )}
       </div>
-
-      {/* Drop-up recientes */}
-      {showRecent && recentBtnRef.current && recentMenuLayout && createPortal(
-        <div
-          ref={recentMenuRef}
-          className="glass-effect"
-          style={{
-            position: 'fixed',
-            left: recentMenuLayout.left,
-            top: recentMenuLayout.top,
-            bottom: recentMenuLayout.bottom,
-            width: recentMenuLayout.width,
-            height: Math.min(500, recentMenuLayout.maxHeight),
-            maxHeight: recentMenuLayout.maxHeight,
-            boxSizing: 'border-box',
-            overflow: 'hidden',
-            background: 'var(--bg-modal)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-md)',
-            padding: 8,
-            boxShadow: 'var(--shadow-elevated, 0 -8px 24px rgba(0,0,0,0.4))',
-            zIndex: 100000,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 3,
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 6px 6px 10px', flexShrink: 0 }}>
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              {t.sidebar.recentTitle}
-            </span>
-            <Tooltip placement="left" label={TRANSLATIONS[language].lockScreen.close}>
-            <button
-              onClick={() => { setShowRecent(false); setClearConfirm(false); }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 26,
-                height: 26,
-                background: 'transparent',
-                color: 'var(--text-muted)',
-                border: 'none',
-                borderRadius: 6,
-                cursor: 'pointer',
-                transition: 'background 0.12s, color 0.12s',
-              }}
-            >
-              <X size={15} />
-            </button>
-            </Tooltip>
-          </div>
-
-          {/* Pestañas arriba: Editadas / Abiertas / Creadas */}
-          <div style={{ display: 'flex', gap: 4, margin: '2px 0 8px', flexShrink: 0 }}>
-            {recentTabs.map(tab => {
-              const active = recentTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setRecentTab(tab.id)}
-                  onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
-                  onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                  style={{
-                    flex: 1,
-                    padding: '6px 4px',
-                    fontSize: 12.5,
-                    fontWeight: active ? 600 : 500,
-                    background: active ? 'var(--accent-dim)' : 'transparent',
-                    color: active ? 'var(--text-accent)' : 'var(--text-secondary)',
-                    border: '1px solid ' + (active ? 'var(--accent)' : 'var(--border)'),
-                    borderRadius: 6,
-                    cursor: 'pointer',
-                    transition: 'background 0.12s, color 0.12s, border-color 0.12s',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Lista compacta para mostrar hasta 10 notas */}
-          <div
-            ref={recentListRef}
-            style={{
-              flex: '1 1 0',
-              minHeight: 0,
-              overflowY: 'auto',
-              overscrollBehavior: 'contain',
-              scrollbarGutter: 'stable',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1,
-            }}
-          >
-            {recentForTab.length === 0 ? (
-              <div style={{ margin: 'auto', fontSize: 13, color: 'var(--text-muted)', padding: '20px 10px', textAlign: 'center' }}>
-                {t.noteList.noNotes}
-              </div>
-            ) : (
-              recentForTab.map(({ note, ts }, i) => {
-                const parentFolder = note.folder_id ? folders.find(f => f.id === note.folder_id) : null;
-                return (
-                <div key={note.id}>
-                  {i > 0 && <div style={{ height: 1, background: 'var(--border)', margin: '1px 0' }} />}
-                  <Tooltip
-                    placement="right"
-                    delay={400}
-                    label={note.preview ? (
-                      <span style={{
-                        whiteSpace: 'normal', maxWidth: 250, textAlign: 'left',
-                        fontWeight: 400, fontSize: 12, lineHeight: 1.5,
-                        display: '-webkit-box', WebkitLineClamp: 5, WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden', wordBreak: 'break-word',
-                      }}>
-                        {note.preview.slice(0, 220)}
-                      </span>
-                    ) : ''}
-                  >
-                  <button
-                    onClick={() => { onSelectNote(note.id); setShowRecent(false); }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'flex-start',
-                      gap: 1,
-                      padding: '4px 10px',
-                      background: 'transparent',
-                      color: 'var(--text-primary)',
-                      border: 'none',
-                      borderRadius: 6,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      width: '100%',
-                    }}
-                  >
-                    <span style={{
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      width: '100%',
-                    }}>
-                      {note.title || t.noteList.unnamedNote}
-                    </span>
-                    <span style={{
-                      fontSize: 10.5, color: 'var(--text-muted)',
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      width: '100%',
-                    }}>
-                      {timeAgo(ts, language)}
-                      {parentFolder ? ` · ${parentFolder.name}` : ''}
-                    </span>
-                  </button>
-                  </Tooltip>
-                </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Limpiar historial (con confirmación inline) */}
-          {clearConfirm ? (
-            <div style={{ marginTop: 4, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg-hover)', borderRadius: 6, flexShrink: 0 }}>
-              <span style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.5, textAlign: 'center' }}>
-                {TRANSLATIONS[language].sidebar.clearTheRecentNotesHistory}
-              </span>
-              <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-                <button
-                  onClick={() => setClearConfirm(false)}
-                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-surface)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                  style={{
-                    flex: 1, padding: '6px 10px', fontSize: 13,
-                    background: 'transparent', color: 'var(--text-secondary)',
-                    border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer',
-                  }}
-                >
-                  {TRANSLATIONS[language].general.cancel}
-                </button>
-                <button
-                  onClick={() => { onClearRecent?.(); setClearConfirm(false); setShowRecent(false); }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--danger)'; (e.currentTarget as HTMLElement).style.color = 'var(--danger-fill-text)'; }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--danger)'; }}
-                  style={{
-                    flex: 1, padding: '6px 10px', fontSize: 13, fontWeight: 600,
-                    background: 'transparent', color: 'var(--danger)',
-                    border: '1px solid var(--danger)', borderRadius: 6, cursor: 'pointer',
-                  }}
-                >
-                  {TRANSLATIONS[language].sidebar.clear}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={() => setClearConfirm(true)}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--danger)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                marginTop: 4,
-                padding: '8px',
-                fontSize: 13.5,
-                background: 'transparent',
-                color: 'var(--text-muted)',
-                border: 'none',
-                borderRadius: 6,
-                cursor: 'pointer',
-                width: '100%',
-                flexShrink: 0,
-                transition: 'background 0.12s, color 0.12s',
-              }}
-            >
-              <BrushCleaning size={14} />
-              {t.sidebar.clearHistory}
-            </button>
-          )}
-        </div>,
-        document.body
-      )}
 
       {/* Context Menu */}
       {contextMenu && createPortal(
