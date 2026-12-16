@@ -98,7 +98,8 @@ function show(payload) {
   settingsBtn.tabIndex = showSettings ? 0 : -1;
   settingsBtn.setAttribute('aria-label', labels.settings || 'Settings');
   settingsBtn.title = labels.settings || 'Settings';
-  closeBtn.hidden = !persistent;
+  // Timed toasts reveal the close button on hover; persistent ones keep it on screen.
+  closeBtn.hidden = false;
   closeBtn.tabIndex = persistent ? 0 : -1;
   closeBtn.setAttribute('aria-label', labels.close || 'Close');
   closeBtn.title = labels.close || 'Close';

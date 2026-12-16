@@ -769,6 +769,44 @@ async function verifyLockToast(dataDir) {
       return false;
     })();
     assert(persistentToastHidden, 'Expected the close button to dismiss the persistent toast');
+
+    // Timed toasts reveal the close button on hover so they can be dismissed
+    // before their duration elapses.
+    await page.mouse.move(600, 40);
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '5000');
+      await window.cyberNotesAPI.previewLockKeyToast('caps', true);
+    });
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    const timedCloseHidden = await toastPage.locator('#closeBtn').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.opacity === '0' && style.pointerEvents === 'none';
+    });
+    assert(timedCloseHidden, 'Expected the close button to stay hidden until hover on a timed toast');
+    await toastPage.locator('#card').hover();
+    await toastPage.waitForFunction(() => {
+      const btn = document.getElementById('closeBtn');
+      if (!btn) return false;
+      const style = getComputedStyle(btn);
+      return style.opacity === '1' && style.pointerEvents === 'auto';
+    }, null, { timeout: 5_000 });
+    await toastPage.locator('#closeBtn').click();
+    const timedToastHidden = await (async () => {
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const hidden = await app.evaluate(({ BrowserWindow }) => {
+          const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+          return !win || !win.isVisible();
+        });
+        if (hidden) return true;
+        await delay(100);
+      }
+      return false;
+    })();
+    assert(timedToastHidden, 'Expected the close button to dismiss a timed toast');
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
+    });
   } catch (error) {
     await captureFailureScreenshot(page, 'lock-toast');
     throw error;
