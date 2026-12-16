@@ -116,6 +116,21 @@ function getDateGroupKeyAndLabel(
   };
 }
 
+/** Chronological rank for a date-group key, used to keep bucket order stable. */
+function dateGroupRank(key: string, now: Date): number {
+  if (key === 'today') return 0;
+  if (key === 'yesterday') return 1;
+  if (key === 'prev7') return 2;
+  if (key === 'prev30') return 3;
+  const match = /^(?:month|year)_(\d+)_(\d+)$/.exec(key);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    return 4 + (now.getFullYear() - year) * 12 + (now.getMonth() - month);
+  }
+  return Number.MAX_SAFE_INTEGER;
+}
+
   /** Altura de slot virtual = card + márgenes verticales del diseño original. */
 const ROW_NORMAL = 112;  // ~104 card + 8 (margin 4+4)
 const ROW_COMPACT = 58;  // ~52 card + 6 (margin 3+3)
@@ -820,7 +835,11 @@ export default function NoteList({
       group.notes.push(note);
     }
 
-    return groups;
+    // Order buckets chronologically (today, yesterday, previous 7/30 days,
+    // then months newest first) instead of by first appearance. Notes are
+    // sorted pinned-first, so an old pinned note would otherwise create an
+    // old bucket at the very top and push today/yesterday below it.
+    return groups.sort((a, b) => dateGroupRank(a.key, now) - dateGroupRank(b.key, now));
   }, [floatingNotes, sortedNotes, isGroupingActive, showFloatingSection, sortBy, language, t.sidebar.stickyNotes]);
 
   // Si la nota seleccionada está en un grupo colapsado, expandirlo automáticamente.
