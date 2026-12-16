@@ -790,6 +790,19 @@ export default function NoteList({
   const showFloatingSection = floatingNotes.length > 0 && !isGroupingActive;
   const useGroupLayout = isGroupingActive || showFloatingSection;
 
+  // Recompute date buckets when the local calendar day rolls over while the
+  // app stays open, so Today/Yesterday labels do not go stale at midnight.
+  const [dateGroupDay, setDateGroupDay] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    if (!isGroupingActive) return;
+    const now = new Date();
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 50);
+    const timer = setTimeout(() => {
+      setDateGroupDay(new Date().toDateString());
+    }, Math.max(1000, nextDay.getTime() - now.getTime()));
+    return () => clearTimeout(timer);
+  }, [isGroupingActive, dateGroupDay]);
+
   const noteGroups = useMemo<NoteGroup[]>(() => {
     const groups: NoteGroup[] = [];
 
@@ -840,7 +853,7 @@ export default function NoteList({
     // sorted pinned-first, so an old pinned note would otherwise create an
     // old bucket at the very top and push today/yesterday below it.
     return groups.sort((a, b) => dateGroupRank(a.key, now) - dateGroupRank(b.key, now));
-  }, [floatingNotes, sortedNotes, isGroupingActive, showFloatingSection, sortBy, language, t.sidebar.stickyNotes]);
+  }, [floatingNotes, sortedNotes, isGroupingActive, showFloatingSection, sortBy, language, t.sidebar.stickyNotes, dateGroupDay]);
 
   // Si la nota seleccionada está en un grupo colapsado, expandirlo automáticamente.
   // Solo al CAMBIAR de selección: si el usuario contrae a mano el grupo que
