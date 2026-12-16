@@ -20,6 +20,7 @@ import {
   isPersistentToastDuration,
   isToastActive,
   isToastKeyEnabled,
+  parseFullscreenStateLine,
   parseLockKeyStateLine,
   parseLockToastSetting,
   parseLockToastSettings,
@@ -98,6 +99,7 @@ describe('lock keys toast settings', () => {
       caps_lock_toast_opacity: '65',
       caps_lock_toast_show_settings_button: 'false',
       caps_lock_toast_animations: 'false',
+      caps_lock_toast_hide_fullscreen: 'false',
     });
     expect(parsed).toEqual({
       enabled: false,
@@ -108,6 +110,7 @@ describe('lock keys toast settings', () => {
       opacity: 65,
       showSettingsButton: false,
       animations: false,
+      hideFullscreen: false,
     });
     expect(parseLockToastSetting('caps_lock_toast_anchor', 'center-right')).toEqual({ anchor: 'center-right' });
     expect(parseLockToastSetting('caps_lock_toast_keys', 'scroll')).toEqual({ keys: ['scroll'] });
@@ -123,6 +126,9 @@ describe('lock keys toast settings', () => {
     expect(serializeLockToastSetting('enabled', false)).toBe('false');
     expect(serializeLockToastSetting('showSettingsButton', false)).toBe('false');
     expect(serializeLockToastSetting('animations', true)).toBe('true');
+    expect(parseLockToastSetting('caps_lock_toast_hide_fullscreen', 'false')).toEqual({ hideFullscreen: false });
+    expect(parseLockToastSetting('caps_lock_toast_hide_fullscreen', 'nonsense')).toEqual({ hideFullscreen: true });
+    expect(serializeLockToastSetting('hideFullscreen', false)).toBe('false');
     expect(LOCK_TOAST_SETTING_KEYS.durationMs).toBe('caps_lock_toast_duration_ms');
     // The 3×3 selector exposes every anchor once and a decorative center cell.
     const anchors = TOAST_ANCHOR_GRID.filter((anchor): anchor is NonNullable<typeof anchor> => anchor !== null);
@@ -140,6 +146,10 @@ describe('lock key watcher transitions', () => {
     expect(parseLockKeyStateLine('STATE 1 0')).toBeNull();
     expect(parseLockKeyStateLine('LOCK 1 0')).toBeNull();
     expect(parseLockKeyStateLine('LOCK 2 0 0')).toBeNull();
+    expect(parseFullscreenStateLine('FULLSCREEN 1')).toBe(true);
+    expect(parseFullscreenStateLine('  fullscreen 0 ')).toBe(false);
+    expect(parseFullscreenStateLine('FULLSCREEN 2')).toBeNull();
+    expect(parseFullscreenStateLine('LOCK 1 0 0')).toBeNull();
   });
 
   it('treats the first reading as baseline and reports only real changes', () => {

@@ -3087,6 +3087,22 @@ export default function SettingsModal({
                           </SettingsOptionCopy>
                           <div className={`custom-switch ${lockToast.animations ? 'active' : ''}`} />
                         </label>
+
+                        <label
+                          className="settings-option-row"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => onLockToastChange?.({ hideFullscreen: !lockToast.hideFullscreen })}
+                        >
+                          <SettingsOptionCopy icon={<Monitor />}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                              {TRANSLATIONS[language].settings.lockToastHideFullscreen}
+                            </span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              {TRANSLATIONS[language].settings.lockToastHideFullscreenDesc}
+                            </span>
+                          </SettingsOptionCopy>
+                          <div className={`custom-switch ${lockToast.hideFullscreen ? 'active' : ''}`} />
+                        </label>
                       </>
                     )}
 

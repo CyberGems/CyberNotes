@@ -611,6 +611,8 @@
     "lockToastShowSettingsButtonDesc": "Mostra um botão de engrenagem que abre estas configurações",
     "lockToastAnimations": "Animações do aviso",
     "lockToastAnimationsDesc": "Anima a entrada e a saída do aviso",
+    "lockToastHideFullscreen": "Ocultar aviso em tela cheia",
+    "lockToastHideFullscreenDesc": "Oculta o aviso enquanto uma janela em tela cheia está em primeiro plano",
     "lockToastPreview": "Testar aviso",
     "personalDictionarySpellCheckerWords": "Palavras do dicionário pessoal do corretor ortográfico",
     "intensity2": "Intensidade",

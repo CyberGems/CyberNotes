@@ -652,7 +652,12 @@ async function verifyLockToast(dataDir) {
     const normalized = await page.evaluate(async () => {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_keys', 'scroll, caps, scroll');
       await window.cyberNotesAPI.setSetting('caps_lock_toast_opacity', '999');
-      return window.cyberNotesAPI.getSettings(['caps_lock_toast_keys', 'caps_lock_toast_opacity']);
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_hide_fullscreen', 'nonsense');
+      return window.cyberNotesAPI.getSettings([
+        'caps_lock_toast_keys',
+        'caps_lock_toast_opacity',
+        'caps_lock_toast_hide_fullscreen',
+      ]);
     });
     assert(
       normalized.caps_lock_toast_keys === '["caps","scroll"]',
@@ -661,6 +666,10 @@ async function verifyLockToast(dataDir) {
     assert(
       normalized.caps_lock_toast_opacity === '100',
       `Expected clamped toast opacity, got ${JSON.stringify(normalized.caps_lock_toast_opacity)}`,
+    );
+    assert(
+      normalized.caps_lock_toast_hide_fullscreen === 'true',
+      `Expected fullscreen toast preference to fall back to true, got ${JSON.stringify(normalized.caps_lock_toast_hide_fullscreen)}`,
     );
     // Restore defaults and keep the preview on screen long enough to click it.
     await page.evaluate(async () => {
@@ -755,11 +764,12 @@ async function verifyLockToast(dataDir) {
   const { settings } = runDb('read', {
     dbPath,
     noteId: NOTE_ID,
-    settingKeys: ['caps_lock_toast_keys', 'caps_lock_toast_opacity', 'caps_lock_toast_duration_ms'],
+    settingKeys: ['caps_lock_toast_keys', 'caps_lock_toast_opacity', 'caps_lock_toast_duration_ms', 'caps_lock_toast_hide_fullscreen'],
   });
   assert(settings.caps_lock_toast_keys === '["caps","num","scroll"]', `Expected persisted toast keys, got ${JSON.stringify(settings.caps_lock_toast_keys)}`);
   assert(settings.caps_lock_toast_opacity === '80', `Expected persisted toast opacity, got ${JSON.stringify(settings.caps_lock_toast_opacity)}`);
   assert(settings.caps_lock_toast_duration_ms === '0', `Expected persisted persistent toast duration, got ${JSON.stringify(settings.caps_lock_toast_duration_ms)}`);
+  assert(settings.caps_lock_toast_hide_fullscreen === 'true', `Expected persisted fullscreen toast preference, got ${JSON.stringify(settings.caps_lock_toast_hide_fullscreen)}`);
 }
 
 async function main() {

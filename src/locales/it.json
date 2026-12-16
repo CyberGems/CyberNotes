@@ -611,6 +611,8 @@
     "lockToastShowSettingsButtonDesc": "Mostra un pulsante a ingranaggio che apre queste impostazioni",
     "lockToastAnimations": "Animazioni dell'avviso",
     "lockToastAnimationsDesc": "Anima l'entrata e l'uscita dell'avviso",
+    "lockToastHideFullscreen": "Nascondi avviso a schermo intero",
+    "lockToastHideFullscreenDesc": "Nasconde l’avviso mentre una finestra a schermo intero è in primo piano",
     "lockToastPreview": "Prova avviso",
     "personalDictionarySpellCheckerWords": "Parole del dizionario personale del correttore ortografico",
     "intensity2": "Intensità",

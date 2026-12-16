@@ -35,8 +35,35 @@ describe('lock key watcher', () => {
     expect(script).toContain("IsKeyLocked('NumLock')");
     expect(script).toContain("IsKeyLocked('Scroll')");
     expect(script).toContain('LOCK $caps $num $scroll');
+    expect(script).toContain('GetForegroundWindow');
+    expect(script).toContain('FULLSCREEN 1');
     expect(script).toContain('Start-Sleep -Milliseconds 250');
     expect(buildLockKeyWatchScript(1)).toContain('Start-Sleep -Milliseconds 100');
+  });
+
+  it('reports foreground fullscreen changes independently from lock keys', () => {
+    const fake = createFakeChild();
+    const fullscreen: boolean[] = [];
+    const changes: LockKeyChange[][] = [];
+    const watcher = new LockKeyWatcher({
+      spawnFn: vi.fn(() => fake as any),
+      platform: 'win32',
+      onChange: (list) => changes.push(list),
+      onFullscreenChange: (value) => fullscreen.push(value),
+    });
+
+    watcher.start();
+    fake.emitStdout('FULLSCREEN 0\nLOCK 0 0 0\n');
+    expect(fullscreen).toEqual([false]);
+    expect(changes).toEqual([]);
+
+    // Repeated state lines are ignored; only transitions are reported.
+    fake.emitStdout('FULLSCREEN 0\nFULLSCREEN 1\n');
+    expect(fullscreen).toEqual([false, true]);
+    fake.emitStdout('FULLSCREEN 1\nLOCK 1 0 0\n');
+    expect(fullscreen).toEqual([false, true]);
+    expect(changes).toEqual([[{ key: 'caps', active: true }]]);
+    watcher.stop();
   });
 
   it('emits only real transitions and treats the first reading as baseline', () => {

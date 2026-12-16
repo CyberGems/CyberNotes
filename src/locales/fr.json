@@ -611,6 +611,8 @@
     "lockToastShowSettingsButtonDesc": "Affiche un bouton en forme d'engrenage qui ouvre ces paramètres",
     "lockToastAnimations": "Animations de la notification",
     "lockToastAnimationsDesc": "Anime l'entrée et la sortie de la notification",
+    "lockToastHideFullscreen": "Masquer la notification en plein écran",
+    "lockToastHideFullscreenDesc": "Masque la notification lorsqu’une fenêtre en plein écran est au premier plan",
     "lockToastPreview": "Tester la notification",
     "personalDictionarySpellCheckerWords": "Mots du dictionnaire personnel du correcteur orthographique",
     "intensity2": "Intensité",

@@ -174,6 +174,7 @@ export interface LockToastSettings {
   opacity: number;
   showSettingsButton: boolean;
   animations: boolean;
+  hideFullscreen: boolean;
 }
 
 export const DEFAULT_LOCK_TOAST_SETTINGS: LockToastSettings = {
@@ -185,6 +186,7 @@ export const DEFAULT_LOCK_TOAST_SETTINGS: LockToastSettings = {
   opacity: DEFAULT_TOAST_OPACITY,
   showSettingsButton: true,
   animations: true,
+  hideFullscreen: true,
 };
 
 /** Maps each LockToastSettings field to the key used in the settings table. */
@@ -197,6 +199,7 @@ export const LOCK_TOAST_SETTING_KEYS = {
   opacity: 'caps_lock_toast_opacity',
   showSettingsButton: 'caps_lock_toast_show_settings_button',
   animations: 'caps_lock_toast_animations',
+  hideFullscreen: 'caps_lock_toast_hide_fullscreen',
 } as const satisfies Record<keyof LockToastSettings, string>;
 
 /** Parses a single persisted toast setting into a partial settings patch. */
@@ -218,6 +221,8 @@ export function parseLockToastSetting(key: string, value: unknown): Partial<Lock
       return { showSettingsButton: parseBooleanSetting(value, true) };
     case LOCK_TOAST_SETTING_KEYS.animations:
       return { animations: parseBooleanSetting(value, true) };
+    case LOCK_TOAST_SETTING_KEYS.hideFullscreen:
+      return { hideFullscreen: parseBooleanSetting(value, true) };
     default:
       return null;
   }
@@ -260,6 +265,7 @@ export function parseLockToastSettings(values: Record<string, string | null | un
     opacity: parseToastOpacity(read(LOCK_TOAST_SETTING_KEYS.opacity)),
     showSettingsButton: parseBooleanSetting(read(LOCK_TOAST_SETTING_KEYS.showSettingsButton), true),
     animations: parseBooleanSetting(read(LOCK_TOAST_SETTING_KEYS.animations), true),
+    hideFullscreen: parseBooleanSetting(read(LOCK_TOAST_SETTING_KEYS.hideFullscreen), true),
   };
 }
 
@@ -268,6 +274,13 @@ export function parseLockKeyStateLine(line: string): LockKeyState | null {
   const match = /^LOCK\s+([01])\s+([01])\s+([01])\s*$/i.exec(String(line).trim());
   if (!match) return null;
   return { caps: match[1] === '1', num: match[2] === '1', scroll: match[3] === '1' };
+}
+
+/** Parses the watcher output line "FULLSCREEN <0|1>". */
+export function parseFullscreenStateLine(line: string): boolean | null {
+  const match = /^FULLSCREEN\s+([01])\s*$/i.exec(String(line).trim());
+  if (!match) return null;
+  return match[1] === '1';
 }
 
 /**

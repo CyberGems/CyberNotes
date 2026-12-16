@@ -611,6 +611,8 @@
     "lockToastShowSettingsButtonDesc": "Zeigt eine Zahnrad-Schaltfläche, die diese Einstellungen öffnet",
     "lockToastAnimations": "Toast-Animationen",
     "lockToastAnimationsDesc": "Animiert das Ein- und Ausblenden des Toasts",
+    "lockToastHideFullscreen": "Toast im Vollbild ausblenden",
+    "lockToastHideFullscreenDesc": "Blendet den Toast aus, während ein Vollbildfenster im Vordergrund ist",
     "lockToastPreview": "Toast testen",
     "personalDictionarySpellCheckerWords": "Wörter des persönlichen Wörterbuchs für die Rechtschreibprüfung",
     "intensity2": "Intensität",
