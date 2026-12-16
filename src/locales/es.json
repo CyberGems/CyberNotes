@@ -605,6 +605,7 @@
     "lockToastMonitorCursor": "Donde esté el cursor",
     "lockToastMonitorPrimary": "Monitor principal",
     "lockToastDuration": "Duración",
+    "lockToastDurationPersistent": "Persistente (hasta cerrarlo)",
     "lockToastOpacity": "Opacidad",
     "lockToastShowSettingsButton": "Botón de ajustes en el aviso",
     "lockToastShowSettingsButtonDesc": "Muestra un botón de engranaje que abre estos ajustes",
@@ -1496,7 +1497,8 @@
     "scroll": "Bloq Despl",
     "on": "Activado",
     "off": "Desactivado",
-    "settings": "Abrir ajustes del aviso"
+    "settings": "Abrir ajustes del aviso",
+    "close": "Cerrar"
   },
   "errors": {
     "unexpected": "Ocurrió un error inesperado. Los detalles se guardaron en el registro.",

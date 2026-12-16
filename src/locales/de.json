@@ -605,6 +605,7 @@
     "lockToastMonitorCursor": "Wo der Cursor ist",
     "lockToastMonitorPrimary": "Hauptmonitor",
     "lockToastDuration": "Dauer",
+    "lockToastDurationPersistent": "Dauerhaft (bis zum Schließen)",
     "lockToastOpacity": "Deckkraft",
     "lockToastShowSettingsButton": "Einstellungs-Button im Toast",
     "lockToastShowSettingsButtonDesc": "Zeigt eine Zahnrad-Schaltfläche, die diese Einstellungen öffnet",
@@ -1496,7 +1497,8 @@
     "scroll": "Rollen",
     "on": "Ein",
     "off": "Aus",
-    "settings": "Toast-Einstellungen öffnen"
+    "settings": "Toast-Einstellungen öffnen",
+    "close": "Schließen"
   },
   "errors": {
     "unexpected": "Ein unerwarteter Fehler ist aufgetreten. Die Details wurden im Protokoll gespeichert.",

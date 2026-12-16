@@ -605,6 +605,7 @@
     "lockToastMonitorCursor": "Where the cursor is",
     "lockToastMonitorPrimary": "Primary monitor",
     "lockToastDuration": "Duration",
+    "lockToastDurationPersistent": "Persistent (until closed)",
     "lockToastOpacity": "Opacity",
     "lockToastShowSettingsButton": "Settings button on the toast",
     "lockToastShowSettingsButtonDesc": "Shows a gear button that opens these settings",
@@ -1496,7 +1497,8 @@
     "scroll": "Scroll Lock",
     "on": "On",
     "off": "Off",
-    "settings": "Open toast settings"
+    "settings": "Open toast settings",
+    "close": "Close"
   },
   "errors": {
     "unexpected": "An unexpected error occurred. Details were saved to the log.",

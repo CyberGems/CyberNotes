@@ -605,6 +605,7 @@
     "lockToastMonitorCursor": "Dove si trova il cursore",
     "lockToastMonitorPrimary": "Schermo principale",
     "lockToastDuration": "Durata",
+    "lockToastDurationPersistent": "Persistente (fino alla chiusura)",
     "lockToastOpacity": "Opacità",
     "lockToastShowSettingsButton": "Pulsante impostazioni nell'avviso",
     "lockToastShowSettingsButtonDesc": "Mostra un pulsante a ingranaggio che apre queste impostazioni",
@@ -1496,7 +1497,8 @@
     "scroll": "Bloc Scorr",
     "on": "Attivo",
     "off": "Disattivo",
-    "settings": "Apri impostazioni dell'avviso"
+    "settings": "Apri impostazioni dell'avviso",
+    "close": "Chiudi"
   },
   "errors": {
     "unexpected": "Si è verificato un errore imprevisto. I dettagli sono stati salvati nel log.",

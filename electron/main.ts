@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, isToastActive, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyId } from '../shared/toast';
+import { computeToastBounds, isToastActive, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyId } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2425,14 +2425,19 @@ function clearToastFallback(): void {
 
 // Safety net in case the toast renderer stops answering; it also covers a
 // hovered toast (the renderer pauses its own timer while the pointer is over
-// the card and tells main to pause this one too).
+// the card and tells main to pause this one too). Persistent toasts have no
+// auto-dismiss, so they only get a long safety timeout.
+const TOAST_PERSISTENT_FALLBACK_MS = 10 * 60_000;
 function armToastFallback(durationMs: number): void {
   toastFallbackMs = durationMs;
   clearToastFallback();
+  const delay = durationMs === TOAST_DURATION_PERSISTENT_MS
+    ? TOAST_PERSISTENT_FALLBACK_MS
+    : Math.max(500, durationMs) + 30_000;
   toastFallbackTimer = setTimeout(() => {
     toastFallbackTimer = null;
     hideToastWindow();
-  }, Math.max(500, durationMs) + 30_000);
+  }, delay);
 }
 
 function ensureToastWin(): BrowserWindow {
@@ -2535,6 +2540,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     colorScheme: appearance.colorScheme,
     anchor: settings.anchor,
     durationMs: settings.durationMs,
+    persistent: settings.durationMs === TOAST_DURATION_PERSISTENT_MS,
     opacity: settings.opacity,
     showSettingsButton: settings.showSettingsButton,
     animations: settings.animations,

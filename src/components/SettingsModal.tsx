@@ -3023,10 +3023,13 @@ export default function SettingsModal({
                           <CustomSelect
                             value={lockToast.durationMs}
                             onChange={(val) => onLockToastChange?.({ durationMs: parseToastDurationMs(val) })}
-                            options={[1500, 2500, 4000, 6000].map(ms => ({
-                              value: ms,
-                              label: `${new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 1 }).format(ms / 1000)} s`,
-                            }))}
+                            options={[
+                              ...[1500, 2500, 4000, 6000].map(ms => ({
+                                value: ms,
+                                label: `${new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 1 }).format(ms / 1000)} s`,
+                              })),
+                              { value: 0, label: TRANSLATIONS[language].settings.lockToastDurationPersistent },
+                            ]}
                             ariaLabel={TRANSLATIONS[language].settings.lockToastDuration}
                             shellStyle={{ width: '100%', maxWidth: 320 }}
                           />
