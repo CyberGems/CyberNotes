@@ -814,6 +814,56 @@ async function verifyLockToast(dataDir) {
       return false;
     })();
     assert(timedToastHidden, 'Expected the close button to dismiss a timed toast');
+
+    // Hovering pauses a timed toast and leaving resumes only the remaining time.
+    await page.mouse.move(600, 40);
+    await toastPage.mouse.move(2, 2);
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '4000');
+      await window.cyberNotesAPI.previewLockKeyToast('caps', true);
+    });
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await delay(2500);
+    await toastPage.locator('#card').hover();
+    await delay(2200);
+    assert(
+      await toastPage.locator('#card.is-visible').isVisible(),
+      'Expected the timed toast to stay visible while hovered past its duration',
+    );
+    await toastPage.mouse.move(2, 2);
+    const resumeStart = Date.now();
+    let hoverResumeHidden = false;
+    while (Date.now() - resumeStart < 3000) {
+      const hidden = await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+        return !win || !win.isVisible();
+      });
+      if (hidden) { hoverResumeHidden = true; break; }
+      await delay(50);
+    }
+    assert(hoverResumeHidden, 'Expected the timed toast to hide after leaving with the remaining time');
+
+    // Clicking the toast body dismisses it, including persistent toasts.
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
+      await window.cyberNotesAPI.previewLockKeyToast('num', true);
+    });
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await toastPage.locator('#card').hover();
+    await toastPage.locator('#title').click();
+    const clickDismissHidden = await (async () => {
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const hidden = await app.evaluate(({ BrowserWindow }) => {
+          const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+          return !win || !win.isVisible();
+        });
+        if (hidden) return true;
+        await delay(100);
+      }
+      return false;
+    })();
+    assert(clickDismissHidden, 'Expected clicking the toast body to dismiss it');
     await page.evaluate(async () => {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
     });

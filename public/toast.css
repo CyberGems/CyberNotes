@@ -46,6 +46,7 @@ html, body {
   backdrop-filter: blur(22px) saturate(1.35);
   -webkit-backdrop-filter: blur(22px) saturate(1.35);
   overflow: hidden;
+  cursor: pointer;
   opacity: 0;
   transform: translateY(-14px) scale(0.97);
   transition:
