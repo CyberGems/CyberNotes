@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo, Fragment, type ReactNode } from 'react';
+import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo, Fragment, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
 import { THEMES, isColorfulTheme, getThemeVars, ACCENTS, type AccentId } from '../themes';
@@ -1211,13 +1211,16 @@ export default function SettingsModal({
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, [isCapturingHotkey, isCapturingStickyHotkey]);
 
+  // A prior key listener can trigger a render in the same event. Keep this
+  // listener installed while still calling the latest parent close callback.
+  const closeFromKey = useEffectEvent(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (dialog || restorePickerOpen || showRecDialog) return;
       if (isCapturingHotkey || isCapturingStickyHotkey) return;
 
       if (e.key === 'Escape') {
-        onClose();
+        closeFromKey();
         return;
       }
 
@@ -1234,12 +1237,12 @@ export default function SettingsModal({
         if (target?.closest('button')) return;
 
         e.preventDefault();
-        onClose();
+        closeFromKey();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, isCapturingHotkey, isCapturingStickyHotkey, dialog, restorePickerOpen, showRecDialog]);
+  }, [isCapturingHotkey, isCapturingStickyHotkey, dialog, restorePickerOpen, showRecDialog]);
 
   const navItems: { id: Tab; label: string; icon: ReactNode; separator?: boolean }[] = [
     { id: 'general', label: TRANSLATIONS[language].settings.tabs.general, icon: <SlidersHorizontal size={13} /> },

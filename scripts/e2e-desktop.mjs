@@ -785,6 +785,12 @@ async function verifyLockToast(dataDir) {
       return !!win && win.isVisible();
     });
     assert(toastWindowVisible, 'Expected the lock key toast window to be visible');
+    const toastStoleFocus = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+      return !!win && win.isFocused();
+    });
+    assert(!toastStoleFocus, 'Expected showing the toast to preserve the foreground window focus');
+
 
     // Close Settings, then use the gear button on the toast to come back to the
     // toast card in the Lock keys tab.
@@ -904,6 +910,15 @@ async function verifyLockToast(dataDir) {
       await delay(50);
     }
     assert(hoverResumeHidden, 'Expected the timed toast to hide after leaving with the remaining time');
+
+    // CDP clicks do not exercise Windows WM_MOUSEACTIVATE. Check the native
+    // activation policy too: focusable:false lets Chromium eat the mouse-down
+    // of a real desktop click, even though locator.click() still passes.
+    const toastAcceptsNativeActivation = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+      return !!win && win.isFocusable();
+    });
+    assert(toastAcceptsNativeActivation, 'Expected the toast to accept native click activation');
 
     // Clicking the toast body dismisses it, including persistent toasts.
     await page.evaluate(async () => {

@@ -219,3 +219,6 @@ execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inhe
 
 // Exercise appearance settings and the palette shared by startup and tray windows.
 execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts'], { stdio: 'inherit' });
+
+// Cover the overlay countdown, dismissal lifecycle and hit-test geometry.
+execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'shared/toast.test.ts', 'src/components/LockKeyToastOverlay.test.ts'], { stdio: 'inherit' });

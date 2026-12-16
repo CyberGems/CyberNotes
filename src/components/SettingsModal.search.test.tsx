@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS } from '../../shared/toast';
@@ -79,6 +80,22 @@ describe('settings search', () => {
   async function render() {
     await act(async () => root.render(<SettingsModal {...props} />));
   }
+
+  it('handles Escape when an earlier key listener refreshes the close callback', async () => {
+    const nextClose = vi.fn();
+    const update = () => {
+      flushSync(() => root.render(<SettingsModal {...props} onClose={nextClose} />));
+    };
+    window.addEventListener('keydown', update, { once: true });
+    await render();
+    await act(async () => {
+      container.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', bubbles: true,
+      }));
+    });
+    expect(nextClose).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
 
   it('selects an accent and disables the choices only in Gray', async () => {
     props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'mint';
