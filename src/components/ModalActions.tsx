@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CornerDownLeft } from 'lucide-react';
 
 export const modalOverlayMotion = {
@@ -103,6 +103,21 @@ export function useDialogFocusTrap(options?: { enabled?: boolean; initialFocus?:
   const initialFocus = options?.initialFocus ?? false;
   const savedFocusRef = useRef<HTMLElement | null>(null);
 
+  // Capture runs in a layout effect, before any passive effect, including
+  // child autofocus effects (for example the settings search field
+  // focusing itself on mount). It therefore still sees the element that
+  // opened the dialog; capturing in the passive effect below could
+  // already see an element inside the dialog, which is gone by close
+  // time and would leave focus on <body> instead of restoring it
+  // (the same class of bug as CyberLauncher KB-002).
+  useLayoutEffect(() => {
+    if (!enabled || !initialFocus) return;
+    const active = document.activeElement;
+    savedFocusRef.current = active instanceof HTMLElement && !topmostDialog()?.contains(active)
+      ? active
+      : null;
+  }, [enabled, initialFocus]);
+
   useEffect(() => {
     if (!enabled) return;
     trapSubscribers += 1;
@@ -112,7 +127,6 @@ export function useDialogFocusTrap(options?: { enabled?: boolean; initialFocus?:
 
     let focusTimer: ReturnType<typeof setTimeout> | undefined;
     if (initialFocus) {
-      savedFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       focusTimer = setTimeout(() => {
         const dialog = topmostDialog();
         if (!dialog) return;
