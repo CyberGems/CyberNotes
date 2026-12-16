@@ -8,6 +8,20 @@ import { PickerTray, reorderPickerEntries } from './PickerControls';
 vi.mock('./NativeGlyph', () => ({ default: ({ value }: { value: string }) => <span>{value}</span> }));
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+it('names queued emoji in every shipped language, not only English or Spanish', async () => {
+  const host = document.createElement('div'); document.body.appendChild(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(
+      <PickerTray language="fr" kind="emoji"
+        entries={[{ queueId: 1, value: '😀', es: 'cara sonriente', en: 'grinning face' }]}
+        fontFamily="sans-serif" onRemove={() => {}} onReorder={() => {}} onClear={() => {}} focusSearch={() => {}} />
+    ));
+    const label = host.querySelector('.picker-chip')?.getAttribute('aria-label') ?? '';
+    expect(label).toContain('visage rieur');
+    expect(label).not.toContain('grinning face');
+  } finally { if (host.firstChild) await act(async () => root.unmount()); host.remove(); }
+});
+
 it.each(['emoji', 'symbol'] as const)('%s tray scrolls continuously at both edges and stops at the centre, outside, on drop, cancellation, blur and unmount', async kind => {
   const frames = new Map<number, FrameRequestCallback>(); let id = 0, time = 0;
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frames.set(++id, callback); return id; });
