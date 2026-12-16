@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('lockToast', {
     return () => ipcRenderer.removeListener('toast:show', handler);
   },
   hidden: () => ipcRenderer.send('toast:hidden'),
+  cancelPreview: () => ipcRenderer.send('toast:cancel-preview'),
   openSettings: () => ipcRenderer.send('toast:open-settings'),
   setInteractive: (interactive) => ipcRenderer.send('toast:set-interactive', !!interactive),
 });

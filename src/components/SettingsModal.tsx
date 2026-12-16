@@ -3111,8 +3111,7 @@ export default function SettingsModal({
                         type="button"
                         className="btn btn-ghost settings-lock-toast-preview"
                         onClick={() => {
-                          const previewKey = LOCK_KEY_IDS.find(key => lockToast.keys.includes(key)) ?? 'caps';
-                          void window.cyberNotesAPI.previewLockKeyToast?.(previewKey, true);
+                          void window.cyberNotesAPI.previewLockKeyToast?.();
                         }}
                       >
                         <Bell size={14} aria-hidden="true" />
