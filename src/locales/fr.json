@@ -426,6 +426,7 @@
     },
     "tabs": {
       "general": "Général",
+      "lockKeys": "Touches Verr.",
       "security": "Sécurité",
       "about": "À propos"
     },
@@ -436,7 +437,7 @@
     "behavior": "Préférences",
     "startWithWindows": "Démarrer avec Windows (réduit)",
     "autosave": "Enregistrement automatique",
-    "capsLockSound": "Son de Verr. maj.",
+    "capsLockSound": "Effet sonore",
     "soundPreview": "Aperçu",
     "soundPresets": {
       "off": "Muet (aucun son)",
@@ -580,6 +581,10 @@
     "autoUnlockCapsLockOnInactivity": "Désactiver Verr. Maj. automatiquement après inactivité",
     "physicallyTurnsOffCapsLockAfterAConfigurable": "Désactive réellement Verr. Maj. après une période d’inactivité clavier configurable dans l’éditeur",
     "inactivityTimeout": "Délai d’inactivité",
+    "lockKeysAutoUnlockTitle": "Déverrouillage auto de Verr. Maj",
+    "lockToastKeysDesc": "Touches qui affichent la notification et émettent un son lorsqu'elles sont activées ou désactivées",
+    "lockKeysSoundTitle": "Son des touches Verr.",
+    "lockKeysSoundDesc": "Un seul son pour les changements de touches Verr. et le déverrouillage auto de Verr. Maj. Suit les touches notifiées ci-dessus.",
     "lockToastTitle": "Notification des touches Verr.",
     "lockToastEnabled": "Afficher la notification des touches Verr.",
     "lockToastEnabledDesc": "Affiche une notification par-dessus toutes les fenêtres lorsque Verr. Maj, Verr. Num ou Arrêt défil est activé ou désactivé",

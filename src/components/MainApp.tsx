@@ -171,7 +171,7 @@ export default function MainApp({
   const [dontAskChecked, setDontAskChecked] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSettings, setShowSettings] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'security' | 'maintenance'>('general');
+  const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'lockKeys' | 'security' | 'maintenance'>('general');
   const [settingsFocus, setSettingsFocus] = useState<string | null>(null);
   const [showAbout, setShowAbout] = useState(false);
   const [aboutCheckNonce, setAboutCheckNonce] = useState(0);
@@ -404,7 +404,7 @@ export default function MainApp({
     });
 
     const unregisterOpenSettings = window.cyberNotesAPI.onOpenSettings((tab?: string, focus?: string) => {
-      if (tab === 'general' || tab === 'appearance' || tab === 'security' || tab === 'maintenance') {
+      if (tab === 'general' || tab === 'appearance' || tab === 'lockKeys' || tab === 'security' || tab === 'maintenance') {
         setSettingsTab(tab);
       }
       setSettingsFocus(typeof focus === 'string' && /^[a-z0-9-]{1,64}$/.test(focus) ? focus : null);
@@ -2043,7 +2043,7 @@ export default function MainApp({
         onLock={onLock}
         onOpenSettings={() => { setSettingsFocus(null); setShowSettings(true); }}
         onOpenAutoUnlockCapsSetting={() => {
-          setSettingsTab('general');
+          setSettingsTab('lockKeys');
           setSettingsFocus('auto-unlock-caps-lock');
           setShowSettings(true);
         }}

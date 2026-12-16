@@ -426,6 +426,7 @@
     },
     "tabs": {
       "general": "Allgemein",
+      "lockKeys": "Sperrtasten",
       "security": "Sicherheit",
       "about": "Über"
     },
@@ -436,7 +437,7 @@
     "behavior": "Voreinstellungen",
     "startWithWindows": "Mit Windows starten (minimiert)",
     "autosave": "Automatisch speichern",
-    "capsLockSound": "Ton der Feststelltaste",
+    "capsLockSound": "Soundeffekt",
     "soundPreview": "Vorschau",
     "soundPresets": {
       "off": "Stumm (Kein Ton)",
@@ -580,6 +581,10 @@
     "autoUnlockCapsLockOnInactivity": "Feststelltaste bei Inaktivität automatisch deaktivieren",
     "physicallyTurnsOffCapsLockAfterAConfigurable": "Schaltet die Feststelltaste physisch nach einer einstellbaren Zeit ohne Tastatureingabe im Editor aus",
     "inactivityTimeout": "Inaktivitäts-Timeout",
+    "lockKeysAutoUnlockTitle": "Automatisches Entsperren der Feststelltaste",
+    "lockToastKeysDesc": "Tasten, die beim Ein- oder Ausschalten einen Toast anzeigen und einen Ton abspielen",
+    "lockKeysSoundTitle": "Ton für Sperrtasten",
+    "lockKeysSoundDesc": "Ein Ton für Änderungen an Sperrtasten und das automatische Entsperren der Feststelltaste. Folgt den oben gemeldeten Tasten.",
     "lockToastTitle": "Toast für Sperrtasten",
     "lockToastEnabled": "Toast für Sperrtasten anzeigen",
     "lockToastEnabledDesc": "Zeigt einen Toast über allen Fenstern, wenn Feststelltaste, Num Lock oder Rollen ein- oder ausgeschaltet wird",

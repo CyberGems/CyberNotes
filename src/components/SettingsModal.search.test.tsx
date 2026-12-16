@@ -445,7 +445,7 @@ describe('settings search', () => {
     const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
     Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
     try {
-      props = { ...props, initialTab: 'general', focusSetting: 'auto-unlock-caps-lock' };
+      props = { ...props, initialTab: 'lockKeys', focusSetting: 'auto-unlock-caps-lock' };
       await render();
       const target = container.querySelector<HTMLElement>('[data-setting-id="auto-unlock-caps-lock"]');
       expect(target).not.toBeNull();
@@ -463,7 +463,7 @@ describe('settings search', () => {
     const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
     Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
     try {
-      props = { ...props, initialTab: 'general', focusSetting: 'caps-lock-toast' };
+      props = { ...props, initialTab: 'lockKeys', focusSetting: 'caps-lock-toast' };
       await render();
       const target = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]');
       expect(target).not.toBeNull();
@@ -476,14 +476,37 @@ describe('settings search', () => {
     }
   });
 
-  it('configures the lock keys toast from its General card and previews it', async () => {
+  it('keeps auto-unlock, notifications and sound in the Lock keys tab', async () => {
+    props.initialTab = 'lockKeys';
+    await render();
+    const activeNav = container.querySelector<HTMLButtonElement>('.settings-nav-btn.active');
+    expect(activeNav?.textContent).toBe('Teclas de bloqueo');
+    const autoUnlock = container.querySelector<HTMLElement>('[data-setting-id="auto-unlock-caps-lock"]')!;
+    const keys = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-keys"]')!;
+    const toast = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
+    const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
+    expect(autoUnlock.textContent).toContain('Auto-desbloqueo de Bloq Mayús');
+    expect(keys.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(3);
+    expect(toast.textContent).toContain('Aviso de teclas Lock');
+    expect(sound.textContent).toContain('Sonido de teclas Lock');
+    expect(sound.textContent).toContain('Ámbito del sonido');
+    expect(toast.querySelector('.settings-lock-key-toggle')).toBeNull();
+    // General no longer hosts the lock key cards.
     props.initialTab = 'general';
+    await render();
+    expect(container.querySelector('[data-setting-id="auto-unlock-caps-lock"]')).toBeNull();
+    expect(container.querySelector('[data-setting-id="caps-lock-toast"]')).toBeNull();
+  });
+
+  it('configures the lock keys toast from its card and previews it', async () => {
+    props.initialTab = 'lockKeys';
     props.onLockToastChange = vi.fn();
     await render();
     const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
     expect(card).not.toBeNull();
     expect(card.textContent).toContain('Aviso de teclas Lock');
-    const keyButtons = [...card.querySelectorAll<HTMLButtonElement>('.settings-lock-key-toggle')];
+    const keysCard = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-keys"]')!;
+    const keyButtons = [...keysCard.querySelectorAll<HTMLButtonElement>('.settings-lock-key-toggle')];
     expect(keyButtons.map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true']);
     await act(async () => keyButtons[0].click());
     expect(props.onLockToastChange).toHaveBeenLastCalledWith({ keys: ['num', 'scroll'] });
@@ -503,13 +526,15 @@ describe('settings search', () => {
   });
 
   it('hides the toast details when disabled and previews the first enabled key', async () => {
-    props.initialTab = 'general';
+    props.initialTab = 'lockKeys';
     props.lockToast = { ...DEFAULT_LOCK_TOAST_SETTINGS, enabled: false, keys: ['num'] };
     props.onLockToastChange = vi.fn();
     await render();
     const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
     expect(card.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(0);
     expect(card.querySelectorAll('.settings-anchor-cell')).toHaveLength(0);
+    const keysCard = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-keys"]')!;
+    expect(keysCard.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(3);
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
     expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith('num', true);

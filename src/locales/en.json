@@ -426,6 +426,7 @@
     },
     "tabs": {
       "general": "General",
+      "lockKeys": "Lock keys",
       "security": "Security",
       "about": "About"
     },
@@ -436,7 +437,7 @@
     "behavior": "Preferences",
     "startWithWindows": "Start with Windows (minimized)",
     "autosave": "Autosave",
-    "capsLockSound": "Caps Lock Sound",
+    "capsLockSound": "Sound effect",
     "soundPreview": "Preview",
     "soundPresets": {
       "off": "Muted (No sound)",
@@ -580,6 +581,10 @@
     "autoUnlockCapsLockOnInactivity": "Auto-unlock Caps Lock on inactivity",
     "physicallyTurnsOffCapsLockAfterAConfigurable": "Physically turns off Caps Lock after a configurable period of keyboard inactivity in the editor",
     "inactivityTimeout": "Inactivity timeout",
+    "lockKeysAutoUnlockTitle": "Caps Lock auto-unlock",
+    "lockToastKeysDesc": "Keys that show the toast and play the sound when turned on or off",
+    "lockKeysSoundTitle": "Lock keys sound",
+    "lockKeysSoundDesc": "One sound for lock key changes and Caps Lock auto-unlock. It follows the notified keys above.",
     "lockToastTitle": "Lock keys toast",
     "lockToastEnabled": "Show lock keys toast",
     "lockToastEnabledDesc": "Shows a toast over every window when Caps Lock, Num Lock or Scroll Lock is turned on or off",

@@ -426,6 +426,7 @@
     },
     "tabs": {
       "general": "Generale",
+      "lockKeys": "Tasti Bloc",
       "security": "Sicurezza",
       "about": "Informazioni"
     },
@@ -436,7 +437,7 @@
     "behavior": "Preferenze",
     "startWithWindows": "Avvia con Windows (ridotta)",
     "autosave": "Salvataggio automatico",
-    "capsLockSound": "Suono Bloc Maiusc",
+    "capsLockSound": "Effetto sonoro",
     "soundPreview": "Ascolta",
     "soundPresets": {
       "off": "Silenzioso (Nessun suono)",
@@ -580,6 +581,10 @@
     "autoUnlockCapsLockOnInactivity": "Sblocca Caps Lock per inattività",
     "physicallyTurnsOffCapsLockAfterAConfigurable": "Disattiva fisicamente Caps Lock dopo un periodo configurabile di inattività della tastiera nell'editor",
     "inactivityTimeout": "Timeout di inattività",
+    "lockKeysAutoUnlockTitle": "Sblocco automatico di Bloc Maiusc",
+    "lockToastKeysDesc": "Tasti che mostrano l'avviso e riproducono il suono quando vengono attivati o disattivati",
+    "lockKeysSoundTitle": "Suono dei tasti Bloc",
+    "lockKeysSoundDesc": "Un unico suono per i cambi dei tasti Bloc e lo sblocco automatico di Bloc Maiusc. Segue i tasti notificati qui sopra.",
     "lockToastTitle": "Avviso tasti Bloc",
     "lockToastEnabled": "Mostra avviso tasti Bloc",
     "lockToastEnabledDesc": "Mostra un avviso sopra tutte le finestre quando Bloc Maiusc, Bloc Num o Bloc Scorr viene attivato o disattivato",
