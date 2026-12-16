@@ -23,6 +23,7 @@ import { setWindowTitle } from '../utils/windowTitle';
 import { tabSwitchStart, tabSwitchResolve } from '../utils/tabPerf';
 import UpdaterBanner, { type UpdateNoticeRequest } from './UpdaterBanner';
 import { FILTER_COLORS } from './FolderIcon';
+import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 
 const SIDEBAR_RAIL_BREAKPOINT = 1100;
 // Fase 2 responsive: bajo este ancho lógico, una sola columna (lista O
@@ -173,6 +174,9 @@ export default function MainApp({
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'lockKeys' | 'security' | 'maintenance'>('general');
   const [settingsFocus, setSettingsFocus] = useState<string | null>(null);
+  // Settings opened from the toast gear or tray has no in-window opener, so
+  // closing it returns focus to the editor instead of leaving it on <body>.
+  const settingsOpenedFromSystemRef = useRef(false);
   const [showAbout, setShowAbout] = useState(false);
   const [aboutCheckNonce, setAboutCheckNonce] = useState(0);
   const [showTrayPin, setShowTrayPin] = useState(false);
@@ -334,6 +338,20 @@ export default function MainApp({
     noteActionsRef.current = actions;
   }, []);
 
+  const closeSettings = useCallback(() => {
+    setShowSettings(false);
+    setSettingsFocus(null);
+    if (!settingsOpenedFromSystemRef.current) return;
+    settingsOpenedFromSystemRef.current = false;
+    window.setTimeout(() => {
+      // Another dialog (About, lock screen) may have taken over meanwhile.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (noteActionsRef.current?.focusEditor()) return;
+      const fallback = document.querySelector<HTMLElement>('.note-item[aria-selected="true"], [data-notelist-container]');
+      if (fallback) restoreFocusWithoutTooltip(fallback);
+    }, 0);
+  }, []);
+
   useEffect(() => {
     const handleExportShortcut = (event: KeyboardEvent) => {
       if (event.repeat) return;
@@ -410,6 +428,7 @@ export default function MainApp({
         setSettingsTab(tab);
       }
       setSettingsFocus(typeof focus === 'string' && /^[a-z0-9-]{1,64}$/.test(focus) ? focus : null);
+      settingsOpenedFromSystemRef.current = true;
       setShowSettings(true);
     });
 
@@ -2366,7 +2385,7 @@ export default function MainApp({
           onCapsLockSoundScopeChange={handleCapsLockSoundScopeChange}
           lockToast={lockToast}
           onLockToastChange={handleLockToastChange}
-          onClose={() => { setShowSettings(false); setSettingsFocus(null); }}
+          onClose={closeSettings}
           onLock={onLock}
           onOpenAbout={() => {
             setShowSettings(false);
