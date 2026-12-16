@@ -2381,7 +2381,7 @@ ipcMain.on('tray-menu-ready', (event, rect) => {
 });
 
 // ─── Lock keys toast overlay ────────────────────────────────────────────────
-// Always-on-top, focusless overlay that reports Caps/Num/Scroll/Insert lock
+// Always-on-top overlay, shown without focus, that reports Caps/Num/Scroll/Insert lock
 // changes over any application. Styled after ModernFlyouts and themed with the
 // app tokens so it matches the three themes. The gear button opens Settings at
 // the toast card in the Lock keys tab.
@@ -2526,7 +2526,10 @@ function ensureToastWin(): BrowserWindow {
     fullscreenable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
-    focusable: false,
+    // Chromium can discard WM_LBUTTONDOWN during WM_MOUSEACTIVATE when a
+    // Windows widget cannot activate (MA_NOACTIVATEANDEAT). Allow activation
+    // on an explicit click; showInactive() still preserves focus on arrival.
+    focusable: true,
     paintWhenInitiallyHidden: true,
     backgroundColor: '#00000000',
     webPreferences: {
