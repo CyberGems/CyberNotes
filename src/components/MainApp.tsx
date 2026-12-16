@@ -2243,6 +2243,7 @@ export default function MainApp({
           onCapsStatusChange={setCapsStatus}
           capsLockSound={capsLockSound}
           capsLockSoundScope={capsLockSoundScope}
+          notifiedLockKeys={lockToast.keys}
           uiScale={uiScale}
           onScaleChange={handleScaleChange}
           openNoteIds={openNoteIds}

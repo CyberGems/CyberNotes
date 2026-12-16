@@ -14,6 +14,7 @@ import {
   TOAST_WINDOW_HEIGHT,
   TOAST_WINDOW_WIDTH,
   computeToastBounds,
+  changedNotifiedLockKeys,
   diffLockKeyStates,
   isToastActive,
   isToastKeyEnabled,
@@ -143,6 +144,16 @@ describe('lock key watcher transitions', () => {
       { key: 'num', active: false },
       { key: 'scroll', active: true },
     ]);
+  });
+
+  it('reports only notified keys that changed for the shared sound', () => {
+    const first = { caps: false, num: true, scroll: false };
+    const next = { caps: true, num: false, scroll: true };
+    expect(changedNotifiedLockKeys(null, next, ['caps', 'num', 'scroll'])).toEqual([]);
+    expect(changedNotifiedLockKeys(first, first, ['caps', 'num', 'scroll'])).toEqual([]);
+    expect(changedNotifiedLockKeys(first, next, ['caps', 'num', 'scroll'])).toEqual(['caps', 'num', 'scroll']);
+    expect(changedNotifiedLockKeys(first, next, ['num'])).toEqual(['num']);
+    expect(changedNotifiedLockKeys(first, next, [])).toEqual([]);
   });
 });
 

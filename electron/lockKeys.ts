@@ -1,6 +1,6 @@
 import type { ChildProcessWithoutNullStreams } from 'child_process';
 
-export type LockKeyState = { caps: boolean; num: boolean };
+export type LockKeyState = { caps: boolean; num: boolean; scroll: boolean };
 export type LockKeyCommand = 'STATE' | 'TOGGLE_CAPS' | 'TOGGLE_NUM' | 'UNLOCK_CAPS';
 
 /**
@@ -12,10 +12,11 @@ const PS_SCRIPT = `
 Add-Type -AssemblyName System.Windows.Forms;
 $ws = New-Object -ComObject WScript.Shell;
 function Emit-State {
-  $caps = 0; $num = 0;
+  $caps = 0; $num = 0; $scroll = 0;
   if ([System.Windows.Forms.Control]::IsKeyLocked('CapsLock')) { $caps = 1 }
   if ([System.Windows.Forms.Control]::IsKeyLocked('NumLock')) { $num = 1 }
-  [Console]::Out.WriteLine("STATE $caps $num");
+  if ([System.Windows.Forms.Control]::IsKeyLocked('ScrollLock')) { $scroll = 1 }
+  [Console]::Out.WriteLine("STATE $caps $num $scroll");
   [Console]::Out.Flush();
 }
 while ($true) {
@@ -31,9 +32,9 @@ while ($true) {
 `;
 
 export function parseLockStateLine(line: string): LockKeyState | null {
-  const match = /^STATE\s+([01])\s+([01])\s*$/.exec(line.trim());
+  const match = /^STATE\s+([01])\s+([01])(?:\s+([01]))?\s*$/.exec(line.trim());
   if (!match) return null;
-  return { caps: match[1] === '1', num: match[2] === '1' };
+  return { caps: match[1] === '1', num: match[2] === '1', scroll: match[3] === '1' };
 }
 
 export type SpawnLike = (

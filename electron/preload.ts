@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   unlockCapsLock: () => ipcRenderer.invoke('unlock-caps-lock'),
   checkCapsLock: () => ipcRenderer.invoke('check-caps-lock'),
   checkNumLock: () => ipcRenderer.invoke('check-num-lock'),
+  checkScrollLock: () => ipcRenderer.invoke('check-scroll-lock'),
   toggleCapsLock: () => ipcRenderer.invoke('toggle-caps-lock'),
   toggleNumLock: () => ipcRenderer.invoke('toggle-num-lock'),
   onContextMenuData: (callback: (data: any) => void) => {
@@ -49,10 +50,10 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
     ipcRenderer.on('setting-changed', listener);
     return () => ipcRenderer.removeListener('setting-changed', listener);
   },
-  onGlobalCapsLockChanged: (callback: (active: boolean) => void) => {
-    const listener = (_e: any, active: boolean) => callback(active);
-    ipcRenderer.on('global-caps-lock-changed', listener);
-    return () => ipcRenderer.removeListener('global-caps-lock-changed', listener);
+  onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll'; active: boolean }) => void) => {
+    const listener = (_e: any, change: { key: 'caps' | 'num' | 'scroll'; active: boolean }) => callback(change);
+    ipcRenderer.on('lock-key-changed', listener);
+    return () => ipcRenderer.removeListener('lock-key-changed', listener);
   },
   onOpenSettings: (callback: (tab?: string, focus?: string) => void) => {
     const listener = (_e: any, tab?: string, focus?: string) => callback(tab, focus);

@@ -1130,15 +1130,15 @@ const lockKeysWorker = new LockKeysWorker({
   spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
 });
 
-// One global watcher feeds both the Caps Lock sound (scope=global) and the
+// One global watcher feeds both the Lock keys sound (scope=global) and the
 // Lock keys toast. It polls Caps/Num/Scroll and emits only real transitions.
 const lockKeyWatcher = new LockKeyWatcher({
   spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
   pollMs: 250,
   onChange: (changes) => {
     for (const change of changes) {
-      if (change.key === 'caps' && mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('global-caps-lock-changed', change.active);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('lock-key-changed', { key: change.key, active: change.active });
       }
       showLockKeyToast(change.key, change.active);
     }
@@ -3140,6 +3140,22 @@ ipcMain.handle('check-num-lock', async () => {
   if (state) return state.num;
   return new Promise((resolve) => {
     const psScript = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Control]::IsKeyLocked('NumLock')";
+    exec(`powershell -Command "${psScript}"`, (err, stdout) => {
+      if (err) {
+        resolve(false);
+      } else {
+        resolve(stdout.trim().toLowerCase() === 'true');
+      }
+    });
+  });
+});
+
+ipcMain.handle('check-scroll-lock', async () => {
+  if (process.platform !== 'win32') return false;
+  const state = await lockKeysWorker.run('STATE');
+  if (state) return state.scroll;
+  return new Promise((resolve) => {
+    const psScript = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Control]::IsKeyLocked('ScrollLock')";
     exec(`powershell -Command "${psScript}"`, (err, stdout) => {
       if (err) {
         resolve(false);
