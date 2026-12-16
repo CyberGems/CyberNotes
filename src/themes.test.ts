@@ -99,6 +99,19 @@ describe('suite themes', () => {
     expect(light['--bg-notelist-glass']).toBe('rgba(246,247,251,0.7)');
   });
 
+  it('tints the startup loader with the selected theme and accent', () => {
+    for (const theme of THEMES) {
+      const vars = getThemeVars(theme.id);
+      expect(vars['--loader-bg'], theme.id).toContain('var(--accent)');
+      expect(vars['--preloader-accent'], theme.id).toBe('var(--accent)');
+      expect(vars['--preloader-accent-light'], theme.id).toBe('var(--accent-light)');
+      expect(vars['--preloader-title-end'], theme.id).toBe('var(--accent-light)');
+      for (const key of Object.keys(vars).filter(key => /^--(?:loader|preloader)-/.test(key))) {
+        expect(vars[key], `${theme.id}/${key}`).not.toMatch(/#(?:6366f1|818cf8|c7d2fe|e8e5f2|6c63e6|968fff)\b|rgba\(99,\s*102,\s*241/i);
+      }
+    }
+  });
+
   it.each([0, 50, 100])('keeps the original fixed CyberNotes control colors at intensity %s', intensity => {
     const vars = getThemeVars('cyber-dark', intensity);
     expect(vars['--switch-off-bg']).toBe('#5e6672');
