@@ -611,6 +611,8 @@
     "lockToastShowSettingsButtonDesc": "Shows a gear button that opens these settings",
     "lockToastAnimations": "Toast animations",
     "lockToastAnimationsDesc": "Animates the toast entrance and exit",
+    "lockToastHideFullscreen": "Hide toast in fullscreen",
+    "lockToastHideFullscreenDesc": "Skips the toast while a fullscreen window is in the foreground",
     "lockToastPreview": "Preview toast",
     "personalDictionarySpellCheckerWords": "Personal dictionary spell checker words",
     "intensity2": "Intensity",

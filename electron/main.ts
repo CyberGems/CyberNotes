@@ -1131,7 +1131,9 @@ const lockKeysWorker = new LockKeysWorker({
 });
 
 // One global watcher feeds both the Lock keys sound (scope=global) and the
-// Lock keys toast. It polls Caps/Num/Scroll and emits only real transitions.
+// Lock keys toast. It polls Caps/Num/Scroll and emits only real transitions;
+// it also tracks whether a fullscreen window is in the foreground.
+let foregroundFullscreen = false;
 const lockKeyWatcher = new LockKeyWatcher({
   spawnFn: (command, args, opts) => spawn(command, args, opts) as ChildProcessWithoutNullStreams,
   pollMs: 250,
@@ -1142,6 +1144,10 @@ const lockKeyWatcher = new LockKeyWatcher({
       }
       showLockKeyToast(change.key, change.active);
     }
+  },
+  onFullscreenChange: (fullscreen) => {
+    foregroundFullscreen = fullscreen;
+    if (fullscreen) hideToastWindow();
   },
 });
 
@@ -1156,7 +1162,10 @@ function syncLockKeyWatcher(): void {
   if (process.platform !== 'win32') return;
   const soundScope = queryGet("SELECT value FROM settings WHERE key = 'caps_lock_sound_scope'")?.value;
   if (soundScope === 'global' || isLockKeyToastConfigured()) lockKeyWatcher.start();
-  else lockKeyWatcher.stop();
+  else {
+    lockKeyWatcher.stop();
+    foregroundFullscreen = false;
+  }
 }
 
 function restoreWindow() {
@@ -2413,6 +2422,7 @@ function readLockKeyToastSettings() {
     caps_lock_toast_opacity: read('caps_lock_toast_opacity'),
     caps_lock_toast_show_settings_button: read('caps_lock_toast_show_settings_button'),
     caps_lock_toast_animations: read('caps_lock_toast_animations'),
+    caps_lock_toast_hide_fullscreen: read('caps_lock_toast_hide_fullscreen'),
   });
 }
 
@@ -2521,6 +2531,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
   const settings = readLockKeyToastSettings();
   if (!options.force) {
     if (!settings.enabled || !settings.keys.includes(key)) return;
+    if (settings.hideFullscreen && foregroundFullscreen) return;
     if (key === 'caps' && !active && Date.now() < suppressCapsOffToastUntil) return;
   }
   const display = settings.monitor === 'primary'
@@ -3665,6 +3676,7 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor',
   'caps_lock_toast_monitor', 'caps_lock_toast_duration_ms', 'caps_lock_toast_opacity',
   'caps_lock_toast_show_settings_button', 'caps_lock_toast_animations',
+  'caps_lock_toast_hide_fullscreen',
   'tabs_width_mode', 'note_list_group_by_date', 'note_list_view_mode',
   'note_list_collapsed_groups', 'note_list_floating_group_ready',
   'sticky_restore_on_startup', 'sticky_skip_taskbar', 'sticky_lock_action',
@@ -3853,7 +3865,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
   if (key === 'caps_lock_toast_opacity') {
     normalizedValue = String(parseToastOpacity(value));
   }
-  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations') {
+  if (key === 'caps_lock_toast_show_settings_button' || key === 'caps_lock_toast_animations' || key === 'caps_lock_toast_hide_fullscreen') {
     normalizedValue = String(parseBooleanSetting(value, true));
   }
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, normalizedValue]);
