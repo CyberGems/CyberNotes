@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeClippedTabScrollDelta } from './tabBarScroll';
+import { computeClippedTabScrollDelta, computeTabMarqueeDuration } from './tabBarScroll';
 
 describe('computeClippedTabScrollDelta', () => {
   it('returns 0 when the tab fits inside the strip within tolerance', () => {
@@ -28,5 +28,23 @@ describe('computeClippedTabScrollDelta', () => {
     expect(computeClippedTabScrollDelta({ left: 90, right: 260 }, strip)).toBe(0);
     expect(computeClippedTabScrollDelta({ left: 100, right: 100 }, strip)).toBe(0);
     expect(computeClippedTabScrollDelta({ left: 100, right: 200 }, { left: 10, right: 10 })).toBe(0);
+  });
+});
+
+describe('computeTabMarqueeDuration', () => {
+  it('keeps short titles at the minimum duration', () => {
+    expect(computeTabMarqueeDuration(0)).toBe(2.25);
+    expect(computeTabMarqueeDuration(10)).toBe(2.25);
+  });
+
+  it('scales with the travel distance while preserving the previous scroll speed', () => {
+    expect(computeTabMarqueeDuration(60)).toBeCloseTo(2.85, 5);
+    expect(computeTabMarqueeDuration(100)).toBeCloseTo(3.85, 5);
+    expect(computeTabMarqueeDuration(200)).toBeCloseTo(6.35, 5);
+  });
+
+  it('clamps negative and non-finite travel to the minimum duration', () => {
+    expect(computeTabMarqueeDuration(-20)).toBe(2.25);
+    expect(computeTabMarqueeDuration(Number.NaN)).toBe(2.25);
   });
 });
