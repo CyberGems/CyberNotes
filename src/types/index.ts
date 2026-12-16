@@ -224,6 +224,8 @@ declare global {
       onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll'; active: boolean }) => void) => () => void;
       onOpenSettings: (callback: (tab?: string, focus?: string) => void) => () => void;
       previewLockKeyToast: (key?: string, active?: boolean) => Promise<boolean>;
+      getToastTargetDisplay: () => Promise<{ displayId: string; anchor: string } | null>;
+      setLockToastAnchor: (anchor: string) => Promise<{ ok: boolean; displayId?: string; anchor?: string }>;
       onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
       onOpenTrayPin: (callback: () => void) => () => void;
       openTaskbarSettings: () => Promise<{ success: boolean; method: 'native' | 'uri' }>;

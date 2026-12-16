@@ -593,6 +593,7 @@
     "lockToastKeyNum": "Verr. Num",
     "lockToastKeyScroll": "Arrêt défil",
     "lockToastPosition": "Position à l'écran",
+    "lockToastPositionDesc": "Chaque écran mémorise son propre coin. Le sélecteur modifie l’écran principal ou celui sous le curseur, selon le réglage Écran.",
     "lockToastAnchorTopLeft": "Haut gauche",
     "lockToastAnchorTopCenter": "Haut centre",
     "lockToastAnchorTopRight": "Haut droite",

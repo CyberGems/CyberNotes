@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
     return () => ipcRenderer.removeListener('open-settings', listener);
   },
   previewLockKeyToast: (key?: string, active?: boolean) => ipcRenderer.invoke('toast:preview', key, active),
+  getToastTargetDisplay: () => ipcRenderer.invoke('toast:get-target-display'),
+  setLockToastAnchor: (anchor: string) => ipcRenderer.invoke('toast:set-anchor', anchor),
   onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => {
     const listener = (_e: any, opts?: { checkUpdates?: boolean }) => callback(opts);
     ipcRenderer.on('open-about', listener);

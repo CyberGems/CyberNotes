@@ -28,6 +28,8 @@ describe('settings search', () => {
       listDictionaryWords: vi.fn().mockResolvedValue({ ok: true, words: [] }),
       listAccessLog: vi.fn().mockResolvedValue({ ok: true, events: [] }), setSetting,
       previewLockKeyToast: vi.fn().mockResolvedValue(true),
+      getToastTargetDisplay: vi.fn().mockResolvedValue({ displayId: '1', anchor: 'top-right' }),
+      setLockToastAnchor: vi.fn().mockResolvedValue({ ok: true }),
       onSettingChanged: vi.fn((listener) => {
         settingListeners.add(listener);
         return () => settingListeners.delete(listener);
@@ -516,7 +518,7 @@ describe('settings search', () => {
     const topRight = anchors.find(button => button.getAttribute('aria-label') === 'Arriba derecha')!;
     expect(topRight.getAttribute('aria-pressed')).toBe('true');
     await act(async () => anchors[0].click());
-    expect(props.onLockToastChange).toHaveBeenLastCalledWith({ anchor: 'top-left' });
+    expect(window.cyberNotesAPI.setLockToastAnchor).toHaveBeenCalledWith('top-left');
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
     expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
@@ -539,6 +541,34 @@ describe('settings search', () => {
     await act(async () => preview.click());
     expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
     expect(props.onLockToastChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the anchor saved for the target monitor and falls back to the default anchor', async () => {
+    props.initialTab = 'lockKeys';
+    props.lockToast = {
+      ...DEFAULT_LOCK_TOAST_SETTINGS,
+      anchor: 'top-right',
+      anchors: { '2': 'bottom-left' },
+    };
+    (window.cyberNotesAPI.getToastTargetDisplay as ReturnType<typeof vi.fn>).mockResolvedValue({
+      displayId: '2',
+      anchor: 'bottom-left',
+    });
+    await render();
+    const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
+    const active = card.querySelector('.settings-anchor-cell.is-active');
+    expect(active?.getAttribute('aria-label')).toBe('Abajo izquierda');
+
+    // Another monitor without a saved corner uses the default anchor.
+    props.lockToast = { ...DEFAULT_LOCK_TOAST_SETTINGS, anchor: 'center-right' };
+    (window.cyberNotesAPI.getToastTargetDisplay as ReturnType<typeof vi.fn>).mockResolvedValue({
+      displayId: '9',
+      anchor: 'center-right',
+    });
+    props.lockToast = { ...props.lockToast, monitor: 'primary' };
+    await render();
+    const fallbackActive = container.querySelector('.settings-anchor-cell.is-active');
+    expect(fallbackActive?.getAttribute('aria-label')).toBe('Centro derecha');
   });
 
   it('finds the lock keys toast card from search', async () => {

@@ -659,6 +659,26 @@ export default function SettingsModal({
   const [highlightedSetting, setHighlightedSetting] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const searching = normalizeSettingsSearch(searchQuery).length > 0;
+  // Per-monitor anchor: the selector edits the monitor chosen by the toast
+  // monitor setting (primary or display under the cursor).
+  const [anchorTargetId, setAnchorTargetId] = useState<string | null>(null);
+  const refreshAnchorTarget = useCallback(async () => {
+    try {
+      const target = await window.cyberNotesAPI?.getToastTargetDisplay?.();
+      const id = target && typeof target.displayId === 'string' ? target.displayId : '';
+      setAnchorTargetId(id || null);
+    } catch {
+      setAnchorTargetId(null);
+    }
+  }, []);
+  useEffect(() => {
+    if (tab !== 'lockKeys' && !searching) return;
+    if (!lockToast.enabled) return;
+    void refreshAnchorTarget();
+  }, [tab, searching, lockToast.monitor, lockToast.enabled, refreshAnchorTarget]);
+  const effectiveToastAnchor = anchorTargetId && lockToast.anchors?.[anchorTargetId]
+    ? lockToast.anchors[anchorTargetId]
+    : lockToast.anchor;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const settingsContentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -2959,11 +2979,15 @@ export default function SettingsModal({
                             <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
                               {TRANSLATIONS[language].settings.lockToastPosition}
                             </span>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              {TRANSLATIONS[language].settings.lockToastPositionDesc}
+                            </span>
                           </SettingsOptionCopy>
                           <div
                             className="settings-anchor-grid"
                             role="group"
                             aria-label={TRANSLATIONS[language].settings.lockToastPosition}
+                            onPointerEnter={() => { void refreshAnchorTarget(); }}
                           >
                             {TOAST_ANCHOR_GRID.map((anchor, index) => {
                               if (!anchor) {
@@ -2979,7 +3003,7 @@ export default function SettingsModal({
                                 'bottom-center': TRANSLATIONS[language].settings.lockToastAnchorBottomCenter,
                                 'bottom-right': TRANSLATIONS[language].settings.lockToastAnchorBottomRight,
                               };
-                              const active = lockToast.anchor === anchor;
+                              const active = effectiveToastAnchor === anchor;
                               return (
                                 <button
                                   key={anchor}
@@ -2987,7 +3011,13 @@ export default function SettingsModal({
                                   className={`settings-anchor-cell${active ? ' is-active' : ''}`}
                                   aria-pressed={active}
                                   aria-label={anchorLabels[anchor]}
-                                  onClick={() => onLockToastChange?.({ anchor })}
+                                  onClick={() => {
+                                    if (window.cyberNotesAPI?.setLockToastAnchor) {
+                                      void window.cyberNotesAPI.setLockToastAnchor(anchor);
+                                    } else {
+                                      onLockToastChange?.({ anchor });
+                                    }
+                                  }}
                                 >
                                   <span className="settings-anchor-pin" aria-hidden="true" />
                                 </button>
