@@ -17,6 +17,7 @@ import {
   computeToastBounds,
   changedNotifiedLockKeys,
   diffLockKeyStates,
+  formatToastDisplayLabel,
   isPersistentToastDuration,
   isToastActive,
   isToastKeyEnabled,
@@ -89,6 +90,14 @@ describe('lock keys toast settings', () => {
     expect(parseToastOpacity('55')).toBe(55);
     expect(parseToastAnchor('center-left')).toBe('center-left');
     expect(parseToastAnchor('center-right')).toBe('center-right');
+  });
+
+  it('formats monitor labels from display names and device paths', () => {
+    expect(formatToastDisplayLabel('DELL U2415', 0)).toBe('DELL U2415');
+    expect(formatToastDisplayLabel('\\\\.\\DISPLAY2', 1)).toBe('Monitor 2');
+    expect(formatToastDisplayLabel('DISPLAY3', 2)).toBe('Monitor 3');
+    expect(formatToastDisplayLabel('', 1)).toBe('Monitor 2');
+    expect(formatToastDisplayLabel(null, 0)).toBe('Monitor 1');
   });
 
   it('parses, serializes and resolves per-monitor anchors with fallback', () => {

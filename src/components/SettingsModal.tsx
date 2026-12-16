@@ -662,13 +662,16 @@ export default function SettingsModal({
   // Per-monitor anchor: the selector edits the monitor chosen by the toast
   // monitor setting (primary or display under the cursor).
   const [anchorTargetId, setAnchorTargetId] = useState<string | null>(null);
+  const [anchorTargetLabel, setAnchorTargetLabel] = useState<string | null>(null);
   const refreshAnchorTarget = useCallback(async () => {
     try {
       const target = await window.cyberNotesAPI?.getToastTargetDisplay?.();
       const id = target && typeof target.displayId === 'string' ? target.displayId : '';
       setAnchorTargetId(id || null);
+      setAnchorTargetLabel(target && typeof target.label === 'string' && target.label.trim() ? target.label.trim() : null);
     } catch {
       setAnchorTargetId(null);
+      setAnchorTargetLabel(null);
     }
   }, []);
   useEffect(() => {
@@ -2982,6 +2985,11 @@ export default function SettingsModal({
                             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                               {TRANSLATIONS[language].settings.lockToastPositionDesc}
                             </span>
+                            {anchorTargetLabel && (
+                              <span className="settings-anchor-target" style={{ fontSize: 11, color: 'var(--accent-light)' }}>
+                                {fill(TRANSLATIONS[language].settings.lockToastPositionTarget, { monitor: anchorTargetLabel })}
+                              </span>
+                            )}
                           </SettingsOptionCopy>
                           <div
                             className="settings-anchor-grid"

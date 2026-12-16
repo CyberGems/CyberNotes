@@ -28,7 +28,7 @@ describe('settings search', () => {
       listDictionaryWords: vi.fn().mockResolvedValue({ ok: true, words: [] }),
       listAccessLog: vi.fn().mockResolvedValue({ ok: true, events: [] }), setSetting,
       previewLockKeyToast: vi.fn().mockResolvedValue(true),
-      getToastTargetDisplay: vi.fn().mockResolvedValue({ displayId: '1', anchor: 'top-right' }),
+      getToastTargetDisplay: vi.fn().mockResolvedValue({ displayId: '1', anchor: 'top-right', label: 'Monitor 1' }),
       setLockToastAnchor: vi.fn().mockResolvedValue({ ok: true }),
       onSettingChanged: vi.fn((listener) => {
         settingListeners.add(listener);
@@ -553,22 +553,26 @@ describe('settings search', () => {
     (window.cyberNotesAPI.getToastTargetDisplay as ReturnType<typeof vi.fn>).mockResolvedValue({
       displayId: '2',
       anchor: 'bottom-left',
+      label: 'Monitor 2',
     });
     await render();
     const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
     const active = card.querySelector('.settings-anchor-cell.is-active');
     expect(active?.getAttribute('aria-label')).toBe('Abajo izquierda');
+    expect(card.querySelector('.settings-anchor-target')?.textContent).toBe('Editando: Monitor 2');
 
     // Another monitor without a saved corner uses the default anchor.
     props.lockToast = { ...DEFAULT_LOCK_TOAST_SETTINGS, anchor: 'center-right' };
     (window.cyberNotesAPI.getToastTargetDisplay as ReturnType<typeof vi.fn>).mockResolvedValue({
       displayId: '9',
       anchor: 'center-right',
+      label: 'DELL U2415',
     });
     props.lockToast = { ...props.lockToast, monitor: 'primary' };
     await render();
     const fallbackActive = container.querySelector('.settings-anchor-cell.is-active');
     expect(fallbackActive?.getAttribute('aria-label')).toBe('Centro derecha');
+    expect(container.querySelector('.settings-anchor-target')?.textContent).toBe('Editando: DELL U2415');
   });
 
   it('finds the lock keys toast card from search', async () => {

@@ -594,6 +594,7 @@
     "lockToastKeyScroll": "Rollen",
     "lockToastPosition": "Position auf dem Bildschirm",
     "lockToastPositionDesc": "Jeder Monitor merkt sich seine eigene Ecke. Der Selektor bearbeitet den Hauptmonitor oder den Monitor unter dem Cursor, je nach Einstellung bei Monitor.",
+    "lockToastPositionTarget": "Bearbeitet: {monitor}",
     "lockToastAnchorTopLeft": "Oben links",
     "lockToastAnchorTopCenter": "Oben Mitte",
     "lockToastAnchorTopRight": "Oben rechts",
