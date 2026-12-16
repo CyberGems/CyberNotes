@@ -410,10 +410,9 @@
   },
   "settings": {
     "accent": "Couleur d’accent",
-    "accentDescription": "Choisissez un accent pour les thèmes CyberNotes et Clair.",
-    "accentGray": "Gris conserve son accent neutre. Votre choix est conservé pour les autres thèmes.",
+    "accentDescription": "Choisissez une couleur d’accent pour l’interface. S’applique à tous les thèmes.",
     "accentNames": {
-      "default": "Original",
+      "default": "Cyan",
       "indigo": "Indigo",
       "pink": "Rose",
       "green": "Vert",
@@ -422,7 +421,8 @@
       "blue": "Bleu",
       "red": "Rouge",
       "mint": "Menthe",
-      "amber": "Ambre"
+      "amber": "Ambre",
+      "silver": "Argent"
     },
     "tabs": {
       "general": "Général",
@@ -759,7 +759,7 @@
     },
     "themeDescriptions": {
       "cyber-dark": "Interface sombre avec une touche de couleur.",
-      "graphite": "Niveaux de gris raffinés, sans couleur.",
+      "graphite": "Niveaux de gris raffinés avec votre accent.",
       "light": "Interface claire avec une touche de couleur."
     },
     "fontNames": {

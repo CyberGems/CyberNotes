@@ -410,10 +410,9 @@
   },
   "settings": {
     "accent": "Accent color",
-    "accentDescription": "Choose an accent for the CyberNotes and Light themes.",
-    "accentGray": "Gray keeps its neutral accent. Your choice is preserved for the other themes.",
+    "accentDescription": "Choose an accent color for the interface. Applies to every theme.",
     "accentNames": {
-      "default": "Original",
+      "default": "Cyan",
       "indigo": "Indigo",
       "pink": "Pink",
       "green": "Green",
@@ -422,7 +421,8 @@
       "blue": "Blue",
       "red": "Red",
       "mint": "Mint",
-      "amber": "Amber"
+      "amber": "Amber",
+      "silver": "Silver"
     },
     "tabs": {
       "general": "General",
@@ -759,7 +759,7 @@
     },
     "themeDescriptions": {
       "cyber-dark": "Dark interface with a colour accent.",
-      "graphite": "Refined grayscale, no colour.",
+      "graphite": "Refined grayscale surfaces with your accent.",
       "light": "Light interface with a colour accent."
     },
     "fontNames": {

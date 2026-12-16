@@ -2160,7 +2160,7 @@ export default function SettingsModal({
               <div className="settings-accent-options" role="group" aria-label={TRANSLATIONS[language].settings.accent}>
                 {ACCENTS.map(option => (
                   <button type="button" key={option.id} className="settings-accent-option"
-                    aria-pressed={accent === option.id} disabled={currentTheme === 'graphite'}
+                    aria-pressed={accent === option.id}
                     onClick={() => onAccentChange?.(option.id)}>
                     <span className="settings-accent-swatch" style={{ background: option.color }} aria-hidden="true">
                       {accent === option.id && <Check size={14} />}
@@ -2169,7 +2169,6 @@ export default function SettingsModal({
                   </button>
                 ))}
               </div>
-              {currentTheme === 'graphite' && <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentGray}</p>}
             </div>
 
             <div className="settings-card">

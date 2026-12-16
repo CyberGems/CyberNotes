@@ -226,7 +226,7 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
           </div>
 
           <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em', margin: '0 0 4px' }}>
-            Cyber<span style={{ color: 'var(--accent)' }}>Notes</span>
+            Cyber<span style={{ color: 'var(--brand-accent, #00d4ff)' }}>Notes</span>
           </h1>
           <div style={{
             fontSize: 11, fontWeight: 700, color: 'var(--text-muted)',

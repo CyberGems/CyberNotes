@@ -410,10 +410,9 @@
   },
   "settings": {
     "accent": "Cor de destaque",
-    "accentDescription": "Escolha uma cor de destaque para os temas CyberNotes e Claro.",
-    "accentGray": "Cinza mantém o destaque neutro. Sua escolha é mantida para os outros temas.",
+    "accentDescription": "Escolha uma cor de destaque para a interface. Aplica-se a todos os temas.",
     "accentNames": {
-      "default": "Original",
+      "default": "Ciano",
       "indigo": "Índigo",
       "pink": "Rosa",
       "green": "Verde",
@@ -422,7 +421,8 @@
       "blue": "Azul",
       "red": "Vermelho",
       "mint": "Menta",
-      "amber": "Âmbar"
+      "amber": "Âmbar",
+      "silver": "Prata"
     },
     "tabs": {
       "general": "Geral",
@@ -759,7 +759,7 @@
     },
     "themeDescriptions": {
       "cyber-dark": "Interface escura com um realce de cor.",
-      "graphite": "Escala de cinza refinada, sem cor.",
+      "graphite": "Escala de cinza refinada com a sua cor de destaque.",
       "light": "Interface clara com um realce de cor."
     },
     "fontNames": {

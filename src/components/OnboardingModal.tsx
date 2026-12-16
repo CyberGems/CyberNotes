@@ -72,11 +72,14 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
           ))}
         </div><p>{TRANSLATIONS[language].onboarding.theWelcomeNotesWillBeCreatedInThis}</p></fieldset>
         <fieldset><legend>{TRANSLATIONS[language].onboarding.theme}</legend><div className="onboarding-themes">
-          {THEMES.map(item => <button type="button" key={item.id} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)}>
-            <span className="settings-theme-preview" aria-hidden="true" style={{ background: item.vars['--bg-app'], borderColor: item.vars['--border'], color: item.vars['--accent'] }}>
-              <i style={{ background: item.vars['--bg-surface'] }} /><i /><i />
-            </span><span>{(TRANSLATIONS[language].settings.themeNames as Record<string, string>)[item.id] || item.name}</span>
-          </button>)}
+          {THEMES.map(item => {
+            const palette = getThemeVars(item.id, colorIntensity, accent);
+            return <button type="button" key={item.id} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)}>
+              <span className="settings-theme-preview" aria-hidden="true" style={{ background: palette['--bg-app'], borderColor: palette['--border'], color: palette['--accent'] }}>
+                <i style={{ background: palette['--bg-surface'] }} /><i /><i />
+              </span><span>{(TRANSLATIONS[language].settings.themeNames as Record<string, string>)[item.id] || item.name}</span>
+            </button>;
+          })}
         </div></fieldset>
         <label className="onboarding-name"><span>{TRANSLATIONS[language].onboarding.yourNameOptional}</span>
           <input className="input" value={name} placeholder={TRANSLATIONS[language].onboarding.user} aria-describedby="onboarding-name-help" maxLength={80} onChange={event => setName(event.target.value)} onContextMenu={nameInputMenu.onContextMenu} autoComplete="name" />

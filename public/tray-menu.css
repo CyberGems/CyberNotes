@@ -41,11 +41,11 @@ html, body {
   overflow: hidden;
   border-radius: 16px;
   background: linear-gradient(165deg, #23232e 0%, #1a1a24 60%, #17171f 100%);
-  border: 1px solid rgba(108, 99, 230, 0.28);
+  border: 1px solid color-mix(in srgb, var(--accent, #00d4ff) 28%, transparent);
   box-shadow:
     0 10px 32px rgba(0, 0, 0, 0.55),
     0 1px 4px rgba(0, 0, 0, 0.3),
-    0 0 24px rgba(108, 99, 230, 0.12);
+    0 0 24px color-mix(in srgb, var(--accent-glow, rgba(0, 212, 255, 0.22)) 55%, transparent);
   -webkit-app-region: no-drag;
 }
 
@@ -216,7 +216,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #b3adff;
+  color: var(--brand-accent, #00d4ff);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -227,20 +227,20 @@ html, body {
   width: 18px;
   height: 18px;
   display: block;
-  filter: drop-shadow(0 0 4px rgba(150, 143, 255, 0.45));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brand-accent, #00d4ff) 45%, transparent));
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 .head-brand:hover .brand-logo {
   transform: scale(1.15);
-  filter: drop-shadow(0 0 7px rgba(150, 143, 255, 0.7));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--brand-accent, #00d4ff) 70%, transparent));
 }
 
 /* Glow sutil en todos los iconos del menú (estilo familia, tenue). */
 .icon svg {
-  filter: drop-shadow(0 0 3px rgba(150, 143, 255, 0.35));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent-light, #70e7ff) 35%, transparent));
 }
 .icon img.app-icon {
-  filter: drop-shadow(0 0 3px rgba(150, 143, 255, 0.3));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent-light, #70e7ff) 30%, transparent));
 }
 .item.donate .icon svg,
 .item.danger .icon svg {
@@ -253,11 +253,11 @@ html, body {
   display: block;
   flex-shrink: 0;
   opacity: 1;
-  filter: drop-shadow(0 0 5px rgba(108, 99, 230, 0.65));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-accent, #00d4ff) 65%, transparent));
   transition: filter 0.12s ease;
 }
 .head:hover .head-icon {
-  filter: drop-shadow(0 0 8px rgba(150, 143, 255, 0.8));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--brand-accent, #00d4ff) 80%, transparent));
 }
 
 .divider {
@@ -307,7 +307,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #968fff;
+  color: var(--accent-light, #70e7ff);
 }
 .item:hover .icon,
 .item.is-flyout-open .icon { color: #ffffff; }
@@ -399,19 +399,19 @@ html, body {
 /* Acción final tipo pastilla (ver todas). */
 .item.pill-action {
   justify-content: center;
-  border: 1px solid rgba(108, 99, 230, 0.45);
-  background: rgba(108, 99, 230, 0.1);
+  border: 1px solid color-mix(in srgb, var(--accent, #00d4ff) 45%, transparent);
+  background: var(--accent-dim, rgba(0, 212, 255, 0.14));
   border-radius: 10px;
   margin: 2px 0;
-  color: #b3adff;
+  color: var(--accent-light, #70e7ff);
   font-weight: 600;
 }
 .item.pill-action:hover {
-  background: rgba(108, 99, 230, 0.18);
-  border-color: rgba(108, 99, 230, 0.65);
+  background: var(--bg-active, rgba(0, 212, 255, 0.18));
+  border-color: color-mix(in srgb, var(--accent, #00d4ff) 65%, transparent);
   color: #ffffff;
 }
-.item.pill-action .icon { color: #b3adff; }
+.item.pill-action .icon { color: var(--accent-light, #70e7ff); }
 .item.pill-action:hover .icon { color: #ffffff; }
 
 
@@ -448,10 +448,13 @@ html, body {
   .item:hover .shortcut, .item:hover .sub-desc, .item:hover .trailing-icon, .item.is-flyout-open .trailing-icon {
     color: var(--text-primary);
   }
-  .icon, .head-brand, .item.pill-action, .item.pill-action .icon,
+  .icon, .item.pill-action, .item.pill-action .icon,
   .item:not(.danger):not(.donate):hover .icon,
   .item:not(.danger):not(.donate).is-flyout-open .icon {
     color: var(--accent-light);
+  }
+  .head-brand {
+    color: var(--brand-accent, #00d4ff);
   }
   .item.danger .icon, .item.danger:hover .icon { color: var(--danger); }
   .item.donate .icon, .item.donate:hover .icon {
@@ -474,9 +477,4 @@ html, body {
   .item.pill-action:hover { background: var(--bg-active); }
   .icon svg, .icon img.app-icon, .brand-logo, .head-brand:hover .brand-logo,
   .head-icon, .head:hover .head-icon { filter: none; }
-}
-
-:root[data-theme="graphite"] {
-  .head-icon, .head:hover .head-icon, .brand-logo, .head-brand:hover .brand-logo,
-  .icon img.app-icon { filter: grayscale(1); }
 }
