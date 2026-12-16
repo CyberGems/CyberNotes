@@ -107,6 +107,7 @@ export const THEMES: ThemeColors[] = [
       '--pulse-1': '#6477d9',
       '--pulse-2': '#8c70d8',
       '--pulse-3': '#7064d8',
+      '--brand-accent': '#00d4ff',
     },
   },
   {
@@ -141,7 +142,7 @@ export const THEMES: ThemeColors[] = [
       '--text-secondary': '#c7c7c7',
       '--text-muted': '#a0a0a0',
       '--text-accent': '#c7c7c7',
-      '--text-on-accent': '#000000',
+      '--text-on-accent': '#ffffff',
       '--scrollbar-track': '#121212',
       '--scrollbar-thumb': '#484848',
       '--bg-sidebar-glass': 'rgba(18,18,18,0.85)',
@@ -188,7 +189,7 @@ export const THEMES: ThemeColors[] = [
       '--loader-edge': '#141414',
       '--loader-title-start': '#f2f2f2',
       '--loader-track': 'rgba(255,255,255,0.12)',
-      '--loader-icon-filter': 'grayscale(1)',
+      '--loader-icon-filter': 'grayscale(0)',
       '--loader-ring-track': 'rgba(255,255,255,0.12)',
       '--preloader-accent': 'var(--accent)',
       '--preloader-accent-light': 'var(--accent-light)',
@@ -204,6 +205,7 @@ export const THEMES: ThemeColors[] = [
       '--pulse-1': '#8a8a8a',
       '--pulse-2': '#a0a0a0',
       '--pulse-3': '#909090',
+      '--brand-accent': '#00d4ff',
     },
   },
   {
@@ -299,6 +301,7 @@ export const THEMES: ThemeColors[] = [
       '--pulse-1': '#5a8a8a',
       '--pulse-2': '#8a6a8a',
       '--pulse-3': '#7a5a9a',
+      '--brand-accent': '#007a99',
     },
   },
 ];
@@ -314,6 +317,7 @@ export const ACCENTS = [
   { id: 'red', color: '#ff5c6c' },
   { id: 'mint', color: '#45e0c0' },
   { id: 'amber', color: '#ffd866' },
+  { id: 'silver', color: '#a8a8a8' },
 ] as const;
 export type AccentId = typeof ACCENTS[number]['id'];
 export function normalizeAccentId(value: unknown): AccentId {
@@ -376,7 +380,7 @@ function parseRgba(rgba: string) {
 function scaleColor(value: string, multiplier: number): string {
   if (/^#[0-9a-fA-F]{6}$/.test(value)) {
     const hsl = hexToHsl(value);
-    const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+    const newS = hsl.s === 0 ? 0 : Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
     return hslToHex(hsl.h, newS, hsl.l);
   }
   if (value.startsWith('rgba')) {
@@ -384,7 +388,7 @@ function scaleColor(value: string, multiplier: number): string {
     if (!p) return value;
     const hex = `#${p.r.toString(16).padStart(2, '0')}${p.g.toString(16).padStart(2, '0')}${p.b.toString(16).padStart(2, '0')}`;
     const hsl = hexToHsl(hex);
-    const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+    const newS = hsl.s === 0 ? 0 : Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
     const newHex = hslToHex(hsl.h, newS, hsl.l);
     return `rgba(${parseInt(newHex.slice(1, 3), 16)},${parseInt(newHex.slice(3, 5), 16)},${parseInt(newHex.slice(5, 7), 16)},${p.a})`;
   }
@@ -418,9 +422,13 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
   const palette = { ...theme.vars };
   const accent = ACCENTS.find(item => item.id === normalizeAccentId(accentId))!;
-  if (accent.id !== 'indigo' && theme.id !== 'graphite') {
+  if (!((accent.id === 'indigo' && theme.id !== 'graphite') || (accent.id === 'silver' && theme.id === 'graphite'))) {
     const { h, s } = hexToHsl(accent.color);
-    const ink = hslToHex(h, s, theme.colorScheme === 'light' ? 32 : 72);
+    const ink = theme.colorScheme === 'light'
+      ? hslToHex(h, s, 32)
+      : accent.id === 'indigo'
+        ? '#968fff'
+        : hslToHex(h, s, 72);
     const base = theme.colorScheme === 'light' ? ink : accent.color;
     const rgb = [1, 3, 5].map(index => parseInt(base.slice(index, index + 2), 16)).join(',');
     Object.assign(palette, {
@@ -434,12 +442,10 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
   const mult = 0.35 + (intensity / 100) * 1.3;
   const vars = Object.fromEntries(Object.entries(palette).map(([key, value]) => [
     // These controls used fixed colors before themes were consolidated.
-    key, isColorfulTheme(theme.id) && !/^--(?:switch-|danger|loader-|preloader-)/.test(key) ? scaleColor(value, mult) : value,
+    key, isColorfulTheme(theme.id) && !/^--(?:switch-|danger|loader-|preloader-|brand-)/.test(key) ? scaleColor(value, mult) : value,
   ]));
-  if (isColorfulTheme(theme.id) || theme.id === 'light') {
-    vars['--primary-fill'] = withReadableWhiteText(vars['--accent']);
-    vars['--primary-fill-hover'] = withReadableWhiteText(vars['--accent-light']);
-  }
+  vars['--primary-fill'] = withReadableWhiteText(vars['--accent']);
+  vars['--primary-fill-hover'] = withReadableWhiteText(vars['--accent-light']);
   return vars;
 }
 

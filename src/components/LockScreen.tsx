@@ -412,7 +412,7 @@ export default function LockScreen({
               fontWeight: 700,
               letterSpacing: -0.5,
               margin: 0,
-              background: 'linear-gradient(135deg, var(--text-primary) 35%, var(--accent-light) 100%)',
+              background: 'linear-gradient(135deg, var(--text-primary) 35%, var(--brand-accent, #00d4ff) 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>

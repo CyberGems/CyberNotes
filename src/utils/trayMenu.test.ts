@@ -35,6 +35,16 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
     expect(document.querySelector('#flyoutHelp.is-open')).toBeTruthy();
     expect(document.documentElement.style.colorScheme).toBe('dark');
     expect(document.documentElement.style.getPropertyValue('--bg-modal')).toBe('#1e1e1e');
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#00d4ff');
+    expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
+
+    receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite', 50, 'pink') });
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#ff2d78');
+    expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
+
+    receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite', 50, 'silver') });
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#a8a8a8');
+    expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
     open(lang === 'es' ? 'Más de CyberGems' : 'More from CyberGems');
     expect(document.querySelector('#flyoutSuite.is-open')).toBeTruthy();
     expect(document.querySelector('#flyoutHelp.is-open')).toBeFalsy();

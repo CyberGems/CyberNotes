@@ -98,21 +98,25 @@ describe('settings search', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
-  it('selects an accent and disables the choices only in Gray', async () => {
+  it('selects accents including Cyan first and Silver last, staying enabled in Gray', async () => {
     props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'mint';
     await render();
     const choices = [...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')];
-    expect(choices).toHaveLength(10);
+    expect(choices).toHaveLength(11);
+    expect(choices[0].textContent).toContain('Cian');
     expect(choices[8].getAttribute('aria-pressed')).toBe('true');
+    expect(choices[10].textContent).toContain('Plata');
     await act(async () => choices[1].click());
     expect(props.onAccentChange).toHaveBeenCalledWith('indigo');
     expect(choices[9].textContent).toContain('Ámbar');
     await act(async () => choices[9].click());
     expect(props.onAccentChange).toHaveBeenLastCalledWith('amber');
+    await act(async () => choices[10].click());
+    expect(props.onAccentChange).toHaveBeenLastCalledWith('silver');
     props.currentTheme = 'light'; await render();
-    expect(container.querySelector<HTMLButtonElement>('.settings-accent-option')!.disabled).toBe(false);
+    expect([...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')].every(button => !button.disabled)).toBe(true);
     props.currentTheme = 'graphite'; await render();
-    expect([...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')].every(button => button.disabled)).toBe(true);
+    expect([...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')].every(button => !button.disabled)).toBe(true);
   });
 
   it.each(['es', 'en'] as const)('lists only the three suite themes in appearance (%s)', async language => {
@@ -138,7 +142,7 @@ describe('settings search', () => {
     expect(cards.map(card => card.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
     expect(cards.map(card => card.tabIndex)).toEqual([0, -1, -1]);
     expect(cards.every(card => card.querySelectorAll('.settings-theme-preview i').length === 3)).toBe(true);
-    expect(cards[1].querySelector('.settings-theme-desc')?.textContent).toBe(language === 'es' ? 'Escala de grises sobria, sin color.' : 'Refined grayscale, no colour.');
+    expect(cards[1].querySelector('.settings-theme-desc')?.textContent).toBe(language === 'es' ? 'Escala de grises sobria con tu color de acento.' : 'Refined grayscale surfaces with your accent.');
     for (const card of cards) {
       expect(document.getElementById(card.getAttribute('aria-describedby')!)?.textContent).toBeTruthy();
       await act(async () => card.click());

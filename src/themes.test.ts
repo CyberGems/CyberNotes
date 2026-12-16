@@ -23,12 +23,12 @@ describe('suite themes', () => {
     expect(normalizeThemeId(id)).toBe(id);
   });
 
-  it.each([0, 50, 100])('keeps Gray neutral at color intensity %s', intensity => {
-    applyThemeVars('graphite', intensity);
+  it.each([0, 50, 100])('keeps Gray neutral with Silver at color intensity %s', intensity => {
+    applyThemeVars('graphite', intensity, 'silver');
     const vars = THEMES.find(theme => theme.id === 'graphite')!.vars;
     for (const key of Object.keys(vars)) {
-      // --danger es la excepción deliberada: rojo apagado sobre el gris.
-      if (key.startsWith('--danger')) continue;
+      // --danger and --brand-accent are the deliberate exceptions over monochrome Gray.
+      if (key.startsWith('--danger') || key === '--brand-accent') continue;
       const value = document.documentElement.style.getPropertyValue(key);
       if (/^#[0-9a-f]{6}$/i.test(value)) {
         expect(value.slice(1, 3), key).toBe(value.slice(3, 5));
@@ -39,6 +39,7 @@ describe('suite themes', () => {
         expect(channels[1], key).toBe(channels[2]);
       }
     }
+    expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
     expect(getPreviewColor('graphite', intensity)).toBe('#a8a8a8');
     expect(vars['--danger']).toBe('#d97777');
     expect(vars['--danger-rgb']).toBe('217,119,119');
@@ -123,9 +124,11 @@ describe('suite themes', () => {
 });
 
 describe('accent palettes', () => {
-  it('uses Cyan by default and keeps the former original in the second slot', () => {
+  it('uses Cyan by default, keeps Indigo second, and offers Silver last', () => {
+    expect(ACCENTS).toHaveLength(11);
     expect(ACCENTS[0]).toEqual({ id: 'default', color: '#00d4ff' });
     expect(ACCENTS[1]).toEqual({ id: 'indigo', color: '#6c63e6' });
+    expect(ACCENTS[ACCENTS.length - 1]).toEqual({ id: 'silver', color: '#a8a8a8' });
     expect(normalizeAccentId('cyan')).toBe('default');
     expect(getThemeVars('cyber-dark')['--accent']).toBe(getThemeVars('cyber-dark', 50, 'cyan')['--accent']);
     expect(getThemeVars('cyber-dark', 50, 'indigo')['--accent']).toBe('#6e65e6');
@@ -136,9 +139,19 @@ describe('accent palettes', () => {
       expect(getThemeVars('cyber-dark', 50, value)).toEqual(getThemeVars('cyber-dark'));
     }
   });
-  it('preserves neutral Gray and restores the original palette', () => {
+  it('applies chromatic accents on Gray while preserving neutral surfaces and Silver monochrome', () => {
+    const silverGray = getThemeVars('graphite', 50, 'silver');
+    expect(silverGray['--accent']).toBe('#a8a8a8');
+    expect(silverGray['--text-accent']).toBe('#c7c7c7');
     for (const accent of ACCENTS) {
-      expect(getThemeVars('graphite', 50, accent.id)).toEqual(getThemeVars('graphite'));
+      const grayVars = getThemeVars('graphite', 50, accent.id);
+      expect(grayVars['--bg-app']).toBe('#1a1a1a');
+      expect(grayVars['--bg-sidebar']).toBe('#121212');
+      expect(grayVars['--bg-surface']).toBe('#242424');
+      expect(grayVars['--border']).toBe('#484848');
+      if (accent.id !== 'silver') {
+        expect(grayVars['--accent']).toBe(accent.color);
+      }
       for (const theme of THEMES) {
         applyThemeVars(theme.id, 50, accent.id);
         applyThemeVars(theme.id, 50, 'default');
@@ -146,15 +159,23 @@ describe('accent palettes', () => {
       }
     }
   });
-  it('adapts each accent to both colored themes with readable primary buttons', () => {
+  it('adapts every accent across all three themes with readable buttons, constant branding, and neutral Silver', () => {
     const luminance = (hex: string) => [1, 3, 5].map(i => {
       const c = parseInt(hex.slice(i, i + 2), 16) / 255;
       return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
     }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
-    for (const theme of ['cyber-dark', 'light']) for (const accent of ACCENTS) for (const intensity of [0, 50, 100]) {
+    for (const theme of ['cyber-dark', 'graphite', 'light']) for (const accent of ACCENTS) for (const intensity of [0, 50, 100]) {
       const vars = getThemeVars(theme, intensity, accent.id);
       if (accent.id !== 'default') expect(vars['--accent']).not.toBe(getThemeVars(theme, intensity)['--accent']);
       expect(vars['--bg-app']).toBe(getThemeVars(theme, intensity)['--bg-app']);
+      expect(vars['--brand-accent']).toBe(theme === 'light' ? '#007a99' : '#00d4ff');
+      if (accent.id === 'silver') {
+        for (const key of ['--accent', '--accent-light', '--primary-fill', '--primary-fill-hover']) {
+          const hex = vars[key];
+          expect(hex.slice(1, 3), `${theme}/${key}`).toBe(hex.slice(3, 5));
+          expect(hex.slice(3, 5), `${theme}/${key}`).toBe(hex.slice(5, 7));
+        }
+      }
       for (const key of ['--primary-fill', '--primary-fill-hover']) {
         expect(1.05 / (luminance(vars[key]) + .05), `${theme}/${accent.id}/${key}`).toBeGreaterThanOrEqual(4.5);
       }

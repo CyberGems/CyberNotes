@@ -410,10 +410,9 @@
   },
   "settings": {
     "accent": "Akzentfarbe",
-    "accentDescription": "Wähle einen Akzent für die Designs CyberNotes und Hell.",
-    "accentGray": "Grau behält seinen neutralen Akzent. Deine Auswahl bleibt für die anderen Designs gespeichert.",
+    "accentDescription": "Wähle eine Akzentfarbe für die Oberfläche. Gilt für alle Designs.",
     "accentNames": {
-      "default": "Original",
+      "default": "Cyan",
       "indigo": "Indigo",
       "pink": "Rosa",
       "green": "Grün",
@@ -422,7 +421,8 @@
       "blue": "Blau",
       "red": "Rot",
       "mint": "Mint",
-      "amber": "Bernstein"
+      "amber": "Bernstein",
+      "silver": "Silber"
     },
     "tabs": {
       "general": "Allgemein",
@@ -759,7 +759,7 @@
     },
     "themeDescriptions": {
       "cyber-dark": "Dunkle Oberfläche mit Farbakzent.",
-      "graphite": "Feine Graustufen, ganz ohne Farbe.",
+      "graphite": "Feine Graustufen-Oberflächen mit deinem Akzent.",
       "light": "Helle Oberfläche mit Farbakzent."
     },
     "fontNames": {
