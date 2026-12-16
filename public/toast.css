@@ -124,7 +124,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-right: 22px;
+  padding-right: 48px;
 }
 
 .title {
@@ -168,7 +168,7 @@ html, body {
 .settings-btn {
   position: absolute;
   top: 10px;
-  right: 10px;
+  right: 42px;
   width: 28px;
   height: 28px;
   display: inline-flex;
@@ -198,10 +198,20 @@ html, body {
 
 .settings-btn[hidden] { display: none; }
 
-/* Persistent toasts show a close button next to the settings gear. */
-.card.has-close .copy { padding-right: 48px; }
-.card.has-close .settings-btn { right: 42px; }
-.card.has-close .settings-btn.close-btn { right: 10px; }
+/* The close button sits right of the settings gear. Timed toasts fade it in on
+   hover; persistent toasts keep it visible. */
+.settings-btn.close-btn {
+  right: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card.has-close .settings-btn.close-btn,
+.card:hover .settings-btn.close-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transition: background 140ms ease, color 140ms ease, opacity 140ms ease;
+}
 
 .settings-btn svg {
   width: 15px;
