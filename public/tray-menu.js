@@ -332,7 +332,7 @@ function renderHelpFlyout() {
   const group = document.createElement('div');
   group.className = 'group';
   group.append(
-    makeItem({ action: 'help-star', icon: 'star', label: t('star'), inFlyout: true }),
+    makeItem({ action: 'help-star', icon: 'star', label: (currentState && currentState.starLabel) || t('star'), inFlyout: true }),
     makeSeparator(),
     makeItem({ action: 'help-pin', icon: 'pin', label: help.pinLabel || t('pin'), inFlyout: true }),
     makeItem({ action: 'help-set-password', icon: 'key', label: help.setPasswordLabel || t('setPassword'), inFlyout: true }),

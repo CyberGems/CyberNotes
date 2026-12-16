@@ -1901,6 +1901,7 @@ function buildTrayMenuState() {
     lockLabel: trayText.main.lock,
     settingsLabel: trayText.main.settings,
     aboutLabel: trayText.main.aboutCyberNotes,
+    starLabel: trayText.titleBar.starOnGitHub,
     exitLabel: trayText.main.exit,
     shortcut: activeHotkey,
     stickyShortcut: getActiveStickyToggleHotkey(),
