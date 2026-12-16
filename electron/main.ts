@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
+import { computeToastBounds, formatToastDisplayLabel, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2538,6 +2538,11 @@ function getToastTargetDisplay(monitor: ToastMonitor) {
     : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 }
 
+function getToastDisplayLabel(display: ReturnType<typeof screen.getPrimaryDisplay>): string {
+  const index = screen.getAllDisplays().findIndex(item => item.id === display.id);
+  return formatToastDisplayLabel(display.label, index);
+}
+
 function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: boolean; durationMs?: number } = {}): void {
   if (!options.force) cancelToastPreview();
   const settings = readLockKeyToastSettings();
@@ -2672,6 +2677,7 @@ ipcMain.handle('toast:get-target-display', () => {
   return {
     displayId: String(display.id),
     anchor: resolveToastAnchor(settings.anchors, settings.anchor, display.id),
+    label: getToastDisplayLabel(display),
   };
 });
 

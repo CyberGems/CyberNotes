@@ -594,6 +594,7 @@
     "lockToastKeyScroll": "Bloc Scorr",
     "lockToastPosition": "Posizione sullo schermo",
     "lockToastPositionDesc": "Ogni monitor ricorda il proprio angolo. Il selettore modifica il monitor principale o quello sotto il cursore, in base all’impostazione Schermo.",
+    "lockToastPositionTarget": "Modifica: {monitor}",
     "lockToastAnchorTopLeft": "In alto a sinistra",
     "lockToastAnchorTopCenter": "In alto al centro",
     "lockToastAnchorTopRight": "In alto a destra",

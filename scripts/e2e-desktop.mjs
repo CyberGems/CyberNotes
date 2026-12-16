@@ -693,6 +693,12 @@ async function verifyLockToast(dataDir) {
       await toastCard.locator('.settings-anchor-cell.is-active').count() === 1,
       'Expected exactly one active toast anchor',
     );
+    const anchorTarget = toastCard.locator('.settings-anchor-target');
+    await anchorTarget.waitFor({ state: 'visible', timeout: 10_000 });
+    assert(
+      (await anchorTarget.textContent() || '').startsWith('Editing: '),
+      `Expected the settings card to name the target monitor, got ${JSON.stringify(await anchorTarget.textContent())}`,
+    );
 
     // Choosing a corner saves it for the target monitor only.
     await toastCard.locator('.settings-anchor-cell[aria-label="Bottom left"]').click();

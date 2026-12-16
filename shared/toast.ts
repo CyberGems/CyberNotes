@@ -174,6 +174,18 @@ export function resolveToastAnchor(
   return parseToastAnchorMap(anchors)[String(displayId)] ?? safeFallback;
 }
 
+/** Human-readable monitor name for the settings card. */
+export function formatToastDisplayLabel(label: unknown, index: number): string {
+  const raw = typeof label === 'string' ? label.trim() : '';
+  if (raw) {
+    const match = /^(?:\\\\\.\\)?DISPLAY(\d+)$/i.exec(raw);
+    if (match) return `Monitor ${match[1]}`;
+    return raw;
+  }
+  const position = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0;
+  return `Monitor ${position + 1}`;
+}
+
 export function parseToastMonitor(value: unknown): ToastMonitor {
   return value === 'primary' || value === 'cursor' ? value : DEFAULT_TOAST_MONITOR;
 }
