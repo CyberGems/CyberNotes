@@ -2749,6 +2749,24 @@ ipcMain.handle('toast:get-target-display', () => {
   };
 });
 
+// Brief forced toast at the configured position so the user sees where it
+// lands after changing the corner or the target monitor, even when the
+// configured duration is persistent.
+function previewToastAtCurrentPosition(): void {
+  const settings = readLockKeyToastSettings();
+  cancelToastPreview();
+  const previewKey = settings.keys[0] ?? 'caps';
+  const previewDuration = settings.durationMs === TOAST_DURATION_PERSISTENT_MS
+    ? TOAST_ANCHOR_PREVIEW_MS
+    : Math.min(settings.durationMs, TOAST_ANCHOR_PREVIEW_MS);
+  showLockKeyToast(previewKey, true, { force: true, durationMs: previewDuration });
+}
+
+ipcMain.handle('toast:preview-position', () => {
+  previewToastAtCurrentPosition();
+  return true;
+});
+
 ipcMain.handle('toast:set-anchor', (_e: any, anchor: unknown) => {
   const safeAnchor = parseToastAnchor(anchor);
   const settings = readLockKeyToastSettings();
@@ -2757,14 +2775,7 @@ ipcMain.handle('toast:set-anchor', (_e: any, anchor: unknown) => {
   const value = serializeToastAnchorMap(nextAnchors);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['caps_lock_toast_anchors', value]);
   broadcastSettingChanged('caps_lock_toast_anchors', value);
-  // Show a short toast at the newly chosen corner so the location is visible
-  // immediately, even when the configured duration is persistent.
-  cancelToastPreview();
-  const previewKey = settings.keys[0] ?? 'caps';
-  const previewDuration = settings.durationMs === TOAST_DURATION_PERSISTENT_MS
-    ? TOAST_ANCHOR_PREVIEW_MS
-    : Math.min(settings.durationMs, TOAST_ANCHOR_PREVIEW_MS);
-  showLockKeyToast(previewKey, true, { force: true, durationMs: previewDuration });
+  previewToastAtCurrentPosition();
   return { ok: true, displayId: String(display.id), anchor: safeAnchor };
 });
 

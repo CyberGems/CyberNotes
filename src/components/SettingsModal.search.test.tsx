@@ -604,6 +604,44 @@ describe('settings search', () => {
     expect(audio.playSynthSound).toHaveBeenCalledTimes(2);
   });
 
+  it('plays the preset sound when the sound switch is turned on, not when muting', async () => {
+    props.initialTab = 'lockKeys';
+    props.capsLockSoundEnabled = false;
+    props.capsLockSound = 'mechanical-click';
+    props.onCapsLockSoundEnabledChange = vi.fn();
+    await render();
+    const mutedSound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
+    const enableRow = mutedSound.querySelector<HTMLElement>('label.settings-option-row')!;
+    await act(async () => enableRow.click());
+    expect(props.onCapsLockSoundEnabledChange).toHaveBeenCalledWith(true);
+    expect(audio.playSynthSound).toHaveBeenCalledTimes(1);
+    expect(audio.playSynthSound).toHaveBeenCalledWith('mechanical-click');
+
+    audio.playSynthSound.mockReset();
+    props.capsLockSoundEnabled = true;
+    await render();
+    const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
+    const disableRow = sound.querySelector<HTMLElement>('label.settings-option-row')!;
+    await act(async () => disableRow.click());
+    expect(props.onCapsLockSoundEnabledChange).toHaveBeenLastCalledWith(false);
+    expect(audio.playSynthSound).not.toHaveBeenCalled();
+  });
+
+  it('changes the toast monitor from the toast card', async () => {
+    props.initialTab = 'lockKeys';
+    props.onLockToastChange = vi.fn();
+    await render();
+    const card = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
+    const monitorTrigger = card.querySelector<HTMLButtonElement>('button[role="combobox"][aria-label^="Monitor"]')!;
+    expect(monitorTrigger).not.toBeNull();
+    await act(async () => monitorTrigger.click());
+    const primaryOption = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find(option => option.textContent?.includes('Monitor principal'))!;
+    expect(primaryOption).toBeTruthy();
+    await act(async () => primaryOption.click());
+    expect(props.onLockToastChange).toHaveBeenCalledWith({ monitor: 'primary' });
+  });
+
   it('toggles the lock keys sound section off and hides its controls', async () => {
     props.initialTab = 'lockKeys';
     props.onCapsLockSoundEnabledChange = vi.fn();

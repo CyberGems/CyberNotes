@@ -3201,7 +3201,12 @@ export default function SettingsModal({
                     <label
                       className="settings-option-row"
                       style={{ cursor: 'pointer' }}
-                      onClick={() => onCapsLockSoundEnabledChange?.(!capsLockSoundEnabled)}
+                      onClick={() => {
+                        const next = !capsLockSoundEnabled;
+                        onCapsLockSoundEnabledChange?.(next);
+                        // Confirmation sound so turning the switch on is audible right away.
+                        if (next) playSynthSound(soundPreset);
+                      }}
                     >
                       <SettingsOptionCopy icon={<Volume2 />}>
                         <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
