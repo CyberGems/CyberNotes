@@ -118,6 +118,7 @@ html, body {
 }
 
 .icon-tile[data-key="scroll"] .icon-glyph { font-size: 21px; }
+.icon-tile[data-key="insert"] .icon-glyph { font-size: 16px; letter-spacing: 0; }
 
 .copy {
   flex: 1 1 auto;

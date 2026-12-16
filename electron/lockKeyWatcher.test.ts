@@ -34,6 +34,9 @@ describe('lock key watcher', () => {
     expect(script).toContain("IsKeyLocked('CapsLock')");
     expect(script).toContain("IsKeyLocked('NumLock')");
     expect(script).toContain("IsKeyLocked('Scroll')");
+    // Windows has no system-wide Insert lock state; polling it throws in
+    // IsKeyLocked and would break the watcher, so Insert is app-level.
+    expect(script).not.toContain("IsKeyLocked('Insert')");
     expect(script).toContain('LOCK $caps $num $scroll');
     expect(script).toContain('GetForegroundWindow');
     expect(script).toContain('FULLSCREEN 1');

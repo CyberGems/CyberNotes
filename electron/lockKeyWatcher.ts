@@ -8,12 +8,14 @@ export type SpawnLike = (
 ) => ChildProcessWithoutNullStreams;
 
 /**
- * Persistent PowerShell watcher: polls the three lock keys and prints a LOCK
- * line only when the combined state changes. It also polls whether a
- * foreground window covers its monitor (fullscreen) and prints FULLSCREEN
- * lines on change, so the toast can stay out of fullscreen apps. One warm
- * process replaces the old Caps-only loop and feeds both the global Caps Lock
- * sound and the lock keys toast.
+ * Persistent PowerShell watcher: polls the three system lock keys (Caps, Num,
+ * Scroll) and prints a LOCK line only when the combined state changes. Insert
+ * is not polled here because Windows has no system-wide Insert lock state: the
+ * editor reports its overtype toggle to the main process separately. It also
+ * polls whether a foreground window covers its monitor (fullscreen) and prints
+ * FULLSCREEN lines on change, so the toast can stay out of fullscreen apps.
+ * One warm process replaces the old Caps-only loop and feeds both the global
+ * Caps Lock sound and the lock keys toast.
  */
 export function buildLockKeyWatchScript(pollMs: number): string {
   const interval = Math.max(100, Math.round(Number.isFinite(pollMs) ? pollMs : 250));

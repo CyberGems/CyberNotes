@@ -10,6 +10,7 @@ const basePayload = {
     caps: 'Caps Lock',
     num: 'Num Lock',
     scroll: 'Scroll Lock',
+    insert: 'Insert',
     on: 'On',
     off: 'Off',
     settings: 'Settings',
@@ -127,6 +128,19 @@ describe('lock key toast overlay', () => {
     expect(card.classList.contains('is-leaving')).toBe(true);
     vi.advanceTimersByTime(1);
     expect(api.hidden).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the INS glyph and label for the insert key', () => {
+    const { show, title } = mountOverlay();
+    show({
+      ...basePayload,
+      key: 'insert',
+      active: true,
+      durationMs: 0,
+      persistent: true,
+    });
+    expect(document.getElementById('iconGlyph')?.textContent).toBe('INS');
+    expect(title.textContent).toBe('Insert');
   });
 
   it('keeps the settings button opening settings instead of dismissing', () => {

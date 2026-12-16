@@ -221,7 +221,7 @@ declare global {
       onStatusBarUrl: (callback: (url: string) => void) => () => void;
       onContextMenuData: (callback: (data: any) => void) => () => void;
       onSettingChanged: (callback: (data: { key: string, value: string }) => void) => () => void;
-      onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll'; active: boolean }) => void) => () => void;
+      onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll' | 'insert'; active: boolean }) => void) => () => void;
       onOpenSettings: (callback: (tab?: string, focus?: string) => void) => () => void;
       previewLockKeyToast: (key?: string, active?: boolean) => Promise<boolean>;
       onLockToastPreviewStep: (callback: (step: { key: string; active: boolean }) => void) => () => void;
@@ -247,6 +247,7 @@ declare global {
       checkCapsLock: () => Promise<boolean>;
       checkNumLock: () => Promise<boolean>;
       checkScrollLock: () => Promise<boolean>;
+      notifyInsertKeyChanged: (active: boolean) => void;
       toggleCapsLock: () => Promise<boolean>;
       toggleNumLock: () => Promise<boolean>;
       // Sticky Notes

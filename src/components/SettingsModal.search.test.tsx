@@ -498,7 +498,7 @@ describe('settings search', () => {
     const toast = container.querySelector<HTMLElement>('[data-setting-id="caps-lock-toast"]')!;
     const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
     expect(autoUnlock.textContent).toContain('Auto-desbloqueo de Bloq Mayús');
-    expect(keys.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(3);
+    expect(keys.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(4);
     expect(toast.textContent).toContain('Aviso de teclas Lock');
     expect(sound.textContent).toContain('Sonido de teclas Lock');
     expect(sound.textContent).toContain('Ámbito del sonido');
@@ -519,9 +519,9 @@ describe('settings search', () => {
     expect(card.textContent).toContain('Aviso de teclas Lock');
     const keysCard = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-keys"]')!;
     const keyButtons = [...keysCard.querySelectorAll<HTMLButtonElement>('.settings-lock-key-toggle')];
-    expect(keyButtons.map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true']);
+    expect(keyButtons.map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'true']);
     await act(async () => keyButtons[0].click());
-    expect(props.onLockToastChange).toHaveBeenLastCalledWith({ keys: ['num', 'scroll'] });
+    expect(props.onLockToastChange).toHaveBeenLastCalledWith({ keys: ['num', 'scroll', 'insert'] });
     const anchors = [...card.querySelectorAll<HTMLButtonElement>('.settings-anchor-cell')];
     expect(anchors).toHaveLength(8);
     expect(card.querySelectorAll('.settings-anchor-dot')).toHaveLength(1);
@@ -546,7 +546,7 @@ describe('settings search', () => {
     expect(card.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(0);
     expect(card.querySelectorAll('.settings-anchor-cell')).toHaveLength(0);
     const keysCard = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-keys"]')!;
-    expect(keysCard.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(3);
+    expect(keysCard.querySelectorAll('.settings-lock-key-toggle')).toHaveLength(4);
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
     expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();

@@ -864,6 +864,20 @@ async function verifyLockToast(dataDir) {
       return false;
     })();
     assert(clickDismissHidden, 'Expected clicking the toast body to dismiss it');
+    // Insert preview renders its own glyph and localized title.
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.previewLockKeyToast('insert', true);
+    });
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    assert(
+      (await toastPage.locator('#title').textContent()) === 'Insert',
+      `Expected the toast title Insert, got ${JSON.stringify(await toastPage.locator('#title').textContent())}`,
+    );
+    assert(
+      (await toastPage.locator('#iconGlyph').textContent()) === 'INS',
+      `Expected the INS glyph, got ${JSON.stringify(await toastPage.locator('#iconGlyph').textContent())}`,
+    );
+    await toastPage.locator('#closeBtn').click();
     await page.evaluate(async () => {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
     });

@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   checkCapsLock: () => ipcRenderer.invoke('check-caps-lock'),
   checkNumLock: () => ipcRenderer.invoke('check-num-lock'),
   checkScrollLock: () => ipcRenderer.invoke('check-scroll-lock'),
+  notifyInsertKeyChanged: (active: boolean) => ipcRenderer.send('insert-key-changed', !!active),
   toggleCapsLock: () => ipcRenderer.invoke('toggle-caps-lock'),
   toggleNumLock: () => ipcRenderer.invoke('toggle-num-lock'),
   onContextMenuData: (callback: (data: any) => void) => {
@@ -50,8 +51,8 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
     ipcRenderer.on('setting-changed', listener);
     return () => ipcRenderer.removeListener('setting-changed', listener);
   },
-  onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll'; active: boolean }) => void) => {
-    const listener = (_e: any, change: { key: 'caps' | 'num' | 'scroll'; active: boolean }) => callback(change);
+  onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll' | 'insert'; active: boolean }) => void) => {
+    const listener = (_e: any, change: { key: 'caps' | 'num' | 'scroll' | 'insert'; active: boolean }) => callback(change);
     ipcRenderer.on('lock-key-changed', listener);
     return () => ipcRenderer.removeListener('lock-key-changed', listener);
   },

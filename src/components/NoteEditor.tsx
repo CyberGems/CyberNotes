@@ -3139,7 +3139,7 @@ export default function NoteEditor({
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const prevCapsActiveRef = useRef<boolean | null>(null);
   const capsAutoUnlockPendingRef = useRef(false);
-  const prevLockKeysForSoundRef = useRef<{ caps: boolean; num: boolean; scroll: boolean } | null>(null);
+  const prevLockKeysForSoundRef = useRef<{ caps: boolean; num: boolean; scroll: boolean; insert: boolean } | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   // Ref espejo para las decorations del buscador (se leen sin transacción,
   // así no se marca dirty ni se dispara autoguardado al navegar resultados).
@@ -3388,14 +3388,20 @@ export default function NoteEditor({
   // 3.5 Shared lock-key sound for app scope: plays for the keys enabled in
   //     "Notified keys" whenever their state changes while the app is active.
   useEffect(() => {
-    const next = { caps: isCapsLockActive, num: isNumLockActive, scroll: isScrollLockActive };
+    const next = { caps: isCapsLockActive, num: isNumLockActive, scroll: isScrollLockActive, insert: isOvertype };
     const changed = changedNotifiedLockKeys(prevLockKeysForSoundRef.current, next, notifiedLockKeys);
     prevLockKeysForSoundRef.current = next;
     if (changed.length === 0) return;
     if (capsLockSoundScope !== 'app') return;
     if (!capsLockSound || capsLockSound === 'off') return;
     playSynthSound(capsLockSound);
-  }, [isCapsLockActive, isNumLockActive, isScrollLockActive, capsLockSound, capsLockSoundScope, notifiedLockKeys]);
+  }, [isCapsLockActive, isNumLockActive, isScrollLockActive, isOvertype, capsLockSound, capsLockSoundScope, notifiedLockKeys]);
+
+  // 3.6 Report the INS (overtype) toggle to the main process so the toast and
+  //     the global sound treat Insert like the other lock keys.
+  useEffect(() => {
+    window.cyberNotesAPI?.notifyInsertKeyChanged?.(isOvertype);
+  }, [isOvertype]);
 
   // 3.7 Global lock keys from background watcher: keep UI + timer in sync and
   //     play the shared sound for the notified keys.
@@ -3416,9 +3422,9 @@ export default function NoteEditor({
         setIsNumLockActive(!!change.active);
       } else if (change.key === 'scroll') {
         setIsScrollLockActive(!!change.active);
-      } else {
-        return;
       }
+      // Insert has no system-wide lock state: the editor owns the overtype
+      // state and the main-process echo only drives the global sound.
       if (capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
         playSynthSound(capsLockSound);
       }
