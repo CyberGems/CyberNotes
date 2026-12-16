@@ -17,11 +17,29 @@ let leaveTimer = null;
 let isVisible = false;
 let persistent = false;
 let remainingMs = 2500;
+let hideDeadline = 0;
+let hovered = false;
 
 function clearHideTimer() {
   if (hideTimer) {
     clearTimeout(hideTimer);
     hideTimer = null;
+  }
+}
+
+function pauseHideTimer() {
+  if (!hideTimer) return;
+  remainingMs = Math.max(0, hideDeadline - Date.now());
+  clearHideTimer();
+  hideDeadline = 0;
+}
+
+function isCardHovered() {
+  if (hovered) return true;
+  try {
+    return card.matches(':hover');
+  } catch {
+    return false;
   }
 }
 
@@ -49,19 +67,30 @@ function scheduleHide(ms) {
   clearHideTimer();
   if (persistent) {
     remainingMs = 0;
+    hideDeadline = 0;
     return;
   }
-  const duration = Math.max(200, Number(ms) || 2500);
-  remainingMs = duration;
+  const parsed = Number(ms);
+  remainingMs = Math.max(200, Number.isFinite(parsed) ? parsed : 2500);
+  // Hovering pauses the countdown; mouseleave resumes the remaining time.
+  if (isCardHovered()) {
+    hovered = true;
+    hideDeadline = 0;
+    return;
+  }
+  hideDeadline = Date.now() + remainingMs;
   hideTimer = setTimeout(() => {
     hideTimer = null;
+    hideDeadline = 0;
     beginLeave();
-  }, duration);
+  }, remainingMs);
 }
 
 function beginLeave() {
   if (!isVisible) return;
   isVisible = false;
+  hovered = false;
+  hideDeadline = 0;
   clearHideTimer();
   clearLeaveTimer();
   card.classList.remove('is-visible');
@@ -117,12 +146,20 @@ if (api) {
 
   card.addEventListener('mouseenter', () => {
     api.setInteractive(true);
-    if (isVisible) clearHideTimer();
+    hovered = true;
+    if (isVisible) pauseHideTimer();
   });
 
   card.addEventListener('mouseleave', () => {
     api.setInteractive(false);
+    hovered = false;
     if (isVisible && !hideTimer && !persistent) scheduleHide(remainingMs);
+  });
+
+  // Clicking the toast body dismisses it just like the close button.
+  card.addEventListener('click', () => {
+    if (api.cancelPreview) api.cancelPreview();
+    beginLeave();
   });
 
   closeBtn.addEventListener('click', (event) => {
