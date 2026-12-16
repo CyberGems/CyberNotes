@@ -247,7 +247,6 @@ declare global {
       checkCapsLock: () => Promise<boolean>;
       checkNumLock: () => Promise<boolean>;
       checkScrollLock: () => Promise<boolean>;
-      notifyInsertKeyChanged: (active: boolean) => void;
       toggleCapsLock: () => Promise<boolean>;
       toggleNumLock: () => Promise<boolean>;
       // Sticky Notes

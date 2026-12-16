@@ -48,23 +48,25 @@ describe('lock keys worker', () => {
     expect(parseLockStateLine('hello')).toBeNull();
   });
 
-  it('sends commands through one warm worker and resolves the reported state', async () => {
+  it('reports all four keys from the worker, including Insert via GetKeyState', async () => {
     const responses: Record<string, string> = {
-      STATE: 'STATE 0 1 0',
-      TOGGLE_CAPS: 'noise\nSTATE 1 1 0',
-      TOGGLE_NUM: 'STATE 0 0 1',
+      STATE: 'STATE 0 1 0 1',
+      TOGGLE_CAPS: 'STATE 1 1 0 1',
+      TOGGLE_NUM: 'STATE 0 0 1 0',
     };
     const fake = createFakeChild((command, emitStdout) => {
       emitStdout(responses[command] + '\n');
     });
-    const spawnFn = vi.fn(() => fake.child as any);
+    const spawnFn = vi.fn((_command: string, _args: string[], _options: { windowsHide: boolean }) => fake.child as any);
     const worker = new LockKeysWorker({ spawnFn, platform: 'win32' });
 
     worker.warmUp();
     expect(spawnFn).toHaveBeenCalledTimes(1);
+    expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('GetKeyState(0x2D)')]);
+    expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('STATE $caps $num $scroll $insert')]);
 
-    await expect(worker.run('STATE')).resolves.toEqual({ caps: false, num: true, scroll: false, insert: false });
-    await expect(worker.run('TOGGLE_CAPS')).resolves.toEqual({ caps: true, num: true, scroll: false, insert: false });
+    await expect(worker.run('STATE')).resolves.toEqual({ caps: false, num: true, scroll: false, insert: true });
+    await expect(worker.run('TOGGLE_CAPS')).resolves.toEqual({ caps: true, num: true, scroll: false, insert: true });
     await expect(worker.run('TOGGLE_NUM')).resolves.toEqual({ caps: false, num: false, scroll: true, insert: false });
     expect(fake.commands).toEqual(['STATE', 'TOGGLE_CAPS', 'TOGGLE_NUM']);
     expect(spawnFn).toHaveBeenCalledTimes(1);
