@@ -43,6 +43,16 @@ function isCardHovered() {
   }
 }
 
+function setHovered(next) {
+  hovered = !!next;
+  card.classList.toggle('is-hovered', hovered);
+  if (hovered) {
+    if (isVisible) pauseHideTimer();
+  } else if (isVisible && !hideTimer && !persistent) {
+    scheduleHide(remainingMs);
+  }
+}
+
 function clearLeaveTimer() {
   if (leaveTimer) {
     clearTimeout(leaveTimer);
@@ -95,6 +105,7 @@ function beginLeave() {
   clearLeaveTimer();
   card.classList.remove('is-visible');
   card.classList.add('is-leaving');
+  card.classList.remove('is-hovered');
   const animationsOff = root.dataset.animations === 'off';
   const delay = animationsOff ? 0 : 170;
   leaveTimer = setTimeout(() => {
@@ -143,17 +154,16 @@ function show(payload) {
 
 if (api) {
   api.onShow(show);
+  if (api.onHover) api.onHover(setHovered);
 
   card.addEventListener('mouseenter', () => {
     api.setInteractive(true);
-    hovered = true;
-    if (isVisible) pauseHideTimer();
+    setHovered(true);
   });
 
   card.addEventListener('mouseleave', () => {
     api.setInteractive(false);
-    hovered = false;
-    if (isVisible && !hideTimer && !persistent) scheduleHide(remainingMs);
+    setHovered(false);
   });
 
   // Clicking the toast body dismisses it just like the close button.

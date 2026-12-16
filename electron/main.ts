@@ -25,7 +25,7 @@ import { isOnboardingTestProfile } from './testProfile';
 import { TEST_PROFILE_CLEANUP_SCRIPT } from './testProfileCleanup';
 import { LockKeysWorker } from './lockKeys';
 import { LockKeyWatcher } from './lockKeyWatcher';
-import { computeToastBounds, formatToastDisplayLabel, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
+import { computeToastBounds, formatToastDisplayLabel, isPointInsideToastCard, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type ToastMonitor } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
@@ -2388,8 +2388,11 @@ let toastPendingPayload: Record<string, unknown> | null = null;
 let toastFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let toastFallbackMs = 2500;
 let toastPreviewTimer: ReturnType<typeof setTimeout> | null = null;
+let toastHoverTimer: ReturnType<typeof setInterval> | null = null;
+let toastInteractive = false;
 const TOAST_PREVIEW_STEP_MS = 800;
 const TOAST_PREVIEW_FIRST_STEP_MS = 1400;
+const TOAST_HOVER_POLL_MS = 30;
 let suppressCapsOffToastUntil = 0;
 
 function getToastAssetPath(file: string): string {
@@ -2439,6 +2442,41 @@ function armToastFallback(durationMs: number): void {
   }, delay);
 }
 
+function setToastInteractive(interactive: boolean): void {
+  const win = toastWin;
+  if (!win || win.isDestroyed()) return;
+  if (toastInteractive === interactive) return;
+  toastInteractive = interactive;
+  win.setIgnoreMouseEvents(!interactive, { forward: true });
+  win.webContents.send('toast:hover', interactive);
+  if (interactive) clearToastFallback();
+  else if (win.isVisible()) armToastFallback(toastFallbackMs);
+}
+
+// Forwarded mouse moves are not reliable on every Windows setup, so the main
+// process watches the real cursor while the toast is visible: inside the card
+// the overlay accepts clicks, outside it stays click-through. The same signal
+// pauses the renderer countdown and reveals the close button.
+function updateToastHover(): void {
+  const win = toastWin;
+  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  const inside = isPointInsideToastCard(screen.getCursorScreenPoint(), win.getBounds());
+  setToastInteractive(inside);
+}
+
+function startToastHoverWatch(): void {
+  if (toastHoverTimer) return;
+  toastHoverTimer = setInterval(updateToastHover, TOAST_HOVER_POLL_MS);
+  updateToastHover();
+}
+
+function stopToastHoverWatch(): void {
+  if (toastHoverTimer) {
+    clearInterval(toastHoverTimer);
+    toastHoverTimer = null;
+  }
+}
+
 function ensureToastWin(): BrowserWindow {
   if (toastWin && !toastWin.isDestroyed()) return toastWin;
   toastLoaded = false;
@@ -2469,6 +2507,7 @@ function ensureToastWin(): BrowserWindow {
     },
   });
   toastWin = win;
+  toastInteractive = false;
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true, { forward: true });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -2484,6 +2523,7 @@ function ensureToastWin(): BrowserWindow {
       toastPendingPayload = null;
       win.webContents.send('toast:show', payload);
       win.showInactive();
+      startToastHoverWatch();
     }
   });
   win.on('closed', () => {
@@ -2491,6 +2531,8 @@ function ensureToastWin(): BrowserWindow {
       toastWin = null;
       toastLoaded = false;
       toastPendingPayload = null;
+      toastInteractive = false;
+      stopToastHoverWatch();
       clearToastFallback();
     }
   });
@@ -2498,6 +2540,8 @@ function ensureToastWin(): BrowserWindow {
 }
 
 function hideToastWindow(): void {
+  stopToastHoverWatch();
+  toastInteractive = false;
   clearToastFallback();
   toastPendingPayload = null;
   const win = toastWin;
@@ -2509,6 +2553,8 @@ function hideToastWindow(): void {
 
 function destroyToastWindow(): void {
   cancelToastPreview();
+  stopToastHoverWatch();
+  toastInteractive = false;
   clearToastFallback();
   toastPendingPayload = null;
   const win = toastWin;
@@ -2564,6 +2610,7 @@ function showLockKeyToast(key: LockKeyId, active: boolean, options: { force?: bo
     if (toastLoaded) {
       win.webContents.send('toast:show', payload);
       win.showInactive();
+      startToastHoverWatch();
     } else {
       toastPendingPayload = payload;
     }
@@ -2597,9 +2644,7 @@ ipcMain.on('toast:cancel-preview', (event) => {
 
 ipcMain.on('toast:set-interactive', (event, interactive: boolean) => {
   if (!toastWin || toastWin.isDestroyed() || event.sender !== toastWin.webContents) return;
-  toastWin.setIgnoreMouseEvents(!interactive, { forward: true });
-  if (interactive) clearToastFallback();
-  else if (toastWin.isVisible()) armToastFallback(toastFallbackMs);
+  setToastInteractive(!!interactive);
 });
 
 ipcMain.on('toast:open-settings', (event) => {

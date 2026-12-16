@@ -19,6 +19,7 @@ import {
   diffLockKeyStates,
   formatToastDisplayLabel,
   isPersistentToastDuration,
+  isPointInsideToastCard,
   isToastActive,
   isToastKeyEnabled,
   parseFullscreenStateLine,
@@ -259,5 +260,16 @@ describe('toast placement', () => {
     expect(computeToastBounds({ x: 0, y: 0, width: 200, height: 100 }, size, 'bottom-right', 8)).toEqual({
       x: 0, y: 0, width: size.width, height: size.height,
     });
+  });
+
+  it('detects points inside the toast card but outside the shadow padding', () => {
+    const bounds = computeToastBounds(workArea, size, 'top-right', 8);
+    const cardLeft = bounds.x + 20;
+    const cardTop = bounds.y + 20;
+    expect(isPointInsideToastCard({ x: cardLeft, y: cardTop }, bounds)).toBe(true);
+    expect(isPointInsideToastCard({ x: cardLeft + 40, y: cardTop + 40 }, bounds)).toBe(true);
+    expect(isPointInsideToastCard({ x: bounds.x + 10, y: cardTop + 40 }, bounds)).toBe(false);
+    expect(isPointInsideToastCard({ x: cardLeft + 40, y: bounds.y + bounds.height - 5 }, bounds)).toBe(false);
+    expect(isPointInsideToastCard({ x: bounds.x, y: bounds.y }, bounds)).toBe(false);
   });
 });
