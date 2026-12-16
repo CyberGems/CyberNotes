@@ -22,6 +22,18 @@ const SHORTCUT_PATTERN = /(?:(?:Control|Ctrl|Alt|Shift|Mayús|Win|Meta)(?:\+(?:C
 // abrió; si el usuario venía usando el ratón ese foco no debe abrir un tooltip
 // que se quedaría pegado hasta el siguiente blur.
 let lastInputWasKeyboard = false;
+// Un diálogo que devuelve el foco a su disparador al cerrarse no debe abrir
+// su tooltip: el usuario cerró el diálogo, no enfocó ese botón.
+let restoringDialogFocus = false;
+export function restoreFocusWithoutTooltip(element: HTMLElement | null | undefined): void {
+  if (!element || !element.isConnected) return;
+  restoringDialogFocus = true;
+  try {
+    element.focus();
+  } finally {
+    restoringDialogFocus = false;
+  }
+}
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', () => { lastInputWasKeyboard = true; }, true);
   const markPointer = () => { lastInputWasKeyboard = false; };
@@ -42,6 +54,7 @@ function isTextEntryElement(el: Element): boolean {
 }
 
 function focusShowsTooltip(el: HTMLElement): boolean {
+  if (restoringDialogFocus) return false;
   // En navegadores reales :focus-visible separa el foco de teclado o de un
   // campo de texto del foco devuelto por código tras un clic.
   try {

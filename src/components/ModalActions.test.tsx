@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { useDialogFocusTrap } from './ModalActions';
+import Tooltip from './Tooltip';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -108,5 +109,45 @@ describe('useDialogFocusTrap', () => {
       close.click();
     });
     expect(document.activeElement).toBe(outside);
+  });
+
+  it('restores focus to a tooltip trigger without leaving its tooltip open', async () => {
+    function TooltipHost() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Tooltip label="Abrir" delay={0}>
+            <button type="button" id="outside" onClick={() => setOpen(true)}>Abrir</button>
+          </Tooltip>
+          <TestDialog open={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    await act(async () => { root.render(<TooltipHost />); });
+    const outside = container.querySelector<HTMLButtonElement>('#outside')!;
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      window.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      outside.focus();
+      outside.click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    const close = container.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')[1];
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      close.click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(document.activeElement).toBe(outside);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+
+    // Keyboard focus still shows the tooltip when the user asks for it.
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      outside.blur();
+      outside.focus();
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Abrir');
   });
 });

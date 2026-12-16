@@ -8,7 +8,7 @@ import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import { NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
-import Tooltip from './Tooltip';
+import Tooltip, { restoreFocusWithoutTooltip } from './Tooltip';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { useNoteMarquee } from '../hooks/useNoteMarquee';
 import { measureNoteSelectionRects } from '../utils/noteSelection';
@@ -508,6 +508,12 @@ export default function NoteList({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
   const listRef = useRef<HTMLDivElement>(null);
+  // Al cerrar el diálogo de renombrar el foco vuelve a la lista (sin abrir el
+  // tooltip de ningún disparador) en lugar de perderse en <body>.
+  const closeRename = useCallback(() => {
+    setRenameTarget(null);
+    restoreFocusWithoutTooltip(listRef.current);
+  }, []);
   const inputMenu = useInputContextMenu(language);
   const folderMap = useMemo(() => {
     const m = new Map<string, Folder>();
@@ -1958,7 +1964,7 @@ export default function NoteList({
         <div data-leave-guard="modal" style={{
           position: 'fixed', inset: 0, background: 'var(--bg-editor-glass)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000,
-        }} onClick={() => setRenameTarget(null)}>
+        }} onClick={closeRename}>
           <div style={{
             background: 'var(--bg-modal)', padding: 24, borderRadius: 'var(--radius-lg)',
             width: 400, display: 'flex', flexDirection: 'column', gap: 16, border: '1px solid var(--border)',
@@ -1977,19 +1983,19 @@ export default function NoteList({
               onKeyDown={e => {
                 if (e.key === 'Enter') {
                   onRenameNote(renameTarget.id, renameInput);
-                  setRenameTarget(null);
+                  closeRename();
                 }
-                if (e.key === 'Escape') setRenameTarget(null);
+                if (e.key === 'Escape') closeRename();
               }}
             />
             <div className="modal-actions">
-              <button type="button" className="modal-action-btn is-cancel" onClick={() => setRenameTarget(null)}>
+              <button type="button" className="modal-action-btn is-cancel" onClick={closeRename}>
                 {t.general.cancel}
                 <KeyHint>Esc</KeyHint>
               </button>
               <button type="button" className="modal-action-btn is-save" onClick={() => {
                 onRenameNote(renameTarget.id, renameInput);
-                setRenameTarget(null);
+                closeRename();
               }}>
                 {t.general.save}
                 <EnterGlyph />
