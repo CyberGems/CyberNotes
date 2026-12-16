@@ -2544,11 +2544,11 @@ html.tab-dragging * {
 @keyframes tab-title-marquee {
 
   0%,
-  20% {
+  5% {
     transform: translate3d(0, 0, 0);
   }
 
-  80%,
+  85%,
   100% {
     transform: translate3d(calc(-1 * var(--marquee-dist, 0px)), 0, 0);
   }

@@ -28,7 +28,7 @@ import { playSynthSound } from '../utils/audio';
 import { changedNotifiedLockKeys, type LockKeyId } from '../../shared/toast';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import { tabHydrationStart, tabHydrationEnd } from '../utils/tabPerf';
-import { TAB_HOVER_REVEAL_MS, computeClippedTabScrollDelta } from '../utils/tabBarScroll';
+import { TAB_HOVER_REVEAL_MS, computeClippedTabScrollDelta, computeTabMarqueeDuration } from '../utils/tabBarScroll';
 import { loadEditorContent } from '../utils/editorContent';
 import { ImageCaret } from '../utils/imageCaret';
 import { cutSelectedImage } from '../utils/editorClipboard';
@@ -2438,7 +2438,7 @@ export default function NoteEditor({
       if (overflow > 2) {
         const travel = overflow + 12;
         text.style.setProperty('--marquee-dist', `${travel}px`);
-        const duration = Math.max(3.0, (travel / 30) + 1.8);
+        const duration = computeTabMarqueeDuration(travel);
         text.style.setProperty('--marquee-duration', `${duration}s`);
         text.classList.add('is-marquee');
         container.classList.add('has-marquee');

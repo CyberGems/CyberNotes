@@ -11,6 +11,23 @@ export interface HorizontalRect {
 export const TAB_REVEAL_PADDING_PX = 4;
 export const TAB_CLIP_TOLERANCE_PX = 1;
 export const TAB_HOVER_REVEAL_MS = 140;
+export const TAB_MARQUEE_MIN_DURATION_S = 2.25;
+export const TAB_MARQUEE_TRAVEL_PX_PER_S = 40;
+export const TAB_MARQUEE_BASE_DURATION_S = 1.35;
+
+/**
+ * Compute the full animation duration (seconds) for a tab title marquee that
+ * travels `travelPx` pixels. The CSS keyframes hold still for 5% of the
+ * duration before moving and 15% at the far end, so scaling the duration this
+ * way keeps the previous visual scroll speed while starting almost at once.
+ */
+export function computeTabMarqueeDuration(travelPx: number): number {
+  const travel = Number.isFinite(travelPx) ? Math.max(0, travelPx) : 0;
+  return Math.max(
+    TAB_MARQUEE_MIN_DURATION_S,
+    (travel / TAB_MARQUEE_TRAVEL_PX_PER_S) + TAB_MARQUEE_BASE_DURATION_S
+  );
+}
 
 /**
  * Compute the minimal horizontal scroll delta (`scrollBy({ left: delta })`)
