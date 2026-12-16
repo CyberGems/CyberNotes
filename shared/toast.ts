@@ -273,6 +273,20 @@ export function diffLockKeyStates(previous: LockKeyState | null, next: LockKeySt
 }
 
 /**
+ * Keys enabled for notifications whose state changed between two readings.
+ * Used by the renderer so the shared lock-key sound follows the same keys as
+ * the toast; a null previous reading is a baseline and never reports changes.
+ */
+export function changedNotifiedLockKeys(
+  previous: LockKeyState | null,
+  next: LockKeyState,
+  notified: readonly LockKeyId[],
+): LockKeyId[] {
+  if (!previous) return [];
+  return LOCK_KEY_IDS.filter(key => previous[key] !== next[key] && notified.includes(key));
+}
+
+/**
  * Top-left corner of the toast window for the given anchor inside a display's
  * work area. Coordinates are clamped so the window never leaves the display
  * even on very small work areas.

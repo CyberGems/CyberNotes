@@ -39,17 +39,19 @@ function createFakeChild(responder?: (command: string, emitStdout: (text: string
 
 describe('lock keys worker', () => {
   it('parses STATE lines and ignores other output', () => {
-    expect(parseLockStateLine('STATE 1 0')).toEqual({ caps: true, num: false });
-    expect(parseLockStateLine('STATE 0 1\n')).toEqual({ caps: false, num: true });
+    expect(parseLockStateLine('STATE 1 0 0')).toEqual({ caps: true, num: false, scroll: false });
+    expect(parseLockStateLine('STATE 0 1 1\n')).toEqual({ caps: false, num: true, scroll: true });
+    // Two-field lines from an older helper still parse (scroll defaults to off).
+    expect(parseLockStateLine('STATE 1 0')).toEqual({ caps: true, num: false, scroll: false });
     expect(parseLockStateLine('STATE 1')).toBeNull();
     expect(parseLockStateLine('hello')).toBeNull();
   });
 
   it('sends commands through one warm worker and resolves the reported state', async () => {
     const responses: Record<string, string> = {
-      STATE: 'STATE 0 1',
-      TOGGLE_CAPS: 'noise\nSTATE 1 1',
-      TOGGLE_NUM: 'STATE 0 0',
+      STATE: 'STATE 0 1 0',
+      TOGGLE_CAPS: 'noise\nSTATE 1 1 0',
+      TOGGLE_NUM: 'STATE 0 0 1',
     };
     const fake = createFakeChild((command, emitStdout) => {
       emitStdout(responses[command] + '\n');
@@ -60,9 +62,9 @@ describe('lock keys worker', () => {
     worker.warmUp();
     expect(spawnFn).toHaveBeenCalledTimes(1);
 
-    await expect(worker.run('STATE')).resolves.toEqual({ caps: false, num: true });
-    await expect(worker.run('TOGGLE_CAPS')).resolves.toEqual({ caps: true, num: true });
-    await expect(worker.run('TOGGLE_NUM')).resolves.toEqual({ caps: false, num: false });
+    await expect(worker.run('STATE')).resolves.toEqual({ caps: false, num: true, scroll: false });
+    await expect(worker.run('TOGGLE_CAPS')).resolves.toEqual({ caps: true, num: true, scroll: false });
+    await expect(worker.run('TOGGLE_NUM')).resolves.toEqual({ caps: false, num: false, scroll: true });
     expect(fake.commands).toEqual(['STATE', 'TOGGLE_CAPS', 'TOGGLE_NUM']);
     expect(spawnFn).toHaveBeenCalledTimes(1);
     worker.dispose();

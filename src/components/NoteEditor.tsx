@@ -25,6 +25,7 @@ import { Note, Folder, type NoteRevision } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { EDITOR_FONTS, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { playSynthSound } from '../utils/audio';
+import { changedNotifiedLockKeys, type LockKeyId } from '../../shared/toast';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import { tabHydrationStart, tabHydrationEnd } from '../utils/tabPerf';
 import { TAB_HOVER_REVEAL_MS, computeClippedTabScrollDelta } from '../utils/tabBarScroll';
@@ -108,6 +109,8 @@ interface Props {
   onAutoUnlockCapsLockChange?: (v: boolean) => void;
   capsLockSound?: string;
   capsLockSoundScope?: string;
+  /** Lock keys enabled in the toast; the shared sound plays for these keys. */
+  notifiedLockKeys?: LockKeyId[];
   /** Estado Caps Lock → TitleBar (indicador visible) */
   onCapsStatusChange?: (status: { active: boolean; timeLeft: number }) => void;
   uiScale?: number;
@@ -2204,6 +2207,8 @@ function tabDropEdge(e: ReactDragEvent<HTMLElement>): 'before' | 'after' {
   return e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
 }
 
+const DEFAULT_NOTIFIED_LOCK_KEYS: LockKeyId[] = ['caps', 'num', 'scroll'];
+
 export default function NoteEditor({ 
   language,
   note,
@@ -2231,6 +2236,7 @@ export default function NoteEditor({
   onAutoUnlockCapsLockChange,
   capsLockSound = 'cyber-beep',
   capsLockSoundScope = 'app',
+  notifiedLockKeys = DEFAULT_NOTIFIED_LOCK_KEYS,
   onCapsStatusChange,
   uiScale = 1.0,
   onScaleChange,
@@ -3080,6 +3086,7 @@ export default function NoteEditor({
   const [videoEdit, setVideoEdit] = useState<{ pos: number; href: string } | null>(null);
   const [isCapsLockActive, setIsCapsLockActive] = useState(false);
   const [isNumLockActive, setIsNumLockActive] = useState(false);
+  const [isScrollLockActive, setIsScrollLockActive] = useState(false);
   /** Badge waiting for the system to apply a click toggle. */
   const [pendingBadgeToggle, setPendingBadgeToggle] = useState<'caps' | 'num' | null>(null);
   const pendingBadgeToggleRef = useRef<'caps' | 'num' | null>(null);
@@ -3091,12 +3098,14 @@ export default function NoteEditor({
   const refreshLockBadges = useCallback(async () => {
     if (!window.cyberNotesAPI) return;
     try {
-      const [caps, num] = await Promise.all([
+      const [caps, num, scroll] = await Promise.all([
         window.cyberNotesAPI.checkCapsLock?.() ?? Promise.resolve(false),
         window.cyberNotesAPI.checkNumLock?.() ?? Promise.resolve(false),
+        window.cyberNotesAPI.checkScrollLock?.() ?? Promise.resolve(false),
       ]);
       setIsCapsLockActive(!!caps);
       setIsNumLockActive(!!num);
+      setIsScrollLockActive(!!scroll);
       if (!caps) setTimeLeft(0);
     } catch {
       /* ignorar */
@@ -3131,7 +3140,7 @@ export default function NoteEditor({
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const prevCapsActiveRef = useRef<boolean | null>(null);
   const capsAutoUnlockPendingRef = useRef(false);
-  const prevCapsActiveForSoundRef = useRef<boolean | null>(null);
+  const prevLockKeysForSoundRef = useRef<{ caps: boolean; num: boolean; scroll: boolean } | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   // Ref espejo para las decorations del buscador (se leen sin transacción,
   // así no se marca dirty ni se dispara autoguardado al navegar resultados).
@@ -3294,12 +3303,14 @@ export default function NoteEditor({
   // 1. Initial check on startup / mount
   useEffect(() => {
     const checkInitialCaps = async () => {
-      if (window.cyberNotesAPI?.checkCapsLock || window.cyberNotesAPI?.checkNumLock) {
-        const [isActive, isNumActive] = await Promise.all([
+      if (window.cyberNotesAPI?.checkCapsLock || window.cyberNotesAPI?.checkNumLock || window.cyberNotesAPI?.checkScrollLock) {
+        const [isActive, isNumActive, isScrollActive] = await Promise.all([
           window.cyberNotesAPI.checkCapsLock?.() ?? Promise.resolve(false),
           window.cyberNotesAPI.checkNumLock?.() ?? Promise.resolve(false),
+          window.cyberNotesAPI.checkScrollLock?.() ?? Promise.resolve(false),
         ]);
         setIsNumLockActive(isNumActive);
+        setIsScrollLockActive(isScrollActive);
         if (isActive) {
           setIsCapsLockActive(true);
           prevCapsActiveRef.current = true;
@@ -3319,8 +3330,10 @@ export default function NoteEditor({
     const handleKeyboardActivity = (e: KeyboardEvent) => {
       const capActive = e.getModifierState && e.getModifierState("CapsLock");
       const numActive = e.getModifierState && e.getModifierState("NumLock");
+      const scrollActive = e.getModifierState && e.getModifierState("ScrollLock");
       setIsCapsLockActive(!!capActive);
       setIsNumLockActive(!!numActive);
+      setIsScrollLockActive(!!scrollActive);
 
       if (autoUnlockCapsLock && capActive) {
         setTimeLeft(autoUnlockCapsLockTimeout);
@@ -3373,52 +3386,61 @@ export default function NoteEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 3.5 Isolated sound trigger for Caps Lock state changes
+  // 3.5 Shared lock-key sound for app scope: plays for the keys enabled in
+  //     "Notified keys" whenever their state changes while the app is active.
   useEffect(() => {
-    if (prevCapsActiveForSoundRef.current === null) {
-      prevCapsActiveForSoundRef.current = isCapsLockActive;
-      return;
-    }
+    const next = { caps: isCapsLockActive, num: isNumLockActive, scroll: isScrollLockActive };
+    const changed = changedNotifiedLockKeys(prevLockKeysForSoundRef.current, next, notifiedLockKeys);
+    prevLockKeysForSoundRef.current = next;
+    if (changed.length === 0) return;
+    if (capsLockSoundScope !== 'app') return;
+    if (!capsLockSound || capsLockSound === 'off') return;
+    playSynthSound(capsLockSound);
+  }, [isCapsLockActive, isNumLockActive, isScrollLockActive, capsLockSound, capsLockSoundScope, notifiedLockKeys]);
 
-    if (prevCapsActiveForSoundRef.current !== isCapsLockActive) {
-      if (capsLockSoundScope === 'app' && capsLockSound && capsLockSound !== 'off') {
-        playSynthSound(capsLockSound);
-      }
-      prevCapsActiveForSoundRef.current = isCapsLockActive;
-    }
-  }, [isCapsLockActive, capsLockSound, capsLockSoundScope]);
-
-  // 3.7 Global Caps Lock from background worker: keep UI + timer in sync, play sound
+  // 3.7 Global lock keys from background watcher: keep UI + timer in sync and
+  //     play the shared sound for the notified keys.
   useEffect(() => {
     if (capsLockSoundScope !== 'global') return;
-    if (!window.cyberNotesAPI?.onGlobalCapsLockChanged) return;
+    if (!window.cyberNotesAPI?.onLockKeyChanged) return;
 
-    const unsubscribe = window.cyberNotesAPI.onGlobalCapsLockChanged((active) => {
-      setIsCapsLockActive(!!active);
-      if (active && autoUnlockCapsLock) {
-        setTimeLeft(autoUnlockCapsLockTimeout);
+    const unsubscribe = window.cyberNotesAPI.onLockKeyChanged((change) => {
+      if (!change) return;
+      if (change.key === 'caps') {
+        setIsCapsLockActive(!!change.active);
+        if (change.active && autoUnlockCapsLock) {
+          setTimeLeft(autoUnlockCapsLockTimeout);
+        } else {
+          setTimeLeft(0);
+        }
+      } else if (change.key === 'num') {
+        setIsNumLockActive(!!change.active);
+      } else if (change.key === 'scroll') {
+        setIsScrollLockActive(!!change.active);
       } else {
-        setTimeLeft(0);
+        return;
       }
-      if (capsLockSound && capsLockSound !== 'off') {
+      if (capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
         playSynthSound(capsLockSound);
       }
     });
     return unsubscribe;
-  }, [capsLockSoundScope, capsLockSound, autoUnlockCapsLock, autoUnlockCapsLockTimeout]);
+  }, [capsLockSoundScope, capsLockSound, autoUnlockCapsLock, autoUnlockCapsLockTimeout, notifiedLockKeys]);
 
   // 3.8 Resync Caps Lock when returning to the app (tray / other window).
   // Covers missed IPC while hidden and app-scope (no global worker).
   useEffect(() => {
     const syncCapsFromSystem = async () => {
-      if (!window.cyberNotesAPI?.checkCapsLock && !window.cyberNotesAPI?.checkNumLock) return;
+      if (!window.cyberNotesAPI?.checkCapsLock && !window.cyberNotesAPI?.checkNumLock && !window.cyberNotesAPI?.checkScrollLock) return;
       try {
-        const [active, numActive] = await Promise.all([
+        const [active, numActive, scrollActive] = await Promise.all([
           window.cyberNotesAPI.checkCapsLock?.() ?? Promise.resolve(false),
           window.cyberNotesAPI.checkNumLock?.() ?? Promise.resolve(false),
+          window.cyberNotesAPI.checkScrollLock?.() ?? Promise.resolve(false),
         ]);
         setIsCapsLockActive(active);
         setIsNumLockActive(numActive);
+        setIsScrollLockActive(scrollActive);
         if (!active) {
           setTimeLeft(0);
         } else if (autoUnlockCapsLock) {
