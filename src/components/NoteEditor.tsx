@@ -3346,6 +3346,17 @@ export default function NoteEditor({
           prevCapsActiveRef.current = false;
         }
       }
+      if (window.cyberNotesAPI?.checkInsertLock) {
+        try {
+          const insertActive = await window.cyberNotesAPI.checkInsertLock();
+          if (typeof insertActive === 'boolean') {
+            isOvertypeRef.current = insertActive;
+            setIsOvertype(insertActive);
+          }
+        } catch {
+          /* ignore */
+        }
+      }
     };
     checkInitialCaps();
   }, [autoUnlockCapsLock, autoUnlockCapsLockTimeout]);
@@ -3434,42 +3445,50 @@ export default function NoteEditor({
 
     const unsubscribe = window.cyberNotesAPI.onLockKeyChanged((change) => {
       if (!change) return;
-      if (change.key === 'caps') {
-        setIsCapsLockActive(!!change.active);
-        if (change.active && autoUnlockCapsLock) {
+      const { active, key: kind } = change;
+      if (kind === 'caps') {
+        setIsCapsLockActive(active);
+        if (active && autoUnlockCapsLock) {
           setTimeLeft(autoUnlockCapsLockTimeout);
         } else {
           setTimeLeft(0);
         }
-      } else if (change.key === 'num') {
-        setIsNumLockActive(!!change.active);
-      } else if (change.key === 'scroll') {
-        setIsScrollLockActive(!!change.active);
+      } else if (kind === 'num') {
+        setIsNumLockActive(active);
+      } else if (kind === 'scroll') {
+        setIsScrollLockActive(active);
+      } else if (kind === 'insert') {
+        // The watcher also polls Insert outside the editor, so keep the
+        // overtype badge in sync with the real system toggle.
+        isOvertypeRef.current = active;
+        setIsOvertype(active);
       }
-      // Insert keeps its own editor overtype state (toggled locally by the
-      // keydown handler and the badge); the watcher notification drives the
-      // global sound for it.
-      if (capsLockSoundEnabled && capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(change.key)) {
+      if (capsLockSoundEnabled && capsLockSound && capsLockSound !== 'off' && notifiedLockKeys.includes(kind)) {
         playSynthSound(capsLockSound);
       }
     });
     return unsubscribe;
   }, [capsLockSoundScope, capsLockSound, capsLockSoundEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout, notifiedLockKeys]);
 
-  // 3.7 Resync Caps Lock when returning to the app (tray / other window).
+  // 3.7 Resync lock keys when returning to the app (tray / other window).
   // Covers missed IPC while hidden and app-scope (no global worker).
   useEffect(() => {
     const syncCapsFromSystem = async () => {
-      if (!window.cyberNotesAPI?.checkCapsLock && !window.cyberNotesAPI?.checkNumLock && !window.cyberNotesAPI?.checkScrollLock) return;
+      if (!window.cyberNotesAPI?.checkCapsLock && !window.cyberNotesAPI?.checkNumLock && !window.cyberNotesAPI?.checkScrollLock && !window.cyberNotesAPI?.checkInsertLock) return;
       try {
-        const [active, numActive, scrollActive] = await Promise.all([
+        const [active, numActive, scrollActive, insertActive] = await Promise.all([
           window.cyberNotesAPI.checkCapsLock?.() ?? Promise.resolve(false),
           window.cyberNotesAPI.checkNumLock?.() ?? Promise.resolve(false),
           window.cyberNotesAPI.checkScrollLock?.() ?? Promise.resolve(false),
+          window.cyberNotesAPI.checkInsertLock?.() ?? Promise.resolve(null),
         ]);
         setIsCapsLockActive(active);
         setIsNumLockActive(numActive);
         setIsScrollLockActive(scrollActive);
+        if (typeof insertActive === 'boolean') {
+          isOvertypeRef.current = insertActive;
+          setIsOvertype(insertActive);
+        }
         if (!active) {
           setTimeLeft(0);
         } else if (autoUnlockCapsLock) {
