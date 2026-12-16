@@ -903,6 +903,7 @@ export default function TitleBar({
           <button
             className="btn-icon titlebar-btn"
             onClick={onOpenSettings}
+            aria-label={TRANSLATIONS[language].titleBar.generalSettingsCtrl}
             style={{ width: 28, height: 28 }}
           >
             <Settings size={14} />

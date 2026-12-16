@@ -4,7 +4,7 @@
 // critical flow with real input events (click, right click, keyboard) and
 // verifies the result in the SQLite database, not only in the DOM.
 //
-// Determinism comes from five phases:
+// Determinism comes from six phases:
 //   1. Launch once so the app creates its schema and finishes onboarding.
 //   2. Close it and seed real rows with the project's better-sqlite3 driver,
 //      including attached images referenced by canonical and legacy URLs.
@@ -13,6 +13,8 @@
 //      assert attached images still load there.
 //   5. Relaunch, create a real JSON backup, mutate the note and background,
 //      restore the backup and assert images, title and background come back.
+//   6. Relaunch, preview the lock keys toast from Settings and use the toast
+//      gear button to return to the toast card in General.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -75,7 +77,11 @@ try {
       ? (db.prepare('SELECT id, content, thumb FROM notes WHERE id = ?').get(payload.legacyNoteId) || null)
       : null;
     const bgImage = (db.prepare("SELECT value FROM settings WHERE key = 'bg_image'").get() || {}).value ?? null;
-    process.stdout.write(JSON.stringify({ note, draft, legacyNote, bgImage }));
+    const settings = {};
+    for (const key of payload.settingKeys || []) {
+      settings[key] = (db.prepare('SELECT value FROM settings WHERE key = ?').get(key) || {}).value ?? null;
+    }
+    process.stdout.write(JSON.stringify({ note, draft, legacyNote, bgImage, settings }));
   } else {
     throw new Error('Unknown db operation: ' + op);
   }
@@ -126,9 +132,10 @@ function isMainWindowPage(page) {
   const url = page.url();
   if (!url || url === 'about:blank') return false;
   // Floating sticky notes share the renderer with a ?sticky= query; the tray
-  // menu is a separate document. Neither is the main window.
+  // menu and the lock keys toast are separate documents. None is the main window.
   if (/[?&]sticky=/.test(url)) return false;
   if (url.includes('tray-menu.html')) return false;
+  if (url.includes('toast.html')) return false;
   return url.includes('index.html') || url.startsWith('http://') || url.startsWith('https://');
 }
 
@@ -621,6 +628,108 @@ async function verifyBackupRestoreCycle(dataDir) {
   }
 }
 
+async function waitForToastPage(app) {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    const toastPage = app.windows().find(candidate => !candidate.isClosed() && candidate.url().includes('toast.html'));
+    if (toastPage) return toastPage;
+    await delay(100);
+  }
+  throw new Error('The lock keys toast window did not appear');
+}
+
+// Launch 5: lock keys toast overlay. Settings > General exposes the toast card,
+// previewing shows the overlay window, and the gear button on the toast reopens
+// Settings > General focused on the toast card.
+async function verifyLockToast(dataDir) {
+  const dbPath = path.join(dataDir, 'cybernotes.db');
+  const { app, page } = await launch(dataDir);
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
+
+    // settings:set normalizes toast values (canonical key order, clamped opacity).
+    const normalized = await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_keys', 'scroll, caps, scroll');
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_opacity', '999');
+      return window.cyberNotesAPI.getSettings(['caps_lock_toast_keys', 'caps_lock_toast_opacity']);
+    });
+    assert(
+      normalized.caps_lock_toast_keys === '["caps","scroll"]',
+      `Expected canonical toast keys, got ${JSON.stringify(normalized.caps_lock_toast_keys)}`,
+    );
+    assert(
+      normalized.caps_lock_toast_opacity === '100',
+      `Expected clamped toast opacity, got ${JSON.stringify(normalized.caps_lock_toast_opacity)}`,
+    );
+    // Restore defaults and keep the preview on screen long enough to click it.
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_keys', '["caps","num","scroll"]');
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_opacity', '80');
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '10000');
+    });
+
+    // Open Settings from the title bar and check the General toast card.
+    await page.getByRole('button', { name: 'General settings (Ctrl+,)' }).click();
+    const toastCard = page.locator('[data-setting-id="caps-lock-toast"]');
+    await toastCard.waitFor({ state: 'visible', timeout: 10_000 });
+    assert(
+      await toastCard.locator('.settings-anchor-cell').count() === 8,
+      'Expected the 3×3 anchor grid with 8 predefined anchors',
+    );
+    assert(
+      await toastCard.locator('.settings-anchor-cell.is-active').count() === 1,
+      'Expected exactly one active toast anchor',
+    );
+
+    // Preview the toast from the card button.
+    await toastCard.locator('.settings-lock-toast-preview').click();
+    const toastPage = await waitForToastPage(app);
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    const toastTitle = await toastPage.locator('#title').textContent();
+    const toastState = await toastPage.locator('#statePill').textContent();
+    assert(toastTitle === 'Caps Lock', `Expected the toast title Caps Lock, got ${JSON.stringify(toastTitle)}`);
+    assert(toastState === 'On', `Expected the toast state On, got ${JSON.stringify(toastState)}`);
+    const toastWindowVisible = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+      return !!win && win.isVisible();
+    });
+    assert(toastWindowVisible, 'Expected the lock key toast window to be visible');
+
+    // Close Settings, then use the gear button on the toast to come back to the
+    // toast card in General.
+    await page.keyboard.press('Escape');
+    await page.locator('.settings-content').waitFor({ state: 'detached', timeout: 10_000 });
+    await toastPage.locator('#settingsBtn').click();
+    const highlighted = page.locator('[data-setting-id="caps-lock-toast"].settings-target-highlight');
+    await highlighted.waitFor({ state: 'visible', timeout: 10_000 });
+    assert(
+      await page.locator('.settings-content').isVisible(),
+      'Expected the gear button to open Settings',
+    );
+    const toastHidden = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+      return !win || !win.isVisible();
+    });
+    assert(toastHidden, 'Expected the toast window to hide after opening Settings');
+  } catch (error) {
+    await captureFailureScreenshot(page, 'lock-toast');
+    throw error;
+  } finally {
+    await app.close();
+  }
+
+  // Closed-database checks: the normalized toast settings were persisted.
+  const { settings } = runDb('read', {
+    dbPath,
+    noteId: NOTE_ID,
+    settingKeys: ['caps_lock_toast_keys', 'caps_lock_toast_opacity', 'caps_lock_toast_duration_ms'],
+  });
+  assert(settings.caps_lock_toast_keys === '["caps","num","scroll"]', `Expected persisted toast keys, got ${JSON.stringify(settings.caps_lock_toast_keys)}`);
+  assert(settings.caps_lock_toast_opacity === '80', `Expected persisted toast opacity, got ${JSON.stringify(settings.caps_lock_toast_opacity)}`);
+  assert(settings.caps_lock_toast_duration_ms === '10000', `Expected persisted toast duration, got ${JSON.stringify(settings.caps_lock_toast_duration_ms)}`);
+}
+
 async function main() {
   const entry = path.join(ROOT, 'dist-electron', 'main.js');
   if (!fs.existsSync(entry)) {
@@ -631,17 +740,19 @@ async function main() {
   console.log(`E2E profile: ${dataDir}`);
   let failure = null;
   try {
-    console.log('1/5 first launch: schema + onboarding');
+    console.log('1/6 first launch: schema + onboarding');
     await createProfile(dataDir);
-    console.log('2/5 seeding real rows with better-sqlite3');
+    console.log('2/6 seeding real rows with better-sqlite3');
     seedRows(dataDir);
-    console.log('3/5 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
+    console.log('3/6 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('4/5 relaunch on an http renderer origin: attached images still load');
+    console.log('4/6 relaunch on an http renderer origin: attached images still load');
     await verifyDevOriginImages(dataDir);
-    console.log('5/5 relaunch: create backup, mutate note and background, restore and verify');
+    console.log('5/6 relaunch: create backup, mutate note and background, restore and verify');
     await verifyBackupRestoreCycle(dataDir);
-    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, and backup/restore round-trips images and background');
+    console.log('6/6 relaunch: preview the lock keys toast and open Settings from its gear button');
+    await verifyLockToast(dataDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, and the lock keys toast previews and opens its settings card');
   } catch (error) {
     failure = error;
     throw error;
