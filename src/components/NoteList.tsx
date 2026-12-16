@@ -817,7 +817,7 @@ export default function NoteList({
 
     if (!isGroupingActive) return groups;
 
-    const now = new Date();
+    const now = new Date(dateGroupDay);
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
     const startOf7Days = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
