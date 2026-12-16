@@ -19,7 +19,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
         position: 'fixed',
         inset: 0,
         zIndex: 999999,
-        background: 'var(--loader-bg, radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent, #6c63e6) 16%, transparent) 0%, color-mix(in srgb, var(--bg-app, #0d0e18) 96%, transparent) 55%, var(--loader-edge, #08090e) 100%))',
+        background: 'var(--loader-bg, radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent, #00d4ff) 16%, transparent) 0%, color-mix(in srgb, var(--bg-app, #0c0c12) 96%, transparent) 55%, var(--loader-edge, #08090e) 100%))',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -35,8 +35,8 @@ export default function AppLoader({ language = 'en', isShield = false, message }
           100% { transform: rotate(360deg); }
         }
         @keyframes cyberPulse {
-          0%, 100% { transform: scale(1); filter: var(--loader-icon-filter, grayscale(0)) drop-shadow(0 0 14px var(--accent-glow, rgba(108, 99, 230, 0.4))); }
-          50% { transform: scale(1.04); filter: var(--loader-icon-filter, grayscale(0)) drop-shadow(0 0 24px var(--accent-glow, rgba(108, 99, 230, 0.7))); }
+          0%, 100% { transform: scale(1); filter: var(--loader-icon-filter, grayscale(0)) drop-shadow(0 0 14px var(--accent-glow, rgba(0, 212, 255, 0.4))); }
+          50% { transform: scale(1.04); filter: var(--loader-icon-filter, grayscale(0)) drop-shadow(0 0 24px var(--accent-glow, rgba(0, 212, 255, 0.7))); }
         }
         @keyframes cyberRunner {
           0% { left: -40%; width: 30%; }
@@ -78,8 +78,8 @@ export default function AppLoader({ language = 'en', isShield = false, message }
               inset: 0,
               borderRadius: '50%',
               border: '2px solid var(--loader-ring-track, rgba(255, 255, 255, 0.06))',
-              borderTopColor: 'var(--accent, #6c63e6)',
-              borderRightColor: 'color-mix(in srgb, var(--accent, #6c63e6) 35%, transparent)',
+              borderTopColor: 'var(--accent, #00d4ff)',
+              borderRightColor: 'color-mix(in srgb, var(--accent, #00d4ff) 35%, transparent)',
               animation: 'cyberSpin 1.8s linear infinite',
             }}
           />
@@ -90,7 +90,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
               position: 'absolute',
               inset: 6,
               borderRadius: '50%',
-              border: '1px dashed color-mix(in srgb, var(--accent-light, #968fff) 35%, transparent)',
+              border: '1px dashed color-mix(in srgb, var(--accent-light, #7ce8ff) 35%, transparent)',
               animation: 'cyberSpin 6s linear infinite reverse',
             }}
           />
@@ -117,7 +117,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
             fontSize: 22,
             fontWeight: 700,
             letterSpacing: '-0.02em',
-            background: 'linear-gradient(135deg, var(--loader-title-start, #ffffff) 40%, var(--accent-light, #968fff) 100%)',
+            background: 'linear-gradient(135deg, var(--loader-title-start, #ffffff) 40%, var(--accent-light, #7ce8ff) 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             marginBottom: 6,
@@ -156,8 +156,8 @@ export default function AppLoader({ language = 'en', isShield = false, message }
               position: 'absolute',
               top: 0,
               bottom: 0,
-              background: 'linear-gradient(90deg, transparent, var(--accent, #6c63e6), var(--accent-light, #968fff), transparent)',
-              boxShadow: '0 0 10px var(--accent-glow, rgba(108, 99, 230, 0.6))',
+              background: 'linear-gradient(90deg, transparent, var(--accent, #00d4ff), var(--accent-light, #7ce8ff), transparent)',
+              boxShadow: '0 0 10px var(--accent-glow, rgba(0, 212, 255, 0.6))',
               borderRadius: 999,
               animation: 'cyberRunner 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite',
             }}
