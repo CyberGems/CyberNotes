@@ -59,6 +59,8 @@ export const DEFAULT_TOAST_MONITOR: ToastMonitor = 'cursor';
 export const DEFAULT_TOAST_DURATION_MS = 2500;
 export const TOAST_DURATION_MIN_MS = 1000;
 export const TOAST_DURATION_MAX_MS = 10000;
+/** A duration of 0 keeps the toast on screen until the user closes it. */
+export const TOAST_DURATION_PERSISTENT_MS = 0;
 export const DEFAULT_TOAST_OPACITY = 80;
 export const TOAST_OPACITY_MIN = 30;
 export const TOAST_OPACITY_MAX = 100;
@@ -133,9 +135,18 @@ export function parseToastMonitor(value: unknown): ToastMonitor {
 }
 
 export function parseToastDurationMs(value: unknown): number {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
+    return DEFAULT_TOAST_DURATION_MS;
+  }
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) return DEFAULT_TOAST_DURATION_MS;
+  if (n === TOAST_DURATION_PERSISTENT_MS) return TOAST_DURATION_PERSISTENT_MS;
   return Math.round(Math.min(TOAST_DURATION_MAX_MS, Math.max(TOAST_DURATION_MIN_MS, n)));
+}
+
+/** True when the toast stays on screen until the user dismisses it. */
+export function isPersistentToastDuration(durationMs: unknown): boolean {
+  return parseToastDurationMs(durationMs) === TOAST_DURATION_PERSISTENT_MS;
 }
 
 export function parseToastOpacity(value: unknown): number {

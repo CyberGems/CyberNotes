@@ -198,6 +198,11 @@ html, body {
 
 .settings-btn[hidden] { display: none; }
 
+/* Persistent toasts show a close button next to the settings gear. */
+.card.has-close .copy { padding-right: 48px; }
+.card.has-close .settings-btn { right: 42px; }
+.card.has-close .settings-btn.close-btn { right: 10px; }
+
 .settings-btn svg {
   width: 15px;
   height: 15px;

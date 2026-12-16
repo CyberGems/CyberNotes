@@ -719,6 +719,31 @@ async function verifyLockToast(dataDir) {
       return !win || !win.isVisible();
     });
     assert(toastHidden, 'Expected the toast window to hide after opening Settings');
+
+    // Persistent duration: the toast stays on screen until its close button is
+    // pressed, and the settings persist the 0 duration.
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
+    });
+    await page.locator('.settings-lock-toast-preview').click();
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    assert(await toastPage.locator('#closeBtn').isVisible(), 'Expected the close button on a persistent toast');
+    await delay(2800);
+    assert(await toastPage.locator('#card.is-visible').isVisible(), 'Expected the persistent toast to stay visible');
+    await toastPage.locator('#closeBtn').click();
+    const persistentToastHidden = await (async () => {
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const hidden = await app.evaluate(({ BrowserWindow }) => {
+          const win = BrowserWindow.getAllWindows().find(candidate => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+          return !win || !win.isVisible();
+        });
+        if (hidden) return true;
+        await delay(100);
+      }
+      return false;
+    })();
+    assert(persistentToastHidden, 'Expected the close button to dismiss the persistent toast');
   } catch (error) {
     await captureFailureScreenshot(page, 'lock-toast');
     throw error;
@@ -734,7 +759,7 @@ async function verifyLockToast(dataDir) {
   });
   assert(settings.caps_lock_toast_keys === '["caps","num","scroll"]', `Expected persisted toast keys, got ${JSON.stringify(settings.caps_lock_toast_keys)}`);
   assert(settings.caps_lock_toast_opacity === '80', `Expected persisted toast opacity, got ${JSON.stringify(settings.caps_lock_toast_opacity)}`);
-  assert(settings.caps_lock_toast_duration_ms === '10000', `Expected persisted toast duration, got ${JSON.stringify(settings.caps_lock_toast_duration_ms)}`);
+  assert(settings.caps_lock_toast_duration_ms === '0', `Expected persisted persistent toast duration, got ${JSON.stringify(settings.caps_lock_toast_duration_ms)}`);
 }
 
 async function main() {

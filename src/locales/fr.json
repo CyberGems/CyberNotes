@@ -605,6 +605,7 @@
     "lockToastMonitorCursor": "Là où se trouve le curseur",
     "lockToastMonitorPrimary": "Écran principal",
     "lockToastDuration": "Durée",
+    "lockToastDurationPersistent": "Persistant (jusqu’à fermeture)",
     "lockToastOpacity": "Opacité",
     "lockToastShowSettingsButton": "Bouton des paramètres sur la notification",
     "lockToastShowSettingsButtonDesc": "Affiche un bouton en forme d'engrenage qui ouvre ces paramètres",
@@ -1496,7 +1497,8 @@
     "scroll": "Arrêt défil",
     "on": "Activé",
     "off": "Désactivé",
-    "settings": "Ouvrir les paramètres de la notification"
+    "settings": "Ouvrir les paramètres de la notification",
+    "close": "Fermer"
   },
   "errors": {
     "unexpected": "Une erreur inattendue s’est produite. Les détails ont été enregistrés dans le journal.",

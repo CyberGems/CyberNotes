@@ -8,12 +8,14 @@ const iconGlyph = document.getElementById('iconGlyph');
 const titleEl = document.getElementById('title');
 const statePill = document.getElementById('statePill');
 const settingsBtn = document.getElementById('settingsBtn');
+const closeBtn = document.getElementById('closeBtn');
 
 const GLYPHS = { caps: 'A', num: '1', scroll: '\u2195' };
 
 let hideTimer = null;
 let leaveTimer = null;
 let isVisible = false;
+let persistent = false;
 let remainingMs = 2500;
 
 function clearHideTimer() {
@@ -45,6 +47,10 @@ function applyTheme(payload) {
 
 function scheduleHide(ms) {
   clearHideTimer();
+  if (persistent) {
+    remainingMs = 0;
+    return;
+  }
   const duration = Math.max(200, Number(ms) || 2500);
   remainingMs = duration;
   hideTimer = setTimeout(() => {
@@ -86,10 +92,16 @@ function show(payload) {
   statePill.textContent = active ? (labels.on || 'On') : (labels.off || 'Off');
 
   const showSettings = payload.showSettingsButton !== false;
+  persistent = payload.persistent === true || Number(payload.durationMs) === 0;
+  card.classList.toggle('has-close', persistent);
   settingsBtn.hidden = !showSettings;
   settingsBtn.tabIndex = showSettings ? 0 : -1;
   settingsBtn.setAttribute('aria-label', labels.settings || 'Settings');
   settingsBtn.title = labels.settings || 'Settings';
+  closeBtn.hidden = !persistent;
+  closeBtn.tabIndex = persistent ? 0 : -1;
+  closeBtn.setAttribute('aria-label', labels.close || 'Close');
+  closeBtn.title = labels.close || 'Close';
 
   // Restart the entrance animation even when a toast is already on screen.
   card.classList.remove('is-visible', 'is-leaving');
@@ -109,7 +121,12 @@ if (api) {
 
   card.addEventListener('mouseleave', () => {
     api.setInteractive(false);
-    if (isVisible && !hideTimer) scheduleHide(remainingMs);
+    if (isVisible && !hideTimer && !persistent) scheduleHide(remainingMs);
+  });
+
+  closeBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    beginLeave();
   });
 
   settingsBtn.addEventListener('click', (event) => {

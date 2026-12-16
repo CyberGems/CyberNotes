@@ -9,6 +9,7 @@ import {
   TOAST_ANCHOR_GRID,
   TOAST_DURATION_MAX_MS,
   TOAST_DURATION_MIN_MS,
+  TOAST_DURATION_PERSISTENT_MS,
   TOAST_OPACITY_MAX,
   TOAST_OPACITY_MIN,
   TOAST_WINDOW_HEIGHT,
@@ -16,6 +17,7 @@ import {
   computeToastBounds,
   changedNotifiedLockKeys,
   diffLockKeyStates,
+  isPersistentToastDuration,
   isToastActive,
   isToastKeyEnabled,
   parseLockKeyStateLine,
@@ -71,6 +73,12 @@ describe('lock keys toast settings', () => {
     expect(parseToastDurationMs(100)).toBe(TOAST_DURATION_MIN_MS);
     expect(parseToastDurationMs(99999)).toBe(TOAST_DURATION_MAX_MS);
     expect(parseToastDurationMs('3200')).toBe(3200);
+    expect(parseToastDurationMs(0)).toBe(TOAST_DURATION_PERSISTENT_MS);
+    expect(parseToastDurationMs('0')).toBe(TOAST_DURATION_PERSISTENT_MS);
+    expect(parseToastDurationMs('')).toBe(DEFAULT_TOAST_DURATION_MS);
+    expect(isPersistentToastDuration(0)).toBe(true);
+    expect(isPersistentToastDuration('2500')).toBe(false);
+    expect(isPersistentToastDuration(undefined)).toBe(false);
     expect(parseToastOpacity(undefined)).toBe(DEFAULT_TOAST_OPACITY);
     expect(parseToastOpacity(0)).toBe(TOAST_OPACITY_MIN);
     expect(parseToastOpacity(500)).toBe(TOAST_OPACITY_MAX);
@@ -110,6 +118,7 @@ describe('lock keys toast settings', () => {
     expect(serializeLockToastSetting('anchor', 'top-center')).toBe('top-center');
     expect(serializeLockToastSetting('monitor', 'primary')).toBe('primary');
     expect(serializeLockToastSetting('durationMs', 99999)).toBe(String(TOAST_DURATION_MAX_MS));
+    expect(serializeLockToastSetting('durationMs', 0)).toBe('0');
     expect(serializeLockToastSetting('opacity', 10)).toBe(String(TOAST_OPACITY_MIN));
     expect(serializeLockToastSetting('enabled', false)).toBe('false');
     expect(serializeLockToastSetting('showSettingsButton', false)).toBe('false');
