@@ -1,8 +1,8 @@
 // Desktop end-to-end check for CyberNotes.
 //
-// It launches the real Electron app against a throwaway profile, drives a
-// critical flow with real input events (click, right click, keyboard) and
-// verifies the result in the SQLite database, not only in the DOM.
+// It launches Electron against a throwaway profile, drives the UI through
+// Chromium, and verifies persisted results in SQLite. The toast phase also
+// exercises Windows SendInput without activating the overlay beforehand.
 //
 // Determinism comes from seven phases:
 //   1. Launch once so the app creates its schema and finishes onboarding.
@@ -13,8 +13,8 @@
 //      assert attached images still load there.
 //   5. Relaunch, create a real JSON backup, mutate the note and background,
 //      restore the backup and assert images, title and background come back.
-//   6. Relaunch, preview the lock keys toast from Settings and use the toast
-//      gear button to return to the toast card in the Lock keys tab.
+//   6. Relaunch, preview the lock keys toast, check its gear navigation and
+//      dismiss repeated appearances with native Windows mouse input.
 //   7. Relaunch with a long tab title open and verify the hover marquee starts
 //      and can be disabled from Settings.
 //
@@ -23,7 +23,8 @@
 // removed at the end, including when the run fails. On failure the script
 // leaves a renderer screenshot in the gitignored test-results/ folder (it only
 // shows the seeded E2E rows) so CI can upload it as an artifact.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -642,6 +643,176 @@ async function waitForToastPage(app) {
   throw new Error('The lock keys toast window did not appear');
 }
 
+function windowsMouse(action, values = {}) {
+  const args = ['-NoProfile', '-NonInteractive', '-File', path.join(ROOT, 'scripts', 'windows-native-mouse.ps1'), '-Action', action];
+  for (const [key, value] of Object.entries(values)) args.push(`-${key}`, String(value));
+  const result = spawnSync('pwsh.exe', args, { encoding: 'utf8', windowsHide: true, timeout: 15_000 });
+  if (result.error || result.status !== 0) {
+    throw new Error(`Native mouse helper failed (PowerShell 7 and an unlocked Windows desktop are required): ${result.error?.message || result.stderr || result.stdout}`);
+  }
+  return JSON.parse(result.stdout.trim());
+}
+
+async function startForegroundSentinel() {
+  const child = spawn('pwsh.exe', ['-NoProfile', '-NonInteractive', '-File', path.join(ROOT, 'scripts', 'windows-native-mouse.ps1'), '-Action', 'sentinel'], { windowsHide: true });
+  let diagnostic = '';
+  child.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk).slice(-4000); });
+  child.on('error', error => { diagnostic = error.message; });
+  child.stdin.on('error', error => { diagnostic = error.message; });
+  const exited = new Promise(resolve => child.once('exit', resolve));
+  const reader = createInterface({ input: child.stdout });
+  const lines = reader[Symbol.asyncIterator]();
+  const reply = async () => {
+    let timer;
+    try {
+      const line = await Promise.race([
+        lines.next(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Foreground sentinel timed out: ${diagnostic}`)), 15_000); }),
+      ]);
+      assert(!line.done, `Foreground sentinel exited: ${diagnostic}`);
+      const message = JSON.parse(line.value);
+      assert(!message.error, `Native Windows input failed: ${message.error}`);
+      return message;
+    } finally { clearTimeout(timer); }
+  };
+  try {
+    const info = await reply();
+    const request = async (action, values = {}) => {
+      child.stdin.write(`${JSON.stringify({ action, ...values })}\n`);
+      return reply();
+    };
+    return {
+      ...info,
+      request,
+      async focus() {
+        const state = await request('focus');
+        assert(state.foreground === info.handle, 'Expected the separate sentinel process in the foreground');
+      },
+      async close() {
+        child.stdin.end('close\n');
+        let timer;
+        try {
+          const code = await Promise.race([exited, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Foreground sentinel did not exit')), 5000); })]);
+          assert(code === 0, `Foreground sentinel failed during cleanup: ${diagnostic}`);
+        } finally {
+          clearTimeout(timer);
+          if (child.exitCode === null) child.kill();
+          reader.close();
+        }
+      },
+    };
+  } catch (error) {
+    child.kill();
+    reader.close();
+    throw error;
+  }
+}
+
+async function verifyNativeToastClicks(app, page, toastPage) {
+  assert(process.platform === 'win32', 'Native toast regression requires Windows');
+  const main = await app.evaluate(({ BrowserWindow }, url) => {
+    const win = BrowserWindow.getAllWindows().find(candidate => candidate.webContents.getURL() === url);
+    if (!win) throw new Error('Main test window not found');
+    const handle = win.getNativeWindowHandle();
+    return { id: win.id, handle: Number(handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()), process: process.pid };
+  }, page.url());
+  const originalCursor = windowsMouse('snapshot');
+  const sentinel = await startForegroundSentinel();
+  let failure = null;
+  try {
+    assert(sentinel.process !== main.process, 'Foreground sentinel must run outside the Electron process');
+    await toastPage.evaluate(() => {
+      window.__nativeToastEvents = [];
+      for (const type of ['mousedown', 'mouseup', 'click']) {
+        document.addEventListener(type, event => {
+          window.__nativeToastEvents.push({ type, trusted: event.isTrusted });
+        }, true);
+      }
+    });
+    // No locator.click(), hover(), bringToFront() or native activation of the
+    // toast: the OS must deliver the first mouse-down to an inactive overlay.
+    for (const [index, selector] of ['#title', '#title', '#settingsBtn'].entries()) {
+      await sentinel.focus();
+      await toastPage.evaluate(() => { window.__nativeToastEvents = []; });
+      await page.evaluate(async () => {
+        await window.cyberNotesAPI.previewLockKeyToast('caps', true);
+      });
+      await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+      const rect = await toastPage.locator(selector).boundingBox();
+      assert(rect, `Missing native click target ${selector}`);
+      const target = await app.evaluate(({ BrowserWindow, screen }, local) => {
+        const win = BrowserWindow.getAllWindows().find(candidate => candidate.webContents.getURL().includes('toast.html'));
+        if (!win) throw new Error('Toast test window not found');
+        const handle = win.getNativeWindowHandle();
+        const bounds = win.getContentBounds();
+        const zoom = win.webContents.getZoomFactor();
+        const point = screen.dipToScreenPoint({ x: Math.round(bounds.x + local.x * zoom), y: Math.round(bounds.y + local.y * zoom) });
+        return { TargetWindow: Number(handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()), TargetProcess: process.pid, X: point.x, Y: point.y };
+      }, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+      await sentinel.request('move', target);
+      await toastPage.locator('#card.is-hovered').waitFor({ state: 'visible', timeout: 5_000 });
+      const input = await sentinel.request('click', { ...target, ForegroundWindow: sentinel.handle });
+      assert(input.sent === 2, 'Expected Windows to accept both native mouse inputs');
+      const hidden = await (async () => {
+        const deadline = Date.now() + 5_000;
+        while (Date.now() < deadline) {
+          const visible = await app.evaluate(({ BrowserWindow }) => {
+            const win = BrowserWindow.getAllWindows().find(candidate => candidate.webContents.getURL().includes('toast.html'));
+            return !!win && win.isVisible();
+          });
+          if (!visible) return true;
+          await delay(50);
+        }
+        return false;
+      })();
+      const events = await toastPage.evaluate(() => window.__nativeToastEvents);
+      assert(hidden, `Native toast click ${index + 1} (${selector}) did not dismiss the inactive toast; events=${JSON.stringify(events)}`);
+      assert(
+        ['mousedown', 'mouseup', 'click'].every(type => events.some(event => event.type === type && event.trusted)),
+        `Expected trusted DOM events from Windows input, got ${JSON.stringify(events)}`,
+      );
+      if (selector === '#settingsBtn') {
+        await page.locator('[data-setting-id="caps-lock-toast"].settings-target-highlight').waitFor({ state: 'visible', timeout: 10_000 });
+        assert((await page.locator('.settings-nav-btn.active').textContent()) === 'Lock keys', 'Native gear click should open the Lock keys settings');
+      }
+      console.log(`Native toast click ${index + 1}/3 passed: ${selector}, separate foreground process preserved until mouse-down`);
+    }
+  } catch (error) {
+    failure = error;
+    throw error;
+  } finally {
+    const cleanupErrors = [];
+    try { await sentinel.close(); } catch (error) { cleanupErrors.push(error); }
+    try {
+      windowsMouse('move', { TargetWindow: main.handle, TargetProcess: main.process, X: originalCursor.x, Y: originalCursor.y });
+    } catch (error) { cleanupErrors.push(error); }
+    if (cleanupErrors.length) {
+      if (!failure) throw new AggregateError(cleanupErrors, 'Native input cleanup failed');
+      console.warn('Cleanup after native input failure:', cleanupErrors);
+    }
+  }
+}
+
+async function verifyNativeToastOnly(dataDir) {
+  const { app, page } = await launch(dataDir);
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
+    await page.evaluate(async () => {
+      await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
+      await window.cyberNotesAPI.previewLockKeyToast('caps', true);
+    });
+    const toastPage = await waitForToastPage(app);
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await verifyNativeToastClicks(app, page, toastPage);
+  } catch (error) {
+    await captureFailureScreenshot(page, 'native-toast');
+    throw error;
+  } finally {
+    await app.close();
+  }
+}
+
 // Launch 5: lock keys toast overlay. Settings > Lock keys exposes the toast card,
 // previewing shows the overlay window, and the gear button on the toast reopens
 // Settings > Lock keys focused on the toast card.
@@ -978,6 +1149,9 @@ async function verifyLockToast(dataDir) {
     await page.evaluate(async () => {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
     });
+    await page.keyboard.press('Escape');
+    await page.locator('.settings-content').waitFor({ state: 'detached', timeout: 10_000 });
+    await verifyNativeToastClicks(app, page, toastPage);
   } catch (error) {
     await captureFailureScreenshot(page, 'lock-toast');
     throw error;
@@ -1103,6 +1277,13 @@ async function main() {
     await createProfile(dataDir);
     console.log('2/7 seeding real rows with better-sqlite3');
     seedRows(dataDir);
+    // Run just the native regression when iterating locally. CI runs every
+    // phase, including the same native checks, without this argument.
+    if (process.argv.includes('--native-toast-only')) {
+      await verifyNativeToastOnly(dataDir);
+      console.log('E2E PASS: native Windows toast input');
+      return;
+    }
     console.log('3/7 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
     console.log('4/7 relaunch on an http renderer origin: attached images still load');
