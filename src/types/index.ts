@@ -250,6 +250,7 @@ declare global {
       checkScrollLock: () => Promise<boolean>;
       toggleCapsLock: () => Promise<boolean>;
       toggleNumLock: () => Promise<boolean>;
+      toggleInsertLock: () => Promise<boolean | null>;
       // Sticky Notes
       openStickyNote: (noteId: string) => Promise<boolean>;
       closeStickyNote: (noteId: string) => Promise<boolean>;

@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   checkScrollLock: () => ipcRenderer.invoke('check-scroll-lock'),
   toggleCapsLock: () => ipcRenderer.invoke('toggle-caps-lock'),
   toggleNumLock: () => ipcRenderer.invoke('toggle-num-lock'),
+  toggleInsertLock: () => ipcRenderer.invoke('toggle-insert-lock'),
   onContextMenuData: (callback: (data: any) => void) => {
     const listener = (_e: any, data: any) => callback(data);
     ipcRenderer.on('context-menu-data', listener);

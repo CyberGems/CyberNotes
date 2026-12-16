@@ -1,7 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from 'child_process';
 
 export type LockKeyState = { caps: boolean; num: boolean; scroll: boolean; insert: boolean };
-export type LockKeyCommand = 'STATE' | 'TOGGLE_CAPS' | 'TOGGLE_NUM' | 'UNLOCK_CAPS';
+export type LockKeyCommand = 'STATE' | 'TOGGLE_CAPS' | 'TOGGLE_NUM' | 'TOGGLE_INSERT' | 'UNLOCK_CAPS';
 
 /**
  * Persistent PowerShell helper. Spawning powershell.exe for every check or
@@ -15,7 +15,16 @@ using System;
 using System.Runtime.InteropServices;
 public static class CnLockState {
   [DllImport("user32.dll")] static extern short GetKeyState(int nVirtKey);
+  [DllImport("user32.dll")] static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
   public static int IsInsertToggled() { return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0; }
+  // Insert has no system lock state, but the OS keeps its toggle bit in
+  // GetKeyState(0x2D) and flips it on a real key press, so injecting Insert
+  // (scan code 0x52) lets the global watcher see the transition just like the
+  // physical key. The editor also receives the key and updates its overtype.
+  public static void PressInsert() {
+    keybd_event(0x2D, 0x52, 0, UIntPtr.Zero);
+    keybd_event(0x2D, 0x52, 2, UIntPtr.Zero);
+  }
 }
 '@
 $ws = New-Object -ComObject WScript.Shell;
@@ -35,6 +44,7 @@ while ($true) {
     'STATE' { Emit-State }
     'TOGGLE_CAPS' { $ws.SendKeys('{CAPSLOCK}'); Start-Sleep -Milliseconds 25; Emit-State }
     'TOGGLE_NUM' { $ws.SendKeys('{NUMLOCK}'); Start-Sleep -Milliseconds 25; Emit-State }
+    'TOGGLE_INSERT' { [CnLockState]::PressInsert(); Start-Sleep -Milliseconds 25; Emit-State }
     'UNLOCK_CAPS' { if ([System.Windows.Forms.Control]::IsKeyLocked('CapsLock')) { $ws.SendKeys('{CAPSLOCK}') }; Start-Sleep -Milliseconds 25; Emit-State }
   }
 }

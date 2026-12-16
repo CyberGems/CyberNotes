@@ -3092,8 +3092,10 @@ export default function NoteEditor({
   const [isNumLockActive, setIsNumLockActive] = useState(false);
   const [isScrollLockActive, setIsScrollLockActive] = useState(false);
   /** Badge waiting for the system to apply a click toggle. */
-  const [pendingBadgeToggle, setPendingBadgeToggle] = useState<'caps' | 'num' | null>(null);
-  const pendingBadgeToggleRef = useRef<'caps' | 'num' | null>(null);
+  const [pendingBadgeToggle, setPendingBadgeToggle] = useState<'caps' | 'num' | 'insert' | null>(null);
+  const pendingBadgeToggleRef = useRef<'caps' | 'num' | 'insert' | null>(null);
+  /** Ignore the Insert keydown produced by the badge's own injected press. */
+  const insertBadgeToggleUntilRef = useRef(0);
   /** Sobreescritura (tecla INS): al escribir reemplaza el carácter siguiente. */
   const [isOvertype, setIsOvertype] = useState(false);
   const isOvertypeRef = useRef(false);
@@ -3133,11 +3135,30 @@ export default function NoteEditor({
   const handleCapsBadgeClick = useCallback(() => { void toggleLockBadge('caps'); }, [toggleLockBadge]);
   const handleNumBadgeClick = useCallback(() => { void toggleLockBadge('num'); }, [toggleLockBadge]);
 
-  const handleInsBadgeClick = useCallback(() => {
-    setIsOvertype((v) => {
-      isOvertypeRef.current = !v;
-      return !v;
-    });
+  // El clic en la insignia INS inyecta una tecla Insert real, como los badges
+  // de Caps/Num pasan por el sistema: el watcher detecta el cambio y dispara el
+  // aviso y el sonido global. El estado final lo confirma el worker.
+  const handleInsBadgeClick = useCallback(async () => {
+    if (pendingBadgeToggleRef.current) return;
+    pendingBadgeToggleRef.current = 'insert';
+    insertBadgeToggleUntilRef.current = Date.now() + 250;
+    setPendingBadgeToggle('insert');
+    try {
+      const next = await window.cyberNotesAPI?.toggleInsertLock?.().catch(() => null);
+      if (typeof next === 'boolean') {
+        isOvertypeRef.current = next;
+        setIsOvertype(next);
+      } else {
+        // Sin worker del sistema (plataforma no soportada): alternar local.
+        setIsOvertype((v) => {
+          isOvertypeRef.current = !v;
+          return !v;
+        });
+      }
+    } finally {
+      pendingBadgeToggleRef.current = null;
+      setPendingBadgeToggle(null);
+    }
   }, []);
   const [timeLeft, setTimeLeft] = useState(0);
   const [capsToast, setCapsToast] = useState<string | null>(null);
@@ -3781,9 +3802,12 @@ export default function NoteEditor({
           event.preventDefault();
           return true;
         }
-        // INS = alternar sobreescritura (el badge INS lo refleja)
+        // INS = alternar sobreescritura (el badge INS lo refleja). El clic en
+        // el badge ya inyecta la tecla y confirma el estado con el worker, así
+        // que su propio keydown no debe alternar una segunda vez.
         if (event.key === 'Insert') {
           event.preventDefault();
+          if (Date.now() < insertBadgeToggleUntilRef.current) return true;
           setIsOvertype((v) => {
             isOvertypeRef.current = !v;
             return !v;
@@ -7451,9 +7475,11 @@ export default function NoteEditor({
                 ? TRANSLATIONS[language].editor.overtypeOnHint
                 : TRANSLATIONS[language].editor.insertOnHint}
               aria-pressed={isOvertype}
+              aria-busy={pendingBadgeToggle === 'insert' || undefined}
+              disabled={pendingBadgeToggle === 'insert'}
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleInsBadgeClick}
-              style={kbBadgeStyle(isOvertype)}
+              style={kbBadgeStyle(isOvertype, pendingBadgeToggle === 'insert')}
             >
               INS
             </button>
