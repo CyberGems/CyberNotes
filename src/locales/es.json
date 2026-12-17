@@ -1522,6 +1522,52 @@
     "boundaryTitle": "Algo salió mal",
     "boundaryMessage": "La aplicación encontró un error inesperado y no pudo continuar.",
     "boundaryRetry": "Recargar la aplicación"
+  },
+  "shortcuts":   {
+    "title": "Atajos de teclado",
+    "subtitle": "Busca por acción o por tecla",
+    "searchPlaceholder": "Buscar atajos…",
+    "searchLabel": "Buscar atajos",
+    "noResults": "Ningún atajo coincide con tu búsqueda",
+    "close": "Cerrar",
+    "groups": {
+      "general": "General",
+      "view": "Vista",
+      "note": "Nota actual",
+      "export": "Exportar",
+      "editor": "Editor"
+    },
+    "items": {
+      "newNote": "Nueva nota",
+      "newFolder": "Nueva carpeta",
+      "search": "Buscar notas",
+      "recent": "Notas recientes",
+      "lock": "Bloquear aplicación",
+      "settings": "Configuración general",
+      "about": "Acerca de CyberNotes",
+      "switchLayout": "Cambiar vista de diseño",
+      "toggleSidebar": "Colapsar o expandir la barra lateral",
+      "moreMenu": "Abrir el menú Más opciones",
+      "save": "Guardar nota",
+      "duplicate": "Duplicar nota",
+      "favorite": "Añadir o quitar de favoritas",
+      "sticky": "Abrir u ocultar nota flotante",
+      "raw": "Alternar vista HTML",
+      "history": "Historial de versiones",
+      "delete": "Eliminar nota",
+      "exportPdf": "Exportar como PDF",
+      "exportMarkdown": "Exportar como Markdown",
+      "exportText": "Exportar como texto sin formato",
+      "exportHtml": "Exportar como HTML",
+      "print": "Imprimir",
+      "emoji": "Abrir el selector de emojis",
+      "characterMap": "Abrir el mapa de caracteres",
+      "undo": "Deshacer",
+      "redo": "Rehacer",
+      "indent": "Sangrar",
+      "changeCase": "Cambiar mayúsculas y minúsculas",
+      "link": "Insertar enlace",
+      "table": "Insertar tabla"
+    }
   }
 }
-

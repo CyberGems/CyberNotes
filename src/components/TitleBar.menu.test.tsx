@@ -124,4 +124,35 @@ describe('More menu', () => {
       container.remove();
     }
   });
+
+  it('opens the shortcuts sheet from the Help section', async () => {
+    Object.defineProperty(window, 'cyberNotesAPI', {
+      configurable: true,
+      value: { isMaximized: vi.fn().mockResolvedValue(false), onMaximizedState: () => () => {} },
+    });
+    const onOpenShortcuts = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => root.render(
+        <TitleBar language="es" onOpenShortcuts={onOpenShortcuts} />,
+      ));
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', altKey: true })));
+      const menu = document.querySelector<HTMLElement>('[role="menu"][aria-label="Más opciones"]')!;
+      const helpHeader = [...menu.querySelectorAll<HTMLButtonElement>('.more-menu-section-toggle')]
+        .find(button => button.textContent?.includes('Ayuda'))!;
+      await act(async () => helpHeader.click());
+      const flyout = document.querySelector<HTMLElement>('.more-menu-flyout')!;
+      const row = [...flyout.querySelectorAll<HTMLButtonElement>('button')]
+        .find(button => button.textContent?.includes('Atajos de teclado'));
+      expect(row).toBeDefined();
+      await act(async () => row!.click());
+      expect(onOpenShortcuts).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('[role="menu"][aria-label="Más opciones"]')).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
 });

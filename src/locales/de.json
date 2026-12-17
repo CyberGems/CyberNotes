@@ -1522,6 +1522,52 @@
     "boundaryTitle": "Etwas ist schiefgelaufen",
     "boundaryMessage": "Die Anwendung ist auf einen unerwarteten Fehler gestoßen und kann nicht fortfahren.",
     "boundaryRetry": "Anwendung neu laden"
+  },
+  "shortcuts":   {
+    "title": "Tastenkürzel",
+    "subtitle": "Nach Aktion oder Taste suchen",
+    "searchPlaceholder": "Tastenkürzel suchen…",
+    "searchLabel": "Tastenkürzel suchen",
+    "noResults": "Keine Tastenkürzel entsprechen deiner Suche",
+    "close": "Schließen",
+    "groups": {
+      "general": "Allgemein",
+      "view": "Ansicht",
+      "note": "Aktuelle Notiz",
+      "export": "Exportieren",
+      "editor": "Editor"
+    },
+    "items": {
+      "newNote": "Neue Notiz",
+      "newFolder": "Neuer Ordner",
+      "search": "Notizen suchen",
+      "recent": "Letzte Notizen",
+      "lock": "Anwendung sperren",
+      "settings": "Allgemeine Einstellungen",
+      "about": "Über CyberNotes",
+      "switchLayout": "Ansichtslayout wechseln",
+      "toggleSidebar": "Seitenleiste ein- oder ausklappen",
+      "moreMenu": "Menü „Weitere Optionen“ öffnen",
+      "save": "Notiz speichern",
+      "duplicate": "Notiz duplizieren",
+      "favorite": "Zu Favoriten hinzufügen oder entfernen",
+      "sticky": "Schwebende Notiz öffnen oder ausblenden",
+      "raw": "HTML-Ansicht umschalten",
+      "history": "Versionsverlauf",
+      "delete": "Notiz löschen",
+      "exportPdf": "Als PDF exportieren",
+      "exportMarkdown": "Als Markdown exportieren",
+      "exportText": "Als reinen Text exportieren",
+      "exportHtml": "Als HTML exportieren",
+      "print": "Drucken",
+      "emoji": "Emoji-Auswahl öffnen",
+      "characterMap": "Zeichentabelle öffnen",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen",
+      "indent": "Einrücken",
+      "changeCase": "Groß-/Kleinschreibung wechseln",
+      "link": "Link einfügen",
+      "table": "Tabelle einfügen"
+    }
   }
 }
-
