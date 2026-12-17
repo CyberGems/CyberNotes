@@ -1534,10 +1534,13 @@
     "filters": {
       "all": "Tous"
     },
+    "openButton": "Voir tous les raccourcis",
+    "settingsHint": "Parcourez les raccourcis par groupe, recherchez par action ou touche et ouvrez la feuille à tout moment avec Ctrl+/.",
     "groups": {
       "general": "Général",
       "view": "Affichage",
       "note": "Note actuelle",
+      "list": "Liste des notes",
       "export": "Exporter",
       "editor": "Éditeur"
     },
@@ -1560,6 +1563,12 @@
       "raw": "Basculer la vue HTML",
       "history": "Historique des versions",
       "delete": "Supprimer la note",
+      "listPrevious": "Note précédente",
+      "listNext": "Note suivante",
+      "listOpen": "Ouvrir la note dans l’éditeur",
+      "listSelectAll": "Sélectionner toutes les notes",
+      "listDelete": "Supprimer la note sélectionnée",
+      "listClear": "Effacer la recherche ou désélectionner la note",
       "exportPdf": "Exporter en PDF",
       "exportMarkdown": "Exporter en Markdown",
       "exportText": "Exporter en texte brut",
@@ -1568,6 +1577,10 @@
       "emoji": "Ouvrir le sélecteur d’emojis",
       "characterMap": "Ouvrir la table des caractères",
       "undo": "Annuler",
+      "bold": "Gras",
+      "italic": "Italique",
+      "underline": "Souligné",
+      "selectAll": "Sélectionner tout le texte",
       "redo": "Rétablir",
       "indent": "Augmenter le retrait",
       "changeCase": "Changer la casse du texte",

@@ -1534,10 +1534,13 @@
     "filters": {
       "all": "Todos"
     },
+    "openButton": "Ver todos os atalhos",
+    "settingsHint": "Explore os atalhos por grupo, pesquise por ação ou tecla e abra a folha a qualquer momento com Ctrl+/.",
     "groups": {
       "general": "Geral",
       "view": "Visualização",
       "note": "Nota atual",
+      "list": "Lista de notas",
       "export": "Exportar",
       "editor": "Editor"
     },
@@ -1560,6 +1563,12 @@
       "raw": "Alternar visualização HTML",
       "history": "Histórico de versões",
       "delete": "Excluir nota",
+      "listPrevious": "Nota anterior",
+      "listNext": "Próxima nota",
+      "listOpen": "Abrir a nota no editor",
+      "listSelectAll": "Selecionar todas as notas",
+      "listDelete": "Excluir a nota selecionada",
+      "listClear": "Limpar a busca ou desmarcar a nota",
       "exportPdf": "Exportar como PDF",
       "exportMarkdown": "Exportar como Markdown",
       "exportText": "Exportar como texto simples",
@@ -1568,6 +1577,10 @@
       "emoji": "Abrir o seletor de emojis",
       "characterMap": "Abrir o mapa de caracteres",
       "undo": "Desfazer",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "underline": "Sublinhado",
+      "selectAll": "Selecionar todo o texto",
       "redo": "Refazer",
       "indent": "Recuar",
       "changeCase": "Alternar maiúsculas e minúsculas",

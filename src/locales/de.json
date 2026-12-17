@@ -1534,10 +1534,13 @@
     "filters": {
       "all": "Alle"
     },
+    "openButton": "Alle Tastenkürzel anzeigen",
+    "settingsHint": "Tastenkürzel nach Gruppen durchsuchen, nach Aktion oder Taste suchen und die Übersicht jederzeit mit Ctrl+/ öffnen.",
     "groups": {
       "general": "Allgemein",
       "view": "Ansicht",
       "note": "Aktuelle Notiz",
+      "list": "Notizliste",
       "export": "Exportieren",
       "editor": "Editor"
     },
@@ -1560,6 +1563,12 @@
       "raw": "HTML-Ansicht umschalten",
       "history": "Versionsverlauf",
       "delete": "Notiz löschen",
+      "listPrevious": "Vorherige Notiz",
+      "listNext": "Nächste Notiz",
+      "listOpen": "Notiz im Editor öffnen",
+      "listSelectAll": "Alle Notizen auswählen",
+      "listDelete": "Ausgewählte Notiz löschen",
+      "listClear": "Suche löschen oder Auswahl aufheben",
       "exportPdf": "Als PDF exportieren",
       "exportMarkdown": "Als Markdown exportieren",
       "exportText": "Als reinen Text exportieren",
@@ -1568,6 +1577,10 @@
       "emoji": "Emoji-Auswahl öffnen",
       "characterMap": "Zeichentabelle öffnen",
       "undo": "Rückgängig",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "underline": "Unterstrichen",
+      "selectAll": "Gesamten Text auswählen",
       "redo": "Wiederholen",
       "indent": "Einrücken",
       "changeCase": "Groß-/Kleinschreibung wechseln",

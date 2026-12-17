@@ -1534,10 +1534,13 @@
     "filters": {
       "all": "All"
     },
+    "openButton": "View all shortcuts",
+    "settingsHint": "Browse shortcuts by group, search by action or key, and open the sheet anytime with Ctrl+/.",
     "groups": {
       "general": "General",
       "view": "View",
       "note": "Current note",
+      "list": "Note list",
       "export": "Export",
       "editor": "Editor"
     },
@@ -1560,6 +1563,12 @@
       "raw": "Toggle HTML view",
       "history": "Version history",
       "delete": "Delete note",
+      "listPrevious": "Previous note",
+      "listNext": "Next note",
+      "listOpen": "Open the note in the editor",
+      "listSelectAll": "Select all notes",
+      "listDelete": "Delete the selected note",
+      "listClear": "Clear the search or deselect the note",
       "exportPdf": "Export as PDF",
       "exportMarkdown": "Export as Markdown",
       "exportText": "Export as plain text",
@@ -1568,6 +1577,10 @@
       "emoji": "Open the emoji picker",
       "characterMap": "Open the character map",
       "undo": "Undo",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "selectAll": "Select all text",
       "redo": "Redo",
       "indent": "Indent",
       "changeCase": "Cycle text case",

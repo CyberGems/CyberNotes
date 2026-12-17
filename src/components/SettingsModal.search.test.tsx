@@ -751,4 +751,14 @@ describe('settings search', () => {
     expect(document.activeElement).toBe(opener);
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
+
+  it('opens the shortcuts sheet from the General tab card', async () => {
+    const onOpenShortcuts = vi.fn();
+    await act(async () => root.render(<SettingsModal {...props} onOpenShortcuts={onOpenShortcuts} />));
+    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('button'));
+    const open = buttons.find(button => button.textContent?.includes('Ver todos los atajos'));
+    expect(open).toBeTruthy();
+    await act(async () => { open!.click(); });
+    expect(onOpenShortcuts).toHaveBeenCalledWith('general');
+  });
 });

@@ -10,7 +10,7 @@ import NoteList from './NoteList';
 import { LEGACY_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS, LOCK_TOAST_SETTING_KEYS, parseLockToastSetting, parseLockToastSettings, serializeLockToastSetting, type LockToastSettings } from '../../shared/toast';
 import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarItemId } from './NoteEditor';
-import SettingsModal from './SettingsModal';
+import SettingsModal, { type Tab as SettingsTab } from './SettingsModal';
 import AboutModal from './AboutModal';
 import ShortcutsModal from './ShortcutsModal';
 import TrayPinModal from './TrayPinModal';
@@ -173,7 +173,7 @@ export default function MainApp({
   const [dontAskChecked, setDontAskChecked] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSettings, setShowSettings] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<'general' | 'appearance' | 'lockKeys' | 'security' | 'maintenance'>('general');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [settingsFocus, setSettingsFocus] = useState<string | null>(null);
   // Settings opened from the toast gear or tray has no in-window opener, so
   // closing it returns focus to the editor instead of leaving it on <body>.
@@ -181,7 +181,7 @@ export default function MainApp({
   const [showAbout, setShowAbout] = useState(false);
   const [aboutCheckNonce, setAboutCheckNonce] = useState(0);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [shortcutsFromAbout, setShortcutsFromAbout] = useState(false);
+  const [shortcutsOrigin, setShortcutsOrigin] = useState<'app' | 'about' | 'settings'>('app');
   const [showTrayPin, setShowTrayPin] = useState(false);
   const [isTrayPinAutomatic, setIsTrayPinAutomatic] = useState(false);
   const [showUnsavedExitDialog, setShowUnsavedExitDialog] = useState(false);
@@ -341,20 +341,28 @@ export default function MainApp({
     noteActionsRef.current = actions;
   }, []);
 
-  const openShortcuts = useCallback((fromAbout = false) => {
-    if (fromAbout) {
+  const openShortcuts = useCallback((origin: 'app' | 'about' | 'settings' = 'app') => {
+    if (origin === 'about') {
       setShowAbout(false);
       setAboutCheckNonce(0);
+    } else if (origin === 'settings') {
+      setShowSettings(false);
+      setSettingsFocus(null);
     }
-    setShortcutsFromAbout(fromAbout);
+    setShortcutsOrigin(origin);
     setShowShortcuts(true);
   }, []);
 
   const closeShortcuts = useCallback(() => {
     setShowShortcuts(false);
-    if (shortcutsFromAbout) {
-      setShortcutsFromAbout(false);
+    if (shortcutsOrigin === 'about') {
+      setShortcutsOrigin('app');
       setShowAbout(true);
+      return;
+    }
+    if (shortcutsOrigin === 'settings') {
+      setShortcutsOrigin('app');
+      setShowSettings(true);
       return;
     }
     window.setTimeout(() => {
@@ -363,7 +371,7 @@ export default function MainApp({
       const fallback = document.querySelector<HTMLElement>('.note-item[aria-selected="true"], [data-notelist-container]');
       if (fallback) restoreFocusWithoutTooltip(fallback);
     }, 0);
-  }, [shortcutsFromAbout]);
+  }, [shortcutsOrigin]);
 
   const closeSettings = useCallback(() => {
     setShowSettings(false);
@@ -1775,7 +1783,7 @@ export default function MainApp({
           return;
         }
         e.preventDefault();
-        openShortcuts(false);
+        openShortcuts('app');
         return;
       }
 
@@ -2193,7 +2201,7 @@ export default function MainApp({
           setShowSettings(true);
         }}
         onOpenAbout={() => setShowAbout(true)}
-        onOpenShortcuts={() => openShortcuts(false)}
+        onOpenShortcuts={() => openShortcuts('app')}
         onCheckForUpdates={() => {
           setShowAbout(true);
           setAboutCheckNonce(nonce => nonce + 1);
@@ -2481,6 +2489,10 @@ export default function MainApp({
             setSettingsFocus(null);
             setShowAbout(true);
           }}
+          onOpenShortcuts={(tab) => {
+            setSettingsTab(tab);
+            openShortcuts('settings');
+          }}
           onOpenTrayPin={(isAuto) => {
             setIsTrayPinAutomatic(!!isAuto);
             setShowTrayPin(true);
@@ -2515,7 +2527,7 @@ export default function MainApp({
           }}
           autoCheckNonce={aboutCheckNonce}
           onUpdateAvailable={openUpdateNotice}
-          onOpenShortcuts={() => openShortcuts(true)}
+          onOpenShortcuts={() => openShortcuts('about')}
         />
       )}
 
