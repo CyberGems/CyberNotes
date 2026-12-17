@@ -1541,6 +1541,9 @@
     "defaultChord": "Standard: {chord}",
     "disabledShortcut": "Deaktiviert",
     "noCustomized": "Du hast noch keine globalen Tastenkürzel angepasst. Ändere sie in Einstellungen > Allgemein.",
+    "resetShortcut": "Tastenkürzel zurücksetzen",
+    "shortcutReset": "Tastenkürzel auf Standard zurückgesetzt",
+    "resetFailed": "Tastenkürzel konnte nicht zurückgesetzt werden",
     "groups": {
       "general": "Allgemein",
       "view": "Ansicht",

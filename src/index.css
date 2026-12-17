@@ -6462,23 +6462,57 @@ body.sticky-is-dragging * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   width: 100%;
   padding: 6px 8px;
-  border: 0;
   border-radius: 7px;
+  transition: background 0.12s ease;
+}
+
+.shortcuts-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
   appearance: none;
-  transition: background 0.12s ease;
 }
 
-.shortcuts-row:focus-visible {
+.shortcuts-row-main:focus-visible,
+.shortcuts-reset:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
+}
+
+.shortcuts-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-light);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.shortcuts-reset:hover {
+  background: var(--accent-dim);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .shortcuts-row:hover {

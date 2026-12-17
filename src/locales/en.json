@@ -1541,6 +1541,9 @@
     "defaultChord": "Default: {chord}",
     "disabledShortcut": "Disabled",
     "noCustomized": "You haven't customized any global shortcuts yet. Change them in Settings > General.",
+    "resetShortcut": "Reset shortcut",
+    "shortcutReset": "Shortcut reset to its default",
+    "resetFailed": "Could not reset the shortcut",
     "groups": {
       "general": "General",
       "view": "View",

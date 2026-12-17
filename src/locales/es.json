@@ -1541,6 +1541,9 @@
     "defaultChord": "Predeterminado: {chord}",
     "disabledShortcut": "Desactivado",
     "noCustomized": "Aún no has personalizado ningún atajo global. Cámbialos en Configuración > General.",
+    "resetShortcut": "Restablecer atajo",
+    "shortcutReset": "Atajo restablecido a su valor predeterminado",
+    "resetFailed": "No se pudo restablecer el atajo",
     "groups": {
       "general": "General",
       "view": "Vista",

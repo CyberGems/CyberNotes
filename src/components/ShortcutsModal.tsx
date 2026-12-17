@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { Check, Keyboard, Search, X } from 'lucide-react';
+import { Check, Keyboard, RotateCcw, Search, X } from 'lucide-react';
 import { fill, Language, TRANSLATIONS } from '../languages';
 import {
   GLOBAL_SHORTCUT_DEFAULTS,
+  GLOBAL_SHORTCUT_SETTINGS,
   isGlobalShortcutId,
   SHORTCUT_GROUPS,
   type GlobalShortcutId,
@@ -105,12 +106,14 @@ export default function ShortcutsModal({ language, onClose }: Props) {
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [activeIndex, setActiveIndex] = useState(-1);
   const [copyFeedback, setCopyFeedback] = useState<{ rowKey: string; state: 'copied' | 'failed' } | null>(null);
+  const [resetFeedback, setResetFeedback] = useState<{ id: GlobalShortcutId; ok: boolean } | null>(null);
   const [globalHotkeys, setGlobalHotkeys] = useState<Record<GlobalShortcutId, string>>({
     toggleWindow: GLOBAL_SHORTCUT_DEFAULTS.toggleWindow,
     toggleSticky: GLOBAL_SHORTCUT_DEFAULTS.toggleSticky,
   });
   const listRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const needle = normalize(query.trim());
 
@@ -173,6 +176,7 @@ export default function ShortcutsModal({ language, onClose }: Props) {
 
   useEffect(() => () => {
     if (copyTimer.current) clearTimeout(copyTimer.current);
+    if (resetTimer.current) clearTimeout(resetTimer.current);
   }, []);
 
   const copyChord = async (rowKey: string, chord: string) => {
@@ -186,6 +190,27 @@ export default function ShortcutsModal({ language, onClose }: Props) {
     setCopyFeedback({ rowKey, state });
     if (copyTimer.current) clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopyFeedback(null), 1800);
+  };
+
+  const resetShortcut = async (id: GlobalShortcutId) => {
+    const api = window.cyberNotesAPI;
+    const fallback = GLOBAL_SHORTCUT_DEFAULTS[id];
+    const keys = GLOBAL_SHORTCUT_SETTINGS[id];
+    let ok = true;
+    if (!api || typeof api.setSetting !== 'function') {
+      ok = false;
+    } else {
+      try {
+        await api.setSetting(keys.valueKey, fallback);
+        await api.setSetting(keys.enabledKey, 'true');
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) setGlobalHotkeys(previous => ({ ...previous, [id]: fallback }));
+    setResetFeedback({ id, ok });
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => setResetFeedback(null), 1800);
   };
 
   const changeQuery = (value: string) => {
@@ -309,51 +334,66 @@ export default function ShortcutsModal({ language, onClose }: Props) {
                     const feedback = copyFeedback?.rowKey === rowKey ? copyFeedback.state : null;
                     const chord = currentChord(entry, globalHotkeys);
                     const customized = isCustomized(entry, globalHotkeys);
-                    const disabled = isGlobalShortcutId(entry.id) && !chord;
-                    const defaultChord = isGlobalShortcutId(entry.id) ? GLOBAL_SHORTCUT_DEFAULTS[entry.id] : '';
+                    const globalId = isGlobalShortcutId(entry.id) ? entry.id : null;
+                    const disabled = globalId !== null && !chord;
+                    const defaultChord = globalId ? GLOBAL_SHORTCUT_DEFAULTS[globalId] : '';
                     return (
-                      <button
+                      <div
                         key={entry.id}
-                        type="button"
-                        tabIndex={-1}
                         className={`shortcuts-row${active ? ' shortcuts-row-active' : ''}`}
                         data-active={active ? 'true' : undefined}
-                        onClick={() => {
-                          setActiveIndex(flatRows.indexOf(rowKey));
-                          void copyChord(rowKey, chord);
-                        }}
                       >
-                        <span className="shortcuts-label">
-                          <span className="shortcuts-label-text">
-                            <Highlighted text={labels[entry.id] ?? entry.id} needle={needle} />
-                            {customized && <span className="shortcuts-badge">{copy.customized}</span>}
-                          </span>
-                          {customized && defaultChord && (
-                            <span className="shortcuts-default-note">
-                              {fill(copy.defaultChord, { chord: defaultChord })}
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          className="shortcuts-row-main"
+                          onClick={() => {
+                            setActiveIndex(flatRows.indexOf(rowKey));
+                            void copyChord(rowKey, chord);
+                          }}
+                        >
+                          <span className="shortcuts-label">
+                            <span className="shortcuts-label-text">
+                              <Highlighted text={labels[entry.id] ?? entry.id} needle={needle} />
+                              {customized && <span className="shortcuts-badge">{copy.customized}</span>}
                             </span>
-                          )}
-                        </span>
-                        <span className="shortcuts-keys" aria-label={chord || copy.disabledShortcut}>
-                          {feedback ? (
-                            <span className={`shortcuts-feedback is-${feedback}`}>
-                              {feedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}
-                              {feedback === 'copied' ? t.copyable.copied : t.copyable.copyFailed}
-                            </span>
-                          ) : disabled ? (
-                            <span className="shortcuts-disabled">{copy.disabledShortcut}</span>
-                          ) : (
-                            chord.split('+').map((part, index) => (
-                              <span key={`${part}-${index}`} className="shortcuts-key-part">
-                                {index > 0 && <span className="shortcuts-plus" aria-hidden="true">+</span>}
-                                <kbd className="modal-key shortcuts-key">
-                                  <Highlighted text={part} needle={needle} />
-                                </kbd>
+                            {customized && defaultChord && (
+                              <span className="shortcuts-default-note">
+                                {fill(copy.defaultChord, { chord: defaultChord })}
                               </span>
-                            ))
-                          )}
-                        </span>
-                      </button>
+                            )}
+                          </span>
+                          <span className="shortcuts-keys" aria-label={chord || copy.disabledShortcut}>
+                            {feedback ? (
+                              <span className={`shortcuts-feedback is-${feedback}`}>
+                                {feedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}
+                                {feedback === 'copied' ? t.copyable.copied : t.copyable.copyFailed}
+                              </span>
+                            ) : disabled ? (
+                              <span className="shortcuts-disabled">{copy.disabledShortcut}</span>
+                            ) : (
+                              chord.split('+').map((part, index) => (
+                                <span key={`${part}-${index}`} className="shortcuts-key-part">
+                                  {index > 0 && <span className="shortcuts-plus" aria-hidden="true">+</span>}
+                                  <kbd className="modal-key shortcuts-key">
+                                    <Highlighted text={part} needle={needle} />
+                                  </kbd>
+                                </span>
+                              ))
+                            )}
+                          </span>
+                        </button>
+                        {globalId && customized && (
+                          <button
+                            type="button"
+                            className="shortcuts-reset"
+                            onClick={() => { void resetShortcut(globalId); }}
+                          >
+                            <RotateCcw size={11} aria-hidden="true" />
+                            {copy.resetShortcut}
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
                 </section>
@@ -362,7 +402,11 @@ export default function ShortcutsModal({ language, onClose }: Props) {
           </div>
         </div>
         <span className="sr-only" role="status" aria-live="polite">
-          {copyFeedback ? (copyFeedback.state === 'copied' ? t.copyable.copied : t.copyable.copyFailed) : ''}
+          {copyFeedback
+            ? (copyFeedback.state === 'copied' ? t.copyable.copied : t.copyable.copyFailed)
+            : resetFeedback
+              ? (resetFeedback.ok ? copy.shortcutReset : copy.resetFailed)
+              : ''}
         </span>
         {searchMenu.menu}
       </div>

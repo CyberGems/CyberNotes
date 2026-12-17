@@ -1541,6 +1541,9 @@
     "defaultChord": "Par défaut : {chord}",
     "disabledShortcut": "Désactivé",
     "noCustomized": "Vous n'avez pas encore personnalisé de raccourci global. Modifiez-les dans Paramètres > Général.",
+    "resetShortcut": "Réinitialiser le raccourci",
+    "shortcutReset": "Raccourci réinitialisé à sa valeur par défaut",
+    "resetFailed": "Impossible de réinitialiser le raccourci",
     "groups": {
       "general": "Général",
       "view": "Affichage",

@@ -1541,6 +1541,9 @@
     "defaultChord": "Padrão: {chord}",
     "disabledShortcut": "Desativado",
     "noCustomized": "Você ainda não personalizou nenhum atalho global. Altere-os em Configurações > Geral.",
+    "resetShortcut": "Redefinir atalho",
+    "shortcutReset": "Atalho redefinido para o padrão",
+    "resetFailed": "Não foi possível redefinir o atalho",
     "groups": {
       "general": "Geral",
       "view": "Visualização",

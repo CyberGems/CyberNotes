@@ -1541,6 +1541,9 @@
     "defaultChord": "Predefinito: {chord}",
     "disabledShortcut": "Disattivato",
     "noCustomized": "Non hai ancora personalizzato alcuna scorciatoia globale. Modificale in Impostazioni > Generale.",
+    "resetShortcut": "Ripristina scorciatoia",
+    "shortcutReset": "Scorciatoia ripristinata al valore predefinito",
+    "resetFailed": "Impossibile ripristinare la scorciatoia",
     "groups": {
       "general": "Generale",
       "view": "Vista",

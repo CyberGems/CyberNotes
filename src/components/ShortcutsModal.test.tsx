@@ -134,7 +134,7 @@ describe('ShortcutsModal', () => {
       expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Copiado');
 
       writeText.mockClear();
-      const rows = dialog.querySelectorAll<HTMLButtonElement>('button.shortcuts-row');
+      const rows = dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-row-main');
       expect(rows.length).toBe(1);
       await act(async () => { rows[0].click(); });
       expect(writeText).toHaveBeenLastCalledWith('Ctrl+N');
@@ -197,6 +197,60 @@ describe('ShortcutsModal', () => {
     expect(filters()[1].getAttribute('aria-pressed')).toBe('true');
     expect(dialog.querySelectorAll('.shortcuts-row').length).toBe(0);
     expect(dialog.textContent).toContain('Aún no has personalizado ningún atajo global. Cámbialos en Configuración > General.');
+  });
+
+  it('resets a customized global shortcut back to its default from the sheet', async () => {
+    const setSetting = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal('cyberNotesAPI', {
+      getSetting: vi.fn(async (key: string) => {
+        if (key === 'toggle_hotkey') return 'Ctrl+Alt+N';
+        if (key === 'sticky_toggle_hotkey') return 'disabled';
+        return null;
+      }),
+      setSetting,
+    });
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const filters = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-filter'));
+    await act(async () => { filters()[1].click(); });
+    const globalRow = (label: string) => Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'))
+      .find(row => row.textContent?.includes(label))!;
+    const target = globalRow('Mostrar u ocultar CyberNotes');
+    expect(target.querySelector('.shortcuts-badge')).not.toBeNull();
+    const reset = target.querySelector<HTMLButtonElement>('.shortcuts-reset')!;
+    expect(reset.textContent).toContain('Restablecer atajo');
+    await act(async () => { reset.click(); await Promise.resolve(); await Promise.resolve(); });
+    expect(setSetting).toHaveBeenCalledWith('toggle_hotkey', 'Alt+Shift+N');
+    expect(setSetting).toHaveBeenCalledWith('toggle_hotkey_enabled', 'true');
+    expect(filters()[1].textContent).toBe('Personalizados (1)');
+    await act(async () => { filters()[0].click(); });
+    const updated = globalRow('Mostrar u ocultar CyberNotes');
+    expect(updated.querySelector('.shortcuts-badge')).toBeNull();
+    expect(updated.querySelector('.shortcuts-keys')!.textContent).toBe('Alt+Shift+N');
+    expect(updated.querySelector('.shortcuts-reset')).toBeNull();
+    expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Atajo restablecido a su valor predeterminado');
+  });
+
+  it('keeps the customized shortcut when resetting fails', async () => {
+    const setSetting = vi.fn().mockRejectedValue(new Error('denied'));
+    vi.stubGlobal('cyberNotesAPI', {
+      getSetting: vi.fn(async (key: string) => (key === 'toggle_hotkey' ? 'Ctrl+Alt+N' : null)),
+      setSetting,
+    });
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const target = Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'))
+      .find(row => row.textContent?.includes('Mostrar u ocultar CyberNotes'))!;
+    await act(async () => {
+      target.querySelector<HTMLButtonElement>('.shortcuts-reset')!.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(target.querySelector('.shortcuts-badge')).not.toBeNull();
+    expect(target.querySelector('.shortcuts-keys')!.textContent).toBe('Ctrl+Alt+N');
+    expect(dialog.querySelector('[role="status"]')?.textContent).toBe('No se pudo restablecer el atajo');
   });
 
 });
