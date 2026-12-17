@@ -1530,6 +1530,10 @@
     "searchLabel": "Pesquisar atalhos",
     "noResults": "Nenhum atalho corresponde à sua pesquisa",
     "close": "Fechar",
+    "filtersLabel": "Filtrar por grupo",
+    "filters": {
+      "all": "Todos"
+    },
     "groups": {
       "general": "Geral",
       "view": "Visualização",

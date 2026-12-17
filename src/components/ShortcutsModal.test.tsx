@@ -60,4 +60,51 @@ describe('ShortcutsModal', () => {
     await act(async () => { close.click(); });
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+  it('filters by group, highlights matches and moves through results with the arrow keys', async () => {
+    const onClose = vi.fn();
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={onClose} />));
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const input = dialog.querySelector<HTMLInputElement>('input')!;
+    const filters = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-filter'));
+    const rows = () => Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'));
+
+    expect(filters().map(button => button.textContent)).toEqual(['Todos', 'General', 'Vista', 'Nota actual', 'Exportar', 'Editor']);
+    expect(filters()[0].getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => { filters()[5].click(); });
+    expect(filters()[5].getAttribute('aria-pressed')).toBe('true');
+    expect(filters()[0].getAttribute('aria-pressed')).toBe('false');
+    expect(dialog.textContent).toContain('Deshacer');
+    expect(dialog.textContent).not.toContain('Nueva nota');
+
+    await act(async () => { setInputValue(input, 'ctrl'); });
+    expect(dialog.querySelectorAll('.shortcuts-label mark').length + dialog.querySelectorAll('.shortcuts-key mark').length).toBeGreaterThan(0);
+    expect(Array.from(dialog.querySelectorAll('.shortcuts-key mark')).some(mark => mark.textContent === 'Ctrl')).toBe(true);
+
+    await act(async () => { setInputValue(input, 'bloquear'); });
+    expect(dialog.textContent).toContain('Ningún atajo coincide con tu búsqueda');
+
+    await act(async () => { filters()[0].click(); });
+    expect(dialog.querySelector('.shortcuts-label mark')!.textContent).toBe('Bloquear');
+
+    await act(async () => { setInputValue(input, ''); });
+    expect(rows().length).toBeGreaterThan(1);
+    expect(dialog.querySelectorAll('.shortcuts-row-active').length).toBe(0);
+
+    const press = async (key: string) => {
+      await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+    };
+    await press('ArrowDown');
+    expect(rows()[0].classList.contains('shortcuts-row-active')).toBe(true);
+    expect(rows()[0].dataset.active).toBe('true');
+    await press('ArrowDown');
+    expect(rows()[1].classList.contains('shortcuts-row-active')).toBe(true);
+    await press('ArrowUp');
+    await press('ArrowUp');
+    expect(rows()[rows().length - 1].classList.contains('shortcuts-row-active')).toBe(true);
+
+    await act(async () => { setInputValue(input, 'nueva'); });
+    expect(dialog.querySelectorAll('.shortcuts-row-active').length).toBe(0);
+  });
+
 });

@@ -1530,6 +1530,10 @@
     "searchLabel": "Rechercher des raccourcis",
     "noResults": "Aucun raccourci ne correspond à votre recherche",
     "close": "Fermer",
+    "filtersLabel": "Filtrer par groupe",
+    "filters": {
+      "all": "Tous"
+    },
     "groups": {
       "general": "Général",
       "view": "Affichage",

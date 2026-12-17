@@ -1530,6 +1530,10 @@
     "searchLabel": "Tastenkürzel suchen",
     "noResults": "Keine Tastenkürzel entsprechen deiner Suche",
     "close": "Schließen",
+    "filtersLabel": "Nach Gruppe filtern",
+    "filters": {
+      "all": "Alle"
+    },
     "groups": {
       "general": "Allgemein",
       "view": "Ansicht",
