@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { Keyboard, Search, X } from 'lucide-react';
+import { Check, Keyboard, Search, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import { SHORTCUT_GROUPS, type ShortcutGroupId } from '../shortcuts';
 import { useDialogFocusTrap, useModalKeys } from './ModalActions';
@@ -76,7 +76,9 @@ export default function ShortcutsModal({ language, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [copyFeedback, setCopyFeedback] = useState<{ rowKey: string; state: 'copied' | 'failed' } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const needle = normalize(query.trim());
 
@@ -98,6 +100,10 @@ export default function ShortcutsModal({ language, onClose }: Props) {
     () => filteredGroups.flatMap(group => group.entries.map(entry => `${group.id}:${entry.id}`)),
     [filteredGroups]
   );
+  const chordByRow = useMemo(
+    () => new Map<string, string>(filteredGroups.flatMap(group => group.entries.map(entry => [`${group.id}:${entry.id}`, entry.chord] as const))),
+    [filteredGroups]
+  );
   const safeActive = activeIndex >= 0 && activeIndex < flatRows.length ? activeIndex : -1;
 
   useEffect(() => {
@@ -105,6 +111,23 @@ export default function ShortcutsModal({ language, onClose }: Props) {
     const row = listRef.current?.querySelector<HTMLElement>('.shortcuts-row-active');
     row?.scrollIntoView?.({ block: 'nearest' });
   }, [safeActive]);
+
+  useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+  }, []);
+
+  const copyChord = async (rowKey: string, chord: string) => {
+    if (!chord) return;
+    let state: 'copied' | 'failed' = 'copied';
+    try {
+      await navigator.clipboard.writeText(chord);
+    } catch {
+      state = 'failed';
+    }
+    setCopyFeedback({ rowKey, state });
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopyFeedback(null), 1800);
+  };
 
   const changeQuery = (value: string) => {
     setQuery(value);
@@ -119,6 +142,15 @@ export default function ShortcutsModal({ language, onClose }: Props) {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (flatRows.length === 0) return;
+    if (event.key === 'Enter') {
+      if (safeActive < 0) return;
+      const rowKey = flatRows[safeActive];
+      const chord = chordByRow.get(rowKey) ?? '';
+      if (!chord) return;
+      event.preventDefault();
+      void copyChord(rowKey, chord);
+      return;
+    }
     let next: number;
     if (event.key === 'ArrowDown') {
       next = safeActive < 0 ? 0 : (safeActive + 1) % flatRows.length;
@@ -206,26 +238,40 @@ export default function ShortcutsModal({ language, onClose }: Props) {
                   {group.entries.map(entry => {
                     const rowKey = `${group.id}:${entry.id}`;
                     const active = safeActive >= 0 && flatRows[safeActive] === rowKey;
+                    const feedback = copyFeedback?.rowKey === rowKey ? copyFeedback.state : null;
                     return (
-                      <div
+                      <button
                         key={entry.id}
+                        type="button"
+                        tabIndex={-1}
                         className={`shortcuts-row${active ? ' shortcuts-row-active' : ''}`}
                         data-active={active ? 'true' : undefined}
+                        onClick={() => {
+                          setActiveIndex(flatRows.indexOf(rowKey));
+                          void copyChord(rowKey, entry.chord);
+                        }}
                       >
                         <span className="shortcuts-label">
                           <Highlighted text={labels[entry.id] ?? entry.id} needle={needle} />
                         </span>
                         <span className="shortcuts-keys" aria-label={entry.chord}>
-                          {entry.chord.split('+').map((part, index) => (
-                            <span key={`${part}-${index}`} className="shortcuts-key-part">
-                              {index > 0 && <span className="shortcuts-plus" aria-hidden="true">+</span>}
-                              <kbd className="modal-key shortcuts-key">
-                                <Highlighted text={part} needle={needle} />
-                              </kbd>
+                          {feedback ? (
+                            <span className={`shortcuts-feedback is-${feedback}`}>
+                              {feedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}
+                              {feedback === 'copied' ? t.copyable.copied : t.copyable.copyFailed}
                             </span>
-                          ))}
+                          ) : (
+                            entry.chord.split('+').map((part, index) => (
+                              <span key={`${part}-${index}`} className="shortcuts-key-part">
+                                {index > 0 && <span className="shortcuts-plus" aria-hidden="true">+</span>}
+                                <kbd className="modal-key shortcuts-key">
+                                  <Highlighted text={part} needle={needle} />
+                                </kbd>
+                              </span>
+                            ))
+                          )}
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </section>
@@ -233,6 +279,9 @@ export default function ShortcutsModal({ language, onClose }: Props) {
             )}
           </div>
         </div>
+        <span className="sr-only" role="status" aria-live="polite">
+          {copyFeedback ? (copyFeedback.state === 'copied' ? t.copyable.copied : t.copyable.copyFailed) : ''}
+        </span>
         {searchMenu.menu}
       </div>
     </div>

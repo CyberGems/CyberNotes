@@ -6463,8 +6463,22 @@ body.sticky-is-dragging * {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  width: 100%;
   padding: 6px 8px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition: background 0.12s ease;
+}
+
+.shortcuts-row:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .shortcuts-row:hover {
@@ -6512,6 +6526,19 @@ body.sticky-is-dragging * {
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
+}
+
+.shortcuts-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-light);
+}
+
+.shortcuts-feedback.is-failed {
+  color: var(--danger);
 }
 
 .shortcuts-filters {

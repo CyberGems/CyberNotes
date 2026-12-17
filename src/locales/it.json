@@ -1525,7 +1525,7 @@
   },
   "shortcuts":   {
     "title": "Scorciatoie da tastiera",
-    "subtitle": "Cerca per azione o per tasto",
+    "subtitle": "Cerca per azione o tasto · Invio copia la scorciatoia evidenziata",
     "searchPlaceholder": "Cerca scorciatoie…",
     "searchLabel": "Cerca scorciatoie",
     "noResults": "Nessuna scorciatoia corrisponde alla ricerca",

@@ -1525,7 +1525,7 @@
   },
   "shortcuts":   {
     "title": "Keyboard shortcuts",
-    "subtitle": "Search by action or key",
+    "subtitle": "Search by action or key · Enter copies the highlighted shortcut",
     "searchPlaceholder": "Search shortcuts…",
     "searchLabel": "Search shortcuts",
     "noResults": "No shortcuts match your search",

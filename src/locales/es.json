@@ -1525,7 +1525,7 @@
   },
   "shortcuts":   {
     "title": "Atajos de teclado",
-    "subtitle": "Busca por acción o por tecla",
+    "subtitle": "Busca por acción o por tecla · Intro copia el atajo resaltado",
     "searchPlaceholder": "Buscar atajos…",
     "searchLabel": "Buscar atajos",
     "noResults": "Ningún atajo coincide con tu búsqueda",
