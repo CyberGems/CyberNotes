@@ -55,6 +55,8 @@ describe('ShortcutsModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
 
     const close = dialog.querySelector<HTMLButtonElement>('button[aria-label="Cerrar"]')!;
+    expect(close.classList.contains('btn-icon')).toBe(true);
+    expect(close.querySelector('svg')).not.toBeNull();
     await act(async () => { close.click(); });
     expect(onClose).toHaveBeenCalledTimes(2);
   });

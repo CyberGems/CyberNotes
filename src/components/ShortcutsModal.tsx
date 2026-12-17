@@ -2,7 +2,7 @@ import { useMemo, useState, type MouseEvent } from 'react';
 import { Keyboard, Search, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import { SHORTCUT_GROUPS } from '../shortcuts';
-import { EscHint, useDialogFocusTrap, useModalKeys } from './ModalActions';
+import { useDialogFocusTrap, useModalKeys } from './ModalActions';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 interface Props {
@@ -58,7 +58,7 @@ export default function ShortcutsModal({ language, onClose }: Props) {
             <p>{copy.subtitle}</p>
           </div>
           <button type="button" className="btn-icon shortcuts-close" onClick={onClose} aria-label={copy.close}>
-            <EscHint />
+            <X size={16} />
           </button>
         </div>
 

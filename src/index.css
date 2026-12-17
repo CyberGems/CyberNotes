@@ -6366,9 +6366,6 @@ body.sticky-is-dragging * {
   height: 30px;
 }
 
-.shortcuts-close .modal-key {
-  margin-left: 0;
-}
 
 .shortcuts-body {
   display: flex;
