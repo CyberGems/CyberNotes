@@ -5766,8 +5766,9 @@ body.sticky-is-dragging * {
 }
 
 .update-release-notes ul {
-  max-height: 110px;
+  max-height: min(42vh, 280px);
   overflow: auto;
+  overscroll-behavior: contain;
   margin: 5px 0 0;
   padding-inline-start: 16px;
 }

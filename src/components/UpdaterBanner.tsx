@@ -26,37 +26,45 @@ function readSkippedVersion(): string | null {
 /** Recorta el cuerpo del release al idioma de la UI (réplica del piloto de CyberClock). */
 export function extractReleaseSection(markdown: string, language: Language): string {
   if (!markdown) return '';
-  // El bloque de instalación es furniture de la página del release: el updater
-  // es automático, así que el aviso no necesita las indicaciones de SmartScreen.
-  const stripInstallBlock = (text: string): string =>
-    text
-      .replace(/^#{2,4}\s*⚠️\s*(?:Before you install|Antes de instalar)[\s\S]*?\n---/gim, '')
-      .replace(/^#{2,4}\s*⚠️\s*(?:Before you install|Antes de instalar)[\s\S]*$/gim, '');
   if (language === 'es') {
     // Bloque <details> en español de la plantilla bilingüe.
     const m = markdown.match(/<details>[\s\S]*?<summary>[\s\S]*?(?:espa\u00f1ol|spanish)[\s\S]*?<\/summary>([\s\S]*?)<\/details>/i);
     const content = m?.[1]?.trim();
-    if (content) return stripInstallBlock(content);
+    if (content) return content;
   }
   // Inglés (o releases antiguos sin bloque ES): quitar los details en español
   // para no mezclar idiomas en el aviso.
-  return stripInstallBlock(markdown.replace(/<details>[\s\S]*?<summary>[\s\S]*?(?:espa\u00f1ol|spanish)[\s\S]*?<\/summary>[\s\S]*?<\/details>/gi, ''));
+  return markdown.replace(/<details>[\s\S]*?<summary>[\s\S]*?(?:espa\u00f1ol|spanish)[\s\S]*?<\/summary>[\s\S]*?<\/details>/gi, '');
+}
+
+/** Convierte las notas HTML que sirve el feed Atom en líneas con encabezados y viñetas. */
+function htmlNotesToMarkdownLines(html: string): string {
+  return html
+    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, content: string) => `\n${'#'.repeat(Number(level))} ${content}\n`)
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m, content: string) => `\n- ${content.replace(/<\/?p[^>]*>/gi, ' ')}\n`)
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_m, content: string) => `\n${content}\n`)
+    .replace(/<br\s*\/?>/gi, '\n');
 }
 
 export function releaseNotesHighlights(markdown?: string, language: Language = 'en'): string[] {
   if (!markdown) return [];
   const scoped = extractReleaseSection(markdown, language);
   if (!scoped.trim()) return [];
-  // Las notas pueden llegar como markdown crudo o ya renderizadas a HTML
-  // (p. ej. <p align>, <a target="_blank"> del cuerpo del release). El despojo
-  // de etiquetas es a nivel documento para cubrir tags partidos en líneas.
-  const textOnly = scoped
+  // Las notas pueden llegar como markdown crudo o como HTML renderizado por
+  // GitHub desde el feed Atom. En el segundo caso recuperamos la estructura de
+  // encabezados y viñetas antes de quitar las etiquetas, porque el despojo a
+  // nivel documento borra los <li> y deja el resumen como único texto.
+  const structured = /<(?:h[1-6]|ul|ol|li)\b/i.test(scoped) ? htmlNotesToMarkdownLines(scoped) : scoped;
+  const textOnly = structured
+    .replace(/<\/?(?:strong|b|em|i|code|a|span|del|s|sup|sub)\b[^>]*>/gi, '')
     .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16)))
     .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)));
   const cleanInline = (text: string): string => text
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
@@ -72,37 +80,36 @@ export function releaseNotesHighlights(markdown?: string, language: Language = '
     if (/^https?:\/\/\S+$/i.test(text)) return true;
     return false;
   };
+  const isInstallerRow = (text: string): boolean => {
+    const lower = text.toLowerCase();
+    return lower.includes('recommended installer') || lower.includes('setup installer');
+  };
+  const headingText = (line: string): string => line.replace(/^#{1,6}\s+/, '').trim();
+  const isHeading = (line: string): boolean => /^#{1,6}\s+/.test(line);
+  const isStopHeading = (line: string): boolean =>
+    /(?:before you install|antes de instalar|downloads|packages|virustotal|assets|descargas|instrucciones|checksums|sha256)/i.test(headingText(line));
+  const isHighlightsHeading = (line: string): boolean =>
+    /(?:highlights|novedades destacadas|key features|lo m[aá]s destacado|cambios destacados)/i.test(headingText(line));
   const lines = textOnly.split(/\r?\n/);
   const allHighlights: string[] = [];
   let inHighlightsSection = false;
+  let sawHighlightsHeading = false;
 
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
+  for (const rawLine of lines) {
     const line = rawLine.trim();
-
-    if (/^###?\s.*(?:highlights|features|novedades|what's new|cambios)/i.test(line)) {
-      inHighlightsSection = true;
+    if (!line) continue;
+    if (isHeading(line)) {
+      if (isStopHeading(line)) break;
+      if (isHighlightsHeading(line)) {
+        inHighlightsSection = true;
+        sawHighlightsHeading = true;
+      }
       continue;
     }
-
-    if (
-      inHighlightsSection &&
-      /^###?\s.*(?:downloads|packages|virustotal|assets|descargas|instrucciones)/i.test(line)
-    ) {
-      break;
-    }
-
-    if (rawLine.startsWith('- ') || rawLine.startsWith('* ')) {
-      const text = rawLine.replace(/^[-*]\s+/, '').trim();
-      const cleaned = cleanInline(text);
-
-      if (
-        !isJunk(cleaned) &&
-        !cleaned.toLowerCase().includes('recommended installer') &&
-        !cleaned.toLowerCase().includes('setup installer')
-      ) {
-        allHighlights.push(cleaned);
-      }
+    if (line.startsWith('- ') || line.startsWith('* ')) {
+      if (sawHighlightsHeading && !inHighlightsSection) continue;
+      const cleaned = cleanInline(line.replace(/^[-*]\s+/, '').trim());
+      if (!isJunk(cleaned) && !isInstallerRow(cleaned)) allHighlights.push(cleaned);
     }
   }
 
@@ -111,13 +118,7 @@ export function releaseNotesHighlights(markdown?: string, language: Language = '
       const line = raw.trim();
       if (line.startsWith('- ') || line.startsWith('* ')) {
         const cleaned = cleanInline(line.replace(/^[-*]\s+/, ''));
-        if (
-          !isJunk(cleaned) &&
-          !cleaned.toLowerCase().includes('recommended installer') &&
-          !cleaned.toLowerCase().includes('setup installer')
-        ) {
-          allHighlights.push(cleaned);
-        }
+        if (!isJunk(cleaned) && !isInstallerRow(cleaned)) allHighlights.push(cleaned);
       }
     }
   }
