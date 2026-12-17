@@ -1522,6 +1522,52 @@
     "boundaryTitle": "Qualcosa è andato storto",
     "boundaryMessage": "L'applicazione ha riscontrato un errore imprevisto e non può continuare.",
     "boundaryRetry": "Ricarica l'applicazione"
+  },
+  "shortcuts":   {
+    "title": "Scorciatoie da tastiera",
+    "subtitle": "Cerca per azione o per tasto",
+    "searchPlaceholder": "Cerca scorciatoie…",
+    "searchLabel": "Cerca scorciatoie",
+    "noResults": "Nessuna scorciatoia corrisponde alla ricerca",
+    "close": "Chiudi",
+    "groups": {
+      "general": "Generale",
+      "view": "Vista",
+      "note": "Nota corrente",
+      "export": "Esporta",
+      "editor": "Editor"
+    },
+    "items": {
+      "newNote": "Nuova nota",
+      "newFolder": "Nuova cartella",
+      "search": "Cerca note",
+      "recent": "Note recenti",
+      "lock": "Blocca applicazione",
+      "settings": "Impostazioni generali",
+      "about": "Informazioni su CyberNotes",
+      "switchLayout": "Cambia layout della vista",
+      "toggleSidebar": "Comprimi o espandi la barra laterale",
+      "moreMenu": "Apri il menu Altre opzioni",
+      "save": "Salva nota",
+      "duplicate": "Duplica nota",
+      "favorite": "Aggiungi o rimuovi dai preferiti",
+      "sticky": "Apri o nascondi la nota flottante",
+      "raw": "Attiva/disattiva vista HTML",
+      "history": "Cronologia versioni",
+      "delete": "Elimina nota",
+      "exportPdf": "Esporta come PDF",
+      "exportMarkdown": "Esporta come Markdown",
+      "exportText": "Esporta come testo semplice",
+      "exportHtml": "Esporta come HTML",
+      "print": "Stampa",
+      "emoji": "Apri il selettore di emoji",
+      "characterMap": "Apri la mappa caratteri",
+      "undo": "Annulla",
+      "redo": "Ripeti",
+      "indent": "Rientro",
+      "changeCase": "Cambia maiuscole e minuscole",
+      "link": "Inserisci link",
+      "table": "Inserisci tabella"
+    }
   }
 }
-

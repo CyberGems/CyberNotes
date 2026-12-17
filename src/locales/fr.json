@@ -1522,6 +1522,52 @@
     "boundaryTitle": "Une erreur s'est produite",
     "boundaryMessage": "L'application a rencontré une erreur inattendue et ne peut pas continuer.",
     "boundaryRetry": "Recharger l'application"
+  },
+  "shortcuts":   {
+    "title": "Raccourcis clavier",
+    "subtitle": "Rechercher par action ou par touche",
+    "searchPlaceholder": "Rechercher des raccourcis…",
+    "searchLabel": "Rechercher des raccourcis",
+    "noResults": "Aucun raccourci ne correspond à votre recherche",
+    "close": "Fermer",
+    "groups": {
+      "general": "Général",
+      "view": "Affichage",
+      "note": "Note actuelle",
+      "export": "Exporter",
+      "editor": "Éditeur"
+    },
+    "items": {
+      "newNote": "Nouvelle note",
+      "newFolder": "Nouveau dossier",
+      "search": "Rechercher des notes",
+      "recent": "Notes récentes",
+      "lock": "Verrouiller l’application",
+      "settings": "Paramètres généraux",
+      "about": "À propos de CyberNotes",
+      "switchLayout": "Changer la disposition",
+      "toggleSidebar": "Réduire ou développer la barre latérale",
+      "moreMenu": "Ouvrir le menu Plus d’options",
+      "save": "Enregistrer la note",
+      "duplicate": "Dupliquer la note",
+      "favorite": "Ajouter ou retirer des favoris",
+      "sticky": "Ouvrir ou masquer la note flottante",
+      "raw": "Basculer la vue HTML",
+      "history": "Historique des versions",
+      "delete": "Supprimer la note",
+      "exportPdf": "Exporter en PDF",
+      "exportMarkdown": "Exporter en Markdown",
+      "exportText": "Exporter en texte brut",
+      "exportHtml": "Exporter en HTML",
+      "print": "Imprimer",
+      "emoji": "Ouvrir le sélecteur d’emojis",
+      "characterMap": "Ouvrir la table des caractères",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "indent": "Augmenter le retrait",
+      "changeCase": "Changer la casse du texte",
+      "link": "Insérer un lien",
+      "table": "Insérer un tableau"
+    }
   }
 }
-

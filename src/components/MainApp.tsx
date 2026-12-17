@@ -12,6 +12,7 @@ import { DEFAULT_LOCK_TOAST_SETTINGS, LOCK_TOAST_SETTING_KEYS, parseLockToastSet
 import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarItemId } from './NoteEditor';
 import SettingsModal from './SettingsModal';
 import AboutModal from './AboutModal';
+import ShortcutsModal from './ShortcutsModal';
 import TrayPinModal from './TrayPinModal';
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
@@ -179,6 +180,8 @@ export default function MainApp({
   const settingsOpenedFromSystemRef = useRef(false);
   const [showAbout, setShowAbout] = useState(false);
   const [aboutCheckNonce, setAboutCheckNonce] = useState(0);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [shortcutsFromAbout, setShortcutsFromAbout] = useState(false);
   const [showTrayPin, setShowTrayPin] = useState(false);
   const [isTrayPinAutomatic, setIsTrayPinAutomatic] = useState(false);
   const [showUnsavedExitDialog, setShowUnsavedExitDialog] = useState(false);
@@ -337,6 +340,30 @@ export default function MainApp({
   const registerNoteActions = useCallback((actions: NoteActionHandlers | null) => {
     noteActionsRef.current = actions;
   }, []);
+
+  const openShortcuts = useCallback((fromAbout = false) => {
+    if (fromAbout) {
+      setShowAbout(false);
+      setAboutCheckNonce(0);
+    }
+    setShortcutsFromAbout(fromAbout);
+    setShowShortcuts(true);
+  }, []);
+
+  const closeShortcuts = useCallback(() => {
+    setShowShortcuts(false);
+    if (shortcutsFromAbout) {
+      setShortcutsFromAbout(false);
+      setShowAbout(true);
+      return;
+    }
+    window.setTimeout(() => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (noteActionsRef.current?.focusEditor()) return;
+      const fallback = document.querySelector<HTMLElement>('.note-item[aria-selected="true"], [data-notelist-container]');
+      if (fallback) restoreFocusWithoutTooltip(fallback);
+    }, 0);
+  }, [shortcutsFromAbout]);
 
   const closeSettings = useCallback(() => {
     setShowSettings(false);
@@ -1731,6 +1758,7 @@ export default function MainApp({
       if (
         showSettings ||
         showAbout ||
+        showShortcuts ||
         showTrayPin ||
         showUnsavedExitDialog ||
         draftRecoveryQueue.length > 0 ||
@@ -1808,6 +1836,7 @@ export default function MainApp({
   }, [
     showSettings,
     showAbout,
+    showShortcuts,
     showTrayPin,
     showUnsavedExitDialog,
     draftRecoveryQueue.length,
@@ -2139,6 +2168,7 @@ export default function MainApp({
           setShowSettings(true);
         }}
         onOpenAbout={() => setShowAbout(true)}
+        onOpenShortcuts={() => openShortcuts(false)}
         onCheckForUpdates={() => {
           setShowAbout(true);
           setAboutCheckNonce(nonce => nonce + 1);
@@ -2460,7 +2490,12 @@ export default function MainApp({
           }}
           autoCheckNonce={aboutCheckNonce}
           onUpdateAvailable={openUpdateNotice}
+          onOpenShortcuts={() => openShortcuts(true)}
         />
+      )}
+
+      {showShortcuts && (
+        <ShortcutsModal language={language} onClose={closeShortcuts} />
       )}
 
       {showTrayPin && (

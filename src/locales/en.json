@@ -1522,6 +1522,52 @@
     "boundaryTitle": "Something went wrong",
     "boundaryMessage": "The application hit an unexpected error and could not continue.",
     "boundaryRetry": "Reload the application"
+  },
+  "shortcuts":   {
+    "title": "Keyboard shortcuts",
+    "subtitle": "Search by action or key",
+    "searchPlaceholder": "Search shortcuts…",
+    "searchLabel": "Search shortcuts",
+    "noResults": "No shortcuts match your search",
+    "close": "Close",
+    "groups": {
+      "general": "General",
+      "view": "View",
+      "note": "Current note",
+      "export": "Export",
+      "editor": "Editor"
+    },
+    "items": {
+      "newNote": "New note",
+      "newFolder": "New folder",
+      "search": "Search notes",
+      "recent": "Recent notes",
+      "lock": "Lock application",
+      "settings": "General settings",
+      "about": "About CyberNotes",
+      "switchLayout": "Switch view layout",
+      "toggleSidebar": "Collapse or expand the sidebar",
+      "moreMenu": "Open the More options menu",
+      "save": "Save note",
+      "duplicate": "Duplicate note",
+      "favorite": "Add or remove from favorites",
+      "sticky": "Open or hide floating note",
+      "raw": "Toggle HTML view",
+      "history": "Version history",
+      "delete": "Delete note",
+      "exportPdf": "Export as PDF",
+      "exportMarkdown": "Export as Markdown",
+      "exportText": "Export as plain text",
+      "exportHtml": "Export as HTML",
+      "print": "Print",
+      "emoji": "Open the emoji picker",
+      "characterMap": "Open the character map",
+      "undo": "Undo",
+      "redo": "Redo",
+      "indent": "Indent",
+      "changeCase": "Cycle text case",
+      "link": "Insert link",
+      "table": "Insert table"
+    }
   }
 }
-

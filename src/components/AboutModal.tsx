@@ -2,7 +2,7 @@ import { useGitHubStar } from '../useGitHubStar';
 import { useState, useEffect, useRef, useCallback, type MouseEvent } from 'react';
 import {
   X, Github, RefreshCw,
-  Bug, Tag, ClipboardCopy, Check, Gem, BookOpen, Heart, Star,
+  Bug, Tag, ClipboardCopy, Check, Gem, BookOpen, Heart, Star, Keyboard,
 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import Tooltip from './Tooltip';
@@ -40,9 +40,10 @@ interface Props {
   onClose: () => void;
   autoCheckNonce?: number;
   onUpdateAvailable?: (version: string) => void;
+  onOpenShortcuts?: () => void;
 }
 
-export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUpdateAvailable }: Props) {
+export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUpdateAvailable, onOpenShortcuts }: Props) {
   useDialogFocusTrap({ initialFocus: true });
   const t = TRANSLATIONS[language].about;
   const [versions, setVersions] = useState<AppVersions | null>(null);
@@ -261,6 +262,16 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
                 <RefreshCw size={14} className={status === 'checking' ? 'spin' : ''} />
                 <span>{t.checkUpdates}</span>
               </button>
+              {onOpenShortcuts && (
+                <button
+                  type="button"
+                  className="btn btn-ghost about-action-btn"
+                  onClick={onOpenShortcuts}
+                >
+                  <Keyboard size={14} />
+                  <span>{TRANSLATIONS[language].shortcuts.title}</span>
+                </button>
+              )}
             </div>
           </div>
 
