@@ -387,6 +387,12 @@ body:has(.sticky-note-window),
   color: var(--text-primary);
 }
 
+.titlebar-btn.recent-notes-btn.is-open {
+  background: var(--accent-dim);
+  color: var(--accent-light);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
 .btn-icon:not(:disabled):active {
   transform: scale(0.92);
 }
