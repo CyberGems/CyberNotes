@@ -262,6 +262,17 @@ export default function LockScreen({
           box-shadow: none;
           transform: none;
         }
+        .lock-screen-submit .modal-key {
+          color: #fff;
+          opacity: 1;
+          background: rgba(4, 18, 28, 0.3);
+          border-color: rgba(255, 255, 255, 0.55);
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .lock-screen-card .input:focus {
+          border-color: color-mix(in srgb, var(--border-focus) 82%, var(--border));
+          box-shadow: 0 0 0 2px var(--accent-dim);
+        }
         @media (prefers-reduced-motion: reduce) {
           .lock-screen-card,
           .lock-screen-halo,
@@ -293,7 +304,7 @@ export default function LockScreen({
         left: '50%',
         transform: 'translate(-50%, -50%)',
         pointerEvents: 'none',
-        opacity: hasBg ? 0.18 : 0.4,
+        opacity: hasBg ? 0.14 : 0.3,
         zIndex: 0,
       }} />
 
@@ -386,7 +397,7 @@ export default function LockScreen({
           flexDirection: 'column',
           alignItems: 'center',
           gap: 24,
-          boxShadow: '0 24px 80px rgba(0,0,0,0.5), 0 0 34px color-mix(in srgb, var(--accent-glow) 70%, transparent)',
+          boxShadow: '0 24px 72px rgba(0,0,0,0.46), 0 0 26px color-mix(in srgb, var(--accent-glow) 55%, transparent)',
           position: 'relative',
           zIndex: 1,
         }}
@@ -412,11 +423,9 @@ export default function LockScreen({
               fontWeight: 700,
               letterSpacing: -0.5,
               margin: 0,
-              background: 'linear-gradient(135deg, var(--text-primary) 35%, var(--brand-accent, #00d4ff) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: 'var(--text-primary)',
             }}>
-              CyberNotes
+              Cyber<span style={{ color: 'var(--brand-accent, #00d4ff)' }}>Notes</span>
             </h1>
           </div>
         </div>
@@ -664,7 +673,7 @@ export default function LockScreen({
               <>
                 <Lock size={15} />
                 {hasPassword ? t.lockScreen.unlock : t.lockScreen.enter}
-                <span style={{ opacity: 0.55, display: 'inline-flex', marginLeft: 2 }} aria-hidden="true">
+                <span style={{ display: 'inline-flex', marginLeft: 2 }} aria-hidden="true">
                   <EnterGlyph />
                 </span>
               </>
@@ -687,8 +696,7 @@ export default function LockScreen({
           <div style={{
             fontSize: 10,
             fontWeight: 600,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
             color: 'var(--text-muted)',
             opacity: 0.65,
             userSelect: 'none',
