@@ -7,10 +7,11 @@ import { toNoteMeta } from '../utils/notes';
 import type { Note } from '../types';
 
 vi.mock('./TitleBar', () => ({
-  default: (props: { onOpenShortcuts?: () => void; onOpenAbout?: () => void }) => (
+  default: (props: { onOpenShortcuts?: () => void; onOpenAbout?: () => void; onOpenSettings?: () => void }) => (
     <>
       <button type="button" data-testid="open-shortcuts" onClick={() => props.onOpenShortcuts?.()}>shortcuts</button>
       <button type="button" data-testid="open-about" onClick={() => props.onOpenAbout?.()}>about</button>
+      <button type="button" data-testid="open-settings" onClick={() => props.onOpenSettings?.()}>settings</button>
     </>
   ),
 }));
@@ -22,7 +23,13 @@ vi.mock('./AboutModal', () => ({
     </div>
   ),
 }));
-vi.mock('./SettingsModal', () => ({ default: () => null }));
+vi.mock('./SettingsModal', () => ({
+  default: (props: { onOpenShortcuts?: (tab: 'general') => void }) => (
+    <div role="dialog" aria-modal="true" aria-label="settings-mock">
+      <button type="button" data-testid="settings-shortcuts" onClick={() => props.onOpenShortcuts?.('general')}>shortcuts</button>
+    </div>
+  ),
+}));
 vi.mock('./TrayPinModal', () => ({ default: () => null }));
 vi.mock('./UpdaterBanner', () => ({ default: () => null }));
 vi.mock('../utils/audio', () => ({ playSynthSound: vi.fn() }));
@@ -131,5 +138,26 @@ describe('shortcuts sheet wiring', () => {
     });
     expect(shortcutsDialog()).toBeNull();
     expect(aboutDialog()).not.toBeNull();
+  });
+
+  it('opens the sheet from Settings and returns to Settings when it closes', async () => {
+    const noop = () => {};
+    await act(async () => root.render(<MainApp language="es" onLanguageChange={noop} currentTheme="cyber-dark" onThemeChange={noop}
+      colorIntensity={1} onIntensityChange={noop} onLock={noop} autoLockMinutes={0} onAutoLockChange={noop} />));
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    const settingsDialog = () => host.querySelector('[role="dialog"][aria-label="settings-mock"]');
+    const shortcutsDialog = () => host.querySelector('[role="dialog"][aria-label="Atajos de teclado"]');
+
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-settings"]')!.click(); });
+    expect(settingsDialog()).not.toBeNull();
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="settings-shortcuts"]')!.click(); });
+    expect(settingsDialog()).toBeNull();
+    expect(shortcutsDialog()).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(shortcutsDialog()).toBeNull();
+    expect(settingsDialog()).not.toBeNull();
   });
 });

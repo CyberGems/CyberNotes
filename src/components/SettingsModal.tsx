@@ -73,6 +73,7 @@ interface Props {
   onClose: () => void;
   onLock: () => void;
   onOpenAbout?: () => void;
+  onOpenShortcuts?: (tab: Tab) => void;
   onOpenTrayPin?: (isAutomatic?: boolean) => void;
   tabsWidthMode: 'normal' | 'wide';
   onTabsWidthModeChange: (v: 'normal' | 'wide') => void;
@@ -98,7 +99,7 @@ interface Props {
   focusSetting?: string | null;
 }
 
-type Tab = 'general' | 'appearance' | 'floating' | 'lockKeys' | 'security' | 'maintenance' | 'stats';
+export type Tab = 'general' | 'appearance' | 'floating' | 'lockKeys' | 'security' | 'maintenance' | 'stats';
 
 /** Atajo global por defecto (misma fuente que electron/main.ts). */
 const DEFAULT_TOGGLE_HOTKEY = 'Alt+Shift+N';
@@ -647,7 +648,7 @@ export default function SettingsModal({
   capsLockSoundEnabled = true, onCapsLockSoundEnabledChange,
   capsLockSoundScope, onCapsLockSoundScopeChange,
   lockToast = DEFAULT_LOCK_TOAST_SETTINGS, onLockToastChange,
-  onClose, onLock, onOpenAbout, onOpenTrayPin,
+  onClose, onLock, onOpenAbout, onOpenShortcuts, onOpenTrayPin,
   tabsWidthMode, onTabsWidthModeChange,
   tabsMarqueeEnabled = true, onTabsMarqueeEnabledChange,
   editorFont = DEFAULT_EDITOR_FONT, onEditorFontChange,
@@ -2123,6 +2124,23 @@ export default function SettingsModal({
                   </label>
 
                 </div>
+            </div>
+            <div className="settings-card">
+              <SettingsHeading icon={<Keyboard />}>
+                {TRANSLATIONS[language].shortcuts.title}
+              </SettingsHeading>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                {TRANSLATIONS[language].shortcuts.settingsHint}
+              </p>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => onOpenShortcuts?.(tab)}
+                style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', justifyContent: 'flex-start', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
+              >
+                <Keyboard size={14} />
+                {TRANSLATIONS[language].shortcuts.openButton}
+              </button>
             </div>
             <SettingsSearchItem searchText={TRANSLATIONS[language].settings.personalDictionarySpellCheckerWords}>
               <DictionaryWordsManager language={language} />

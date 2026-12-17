@@ -68,13 +68,21 @@ describe('ShortcutsModal', () => {
     const filters = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-filter'));
     const rows = () => Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'));
 
-    expect(filters().map(button => button.textContent)).toEqual(['Todos', 'General', 'Vista', 'Nota actual', 'Exportar', 'Editor']);
+    expect(filters().map(button => button.textContent)).toEqual(['Todos', 'General', 'Vista', 'Nota actual', 'Lista de notas', 'Exportar', 'Editor']);
     expect(filters()[0].getAttribute('aria-pressed')).toBe('true');
+    const chip = (label: string) => filters().find(button => button.textContent === label)!;
 
-    await act(async () => { filters()[5].click(); });
-    expect(filters()[5].getAttribute('aria-pressed')).toBe('true');
-    expect(filters()[0].getAttribute('aria-pressed')).toBe('false');
+    await act(async () => { chip('Lista de notas').click(); });
+    expect(chip('Lista de notas').getAttribute('aria-pressed')).toBe('true');
+    expect(dialog.textContent).toContain('Nota siguiente');
+    expect(dialog.textContent).toContain('Seleccionar todas las notas');
+    expect(dialog.textContent).not.toContain('Nueva nota');
+
+    await act(async () => { chip('Editor').click(); });
+    expect(chip('Editor').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Todos').getAttribute('aria-pressed')).toBe('false');
     expect(dialog.textContent).toContain('Deshacer');
+    expect(dialog.textContent).toContain('Negrita');
     expect(dialog.textContent).not.toContain('Nueva nota');
 
     await act(async () => { setInputValue(input, 'ctrl'); });
@@ -84,7 +92,7 @@ describe('ShortcutsModal', () => {
     await act(async () => { setInputValue(input, 'bloquear'); });
     expect(dialog.textContent).toContain('Ningún atajo coincide con tu búsqueda');
 
-    await act(async () => { filters()[0].click(); });
+    await act(async () => { chip('Todos').click(); });
     expect(dialog.querySelector('.shortcuts-label mark')!.textContent).toBe('Bloquear');
 
     await act(async () => { setInputValue(input, ''); });

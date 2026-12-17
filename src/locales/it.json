@@ -1534,10 +1534,13 @@
     "filters": {
       "all": "Tutti"
     },
+    "openButton": "Mostra tutte le scorciatoie",
+    "settingsHint": "Sfoglia le scorciatoie per gruppo, cerca per azione o tasto e apri la scheda in qualsiasi momento con Ctrl+/.",
     "groups": {
       "general": "Generale",
       "view": "Vista",
       "note": "Nota corrente",
+      "list": "Elenco note",
       "export": "Esporta",
       "editor": "Editor"
     },
@@ -1560,6 +1563,12 @@
       "raw": "Attiva/disattiva vista HTML",
       "history": "Cronologia versioni",
       "delete": "Elimina nota",
+      "listPrevious": "Nota precedente",
+      "listNext": "Nota successiva",
+      "listOpen": "Apri la nota nell’editor",
+      "listSelectAll": "Seleziona tutte le note",
+      "listDelete": "Elimina la nota selezionata",
+      "listClear": "Cancella la ricerca o deseleziona la nota",
       "exportPdf": "Esporta come PDF",
       "exportMarkdown": "Esporta come Markdown",
       "exportText": "Esporta come testo semplice",
@@ -1568,6 +1577,10 @@
       "emoji": "Apri il selettore di emoji",
       "characterMap": "Apri la mappa caratteri",
       "undo": "Annulla",
+      "bold": "Grassetto",
+      "italic": "Corsivo",
+      "underline": "Sottolineato",
+      "selectAll": "Seleziona tutto il testo",
       "redo": "Ripeti",
       "indent": "Rientro",
       "changeCase": "Cambia maiuscole e minuscole",

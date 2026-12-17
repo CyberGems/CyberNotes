@@ -4,7 +4,7 @@
  * `shortcuts.items` in the six shipped catalogs. Chords follow the suite
  * spelling (Ctrl, Alt, Shift, Win) so they match the tooltips and the checker.
  */
-export type ShortcutGroupId = 'general' | 'view' | 'note' | 'export' | 'editor';
+export type ShortcutGroupId = 'general' | 'view' | 'note' | 'list' | 'export' | 'editor';
 
 export interface ShortcutEntry {
   id: string;
@@ -51,6 +51,17 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    id: 'list',
+    entries: [
+      { id: 'listPrevious', chord: '↑' },
+      { id: 'listNext', chord: '↓' },
+      { id: 'listOpen', chord: 'Enter' },
+      { id: 'listSelectAll', chord: 'Ctrl+A' },
+      { id: 'listDelete', chord: 'Delete' },
+      { id: 'listClear', chord: 'Escape' },
+    ],
+  },
+  {
     id: 'export',
     entries: [
       { id: 'exportPdf', chord: 'Alt+P' },
@@ -65,6 +76,10 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     entries: [
       { id: 'emoji', chord: 'Alt+E' },
       { id: 'characterMap', chord: 'Alt+M' },
+      { id: 'bold', chord: 'Ctrl+B' },
+      { id: 'italic', chord: 'Ctrl+I' },
+      { id: 'underline', chord: 'Ctrl+U' },
+      { id: 'selectAll', chord: 'Ctrl+A' },
       { id: 'undo', chord: 'Ctrl+Z' },
       { id: 'redo', chord: 'Ctrl+Y' },
       { id: 'indent', chord: 'Tab' },
