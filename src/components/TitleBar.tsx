@@ -762,13 +762,9 @@ export default function TitleBar({
           className="titlebar-branding-btn"
           onMouseEnter={e => {
             (e.currentTarget as HTMLElement).style.background = 'rgba(255, 255, 255, 0.05)';
-            const titleSpan = e.currentTarget.querySelector('.branding-text') as HTMLElement | null;
-            if (titleSpan) titleSpan.style.color = 'var(--text-primary)';
           }}
           onMouseLeave={e => {
             (e.currentTarget as HTMLElement).style.background = 'transparent';
-            const titleSpan = e.currentTarget.querySelector('.branding-text') as HTMLElement | null;
-            if (titleSpan) titleSpan.style.color = 'var(--text-secondary)';
           }}
         >
           <div style={{
@@ -784,11 +780,11 @@ export default function TitleBar({
           <span className="branding-text" style={{
             fontSize: 'calc(13px * var(--ui-scale))',
             fontWeight: 600,
-            color: 'var(--text-secondary)',
+            color: 'var(--text-primary)',
             letterSpacing: 0.3,
             transition: 'color 0.15s ease',
           }}>
-            CyberNotes
+            Cyber<span style={{ color: 'var(--brand-accent, #00d4ff)' }}>Notes</span>
           </span>
         </button>
       </Tooltip>
