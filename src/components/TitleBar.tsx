@@ -706,7 +706,7 @@ export default function TitleBar({
     { id: 'changelog', icon: <Tag size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.changelog, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/releases'); } },
     { id: 'website', icon: <Globe size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.website, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://cybergems.org'); } },
     { id: 'help-divider', divider: true },
-    { id: 'shortcuts', icon: <Keyboard size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].shortcuts.title, run: () => { setMenuOpen(false); onOpenShortcuts?.(); } },
+    { id: 'shortcuts', icon: <Keyboard size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].shortcuts.title, shortcut: 'Ctrl+/', keyshortcuts: 'Control+/', run: () => { setMenuOpen(false); onOpenShortcuts?.(); } },
     { id: 'about', icon: <Info size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].settings.tabs.about, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
     { id: 'updates', icon: <Download size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].about.checkUpdates, run: () => { setMenuOpen(false); onCheckForUpdates?.(); } },
     { id: 'tray-pin', icon: <Pin size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.keepVisibleInSystemTray, run: () => { setMenuOpen(false); onOpenTrayPin?.(); } },

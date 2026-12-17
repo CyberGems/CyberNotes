@@ -147,6 +147,7 @@ describe('More menu', () => {
       const row = [...flyout.querySelectorAll<HTMLButtonElement>('button')]
         .find(button => button.textContent?.includes('Atajos de teclado'));
       expect(row).toBeDefined();
+      expect(row!.textContent).toContain('Ctrl+/');
       await act(async () => row!.click());
       expect(onOpenShortcuts).toHaveBeenCalledTimes(1);
       expect(document.querySelector('[role="menu"][aria-label="Más opciones"]')).toBeNull();

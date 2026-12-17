@@ -102,6 +102,16 @@ describe('shortcuts sheet wiring', () => {
     const shortcutsDialog = () => host.querySelector('[role="dialog"][aria-label="Atajos de teclado"]');
     const aboutDialog = () => host.querySelector('[role="dialog"][aria-label="about-mock"]');
 
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', ctrlKey: true }));
+    });
+    expect(shortcutsDialog()).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', ctrlKey: true }));
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(shortcutsDialog()).toBeNull();
+
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-shortcuts"]')!.click(); });
     expect(shortcutsDialog()).not.toBeNull();
     await act(async () => {

@@ -1545,6 +1545,7 @@
       "lock": "Bloquear aplicativo",
       "settings": "Configurações gerais",
       "about": "Sobre o CyberNotes",
+    "openShortcuts": "Abrir atalhos de teclado",
       "switchLayout": "Alternar layout da visualização",
       "toggleSidebar": "Recolher ou expandir a barra lateral",
       "moreMenu": "Abrir o menu Mais opções",

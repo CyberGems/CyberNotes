@@ -369,6 +369,7 @@ Found a wording issue or a better translation? Open a pull request against one l
 | `Alt+I` | Collapse or expand the sidebar |
 | `Alt+O` | Open the More options menu |
 | `F1` | Open About |
+| `Ctrl+/` | Open the keyboard shortcuts sheet |
 | `Ctrl+,` | Open Settings |
 | `Ctrl+S` | Save note manually |
 | `Alt+E` | Open the emoji picker |

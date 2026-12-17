@@ -1545,6 +1545,7 @@
       "lock": "Verrouiller l’application",
       "settings": "Paramètres généraux",
       "about": "À propos de CyberNotes",
+    "openShortcuts": "Ouvrir les raccourcis clavier",
       "switchLayout": "Changer la disposition",
       "toggleSidebar": "Réduire ou développer la barre latérale",
       "moreMenu": "Ouvrir le menu Plus d’options",

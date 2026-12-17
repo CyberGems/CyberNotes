@@ -369,6 +369,7 @@ Los artefactos quedan en `release/`:
 | `Alt+I` | Colapsar o expandir la barra lateral |
 | `Alt+O` | Abrir el menú Más opciones |
 | `F1` | Abrir Acerca de |
+| `Ctrl+/` | Abrir la hoja de atajos de teclado |
 | `Ctrl+,` | Abrir Configuración |
 | `Ctrl+S` | Guardar la nota manualmente |
 | `Alt+E` | Abrir el selector de emoji |

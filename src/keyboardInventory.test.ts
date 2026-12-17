@@ -28,6 +28,7 @@ const LOCAL_SHORTCUTS: Array<{ chord: string; scope: string; source: string; anc
   { chord: 'Alt+L', scope: 'switch view layout', source: titleBar, anchors: ["event.key.toLowerCase() === 'l'", 'onCycleLayout();'] },
   { chord: 'Alt+I', scope: 'collapse or expand sidebar', source: sidebar, anchors: ["event.key.toLowerCase() === 'i'", 'onToggleRail();'] },
   { chord: 'Alt+O', scope: 'more options menu', source: titleBar, anchors: ["event.key.toLowerCase() === 'o'", 'setMenuOpen(previous => {'] },
+  { chord: 'Ctrl+/', scope: 'open shortcuts sheet', source: mainApp, anchors: ["e.key === '/'", 'openShortcuts(false);'] },
   { chord: 'F1', scope: 'about dialog', source: titleBar, anchors: ["if (event.key !== 'F1') return;", 'onOpenAbout();'] },
   { chord: 'Ctrl+,', scope: 'general settings', source: titleBar, anchors: ["event.key !== ','", 'onOpenSettings?.();'] },
   { chord: 'Ctrl+F', scope: 'focus note search', source: mainApp, anchors: ["document.getElementById('cybernotes-search-input')"] },

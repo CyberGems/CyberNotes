@@ -1754,6 +1754,31 @@ export default function MainApp({
   // Atajos globales de teclado
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+
+      // Ctrl+/: abre o cierra la hoja de atajos.
+      if (isCtrlOrCmd && !e.altKey && !e.shiftKey && e.key === '/') {
+        if (showShortcuts) {
+          e.preventDefault();
+          closeShortcuts();
+          return;
+        }
+        if (
+          showSettings ||
+          showAbout ||
+          showTrayPin ||
+          showUnsavedExitDialog ||
+          draftRecoveryQueue.length > 0 ||
+          pendingNavNoteId !== null ||
+          noteToCloseWithDraft !== null
+        ) {
+          return;
+        }
+        e.preventDefault();
+        openShortcuts(false);
+        return;
+      }
+
       // No activar si hay modales abiertos
       if (
         showSettings ||
@@ -1767,8 +1792,6 @@ export default function MainApp({
       ) {
         return;
       }
-
-      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
 
       // Ctrl+N: Nueva nota
       if (isCtrlOrCmd && !e.shiftKey && e.key.toLowerCase() === 'n') {
@@ -1845,6 +1868,8 @@ export default function MainApp({
     layoutMode,
     handleCreateNote,
     handleDuplicateNote,
+    closeShortcuts,
+    openShortcuts,
   ]);
 
   const handleDeleteFolder = async (id: string) => {

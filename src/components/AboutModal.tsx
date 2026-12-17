@@ -5,7 +5,7 @@ import {
   Bug, Tag, ClipboardCopy, Check, Gem, BookOpen, Heart, Star, Keyboard,
 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
-import Tooltip from './Tooltip';
+import Tooltip, { TooltipShortcut } from './Tooltip';
 import { useDialogFocusTrap } from './ModalActions';
 
 const REPO_URL = 'https://github.com/CyberGems/CyberNotes';
@@ -263,14 +263,24 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
                 <span>{t.checkUpdates}</span>
               </button>
               {onOpenShortcuts && (
-                <button
-                  type="button"
-                  className="btn btn-ghost about-action-btn"
-                  onClick={onOpenShortcuts}
+                <Tooltip
+                  placement="top"
+                  label={(
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span>{TRANSLATIONS[language].shortcuts.title}</span>
+                      <TooltipShortcut>Ctrl+/</TooltipShortcut>
+                    </span>
+                  )}
                 >
-                  <Keyboard size={14} />
-                  <span>{TRANSLATIONS[language].shortcuts.title}</span>
-                </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost about-action-btn"
+                    onClick={onOpenShortcuts}
+                  >
+                    <Keyboard size={14} />
+                    <span>{TRANSLATIONS[language].shortcuts.title}</span>
+                  </button>
+                </Tooltip>
               )}
             </div>
           </div>
