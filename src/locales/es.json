@@ -537,6 +537,7 @@
     "addCtrlAltOrWinShiftAloneIs": "Agrega Ctrl, Alt o Win: Shift solo no vale para un atajo global.",
     "thisShortcutIsAlreadyUsedForFloatingNotes": "Este atajo ya está en uso para las notas flotantes.",
     "thisShortcutIsAlreadyUsedForTheMain": "Este atajo ya está en uso para la ventana principal.",
+    "thisShortcutConflictsWithLabel": "Este atajo ya está en uso por {label} ({chord}).",
     "enterYourCurrentPassword": "Ingresa tu contraseña actual",
     "incorrectCurrentPassword": "Contraseña actual incorrecta",
     "alreadyUsingThisPIN": "Ya estás usando este PIN",
@@ -1545,6 +1546,7 @@
     "shortcutReset": "Atajo restablecido a su valor predeterminado",
     "resetFailed": "No se pudo restablecer el atajo",
     "copyAll": "Copiar todo",
+    "conflict": "Choca con {label} ({chord})",
     "groups": {
       "general": "General",
       "view": "Vista",

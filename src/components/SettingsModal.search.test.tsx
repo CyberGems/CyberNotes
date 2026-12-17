@@ -783,4 +783,37 @@ describe('settings search', () => {
     await act(async () => { open!.click(); });
     expect(onOpenShortcuts).toHaveBeenCalledWith('general');
   });
+  it('rejects a global shortcut that conflicts with an app shortcut before saving', async () => {
+    await render();
+    const controls = container.querySelector('.settings-hotkey-controls')!;
+    const input = controls.querySelector<HTMLInputElement>('input')!;
+    setSetting.mockClear();
+    await act(async () => { input.click(); });
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(container.textContent).toContain('Este atajo ya está en uso por Guardar nota (Ctrl+S).');
+    expect(setSetting).not.toHaveBeenCalled();
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(setSetting).toHaveBeenCalledWith('toggle_hotkey', 'Ctrl+J');
+    expect(setSetting).toHaveBeenCalledWith('toggle_hotkey_enabled', 'true');
+  });
+
+  it('rejects a floating notes shortcut that conflicts with an app shortcut', async () => {
+    props.initialTab = 'floating';
+    await render();
+    const allControls = container.querySelectorAll('.settings-hotkey-controls');
+    const controls = allControls[allControls.length - 1];
+    const input = controls.querySelector<HTMLInputElement>('input')!;
+    setSetting.mockClear();
+    await act(async () => { input.click(); });
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(container.textContent).toContain('Este atajo ya está en uso por Buscar notas (Ctrl+F).');
+    expect(setSetting).not.toHaveBeenCalled();
+  });
+
 });

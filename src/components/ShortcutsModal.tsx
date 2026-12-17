@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { Check, Copy, Keyboard, RotateCcw, Search, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Keyboard, RotateCcw, Search, X } from 'lucide-react';
 import { fill, Language, TRANSLATIONS } from '../languages';
 import {
+  findShortcutConflict,
   GLOBAL_SHORTCUT_DEFAULTS,
   GLOBAL_SHORTCUT_SETTINGS,
   isGlobalShortcutId,
@@ -374,6 +375,7 @@ export default function ShortcutsModal({ language, onClose }: Props) {
                     const globalId = isGlobalShortcutId(entry.id) ? entry.id : null;
                     const disabled = globalId !== null && !chord;
                     const defaultChord = globalId ? GLOBAL_SHORTCUT_DEFAULTS[globalId] : '';
+                    const conflict = globalId && chord ? findShortcutConflict(chord, entry.id, globalHotkeys) : null;
                     return (
                       <div
                         key={entry.id}
@@ -397,6 +399,15 @@ export default function ShortcutsModal({ language, onClose }: Props) {
                             {customized && defaultChord && (
                               <span className="shortcuts-default-note">
                                 {fill(copy.defaultChord, { chord: defaultChord })}
+                              </span>
+                            )}
+                            {conflict && (
+                              <span className="shortcuts-conflict">
+                                <AlertTriangle size={11} aria-hidden="true" />
+                                {fill(copy.conflict, {
+                                  label: labels[conflict.entry.id] ?? conflict.entry.id,
+                                  chord: conflict.chord,
+                                })}
                               </span>
                             )}
                           </span>

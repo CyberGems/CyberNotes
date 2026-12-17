@@ -537,6 +537,7 @@
     "addCtrlAltOrWinShiftAloneIs": "Adicione Ctrl, Alt ou Win: Shift sozinho não é válido para um atalho global.",
     "thisShortcutIsAlreadyUsedForFloatingNotes": "Este atalho já é usado para notas flutuantes.",
     "thisShortcutIsAlreadyUsedForTheMain": "Este atalho já é usado para a janela principal.",
+    "thisShortcutConflictsWithLabel": "Este atalho já é usado por {label} ({chord}).",
     "enterYourCurrentPassword": "Digite sua senha atual",
     "incorrectCurrentPassword": "Senha atual incorreta",
     "alreadyUsingThisPIN": "Este PIN já está em uso",
@@ -1545,6 +1546,7 @@
     "shortcutReset": "Atalho redefinido para o padrão",
     "resetFailed": "Não foi possível redefinir o atalho",
     "copyAll": "Copiar tudo",
+    "conflict": "Conflicta com {label} ({chord})",
     "groups": {
       "general": "Geral",
       "view": "Visualização",

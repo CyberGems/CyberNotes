@@ -27,6 +27,7 @@ import { EnterGlyph, EscHint, KeyHint, useModalKeys, useDialogFocusTrap } from '
 import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
+import { findShortcutConflict } from '../shortcuts';
 import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
 
 interface Props {
@@ -1365,6 +1366,19 @@ export default function SettingsModal({
       return;
     }
 
+    const conflict = findShortcutConflict(acc, 'toggleWindow', {
+      toggleWindow: toggleHotkey,
+      toggleSticky: stickyToggleHotkey,
+    });
+    if (conflict) {
+      const items = TRANSLATIONS[language].shortcuts.items as Record<string, string>;
+      setHotkeyError(fill(TRANSLATIONS[language].settings.thisShortcutConflictsWithLabel, {
+        label: items[conflict.entry.id] ?? conflict.entry.id,
+        chord: conflict.chord,
+      }));
+      return;
+    }
+
     handleSetHotkey(acc);
     setIsCapturingHotkey(false);
   };
@@ -1441,6 +1455,19 @@ export default function SettingsModal({
     const acc = parts.join('+');
     if (toggleHotkey && acc.toLowerCase() === toggleHotkey.toLowerCase()) {
       setStickyHotkeyError(TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForTheMain);
+      return;
+    }
+
+    const conflict = findShortcutConflict(acc, 'toggleSticky', {
+      toggleWindow: toggleHotkey,
+      toggleSticky: stickyToggleHotkey,
+    });
+    if (conflict) {
+      const items = TRANSLATIONS[language].shortcuts.items as Record<string, string>;
+      setStickyHotkeyError(fill(TRANSLATIONS[language].settings.thisShortcutConflictsWithLabel, {
+        label: items[conflict.entry.id] ?? conflict.entry.id,
+        chord: conflict.chord,
+      }));
       return;
     }
 

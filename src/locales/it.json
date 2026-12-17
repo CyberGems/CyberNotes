@@ -537,6 +537,7 @@
     "addCtrlAltOrWinShiftAloneIs": "Aggiungi Ctrl, Alt o Win: il solo Shift non è valido per una scorciatoia globale.",
     "thisShortcutIsAlreadyUsedForFloatingNotes": "Questa scorciatoia è già usata per le note flottanti.",
     "thisShortcutIsAlreadyUsedForTheMain": "Questa scorciatoia è già usata per la finestra principale.",
+    "thisShortcutConflictsWithLabel": "Questa scorciatoia è già usata da {label} ({chord}).",
     "enterYourCurrentPassword": "Inserisci la password attuale",
     "incorrectCurrentPassword": "Password attuale errata",
     "alreadyUsingThisPIN": "PIN già in uso",
@@ -1545,6 +1546,7 @@
     "shortcutReset": "Scorciatoia ripristinata al valore predefinito",
     "resetFailed": "Impossibile ripristinare la scorciatoia",
     "copyAll": "Copia tutto",
+    "conflict": "In conflitto con {label} ({chord})",
     "groups": {
       "general": "Generale",
       "view": "Vista",
