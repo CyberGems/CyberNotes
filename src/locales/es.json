@@ -1530,6 +1530,10 @@
     "searchLabel": "Buscar atajos",
     "noResults": "Ningún atajo coincide con tu búsqueda",
     "close": "Cerrar",
+    "filtersLabel": "Filtrar por grupo",
+    "filters": {
+      "all": "Todos"
+    },
     "groups": {
       "general": "General",
       "view": "Vista",

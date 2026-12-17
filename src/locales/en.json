@@ -1530,6 +1530,10 @@
     "searchLabel": "Search shortcuts",
     "noResults": "No shortcuts match your search",
     "close": "Close",
+    "filtersLabel": "Filter by group",
+    "filters": {
+      "all": "All"
+    },
     "groups": {
       "general": "General",
       "view": "View",

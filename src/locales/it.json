@@ -1530,6 +1530,10 @@
     "searchLabel": "Cerca scorciatoie",
     "noResults": "Nessuna scorciatoia corrisponde alla ricerca",
     "close": "Chiudi",
+    "filtersLabel": "Filtra per gruppo",
+    "filters": {
+      "all": "Tutti"
+    },
     "groups": {
       "general": "Generale",
       "view": "Vista",
