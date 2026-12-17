@@ -537,6 +537,7 @@
     "addCtrlAltOrWinShiftAloneIs": "Ajoutez Ctrl, Alt ou Win : Shift seul n'est pas valide pour un raccourci global.",
     "thisShortcutIsAlreadyUsedForFloatingNotes": "Ce raccourci est déjà utilisé pour les notes flottantes.",
     "thisShortcutIsAlreadyUsedForTheMain": "Ce raccourci est déjà utilisé pour la fenêtre principale.",
+    "thisShortcutConflictsWithLabel": "Ce raccourci est déjà utilisé par {label} ({chord}).",
     "enterYourCurrentPassword": "Saisissez votre mot de passe actuel",
     "incorrectCurrentPassword": "Mot de passe actuel incorrect",
     "alreadyUsingThisPIN": "Ce PIN est déjà utilisé",
@@ -1545,6 +1546,7 @@
     "shortcutReset": "Raccourci réinitialisé à sa valeur par défaut",
     "resetFailed": "Impossible de réinitialiser le raccourci",
     "copyAll": "Tout copier",
+    "conflict": "Conflit avec {label} ({chord})",
     "groups": {
       "general": "Général",
       "view": "Affichage",

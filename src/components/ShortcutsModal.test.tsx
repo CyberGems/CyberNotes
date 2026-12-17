@@ -306,4 +306,40 @@ describe('ShortcutsModal', () => {
     }
   });
 
+  it('warns when customized global shortcuts conflict with app shortcuts', async () => {
+    vi.stubGlobal('cyberNotesAPI', {
+      getSetting: vi.fn(async (key: string) => {
+        if (key === 'toggle_hotkey') return 'Ctrl+S';
+        if (key === 'sticky_toggle_hotkey') return 'Alt+P';
+        return null;
+      }),
+    });
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const row = (label: string) => Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'))
+      .find(item => item.querySelector('.shortcuts-label-text')?.textContent?.includes(label))!;
+    expect(row('Mostrar u ocultar CyberNotes').querySelector('.shortcuts-conflict')?.textContent)
+      .toContain('Choca con Guardar nota (Ctrl+S)');
+    expect(row('Mostrar u ocultar notas flotantes').querySelector('.shortcuts-conflict')?.textContent)
+      .toContain('Choca con Exportar como PDF (Alt+P)');
+  });
+
+  it('warns when both global shortcuts share the same chord', async () => {
+    vi.stubGlobal('cyberNotesAPI', {
+      getSetting: vi.fn(async (key: string) => (
+        key === 'toggle_hotkey' || key === 'sticky_toggle_hotkey' ? 'Ctrl+Alt+N' : null
+      )),
+    });
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const row = (label: string) => Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'))
+      .find(item => item.querySelector('.shortcuts-label-text')?.textContent?.includes(label))!;
+    expect(row('Mostrar u ocultar CyberNotes').querySelector('.shortcuts-conflict')?.textContent)
+      .toContain('Choca con Mostrar u ocultar notas flotantes (Ctrl+Alt+N)');
+    expect(row('Mostrar u ocultar notas flotantes').querySelector('.shortcuts-conflict')?.textContent)
+      .toContain('Choca con Mostrar u ocultar CyberNotes (Ctrl+Alt+N)');
+  });
+
 });

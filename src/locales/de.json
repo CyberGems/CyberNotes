@@ -537,6 +537,7 @@
     "addCtrlAltOrWinShiftAloneIs": "Füge Ctrl, Alt oder Win hinzu: Shift allein ist für eine globale Tastenkombination nicht gültig.",
     "thisShortcutIsAlreadyUsedForFloatingNotes": "Diese Tastenkombination wird bereits für schwebende Notizen verwendet.",
     "thisShortcutIsAlreadyUsedForTheMain": "Diese Tastenkombination wird bereits für das Hauptfenster verwendet.",
+    "thisShortcutConflictsWithLabel": "Dieses Tastenkürzel wird bereits verwendet von {label} ({chord}).",
     "enterYourCurrentPassword": "Gib dein aktuelles Passwort ein",
     "incorrectCurrentPassword": "Aktuelles Passwort ist falsch",
     "alreadyUsingThisPIN": "Diese PIN wird bereits verwendet",
@@ -1545,6 +1546,7 @@
     "shortcutReset": "Tastenkürzel auf Standard zurückgesetzt",
     "resetFailed": "Tastenkürzel konnte nicht zurückgesetzt werden",
     "copyAll": "Alle kopieren",
+    "conflict": "Kollidiert mit {label} ({chord})",
     "groups": {
       "general": "Allgemein",
       "view": "Ansicht",

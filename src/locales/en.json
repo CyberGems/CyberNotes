@@ -537,6 +537,7 @@
     "addCtrlAltOrWinShiftAloneIs": "Add Ctrl, Alt or Win: Shift alone is not valid for a global shortcut.",
     "thisShortcutIsAlreadyUsedForFloatingNotes": "This shortcut is already used for floating notes.",
     "thisShortcutIsAlreadyUsedForTheMain": "This shortcut is already used for the main window.",
+    "thisShortcutConflictsWithLabel": "This shortcut is already used by {label} ({chord}).",
     "enterYourCurrentPassword": "Enter your current password",
     "incorrectCurrentPassword": "Incorrect current password",
     "alreadyUsingThisPIN": "Already using this PIN",
@@ -1545,6 +1546,7 @@
     "shortcutReset": "Shortcut reset to its default",
     "resetFailed": "Could not reset the shortcut",
     "copyAll": "Copy all",
+    "conflict": "Conflicts with {label} ({chord})",
     "groups": {
       "general": "General",
       "view": "View",

@@ -114,3 +114,44 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
 ];
+
+/** Canonical form of a chord for case-insensitive comparisons. */
+export function normalizeShortcutChord(chord: string): string {
+  const parts = chord.split('+').map(part => part.trim()).filter(Boolean);
+  if (parts.length <= 1) return parts.join('+').toLowerCase();
+  const modifiers = parts.slice(0, -1);
+  const key = parts[parts.length - 1];
+  const order = ['ctrl', 'alt', 'shift', 'meta', 'win'];
+  const sorted = [...modifiers].sort((a, b) => {
+    const aIndex = order.indexOf(a.toLowerCase());
+    const bIndex = order.indexOf(b.toLowerCase());
+    return (aIndex === -1 ? order.length : aIndex) - (bIndex === -1 ? order.length : bIndex);
+  });
+  return [...sorted, key].join('+').toLowerCase();
+}
+
+export interface ShortcutConflict {
+  entry: ShortcutEntry;
+  groupId: ShortcutGroupId;
+  chord: string;
+}
+
+/** Finds another shortcut in the catalog that uses the same chord. */
+export function findShortcutConflict(
+  chord: string,
+  excludeEntryId: string | null,
+  hotkeys: Record<GlobalShortcutId, string> = { ...GLOBAL_SHORTCUT_DEFAULTS }
+): ShortcutConflict | null {
+  const target = normalizeShortcutChord(chord);
+  if (!target) return null;
+  for (const group of SHORTCUT_GROUPS) {
+    for (const entry of group.entries) {
+      if (entry.id === excludeEntryId) continue;
+      const value = isGlobalShortcutId(entry.id) ? hotkeys[entry.id] : entry.chord;
+      if (value && normalizeShortcutChord(value) === target) {
+        return { entry, groupId: group.id, chord: value };
+      }
+    }
+  }
+  return null;
+}

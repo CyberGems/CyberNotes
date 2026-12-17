@@ -6596,6 +6596,15 @@ body.sticky-is-dragging * {
   color: var(--text-muted);
 }
 
+.shortcuts-conflict {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--warning);
+}
+
 .shortcuts-disabled {
   font-size: 10.5px;
   font-style: italic;
