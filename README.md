@@ -363,6 +363,8 @@ Found a wording issue or a better translation? Open a pull request against one l
 | `Ctrl+N` | Create a new note |
 | `Ctrl+Shift+N` | Create a new folder |
 | `Ctrl+F` | Focus search bar |
+| `Alt+N` | Open recent notes |
+| `Alt+B` | Lock application |
 | `Ctrl+S` | Save note manually |
 | `Alt+E` | Open the emoji picker |
 | `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Export as PDF / Markdown / plain text / HTML |

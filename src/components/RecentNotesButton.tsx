@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BrushCleaning, Clock, X } from 'lucide-react';
 import { TRANSLATIONS, fill, intlLocale, type Language } from '../languages';
@@ -36,8 +36,12 @@ function timeAgo(iso: string, language: Language): string {
   return new Date(iso).toLocaleDateString(intlLocale(language), { month: 'short', day: 'numeric' });
 }
 
+export interface RecentNotesHandle {
+  toggle: () => void;
+}
+
 /** Title bar button with the Recent notes popover (edited / opened / created). */
-export default function RecentNotesButton({
+const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNotesButton({
   language,
   notes,
   folders,
@@ -45,7 +49,7 @@ export default function RecentNotesButton({
   recentClearedAt = 0,
   onClearRecent,
   onSelectNote,
-}: Props) {
+}, ref) {
   const t = TRANSLATIONS[language];
   const [showRecent, setShowRecent] = useState(false);
   const [recentTab, setRecentTab] = useState<'edited' | 'opened' | 'created'>('edited');
@@ -88,6 +92,13 @@ export default function RecentNotesButton({
     window.addEventListener('resize', updateLayout);
     return () => window.removeEventListener('resize', updateLayout);
   }, [showRecent]);
+
+  const toggleRecent = useCallback(() => {
+    setShowRecent(prev => !prev);
+    setClearConfirm(false);
+  }, []);
+
+  useImperativeHandle(ref, () => ({ toggle: toggleRecent }), [toggleRecent]);
 
   useEffect(() => {
     if (!showRecent) return;
@@ -344,4 +355,6 @@ export default function RecentNotesButton({
       )}
     </>
   );
-}
+});
+
+export default RecentNotesButton;

@@ -363,6 +363,8 @@ Los artefactos quedan en `release/`:
 | `Ctrl+N` | Crear una nota nueva |
 | `Ctrl+Shift+N` | Crear una carpeta nueva |
 | `Ctrl+F` | Enfocar la barra de búsqueda |
+| `Alt+N` | Abrir notas recientes |
+| `Alt+B` | Bloquear aplicación |
 | `Ctrl+S` | Guardar la nota manualmente |
 | `Alt+E` | Abrir el selector de emoji |
 | `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Exportar como PDF / Markdown / texto plano / HTML |

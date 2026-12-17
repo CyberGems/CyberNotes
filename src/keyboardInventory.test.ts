@@ -17,10 +17,13 @@ import { describe, expect, it } from 'vitest';
 import mainApp from './components/MainApp.tsx?raw';
 import noteList from './components/NoteList.tsx?raw';
 import modalActions from './components/ModalActions.tsx?raw';
+import titleBar from './components/TitleBar.tsx?raw';
 import mainProcess from '../electron/main.ts?raw';
 
 const LOCAL_SHORTCUTS: Array<{ chord: string; scope: string; source: string; anchors: string[] }> = [
   { chord: 'Ctrl+N', scope: 'new note', source: mainApp, anchors: ["if (isCtrlOrCmd && !e.shiftKey && e.key.toLowerCase() === 'n')"] },
+  { chord: 'Alt+N', scope: 'recent notes', source: titleBar, anchors: ["event.key.toLowerCase() === 'n'", 'recentButtonRef.current.toggle();'] },
+  { chord: 'Alt+B', scope: 'lock application', source: titleBar, anchors: ["event.key.toLowerCase() === 'b'", 'onLock();'] },
   { chord: 'Ctrl+F', scope: 'focus note search', source: mainApp, anchors: ["document.getElementById('cybernotes-search-input')"] },
   { chord: 'Ctrl+D', scope: 'duplicate selected note', source: mainApp, anchors: ['handleDuplicateNote(selectedNoteIdRef.current)'] },
   { chord: 'Alt+Delete', scope: 'delete selected note', source: mainApp, anchors: ['requestDeleteSelectedRef.current?.()'] },

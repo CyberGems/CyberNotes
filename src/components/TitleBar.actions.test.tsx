@@ -52,18 +52,23 @@ describe('title bar recent and lock buttons', () => {
       <TitleBar language="es" onLock={onLock} onOpenSettings={vi.fn()} recent={recent} />,
     ));
     const buttons = [...container.querySelectorAll<HTMLButtonElement>('button')];
-    const indexOf = (label: string) => buttons.findIndex(button => button.getAttribute('aria-label') === label);
+    const indexOf = (label: string) => buttons.findIndex(button => button.getAttribute('aria-label')?.startsWith(label));
     const recentIndex = indexOf('Notas recientes');
     const lockIndex = indexOf('Bloquear aplicación');
     const settingsIndex = buttons.findIndex(button => button.getAttribute('aria-label')?.includes('Configuración'));
     expect(recentIndex).toBeGreaterThan(-1);
     expect(lockIndex).toBeGreaterThan(recentIndex);
     expect(settingsIndex).toBeGreaterThan(lockIndex);
+    expect(buttons[recentIndex].getAttribute('aria-label')).toBe('Notas recientes (Alt+N)');
+    expect(buttons[lockIndex].getAttribute('aria-label')).toBe('Bloquear aplicación (Alt+B)');
 
     await act(async () => { buttons[lockIndex].click(); });
     expect(onLock).toHaveBeenCalledTimes(1);
 
-    await act(async () => { buttons[recentIndex].click(); });
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', altKey: true })); });
+    expect(onLock).toHaveBeenCalledTimes(2);
+
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', altKey: true })); });
     const dialog = document.querySelector<HTMLElement>('[role="dialog"][aria-label="Notas recientes"]');
     expect(dialog).not.toBeNull();
     expect(dialog!.textContent).toContain('Editadas');
@@ -74,6 +79,30 @@ describe('title bar recent and lock buttons', () => {
     expect(noteButton).toBeTruthy();
     await act(async () => { noteButton.click(); });
     expect(onSelectNote).toHaveBeenCalledWith('n1');
+    expect(document.querySelector('[role="dialog"][aria-label="Notas recientes"]')).toBeNull();
+  });
+
+  it('ignores the lock and recent shortcuts while typing in a text field', async () => {
+    const onLock = vi.fn();
+    const recent = {
+      notes: [],
+      folders: [],
+      openedHistory: {},
+      recentClearedAt: 0,
+      onClearRecent: vi.fn(),
+      onSelectNote: vi.fn(),
+    };
+    await act(async () => root.render(
+      <TitleBar language="es" onLock={onLock} onOpenSettings={vi.fn()} recent={recent} />,
+    ));
+    const input = document.createElement('input');
+    container.appendChild(input);
+    input.focus();
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', altKey: true, bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', altKey: true, bubbles: true }));
+    });
+    expect(onLock).not.toHaveBeenCalled();
     expect(document.querySelector('[role="dialog"][aria-label="Notas recientes"]')).toBeNull();
   });
 });

@@ -5,7 +5,8 @@ import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, Lis
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
-import RecentNotesButton from './RecentNotesButton';
+import RecentNotesButton, { type RecentNotesHandle } from './RecentNotesButton';
+import { isLocalShortcutBlocked } from '../utils/shortcutGuard';
 import type { Folder, Note } from '../types';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 
@@ -333,6 +334,36 @@ export default function TitleBar({
     window.addEventListener('keydown', handleAboutShortcut);
     return () => window.removeEventListener('keydown', handleAboutShortcut);
   }, [onOpenAbout]);
+
+  const recentButtonRef = useRef<RecentNotesHandle>(null);
+  useEffect(() => {
+    if (!recent) return;
+    const handleRecentShortcut = (event: KeyboardEvent) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'n') {
+        if (event.defaultPrevented) return;
+        if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true })) return;
+        if (!recentButtonRef.current) return;
+        event.preventDefault();
+        recentButtonRef.current.toggle();
+      }
+    };
+    window.addEventListener('keydown', handleRecentShortcut);
+    return () => window.removeEventListener('keydown', handleRecentShortcut);
+  }, [recent]);
+
+  useEffect(() => {
+    if (!onLock) return;
+    const handleLockShortcut = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 'b') return;
+      if (event.defaultPrevented) return;
+      if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true })) return;
+      event.preventDefault();
+      onLock();
+    };
+    window.addEventListener('keydown', handleLockShortcut);
+    return () => window.removeEventListener('keydown', handleLockShortcut);
+  }, [onLock]);
 
   useEffect(() => {
     window.cyberNotesAPI.isMaximized?.().then(setIsMaximized).catch(() => {});
@@ -913,6 +944,7 @@ export default function TitleBar({
         {/* Recent notes and Lock sit left of Settings */}
         {recent && (
           <RecentNotesButton
+            ref={recentButtonRef}
             language={language}
             notes={recent.notes}
             folders={recent.folders}
