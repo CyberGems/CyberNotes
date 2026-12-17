@@ -6325,6 +6325,7 @@ body.sticky-is-dragging * {
 
 .shortcuts-modal {
   width: min(600px, calc(100vw - 32px));
+  height: min(86vh, 700px);
   max-height: min(86vh, 700px);
   overflow: hidden;
   background: var(--bg-modal);
@@ -6370,6 +6371,7 @@ body.sticky-is-dragging * {
 .shortcuts-body {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-height: 0;
   padding: 12px 16px 16px;
   gap: 10px;
@@ -6431,6 +6433,8 @@ body.sticky-is-dragging * {
 }
 
 .shortcuts-list {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
