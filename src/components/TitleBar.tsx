@@ -294,23 +294,24 @@ export default function TitleBar({
 
   useEffect(() => {
     const handleMenuShortcut = (event: KeyboardEvent) => {
-      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key.toLowerCase() !== 'm') return;
-      // The editor claims Alt+M for the character map and marks it handled;
-      // without this guard both actions opened at once.
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      setMenuOpen(previous => {
-        if (!previous && burgerRef.current) {
-          const rect = burgerRef.current.getBoundingClientRect();
-          setMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right });
-        }
-        return !previous;
-      });
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'o') {
+        if (event.defaultPrevented) return;
+        // Alt+M belongs to the editor character map, so the title bar menu uses
+        // Alt+O (Options in every shipped locale) and works while editing too.
+        if (!menuOpen && isLocalShortcutBlocked(event.target, { allowEditor: true })) return;
+        event.preventDefault();
+        setMenuOpen(previous => {
+          if (!previous && burgerRef.current) {
+            const rect = burgerRef.current.getBoundingClientRect();
+            setMenuPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right });
+          }
+          return !previous;
+        });
+      }
     };
     window.addEventListener('keydown', handleMenuShortcut);
     return () => window.removeEventListener('keydown', handleMenuShortcut);
-  }, []);
+  }, [menuOpen]);
 
   useEffect(() => {
     const handleSettingsShortcut = (event: KeyboardEvent) => {
@@ -326,8 +327,7 @@ export default function TitleBar({
     if (!onOpenAbout) return;
     const handleAboutShortcut = (event: KeyboardEvent) => {
       if (event.key !== 'F1') return;
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (isLocalShortcutBlocked(event.target, { allowEditor: true })) return;
       event.preventDefault();
       onOpenAbout();
     };
@@ -341,7 +341,7 @@ export default function TitleBar({
     const handleRecentShortcut = (event: KeyboardEvent) => {
       if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'n') {
         if (event.defaultPrevented) return;
-        if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true })) return;
+        if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true, allowEditor: true })) return;
         if (!recentButtonRef.current) return;
         event.preventDefault();
         recentButtonRef.current.toggle();
@@ -357,13 +357,27 @@ export default function TitleBar({
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key.toLowerCase() !== 'b') return;
       if (event.defaultPrevented) return;
-      if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true })) return;
+      if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true, allowEditor: true })) return;
       event.preventDefault();
       onLock();
     };
     window.addEventListener('keydown', handleLockShortcut);
     return () => window.removeEventListener('keydown', handleLockShortcut);
   }, [onLock]);
+
+  useEffect(() => {
+    if (!onCycleLayout) return;
+    const handleLayoutShortcut = (event: KeyboardEvent) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'l') {
+        if (event.defaultPrevented) return;
+        if (isLocalShortcutBlocked(event.target, { allowRecentPopover: true, allowEditor: true })) return;
+        event.preventDefault();
+        onCycleLayout();
+      }
+    };
+    window.addEventListener('keydown', handleLayoutShortcut);
+    return () => window.removeEventListener('keydown', handleLayoutShortcut);
+  }, [onCycleLayout]);
 
   useEffect(() => {
     window.cyberNotesAPI.isMaximized?.().then(setIsMaximized).catch(() => {});
@@ -979,7 +993,7 @@ export default function TitleBar({
 
         {/* More Menu */}
         <div style={{ position: 'relative' }}>
-          <Tooltip placement="bottom" label={TRANSLATIONS[language].titleBar.moreOptionsAltM}>
+          <Tooltip placement="bottom" label={TRANSLATIONS[language].titleBar.moreOptionsAltO}>
           <button
             ref={burgerRef}
             className={`btn-icon titlebar-btn${menuOpen ? ' is-open' : ''}`}

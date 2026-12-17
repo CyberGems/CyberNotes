@@ -5,11 +5,14 @@
  */
 export function isLocalShortcutBlocked(
   target: EventTarget | null,
-  options: { allowRecentPopover?: boolean } = {},
+  options: { allowRecentPopover?: boolean; allowEditor?: boolean } = {},
 ): boolean {
   const element = target instanceof Element ? target : null;
   if (!element) return false;
-  if (element.closest('input, textarea, select, [contenteditable], .ProseMirror, [role="menu"], [data-word-menu]')) {
+  const editable = options.allowEditor
+    ? 'input, textarea, select, [role="menu"], [data-word-menu]'
+    : 'input, textarea, select, [contenteditable], .ProseMirror, [role="menu"], [data-word-menu]';
+  if (element.closest(editable)) {
     return true;
   }
   const dialog = element.closest('[role="dialog"]');

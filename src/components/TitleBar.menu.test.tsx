@@ -31,7 +31,7 @@ describe('More menu', () => {
           onSaveNote={onSaveNote}
         />,
       ));
-      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', altKey: true })));
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', altKey: true })));
 
       const menu = document.querySelector<HTMLElement>('[role="menu"][aria-label="Más opciones"]');
       expect(menu).not.toBeNull();

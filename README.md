@@ -365,6 +365,10 @@ Found a wording issue or a better translation? Open a pull request against one l
 | `Ctrl+F` | Focus search bar |
 | `Alt+N` | Open recent notes |
 | `Alt+B` | Lock application |
+| `Alt+L` | Switch view layout |
+| `Alt+O` | Open the More options menu |
+| `F1` | Open About |
+| `Ctrl+,` | Open Settings |
 | `Ctrl+S` | Save note manually |
 | `Alt+E` | Open the emoji picker |
 | `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Export as PDF / Markdown / plain text / HTML |
