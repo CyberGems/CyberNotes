@@ -124,7 +124,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 
 ### 📁 Organization
 - **Folders**: Custom names, 20 icon options and 20 colors in the picker (a color already used by another folder is not offered)
-- **Floating Notes**: Detach notes as always-on-top desktop sticky widgets; reach overflow toolbar actions with the mouse wheel
+- **Floating Notes**: Detach notes as always-on-top desktop sticky widgets; overflowing toolbar actions move into a More menu
 - **Multi-Tab Interface**: Work with multiple notes simultaneously
 - **Compact Workspace**: Collapse the sidebar or line-number gutter to make more room for editing
 - **Favorites & Pinning**: Pin important notes for quick access
@@ -139,7 +139,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Offline Recovery**: One-time recovery code with hint and rate-limited reset from the lock screen
 - **Auto-Lock**: Configurable inactivity timeout (1 min to 24 hours)
 - **Privacy Shield**: Screen shield when app is hidden or minimized
-- **Caps Lock Manager**: Auto-off after inactivity with a themed title-bar countdown and dismissible notice, plus 4 synthesized sound presets and a Muted option
+- **Lock Keys Manager**: Auto-off for Caps Lock after inactivity with a themed title-bar countdown and dismissible notice, plus an on-screen toast for Caps Lock, Num Lock, Scroll Lock and Insert with a per-monitor anchor, timed or persistent duration, hover pause, click to dismiss and a shared synthesized sound with a master switch
 
 ### 🎨 Customization
 - **3 Visual Themes**: CyberNotes (dark), Gray and Light
@@ -160,6 +160,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Single Instance**: Second launches focus the existing window
 - **Spell Check**: Bilingual (English/Spanish) with right-click suggestions
 - **Context Menu**: Formatting, spell suggestions, link/image controls
+- **Keyboard Shortcuts Sheet**: Press `Ctrl+/` to search, filter and copy shortcuts, reset customized global shortcuts and see conflict warnings
 
 ### 🔄 Updates & Data
 - **Auto-Updates**: Background check on launch + every 6h, progress bar, auto-download and restart

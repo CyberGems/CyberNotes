@@ -124,7 +124,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 
 ### 📁 Organización
 - **Carpetas**: nombres personalizados, 20 opciones de icono y 20 colores en el selector (un color ya usado por otra carpeta no se ofrece)
-- **Notas flotantes**: separa las notas como widgets adhesivos siempre visibles; recorre acciones ocultas de la barra con la rueda del mouse
+- **Notas flotantes**: separa las notas como widgets adhesivos siempre visibles; las acciones desbordadas de la barra se mueven a un menú Más
 - **Interfaz de varias pestañas**: trabaja con varias notas a la vez
 - **Espacio compacto**: contrae la barra lateral o la columna de números de línea para dar más espacio a la edición
 - **Favoritos y anclaje**: fija notas importantes para acceso rápido
@@ -139,7 +139,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Recuperación sin conexión**: código de recuperación de un solo uso con pista y restablecimiento limitado por tasa desde la pantalla de bloqueo
 - **Bloqueo automático**: tiempo de inactividad configurable (1 minuto a 24 horas)
 - **Escudo de privacidad**: escudo de pantalla cuando la app está oculta o minimizada
-- **Gestor de Bloc Mayús**: apagado automático tras la inactividad con cuenta regresiva temática en la barra y aviso cerrable, además de 4 preajustes de sonido sintetizados y la opción Silenciar
+- **Gestor de teclas de bloqueo**: apagado automático de Bloq Mayús tras inactividad con cuenta regresiva temática en la barra y aviso cerrable, además de un aviso en pantalla para Bloq Mayús, Bloq Num, Bloq Despl e Insert con ancla por monitor, duración temporal o persistente, pausa al pasar el ratón, cierre con clic y un sonido sintetizado compartido con interruptor maestro
 
 ### 🎨 Personalización
 - **3 temas visuales**: CyberNotes (oscuro), Gris y Claro
@@ -160,6 +160,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Instancia única**: un segundo lanzamiento enfoca la ventana existente
 - **Corrector ortográfico**: bilingüe (inglés/español) con sugerencias al hacer clic derecho
 - **Menú contextual**: formato, sugerencias del corrector y controles de enlace e imagen
+- **Hoja de atajos de teclado**: pulsa `Ctrl+/` para buscar, filtrar y copiar atajos, restablecer los atajos globales personalizados y ver avisos de conflicto
 
 ### 🔄 Actualizaciones y datos
 - **Actualizaciones automáticas**: comprobación en segundo plano al iniciar y cada 6 h, barra de progreso, descarga automática y reinicio
