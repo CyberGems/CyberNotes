@@ -1545,6 +1545,7 @@
       "lock": "Lock application",
       "settings": "General settings",
       "about": "About CyberNotes",
+    "openShortcuts": "Open keyboard shortcuts",
       "switchLayout": "Switch view layout",
       "toggleSidebar": "Collapse or expand the sidebar",
       "moreMenu": "Open the More options menu",

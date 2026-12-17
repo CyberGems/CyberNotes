@@ -27,6 +27,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { id: 'lock', chord: 'Alt+B' },
       { id: 'settings', chord: 'Ctrl+,' },
       { id: 'about', chord: 'F1' },
+      { id: 'openShortcuts', chord: 'Ctrl+/' },
     ],
   },
   {
