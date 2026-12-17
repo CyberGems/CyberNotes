@@ -5081,8 +5081,11 @@ export default function NoteEditor({
       if (!note) return;
       const k = e.key.toLowerCase();
       if (k !== 'c' && k !== 's' && k !== 'a' && k !== 'h' && k !== 'r') return;
+      // The editor claims some Alt chords (Alt+C code block) and marks them
+      // handled; the rest of these note actions work while typing too.
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest?.('input, textarea, select, [contenteditable], .ProseMirror, [role="dialog"], [role="menu"], [data-word-menu]')) return;
+      if (target?.closest?.('input, textarea, select, [role="dialog"], [role="menu"], [data-word-menu]')) return;
       e.preventDefault();
       if (k === 'c') onAutoUnlockCapsLockChange?.(!autoUnlockCapsLock);
       else if (k === 's') handlePin();
