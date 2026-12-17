@@ -119,4 +119,53 @@ Resumen en español.
     expect(items.length).toBe(2);
     expect(items[0]).toContain('Floating sticky notes');
   });
+
+  const RENDERED_BILINGUAL_NOTES = `<h2>📰 CyberNotes v1.21.0: Release Notes</h2>
+<h3>🚀 What's new in this release</h3>
+<p>English summary paragraph.</p>
+<h3>✨ Key Features &amp; Highlights</h3>
+<ul>
+<li>⌨️ <strong>First English feature</strong>: with <code>Ctrl+/</code>.</li>
+<li>🔒 <strong>Second English feature</strong>: more details.</li>
+</ul>
+<details>
+<summary><b>🇪🇸 Ver notas de la versión en Español</b></summary>
+<h3>🚀 Novedades de esta versión</h3>
+<p>Resumen en español.</p>
+<h3>✨ Novedades destacadas</h3>
+<ul>
+<li>⌨️ <strong>Primera novedad</strong>: con <code>Ctrl+/</code>.</li>
+<li>🔒 <strong>Segunda novedad</strong>: más detalles.</li>
+</ul>
+<h3>ℹ️ Antes de instalar</h3>
+<ul>
+<li><strong>Windows:</strong> esta versión aún no está firmada.</li>
+</ul>
+</details>
+<h3>ℹ️ Before you install</h3>
+<ul>
+<li><strong>Windows:</strong> this release is not code-signed yet.</li>
+</ul>`;
+
+  it('reads every highlight from HTML rendered notes without the summary or install bullets', () => {
+    const es = releaseNotesHighlights(RENDERED_BILINGUAL_NOTES, 'es');
+    expect(es).toEqual(['⌨️ Primera novedad: con Ctrl+/.', '🔒 Segunda novedad: más detalles.']);
+    const en = releaseNotesHighlights(RENDERED_BILINGUAL_NOTES, 'en');
+    expect(en).toEqual(['⌨️ First English feature: with Ctrl+/.', '🔒 Second English feature: more details.']);
+    for (const item of [...es, ...en]) {
+      expect(item).not.toMatch(/Resumen|Summary|Windows|Antes de instalar|Before you install|Novedades de esta/);
+    }
+  });
+
+  it('drops the install notice from raw markdown notes', () => {
+    const notes = `### ✨ Key Features & Highlights
+
+- First real highlight
+- Second real highlight
+
+### ℹ️ Before you install
+
+- **Windows:** this release is not code-signed yet.`;
+    expect(releaseNotesHighlights(notes, 'en')).toEqual(['First real highlight', 'Second real highlight']);
+  });
 });

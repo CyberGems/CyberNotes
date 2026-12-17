@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 import type { CancellationToken as DownloadToken } from 'builder-util-runtime';
 import type { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor';
 import type { PendingUpdate, UpdateRelease, UpdateStatus } from '../src/types';
+import { isRenderedReleaseHtml } from '../shared/updaterNotes';
 
 const require = createRequire(import.meta.url);
 const { CancellationToken } = require('builder-util-runtime') as typeof import('builder-util-runtime');
@@ -90,14 +91,18 @@ function checkForUpdates(): Promise<CheckResult> {
         const info = result.updateInfo;
         if (release?.version !== info.version) {
           const details = releaseDetailsFromFeed(info.version, info.releaseNotes);
+          // The GitHub provider supplies HTML rendered from the Atom feed.
+          // Prefer the raw markdown body from the REST API and keep the HTML
+          // as a fallback in case the request fails.
+          const renderedNotes = details.notes && isRenderedReleaseHtml(details.notes) ? details.notes : undefined;
           release = {
             version: info.version,
-            releaseNotes: details.notes,
+            releaseNotes: renderedNotes ? undefined : details.notes,
             releaseUrl: details.url,
-            notesLoading: !details.notes,
+            notesLoading: !details.notes || Boolean(renderedNotes),
           };
           broadcast({ ...release, state: 'available' });
-          if (!details.notes) fetchMissingNotes(release);
+          if (!details.notes || renderedNotes) fetchMissingNotes(release, renderedNotes);
         }
         return { ok: true, available: true, version: info.version };
       }
@@ -114,8 +119,8 @@ function checkForUpdates(): Promise<CheckResult> {
   return activeCheck;
 }
 
-function fetchMissingNotes(update: UpdateRelease & { releaseUrl: string }): void {
-  void fetchReleaseDetails(update.version, { url: update.releaseUrl }).then(details => {
+function fetchMissingNotes(update: UpdateRelease & { releaseUrl: string }, fallbackNotes?: string): void {
+  void fetchReleaseDetails(update.version, { notes: fallbackNotes, url: update.releaseUrl }).then(details => {
     if (release !== update || !currentStatus) return;
     update.notesLoading = false;
     update.releaseNotes = details.notes;
