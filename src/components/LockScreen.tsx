@@ -193,7 +193,7 @@ export default function LockScreen({
         // El campo de contraseña re-activa selección explícitamente.
         userSelect: 'none',
         WebkitUserSelect: 'none',
-        background: 'radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 42%), radial-gradient(circle at 15% 18%, color-mix(in srgb, var(--accent-light) 7%, transparent) 0%, transparent 28%), var(--bg-app)',
+        background: 'radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 42%), radial-gradient(circle at 15% 18%, color-mix(in srgb, var(--accent-light) 5%, transparent) 0%, transparent 28%), var(--bg-app)',
         position: 'relative',
         overflowX: 'hidden',
         overflowY: 'auto',
@@ -239,11 +239,11 @@ export default function LockScreen({
           -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
           mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
           filter: drop-shadow(0 0 6px var(--accent-glow));
-          animation: lockConicSpin 24s linear infinite;
+          animation: lockConicSpin 30s linear infinite;
           opacity: 0.85;
         }
         .lock-screen-icon {
-          animation: lockLogoPulse 2.8s ease-in-out infinite;
+          animation: lockLogoPulse 3.6s ease-in-out infinite;
         }
         .lock-screen-submit {
           background: linear-gradient(135deg, var(--accent), var(--accent-light));
@@ -304,7 +304,7 @@ export default function LockScreen({
         left: '50%',
         transform: 'translate(-50%, -50%)',
         pointerEvents: 'none',
-        opacity: hasBg ? 0.14 : 0.3,
+        opacity: hasBg ? 0.1 : 0.22,
         zIndex: 0,
       }} />
 
@@ -388,7 +388,7 @@ export default function LockScreen({
         className={`${shaking ? 'animate-shake' : 'lock-screen-card'} glass-effect`}
         style={{
           background: hasBg ? 'var(--bg-modal)' : 'var(--bg-surface)',
-          border: '1px solid color-mix(in srgb, var(--accent) 28%, var(--border))',
+          border: '1px solid color-mix(in srgb, var(--accent) 20%, var(--border))',
           borderRadius: 'var(--radius-lg)',
           padding: '48px 40px 28px',
           width: 380,
@@ -397,7 +397,7 @@ export default function LockScreen({
           flexDirection: 'column',
           alignItems: 'center',
           gap: 24,
-          boxShadow: '0 24px 72px rgba(0,0,0,0.46), 0 0 26px color-mix(in srgb, var(--accent-glow) 55%, transparent)',
+          boxShadow: '0 24px 68px rgba(0,0,0,0.42), 0 0 18px color-mix(in srgb, var(--accent-glow) 36%, transparent)',
           position: 'relative',
           zIndex: 1,
         }}
