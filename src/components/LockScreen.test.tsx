@@ -50,6 +50,9 @@ describe('lock screen branding and polish', () => {
     const enter = submit.querySelector('.modal-key')!;
     expect(enter).not.toBeNull();
     expect((enter.parentElement as HTMLElement).style.opacity).toBe('');
-    expect(container.querySelector('style')!.textContent).toContain('.lock-screen-submit .modal-key');
+    const styles = container.querySelector('style')!.textContent!;
+    expect(styles).toContain('.lock-screen-submit .modal-key');
+    expect(styles).toContain('lockConicSpin 30s linear infinite');
+    expect(styles).toContain('lockLogoPulse 3.6s ease-in-out infinite');
   });
 });
