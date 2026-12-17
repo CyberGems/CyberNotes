@@ -115,4 +115,40 @@ describe('ShortcutsModal', () => {
     expect(dialog.querySelectorAll('.shortcuts-row-active').length).toBe(0);
   });
 
+  it('copies the active shortcut with Enter or by clicking a row and reports the result', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      const onClose = vi.fn();
+      await act(async () => root.render(<ShortcutsModal language="es" onClose={onClose} />));
+      const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      const input = dialog.querySelector<HTMLInputElement>('input')!;
+
+      await act(async () => { setInputValue(input, 'nueva nota'); });
+      await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); });
+      await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+      expect(writeText).toHaveBeenLastCalledWith('Ctrl+N');
+      expect(dialog.querySelector('.shortcuts-feedback')?.textContent).toContain('Copiado');
+      expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Copiado');
+
+      writeText.mockClear();
+      const rows = dialog.querySelectorAll<HTMLButtonElement>('button.shortcuts-row');
+      expect(rows.length).toBe(1);
+      await act(async () => { rows[0].click(); });
+      expect(writeText).toHaveBeenLastCalledWith('Ctrl+N');
+
+      writeText.mockRejectedValueOnce(new Error('denied'));
+      await act(async () => {
+        rows[0].click();
+        await Promise.resolve();
+      });
+      expect(dialog.querySelector('.shortcuts-feedback')?.textContent).toContain('Error al copiar');
+      expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Error al copiar');
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
 });

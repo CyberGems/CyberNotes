@@ -1525,7 +1525,7 @@
   },
   "shortcuts":   {
     "title": "Tastenkürzel",
-    "subtitle": "Nach Aktion oder Taste suchen",
+    "subtitle": "Nach Aktion oder Taste suchen · Eingabe kopiert das markierte Tastenkürzel",
     "searchPlaceholder": "Tastenkürzel suchen…",
     "searchLabel": "Tastenkürzel suchen",
     "noResults": "Keine Tastenkürzel entsprechen deiner Suche",

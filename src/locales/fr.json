@@ -1525,7 +1525,7 @@
   },
   "shortcuts":   {
     "title": "Raccourcis clavier",
-    "subtitle": "Rechercher par action ou par touche",
+    "subtitle": "Recherchez par action ou touche · Entrée copie le raccourci sélectionné",
     "searchPlaceholder": "Rechercher des raccourcis…",
     "searchLabel": "Rechercher des raccourcis",
     "noResults": "Aucun raccourci ne correspond à votre recherche",

@@ -1525,7 +1525,7 @@
   },
   "shortcuts":   {
     "title": "Atalhos de teclado",
-    "subtitle": "Pesquise por ação ou tecla",
+    "subtitle": "Pesquise por ação ou tecla · Enter copia o atalho destacado",
     "searchPlaceholder": "Pesquisar atalhos…",
     "searchLabel": "Pesquisar atalhos",
     "noResults": "Nenhum atalho corresponde à sua pesquisa",
