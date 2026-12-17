@@ -18,6 +18,12 @@ export function isGlobalShortcutId(id: string): id is GlobalShortcutId {
   return id in GLOBAL_SHORTCUT_DEFAULTS;
 }
 
+/** Settings keys that store each global shortcut and its legacy enabled flag. */
+export const GLOBAL_SHORTCUT_SETTINGS: Record<GlobalShortcutId, { valueKey: string; enabledKey: string }> = {
+  toggleWindow: { valueKey: 'toggle_hotkey', enabledKey: 'toggle_hotkey_enabled' },
+  toggleSticky: { valueKey: 'sticky_toggle_hotkey', enabledKey: 'sticky_toggle_hotkey_enabled' },
+};
+
 export interface ShortcutEntry {
   id: string;
   chord: string;
