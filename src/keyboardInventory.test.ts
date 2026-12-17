@@ -18,6 +18,7 @@ import mainApp from './components/MainApp.tsx?raw';
 import noteList from './components/NoteList.tsx?raw';
 import modalActions from './components/ModalActions.tsx?raw';
 import titleBar from './components/TitleBar.tsx?raw';
+import sidebar from './components/Sidebar.tsx?raw';
 import mainProcess from '../electron/main.ts?raw';
 
 const LOCAL_SHORTCUTS: Array<{ chord: string; scope: string; source: string; anchors: string[] }> = [
@@ -25,6 +26,7 @@ const LOCAL_SHORTCUTS: Array<{ chord: string; scope: string; source: string; anc
   { chord: 'Alt+N', scope: 'recent notes', source: titleBar, anchors: ["event.key.toLowerCase() === 'n'", 'recentButtonRef.current.toggle();'] },
   { chord: 'Alt+B', scope: 'lock application', source: titleBar, anchors: ["if (event.key.toLowerCase() !== 'b') return;", 'onLock();'] },
   { chord: 'Alt+L', scope: 'switch view layout', source: titleBar, anchors: ["event.key.toLowerCase() === 'l'", 'onCycleLayout();'] },
+  { chord: 'Alt+I', scope: 'collapse or expand sidebar', source: sidebar, anchors: ["event.key.toLowerCase() === 'i'", 'onToggleRail();'] },
   { chord: 'Alt+O', scope: 'more options menu', source: titleBar, anchors: ["event.key.toLowerCase() === 'o'", 'setMenuOpen(previous => {'] },
   { chord: 'F1', scope: 'about dialog', source: titleBar, anchors: ["if (event.key !== 'F1') return;", 'onOpenAbout();'] },
   { chord: 'Ctrl+,', scope: 'general settings', source: titleBar, anchors: ["event.key !== ','", 'onOpenSettings?.();'] },

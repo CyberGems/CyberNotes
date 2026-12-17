@@ -366,6 +366,7 @@ Los artefactos quedan en `release/`:
 | `Alt+N` | Abrir notas recientes |
 | `Alt+B` | Bloquear aplicación |
 | `Alt+L` | Cambiar vista de diseño |
+| `Alt+I` | Colapsar o expandir la barra lateral |
 | `Alt+O` | Abrir el menú Más opciones |
 | `F1` | Abrir Acerca de |
 | `Ctrl+,` | Abrir Configuración |

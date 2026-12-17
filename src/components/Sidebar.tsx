@@ -16,6 +16,7 @@ import { FOLDER_COLORS } from '../utils/folderPalette';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import Tooltip from './Tooltip';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
+import { isLocalShortcutBlocked } from '../utils/shortcutGuard';
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, useDialogFocusTrap } from './ModalActions';
 import { NOTE_DROP_RESULT_EVENT, isNoteDrag, readNoteDragIds, type NoteDropResult } from '../utils/noteDrag';
@@ -512,6 +513,22 @@ export default function Sidebar({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [showNewFolder, editingFolder, folderToDelete, newFolderName, newFolderIcon, newFolderColor, onDeleteFolder, onCreateFolder, onUpdateFolder, handleCreateFolder, handleSaveEdit]);
+
+  // Alt+I: colapsar o expandir la barra lateral. El boton del footer y su
+  // tooltip anuncian el atajo; se omite en campos, dialogos y menus.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'i') {
+        if (event.defaultPrevented) return;
+        if (isLocalShortcutBlocked(event.target, { allowEditor: true })) return;
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        event.preventDefault();
+        onToggleRail();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onToggleRail]);
 
   const openNewFolderDialog = () => {
     setNewFolderName('');
