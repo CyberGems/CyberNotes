@@ -62,6 +62,10 @@ const FOLDER_ICONS = [
 const SIDEBAR_ROW_TRANSITION: Transition = { duration: 0.1, ease: [0.4, 0, 0.2, 1] };
 const SIDEBAR_ROW_ICON_TRANSITION: Transition = { duration: 0.22, ease: 'easeOut' };
 const SIDEBAR_ROW_CSS_TRANSITION = 'border-color 0.12s ease, color 0.12s ease';
+// Footer buttons move between the rail column and the expanded row. Only
+// color and press transitions are allowed so width and padding changes do not
+// morph from one role to the other when the sidebar expands or collapses.
+const FOOTER_BUTTON_TRANSITION = 'background 0.15s ease, color 0.15s ease, transform 0.1s ease';
 
 function specialFilterBadgeStyle(isSelected: boolean, tint?: string): CSSProperties {
   return {
@@ -1180,24 +1184,24 @@ export default function Sidebar({
       >
         {rail ? (
           <>
-            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
+            <Tooltip key="sidebar-new-folder" placement="top" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
               <button
                 type="button"
                 className="btn btn-ghost"
                 onClick={openNewFolderDialog}
                 aria-label={t.sidebar.newFolder}
-                style={{ width: '100%', height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: '100%', height: 34, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: FOOTER_BUTTON_TRANSITION }}
               >
                 <Plus size={16} />
               </button>
             </Tooltip>
-            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.expandLeftSidebar}>
+            <Tooltip key="sidebar-toggle-rail" placement="top" label={TRANSLATIONS[language].sidebar.expandLeftSidebar}>
               <button
                 type="button"
                 className="btn btn-ghost"
                 aria-label={TRANSLATIONS[language].sidebar.expandLeftSidebar}
                 onClick={onToggleRail}
-                style={{ width: 34, height: 34, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 34, height: 34, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: FOOTER_BUTTON_TRANSITION }}
               >
                 <PanelLeftOpen size={15} />
               </button>
@@ -1205,18 +1209,18 @@ export default function Sidebar({
           </>
         ) : (
           <>
-            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}>
+            <Tooltip key="sidebar-toggle-rail" placement="top" label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}>
               <button
                 type="button"
                 className="btn btn-ghost"
                 aria-label={TRANSLATIONS[language].sidebar.collapseLeftSidebar}
                 onClick={onToggleRail}
-                style={{ width: 34, height: 34, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 34, height: 34, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: FOOTER_BUTTON_TRANSITION }}
               >
                 <PanelLeftClose size={15} />
               </button>
             </Tooltip>
-            <Tooltip placement="top" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
+            <Tooltip key="sidebar-new-folder" placement="top" label={TRANSLATIONS[language].sidebar.newFolderCtrlShiftN}>
               <button
                 className="btn btn-ghost"
                 onClick={openNewFolderDialog}
@@ -1227,6 +1231,7 @@ export default function Sidebar({
                   justifyContent: 'flex-start',
                   fontSize: 'calc(12px * var(--ui-scale))',
                   gap: 8,
+                  transition: FOOTER_BUTTON_TRANSITION,
                 }}
               >
                 <Plus size={14} />

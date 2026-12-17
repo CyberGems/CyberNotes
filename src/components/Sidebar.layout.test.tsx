@@ -81,4 +81,23 @@ describe('sidebar footer layout', () => {
     expect(footer.textContent).not.toContain('Recientes');
     expect(footer.textContent).not.toContain('Bloquear');
   });
+
+  it('keeps each footer button identity across rail changes without morphing size', async () => {
+    await act(async () => root.render(<Sidebar {...props} rail />));
+    const railFooter = container.querySelector<HTMLElement>('[data-sidebar-footer]')!;
+    const railToggle = railFooter.querySelector<HTMLButtonElement>('button[aria-label="Expandir columna izquierda"]')!;
+    const railNewFolder = railFooter.querySelector<HTMLButtonElement>('button[aria-label="Nueva carpeta"]')!;
+    expect(railNewFolder.style.transition).not.toContain('all');
+    expect(railToggle.style.transition).not.toContain('all');
+
+    await act(async () => root.render(<Sidebar {...props} rail={false} />));
+    const expandedFooter = container.querySelector<HTMLElement>('[data-sidebar-footer]')!;
+    const expandedToggle = expandedFooter.querySelector<HTMLButtonElement>('button[aria-label="Colapsar columna izquierda"]')!;
+    const expandedNewFolder = [...expandedFooter.querySelectorAll<HTMLButtonElement>('button')]
+      .find(button => button.textContent?.includes('Nueva carpeta'))!;
+    expect(expandedToggle).toBe(railToggle);
+    expect(expandedNewFolder).toBe(railNewFolder);
+    expect(expandedNewFolder.style.transition).not.toContain('all');
+    expect(expandedToggle.style.transition).not.toContain('all');
+  });
 });
