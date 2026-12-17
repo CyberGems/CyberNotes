@@ -152,6 +152,17 @@ describe('title bar recent and lock buttons', () => {
     expect(document.querySelector('[role="menu"][aria-label="Más opciones"]')).not.toBeNull();
   });
 
+  it('colors the title bar app name like the About dialog', async () => {
+    await act(async () => root.render(
+      <TitleBar language="es" onOpenSettings={vi.fn()} />,
+    ));
+    const branding = container.querySelector<HTMLElement>('.branding-text')!;
+    expect(branding.textContent).toBe('CyberNotes');
+    const accent = branding.querySelector('span')!;
+    expect(accent.textContent).toBe('Notes');
+    expect(accent.style.color).toContain('--brand-accent');
+  });
+
   it('opens About with F1 outside text fields and dialogs', async () => {
     const onOpenAbout = vi.fn();
     await act(async () => root.render(

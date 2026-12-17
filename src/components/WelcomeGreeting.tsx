@@ -40,12 +40,19 @@ export function getWelcomeGreeting(language: Language, name?: string | null, sho
   return general[key].replace('{name}', displayName);
 }
 
+/** Capitalize the first letter of each whitespace-separated word without
+ *  touching the rest: accented letters are not ASCII word characters, so a
+ *  `\b`-based regex turned "mié" into "MiÉ". */
+export function capitalizeDateWords(rawDate: string): string {
+  return rawDate.replace(/(^|\s)(\S)/g, (_, lead: string, ch: string) => lead + ch.toUpperCase());
+}
+
 function getDateTimeParts(language: Language, now: Date, dateFormat: 'full' | 'short' = 'full'): { time: string; date: string } {
   const locale = intlLocale(language);
   const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
   if (dateFormat === 'short') {
     const rawDate = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(now);
-    const date = rawDate.replace(/\b[a-záéíóúñ]/gi, c => c.toUpperCase());
+    const date = capitalizeDateWords(rawDate);
     return { time, date };
   }
   const rawDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
