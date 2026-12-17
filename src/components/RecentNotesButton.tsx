@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { BrushCleaning, Clock, X } from 'lucide-react';
 import { TRANSLATIONS, fill, intlLocale, type Language } from '../languages';
@@ -58,6 +58,9 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
   const recentBtnRef = useRef<HTMLButtonElement>(null);
   const recentMenuRef = useRef<HTMLDivElement>(null);
   const recentListRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Partial<Record<'edited' | 'opened' | 'created', HTMLButtonElement | null>>>({});
+  const focusOnOpenRef = useRef(false);
 
   useLayoutEffect(() => {
     if (!showRecent || !recentBtnRef.current) {
@@ -93,10 +96,23 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
     return () => window.removeEventListener('resize', updateLayout);
   }, [showRecent]);
 
-  const toggleRecent = useCallback(() => {
-    setShowRecent(prev => !prev);
+  const closeRecent = useCallback((restoreFocus: boolean) => {
+    setShowRecent(false);
     setClearConfirm(false);
+    if (restoreFocus) restoreFocusWithoutTooltip(recentBtnRef.current);
   }, []);
+
+  const toggleRecent = useCallback(() => {
+    if (showRecent) {
+      const active = document.activeElement;
+      const restoreFocus = (recentMenuRef.current?.contains(active) ?? false) || active === recentBtnRef.current;
+      closeRecent(restoreFocus);
+      return;
+    }
+    focusOnOpenRef.current = true;
+    setShowRecent(true);
+    setClearConfirm(false);
+  }, [showRecent, closeRecent]);
 
   useImperativeHandle(ref, () => ({ toggle: toggleRecent }), [toggleRecent]);
 
@@ -113,9 +129,7 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      setShowRecent(false);
-      setClearConfirm(false);
-      restoreFocusWithoutTooltip(recentBtnRef.current);
+      closeRecent(true);
     };
     const timer = setTimeout(() => document.addEventListener('click', onClick), 0);
     window.addEventListener('keydown', onKey);
@@ -124,7 +138,7 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
       document.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKey);
     };
-  }, [showRecent]);
+  }, [showRecent, closeRecent]);
 
   const recentForTab = useMemo(() => {
     if (recentTab === 'opened') {
@@ -152,17 +166,81 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
     { id: 'created', label: t.sidebar.recentCreated },
   ];
 
+  useEffect(() => {
+    if (!showRecent || !menuLayout || !focusOnOpenRef.current) return;
+    focusOnOpenRef.current = false;
+    const firstNote = recentListRef.current?.querySelector<HTMLButtonElement>('.recent-note-item');
+    const target = firstNote ?? tabRefs.current[recentTab];
+    target?.focus();
+  }, [showRecent, menuLayout, recentTab]);
+
+  const focusNoteButton = (button: HTMLButtonElement | undefined) => {
+    if (!button) return;
+    button.focus();
+    if (typeof button.scrollIntoView === 'function') {
+      button.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
+  const handlePopoverKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const inTabs = !!tabsRef.current?.contains(target);
+    const noteButtons = recentListRef.current
+      ? Array.from(recentListRef.current.querySelectorAll<HTMLButtonElement>('.recent-note-item'))
+      : [];
+    const currentIndex = noteButtons.indexOf(target.closest('button') as HTMLButtonElement);
+
+    if (inTabs && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      const current = recentTabs.findIndex(tab => tab.id === recentTab);
+      const delta = event.key === 'ArrowRight' ? 1 : -1;
+      const next = recentTabs[(current + delta + recentTabs.length) % recentTabs.length];
+      setRecentTab(next.id);
+      tabRefs.current[next.id]?.focus();
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (inTabs) {
+        if (event.key === 'ArrowDown' && noteButtons.length > 0) {
+          event.preventDefault();
+          focusNoteButton(noteButtons[0]);
+        }
+        return;
+      }
+      if (currentIndex >= 0 && noteButtons.length > 0) {
+        event.preventDefault();
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex = (currentIndex + delta + noteButtons.length) % noteButtons.length;
+        focusNoteButton(noteButtons[nextIndex]);
+      }
+      return;
+    }
+
+    if (event.key === 'Home' || event.key === 'End') {
+      if (inTabs || currentIndex < 0 || noteButtons.length === 0) return;
+      event.preventDefault();
+      focusNoteButton(event.key === 'Home' ? noteButtons[0] : noteButtons[noteButtons.length - 1]);
+      return;
+    }
+
+    if (event.key === 'Enter' && currentIndex >= 0) {
+      event.preventDefault();
+      noteButtons[currentIndex].click();
+    }
+  };
+
   return (
     <>
       <Tooltip placement="bottom" label={t.sidebar.recentNotes}>
         <button
           ref={recentBtnRef}
           type="button"
-          className={`btn-icon titlebar-btn${showRecent ? ' is-open' : ''}`}
+          className={`btn-icon titlebar-btn recent-notes-btn${showRecent ? ' is-open' : ''}`}
           aria-label={t.sidebar.recentNotes}
           aria-haspopup="dialog"
           aria-expanded={showRecent}
-          onClick={(e) => { e.stopPropagation(); setShowRecent(prev => !prev); setClearConfirm(false); }}
+          onClick={(e) => { e.stopPropagation(); toggleRecent(); }}
           style={{ width: 28, height: 28 }}
         >
           <Clock size={14} />
@@ -174,7 +252,9 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
           ref={recentMenuRef}
           role="dialog"
           aria-label={t.sidebar.recentTitle}
+          data-recent-popover="true"
           className="glass-effect"
+          onKeyDown={handlePopoverKeyDown}
           style={{
             position: 'fixed',
             left: menuLayout.left,
@@ -203,7 +283,7 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
             </span>
             <Tooltip placement="left" label={TRANSLATIONS[language].lockScreen.close}>
               <button
-                onClick={() => { setShowRecent(false); setClearConfirm(false); }}
+                onClick={() => closeRecent(true)}
                 aria-label={TRANSLATIONS[language].lockScreen.close}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -216,12 +296,15 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
             </Tooltip>
           </div>
 
-          <div style={{ display: 'flex', gap: 4, margin: '2px 0 8px', flexShrink: 0 }}>
+          <div ref={tabsRef} role="tablist" aria-label={t.sidebar.recentTitle} style={{ display: 'flex', gap: 4, margin: '2px 0 8px', flexShrink: 0 }}>
             {recentTabs.map(tab => {
               const active = recentTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  ref={el => { tabRefs.current[tab.id] = el; }}
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setRecentTab(tab.id)}
                   style={{
                     flex: 1,
@@ -280,7 +363,8 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
                       ) : ''}
                     >
                       <button
-                        onClick={() => { onSelectNote(note.id); setShowRecent(false); }}
+                        className="recent-note-item"
+                        onClick={() => { onSelectNote(note.id); closeRecent(true); }}
                         style={{
                           display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1,
                           padding: '4px 10px', background: 'transparent', color: 'var(--text-primary)',
@@ -325,7 +409,7 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
                   {TRANSLATIONS[language].general.cancel}
                 </button>
                 <button
-                  onClick={() => { onClearRecent?.(); setClearConfirm(false); setShowRecent(false); }}
+                  onClick={() => { onClearRecent?.(); closeRecent(true); }}
                   style={{
                     flex: 1, padding: '6px 10px', fontSize: 13, fontWeight: 600,
                     background: 'transparent', color: 'var(--danger)',
