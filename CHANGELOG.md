@@ -2,6 +2,56 @@
 
 All notable changes to CyberNotes are documented here.
 
+## [1.21.0] - 2026-12-17
+
+### 🇺🇸 English
+
+- Add a searchable keyboard shortcuts sheet, opened with `Ctrl+/`, from More options → Help, About or Settings → General, with group filters, match highlighting, arrow-key navigation, Enter or click to copy a shortcut, Copy all for the filtered list and a close button in the header.
+- Show the global window shortcuts in the sheet with a Customized filter, badge and default chord, let any customized shortcut reset to its default from its row, and warn about conflicts in the sheet and in Settings before saving a colliding hotkey.
+- Expand the shortcut catalog with note list and editor formatting keys, keep the sheet at a fixed height across filters and index the shortcuts card in Settings search.
+- Add title bar shortcuts `Alt+N` for recent notes, `Alt+B` to lock, `Alt+L` for the layout, `Alt+I` to toggle the sidebar and `Alt+O` for More, working while the editor has focus, and keep note action shortcuts alive in the editor.
+- Make the recent notes popover keyboard navigable and focus the editor after opening a note from it.
+- Add a Lock keys settings tab with Caps Lock auto-unlock, notified keys (Caps Lock, Num Lock, Scroll Lock and Insert), the on-screen toast and the shared sound, with a master sound switch and sound preview on enable or monitor change.
+- Add the lock-key toast overlay with a per-monitor anchor, opacity, timed or persistent duration, hover to pause, click to dismiss, a hover close button, preview rotation across notified keys and automatic hiding while a fullscreen window is active.
+- Route the INS badge through the system Insert key, sync INS with the system state, and speed up Caps Lock and Num Lock badge toggles with a persistent worker.
+- Keep the editor toolbar at two compact rows with every control visible by default, let More hold only manually hidden buttons, and add Move to folder to the tab context menu.
+- Add an optional tab title scroll on hover, start the marquee sooner and animate tab strip wheel scrolling smoothly.
+- Make note search ignore accents and non-ASCII case, order note list date groups chronologically and refresh them at midnight.
+- Open the app text menu with Undo, Redo, Cut, Copy, Paste, Select all and Delete on every editable field, and close other context menus when one opens.
+- Trap focus inside dialogs, add a global focus ring, give editor controls accessible names and pressed states, make the tab strip a keyboard-navigable tablist with a visible unsaved dot, and stop focus restoration from opening tooltips.
+- Make the recovery code single use and rotate it on reset, throttle password and recovery attempts after five failures, and revalidate the current password inside the main process when changing or removing it.
+- Store attached images under a canonical app scheme in development and packaged builds, migrate legacy image paths on startup with a safety database copy, and include the background image in JSON backups and restores.
+- Respect reduced motion in motion-driven animations, give the Gray theme a muted red danger color, grow small delete and tab-close targets, and keep light-theme tab hover outlines and quote/code blocks visible.
+- Tint the light note list column, standardize accent tints across themes and tray menu, make sidebar row hover snappy, tint the startup screen with the active theme and accent, and soften the lock screen glow, slow its halo and icon animations, fix date casing, use a two-tone brand title and show the version prefix in lowercase.
+- Localize emoji picker names in German, French, Italian and Portuguese, and follow runtime language changes in floating note windows.
+- Add titles and descriptions to settings tabs, show the `Ctrl+F` hint on unfocused search bars, disable Change Case without a selection, open the auto-unlock Caps Lock setting from its title bar badge, and move overflowing floating-note controls into a More menu.
+- Return focus to the editor when Settings opened from the tray or toast closes, keep sidebar footer buttons stable when the rail toggles, show Win+Down on Minimize and the lock screen and onboarding window controls, fix the Win+Down gesture fallback, and show every release highlight in the update notice.
+- Add a desktop end-to-end suite on Windows CI and a donation link to the release notes footer.
+
+### 🇪🇸 Español
+
+- Añade una hoja de atajos de teclado con búsqueda, abierta con `Ctrl+/`, desde Más opciones → Ayuda, Acerca de o Ajustes → General, con filtros por grupo, resaltado de coincidencias, navegación con flechas, Enter o clic para copiar un atajo, Copiar todo para la lista filtrada y un botón de cerrar en la cabecera.
+- Muestra en la hoja los atajos globales de ventana con filtro, distintivo y atajo predeterminado Personalizado, permite restablecer cualquier atajo personalizado desde su fila y avisa de conflictos en la hoja y en Ajustes antes de guardar un atajo que choque con otro.
+- Amplía el catálogo de atajos con las teclas de la lista de notas y de formato del editor, mantiene la hoja con una altura fija entre filtros e indexa la tarjeta de atajos en la búsqueda de Ajustes.
+- Añade atajos en la barra de título: `Alt+N` para notas recientes, `Alt+B` para bloquear, `Alt+L` para el diseño, `Alt+I` para la barra lateral y `Alt+O` para Más, activos aunque el editor tenga el foco, y mantiene los atajos de acciones de nota dentro del editor.
+- Hace navegable por teclado el panel de notas recientes y enfoca el editor al abrir una nota desde él.
+- Añade la pestaña Teclas de bloqueo en Ajustes con el desbloqueo automático de Bloq Mayús, las teclas notificadas (Bloq Mayús, Bloq Num, Bloq Despl e Insert), el aviso en pantalla y el sonido compartido, con interruptor maestro de sonido y vista previa al activarlo o cambiar de monitor.
+- Añade el aviso flotante de teclas de bloqueo con ancla por monitor, opacidad, duración temporal o persistente, pausa al pasar el ratón, cierre al hacer clic, botón de cerrar al pasar el ratón, rotación de vista previa entre las teclas notificadas y ocultación automática con una ventana en pantalla completa.
+- Enruta el distintivo INS por la tecla Insert del sistema, sincroniza INS con el estado del sistema y acelera los cambios de Bloq Mayús y Bloq Num con un proceso persistente.
+- Mantiene la barra de herramientas del editor en dos filas compactas con todos los controles visibles por defecto, deja en Más solo los botones ocultos manualmente y añade Mover a carpeta al menú contextual de las pestañas.
+- Añade el desplazamiento opcional del título de pestaña al pasar el ratón, arranca antes el marquee y anima con suavidad el desplazamiento de pestañas con la rueda.
+- Hace que la búsqueda de notas ignore acentos y mayúsculas no ASCII, ordena cronológicamente los grupos de fecha de la lista de notas y los actualiza a medianoche.
+- Abre el menú de texto de la app con Deshacer, Rehacer, Cortar, Copiar, Pegar, Seleccionar todo y Eliminar en todos los campos editables, y cierra los demás menús contextuales cuando se abre uno.
+- Atrapa el foco dentro de los diálogos, añade un anillo de foco global, da nombres accesibles y estados pulsados a los controles del editor, convierte las pestañas en un tablist navegable por teclado con punto de cambios sin guardar visible y evita que restaurar el foco abra tooltips.
+- Hace que el código de recuperación sea de un solo uso y se renueve al restablecer, limita los intentos de contraseña y recuperación tras cinco fallos y revalida la contraseña actual en el proceso principal al cambiarla o quitarla.
+- Guarda las imágenes adjuntas bajo un esquema canónico de la app en desarrollo y en la versión empaquetada, migra las rutas antiguas al iniciar con una copia de seguridad de la base de datos e incluye la imagen de fondo en las copias JSON y sus restauraciones.
+- Respeta el movimiento reducido en las animaciones, da al tema Gris un rojo apagado para acciones destructivas, agranda los objetivos pequeños de eliminar y cerrar pestaña y mantiene visibles los contornos de pestaña y los bloques de cita y código en el tema claro.
+- Tiñe la columna de la lista de notas en el tema claro, estandariza los tintes de acento en temas y menú de bandeja, hace ágil el hover de la barra lateral, tiñe la pantalla de arranque con el tema y acento activos y suaviza el brillo de la pantalla de bloqueo, ralentiza sus animaciones de halo e icono, corrige las mayúsculas de la fecha, usa un título de marca bicolor y muestra el prefijo de versión en minúscula.
+- Localiza los nombres del selector de emoji en alemán, francés, italiano y portugués, y sigue los cambios de idioma en tiempo de ejecución en las ventanas de notas flotantes.
+- Añade título y descripción a cada pestaña de Ajustes, muestra la pista `Ctrl+F` en las barras de búsqueda sin foco, desactiva Cambiar mayúsculas sin selección, abre el ajuste de desbloqueo automático de Bloq Mayús desde su distintivo en la barra de título y mueve los controles desbordados de las notas flotantes a un menú Más.
+- Devuelve el foco al editor al cerrar Ajustes abierto desde la bandeja o el aviso, mantiene estables los botones del pie de la barra lateral al alternar el raíl, muestra Win+Abajo en Minimizar y en los controles de ventana de la pantalla de bloqueo y la bienvenida, corrige el gesto Win+Abajo y muestra todas las novedades del release en el aviso de actualización.
+- Añade una suite de extremo a extremo de escritorio en la CI de Windows y un enlace de donación al pie de las notas de la versión.
+
 ## [1.20.0] - 2026-12-06
 
 ### 🇺🇸 English

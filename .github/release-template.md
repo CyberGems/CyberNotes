@@ -9,7 +9,7 @@
 <!-- IMPORTANT FOR AGENTS & MAINTAINERS: Always rewrite this entire section and highlights with the ACTUAL release notes for this specific new version before tagging. NEVER leave or copy previous version notes! Use 25-45 words for the summary, lead with user-facing changes, and do not repeat the app name or version. Keep the Spanish mirror inside the details block in sync: translate the summary and rewrite the highlights. -->
 <!-- COVERAGE: list every commit since the previous tag before drafting. Give every user-facing change at least one highlight and group related commits into one. Skip internal refactors, CI, tests and dependency bumps with no visible effect; keep small visible fixes such as copy, tooltips, shortcuts, themes, icons, spacing, stability and perceptible performance. Review the draft if 15+ user-facing commits produce fewer than 6 highlights, or 40+ total commits fewer than 8. Patch releases may have 1-3 highlights or a plain maintenance-only note. -->
 <!-- changelog-summary:start -->
-Speaks six languages with instant switching, adds ten persistent accent colors, and trims the emoji picker to base entries with a tone strip. Also brings consistent title bar shortcuts, a working Alt+F4 close, one action per key, and update notifications in Settings.
+Adds a searchable keyboard shortcuts sheet with copy, reset and conflict warnings, a Lock keys settings tab with an on-screen toast, new title bar hotkeys, accent-insensitive search, safer password recovery, and portable image storage.
 <!-- changelog-summary:end -->
 
 > **New to CyberNotes?** A privacy-focused Windows notes app with rich text, folders, tabs, floating notes, and fully local data.
@@ -18,21 +18,24 @@ Speaks six languages with instant switching, adds ten persistent accent colors, 
 
 ### ✨ Key Features & Highlights
 
-- 🌍 **Six-language interface**: English, Spanish, German, French, Italian and Portuguese (Brazil), switchable instantly from Settings.
-- 🎨 **Ten accent colors**: Original cyan, Indigo, Pink, Green, Orange, Violet, Blue, Red, Mint and Amber, saved across restarts. Gray stays neutral and keeps your pick for the other themes.
-- 😀 **Tidier emoji picker**: skin-tone variants collapse under their base emoji, cutting the browse grid from 3,972 cells to 1,972, with a tone strip under the preview and a toggle back to the flat list.
-- ⌨️ **Consistent shortcuts**: the title bar uses single-modifier keys, `Alt+F4` closes the app even when X minimizes to the tray, and `Alt+M` and `Alt+V` now run one action each instead of two.
-- 📁 **Folder colors that hold**: the picker and the duplicate check share one palette, so no swatch is offered twice and two folders cannot share a color.
-- 🔔 **Update notifications in Settings**: the flow is centralized in the floating notice, and manual downloads and installs stay actionable.
-- 🖥️ **Clearer window feedback**: the active note appears in the window title, the tray tooltip shows the global shortcut, and the title bar tooltips list the Windows window gestures.
-- 📦 **Release and docs**: `SHA256SUMS.txt` ships with every release, the README screenshots show real content, and `npm run shots` and `npm run demo` regenerate them.
+- ⌨️ **Searchable shortcuts sheet**: open it with `Ctrl+/`, from More options → Help, About or Settings → General. Filter by group, jump with the arrow keys, press Enter or click to copy a shortcut, copy the whole filtered list, and see global window shortcuts with their Customized badge, default chord and Reset action. Conflicts show a warning in the sheet and are rejected in Settings.
+- 🔒 **Lock keys tab and toast**: a dedicated Settings tab gathers Caps Lock auto-unlock, notified keys (Caps Lock, Num Lock, Scroll Lock and Insert), the on-screen toast and the shared sound. The toast remembers an anchor per monitor, pauses on hover, dismisses on click, supports a persistent duration and previews every notified key; INS now routes through the system Insert key and badge toggles are faster.
+- 🧭 **More title bar shortcuts**: `Alt+N` opens recent notes, `Alt+B` locks the app, `Alt+L` cycles the layout, `Alt+I` toggles the sidebar and `Alt+O` opens the More menu. They work while the editor has focus, and the recent notes popover is fully keyboard navigable.
+- 🔎 **Smarter search and lists**: note search ignores accents and case, date groups stay in chronological order and refresh at midnight, and search bars show the `Ctrl+F` hint until focused.
+- 🧱 **Editor and tabs**: the toolbar fits two compact rows and shows every control by default; tabs gain Move to folder, an optional title scroll on hover, smoother wheel scrolling and a visible unsaved dot.
+- 🔐 **Harder lock screen**: the recovery code is single use and rotates on reset, password and recovery attempts are throttled after repeated failures, and the current password is revalidated when changing or removing it.
+- 🖼️ **Portable images and backups**: attached images use a canonical app scheme in development and packaged builds, legacy paths migrate on startup with a safety copy, and JSON backups now include the background image.
+- ♿ **Keyboard and focus**: dialogs trap focus, every control gets a visible focus ring and accessible name, the tab strip is a real tablist, every editable field opens the app text menu on right click, and focus restore no longer pops tooltips.
+- 🎨 **Theme polish**: the startup screen follows the active theme and accent, the light theme keeps tab hover outlines and quote blocks visible, the Gray theme gets a muted red danger color, and reduced motion is respected everywhere.
+- 🪟 **Floating notes and settings**: floating note windows follow runtime language changes and move overflowing controls into a More menu; each settings tab gains a title and description, and closing Settings opened from the tray returns focus to the editor.
+- 📦 **Docs and tests**: a Windows desktop end-to-end suite covers images, backups, lock keys and tabs, emoji names are localized in all six languages, and the lock screen glow and motion are softer.
 
 <details>
 <summary><b>🇪🇸 Ver notas de la versión en Español</b></summary>
 
 ### 🚀 Novedades de esta versión
 
-Habla seis idiomas con cambio instantáneo, añade diez colores de acento persistentes y reduce el selector de emoji a las entradas base con una tira de tonos. También trae atajos coherentes en la barra de título, un cierre real con Alt+F4, una acción por tecla y avisos de actualización en Ajustes.
+Añade una hoja de atajos de teclado con búsqueda, copia, restablecimiento y avisos de conflicto, una pestaña de Teclas de bloqueo con aviso en pantalla, nuevos atajos en la barra de título, búsqueda sin acentos, recuperación de contraseña más segura y almacenamiento portátil de imágenes.
 
 > **¿Nuevo en CyberNotes?** Una app de notas para Windows centrada en la privacidad, con texto enriquecido, carpetas, pestañas, notas flotantes y datos totalmente locales.
 
@@ -40,14 +43,17 @@ Habla seis idiomas con cambio instantáneo, añade diez colores de acento persis
 
 ### ✨ Novedades destacadas
 
-- 🌍 **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil), con cambio instantáneo desde Ajustes.
-- 🎨 **Diez colores de acento**: Original cian, Índigo, Rosa, Verde, Naranja, Violeta, Azul, Rojo, Menta y Ámbar, guardados entre reinicios. El tema Gris se mantiene neutro y conserva tu elección para los demás temas.
-- 😀 **Selector de emoji más ordenado**: las variantes de tono de piel se agrupan bajo su emoji base, reduciendo la rejilla de 3.972 celdas a 1.972, con una tira de tonos bajo la vista previa y un interruptor para volver a la lista plana.
-- ⌨️ **Atajos coherentes**: la barra de título usa teclas de un solo modificador, `Alt+F4` cierra la app aunque la X minimice a la bandeja, y `Alt+M` y `Alt+V` ejecutan ahora una acción cada uno en lugar de dos.
-- 📁 **Colores de carpeta fiables**: el selector y la comprobación de duplicados comparten una sola paleta, así que ninguna muestra se ofrece dos veces y dos carpetas no pueden compartir color.
-- 🔔 **Avisos de actualización en Ajustes**: el flujo se centraliza en el aviso flotante y las descargas e instalaciones manuales siguen siendo accionables.
-- 🖥️ **Ventana más informativa**: la nota activa aparece en el título de la ventana, el tooltip de la bandeja muestra el atajo global y los tooltips de la barra listan los gestos de ventana de Windows.
-- 📦 **Release y documentación**: `SHA256SUMS.txt` acompaña a cada release, las capturas del README muestran contenido real y `npm run shots` y `npm run demo` las regeneran.
+- ⌨️ **Hoja de atajos con búsqueda**: ábrela con `Ctrl+/`, desde Más opciones → Ayuda, Acerca de o Ajustes → General. Filtra por grupo, muévete con las flechas, pulsa Enter o haz clic para copiar un atajo, copia toda la lista filtrada y consulta los atajos globales de ventana con su distintivo Personalizado, su atajo predeterminado y la acción Restablecer. Los conflictos muestran un aviso en la hoja y se rechazan en Ajustes.
+- 🔒 **Pestaña Teclas de bloqueo y aviso flotante**: una pestaña propia en Ajustes reúne el desbloqueo automático de Bloq Mayús, las teclas notificadas (Bloq Mayús, Bloq Num, Bloq Despl e Insert), el aviso en pantalla y el sonido compartido. El aviso recuerda un ancla por monitor, se pausa al pasar el ratón, se cierra con un clic, admite duración persistente y previsualiza cada tecla notificada; INS se enruta por la tecla Insert del sistema y los distintivos cambian más rápido.
+- 🧭 **Más atajos en la barra de título**: `Alt+N` abre notas recientes, `Alt+B` bloquea la app, `Alt+L` cambia el diseño, `Alt+I` alterna la barra lateral y `Alt+O` abre el menú Más. Funcionan aunque el editor tenga el foco, y el panel de notas recientes se maneja por completo con el teclado.
+- 🔎 **Búsqueda y listas más listas**: la búsqueda de notas ignora acentos y mayúsculas, los grupos de fecha mantienen el orden cronológico y se actualizan a medianoche, y las barras de búsqueda muestran la pista `Ctrl+F` hasta recibir el foco.
+- 🧱 **Editor y pestañas**: la barra de herramientas cabe en dos filas compactas y muestra todos los controles por defecto; las pestañas añaden Mover a carpeta, desplazamiento opcional del título al pasar el ratón, rueda más suave y un punto visible de cambios sin guardar.
+- 🔐 **Pantalla de bloqueo más dura**: el código de recuperación es de un solo uso y se renueva al restablecer, los intentos de contraseña y recuperación se limitan tras varios fallos y la contraseña actual se revalida al cambiarla o quitarla.
+- 🖼️ **Imágenes y copias portátiles**: las imágenes adjuntas usan un esquema canónico de la app en desarrollo y en la versión empaquetada, las rutas antiguas se migran al iniciar con una copia de seguridad y las copias JSON incluyen ya la imagen de fondo.
+- ♿ **Teclado y foco**: los diálogos atrapan el foco, cada control tiene anillo de foco visible y nombre accesible, las pestañas son un tablist real, todos los campos editables abren el menú de texto de la app con clic derecho y restaurar el foco ya no abre tooltips.
+- 🎨 **Retoques de tema**: la pantalla de arranque sigue el tema y el acento activos, el tema claro mantiene visibles los contornos de pestaña y los bloques de cita, el tema Gris estrena un rojo apagado para acciones destructivas y el movimiento reducido se respeta en toda la app.
+- 🪟 **Notas flotantes y Ajustes**: las ventanas de notas flotantes siguen los cambios de idioma en tiempo de ejecución y mueven los controles desbordados a un menú Más; cada pestaña de Ajustes añade título y descripción, y cerrar Ajustes abierto desde la bandeja devuelve el foco al editor.
+- 📦 **Documentación y pruebas**: una suite de extremo a extremo de escritorio en Windows cubre imágenes, copias, teclas de bloqueo y pestañas, los nombres de emoji se localizan en los seis idiomas y el brillo y movimiento de la pantalla de bloqueo son más suaves.
 
 ### ℹ️ Antes de instalar
 
