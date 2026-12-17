@@ -430,6 +430,13 @@
       "security": "Sicherheit",
       "about": "Über"
     },
+    "tabGeneralDescription": "Sprache, Tastenkürzel, Tray-Verhalten und Startoptionen.",
+    "tabAppearanceDescription": "Design, Akzentfarbe, Hintergrund, Symbolleiste und Editor-Typografie.",
+    "tabFloatingDescription": "Verhalten und Standardwerte für schwebende Notizen.",
+    "tabLockKeysDescription": "Anzeigen für Sperrtasten, Bildschirmhinweise, Töne und Entsperren bei Inaktivität.",
+    "tabSecurityDescription": "App-Passwort, Wiederherstellungscode und automatische Sperre.",
+    "tabMaintenanceDescription": "Backups, lokaler Speicher und Zurücksetzen der Daten.",
+    "tabStatsDescription": "Nutzungsstatistik für deine Notizen und dein Schreiben.",
     "intensity": "Farbintensität",
     "intensitySoft": "Sanft",
     "customBg": "Eigener Hintergrund",

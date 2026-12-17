@@ -430,6 +430,13 @@
       "security": "Segurança",
       "about": "Sobre"
     },
+    "tabGeneralDescription": "Idioma, atalhos, comportamento na bandeja do sistema e opções de inicialização.",
+    "tabAppearanceDescription": "Tema, cor de destaque, plano de fundo, barra de ferramentas e tipografia do editor.",
+    "tabFloatingDescription": "Comportamento e padrões das notas flutuantes.",
+    "tabLockKeysDescription": "Indicadores das teclas de bloqueio, avisos na tela, sons e desbloqueio por inatividade.",
+    "tabSecurityDescription": "Senha do app, código de recuperação e bloqueio automático.",
+    "tabMaintenanceDescription": "Backups, armazenamento local e redefinição de dados.",
+    "tabStatsDescription": "Estatísticas de uso das suas notas e da sua escrita.",
     "intensity": "Intensidade da cor",
     "intensitySoft": "Suave",
     "customBg": "Fundo personalizado",

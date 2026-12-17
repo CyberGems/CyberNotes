@@ -1256,6 +1256,16 @@ export default function SettingsModal({
 
   const getTabLabel = (tabId: Tab) => navItems.find((item) => item.id === tabId)?.label ?? '';
 
+  const tabDescriptions: Record<Tab, string> = {
+    general: TRANSLATIONS[language].settings.tabGeneralDescription,
+    appearance: TRANSLATIONS[language].settings.tabAppearanceDescription,
+    floating: TRANSLATIONS[language].settings.tabFloatingDescription,
+    lockKeys: TRANSLATIONS[language].settings.tabLockKeysDescription,
+    security: TRANSLATIONS[language].settings.tabSecurityDescription,
+    maintenance: TRANSLATIONS[language].settings.tabMaintenanceDescription,
+    stats: TRANSLATIONS[language].settings.tabStatsDescription,
+  };
+
   const handleToggleTray = async (val: boolean) => {
     setCloseToTray(val);
     await window.cyberNotesAPI.setSetting('close_to_tray', val.toString());
@@ -1761,6 +1771,12 @@ export default function SettingsModal({
           </aside>
 
           <div className="settings-content" ref={settingsContentRef}>
+          {!searching && (
+            <div className="settings-tab-intro">
+              <h2 className="settings-tab-title">{getTabLabel(tab)}</h2>
+              <p className="settings-tab-description">{tabDescriptions[tab]}</p>
+            </div>
+          )}
           <SettingsSearch query={searchQuery} optionContent={SettingsOptionCopy} emptyMessage={TRANSLATIONS[language].settings.noMatchingSettingsFound}>
 
           {/* ── GENERAL ── */}
