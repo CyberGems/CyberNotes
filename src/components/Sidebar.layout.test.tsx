@@ -58,9 +58,10 @@ describe('sidebar footer layout', () => {
     expect(newFolder).toBeDefined();
     expect(scroll.textContent).not.toContain('Nueva carpeta');
 
-    const collapse = footer.querySelector<HTMLButtonElement>('button[aria-label="Colapsar columna izquierda"]');
+    const collapse = footer.querySelector<HTMLButtonElement>('button[aria-label^="Colapsar columna izquierda"]');
     expect(collapse).not.toBeNull();
-    expect(container.querySelector('button[aria-label="Colapsar columna izquierda"]')).toBe(collapse);
+    expect(container.querySelector('button[aria-label^="Colapsar columna izquierda"]')).toBe(collapse);
+    expect(collapse!.getAttribute('aria-label')).toBe('Colapsar columna izquierda (Alt+I)');
     expect(newFolder!.previousElementSibling?.contains(collapse) || collapse!.parentElement === newFolder!.parentElement).toBe(true);
     expect(footer.style.padding).toBe('8px');
 
@@ -72,7 +73,7 @@ describe('sidebar footer layout', () => {
   it('keeps the expand toggle and new folder in the collapsed rail footer', async () => {
     await act(async () => root.render(<Sidebar {...props} rail />));
     const footer = container.querySelector<HTMLElement>('[data-sidebar-footer]')!;
-    const expand = footer.querySelector<HTMLButtonElement>('button[aria-label="Expandir columna izquierda"]');
+    const expand = footer.querySelector<HTMLButtonElement>('button[aria-label^="Expandir columna izquierda"]');
     const newFolder = footer.querySelector<HTMLButtonElement>('button[aria-label="Nueva carpeta"]');
     expect(expand).not.toBeNull();
     expect(newFolder).not.toBeNull();
@@ -85,14 +86,14 @@ describe('sidebar footer layout', () => {
   it('keeps each footer button identity across rail changes without morphing size', async () => {
     await act(async () => root.render(<Sidebar {...props} rail />));
     const railFooter = container.querySelector<HTMLElement>('[data-sidebar-footer]')!;
-    const railToggle = railFooter.querySelector<HTMLButtonElement>('button[aria-label="Expandir columna izquierda"]')!;
+    const railToggle = railFooter.querySelector<HTMLButtonElement>('button[aria-label^="Expandir columna izquierda"]')!;
     const railNewFolder = railFooter.querySelector<HTMLButtonElement>('button[aria-label="Nueva carpeta"]')!;
     expect(railNewFolder.style.transition).not.toContain('all');
     expect(railToggle.style.transition).not.toContain('all');
 
     await act(async () => root.render(<Sidebar {...props} rail={false} />));
     const expandedFooter = container.querySelector<HTMLElement>('[data-sidebar-footer]')!;
-    const expandedToggle = expandedFooter.querySelector<HTMLButtonElement>('button[aria-label="Colapsar columna izquierda"]')!;
+    const expandedToggle = expandedFooter.querySelector<HTMLButtonElement>('button[aria-label^="Colapsar columna izquierda"]')!;
     const expandedNewFolder = [...expandedFooter.querySelectorAll<HTMLButtonElement>('button')]
       .find(button => button.textContent?.includes('Nueva carpeta'))!;
     expect(expandedToggle).toBe(railToggle);

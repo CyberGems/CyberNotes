@@ -366,6 +366,7 @@ Found a wording issue or a better translation? Open a pull request against one l
 | `Alt+N` | Open recent notes |
 | `Alt+B` | Lock application |
 | `Alt+L` | Switch view layout |
+| `Alt+I` | Collapse or expand the sidebar |
 | `Alt+O` | Open the More options menu |
 | `F1` | Open About |
 | `Ctrl+,` | Open Settings |
