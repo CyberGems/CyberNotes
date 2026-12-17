@@ -430,6 +430,13 @@
       "security": "Security",
       "about": "About"
     },
+    "tabGeneralDescription": "Language, shortcuts, tray behavior, and startup options.",
+    "tabAppearanceDescription": "Theme, accent color, background, toolbar, and editor typography.",
+    "tabFloatingDescription": "Behavior and defaults for floating notes.",
+    "tabLockKeysDescription": "Lock key indicators, on-screen toasts, sounds, and inactivity unlock.",
+    "tabSecurityDescription": "App password, recovery code, and auto-lock.",
+    "tabMaintenanceDescription": "Backups, local storage, and data reset.",
+    "tabStatsDescription": "Usage statistics for your notes and writing.",
     "intensity": "Color Intensity",
     "intensitySoft": "Soft",
     "customBg": "Custom Background",

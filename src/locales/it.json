@@ -430,6 +430,13 @@
       "security": "Sicurezza",
       "about": "Informazioni"
     },
+    "tabGeneralDescription": "Lingua, scorciatoie, comportamento nella barra delle applicazioni e opzioni di avvio.",
+    "tabAppearanceDescription": "Tema, colore d’accento, sfondo, barra degli strumenti e tipografia dell’editor.",
+    "tabFloatingDescription": "Comportamento e valori predefiniti delle note flottanti.",
+    "tabLockKeysDescription": "Indicatori dei tasti di blocco, avvisi a schermo, suoni e sblocco per inattività.",
+    "tabSecurityDescription": "Password dell’app, codice di recupero e blocco automatico.",
+    "tabMaintenanceDescription": "Backup, archiviazione locale e ripristino dei dati.",
+    "tabStatsDescription": "Statistiche d’uso delle note e della scrittura.",
     "intensity": "Intensità colore",
     "intensitySoft": "Tenue",
     "customBg": "Sfondo personalizzato",

@@ -430,6 +430,13 @@
       "security": "Sécurité",
       "about": "À propos"
     },
+    "tabGeneralDescription": "Langue, raccourcis, comportement dans la barre d’état et options de démarrage.",
+    "tabAppearanceDescription": "Thème, couleur d’accent, arrière-plan, barre d’outils et typographie de l’éditeur.",
+    "tabFloatingDescription": "Comportement et valeurs par défaut des notes flottantes.",
+    "tabLockKeysDescription": "Indicateurs de touches de verrouillage, notifications à l’écran, sons et déverrouillage après inactivité.",
+    "tabSecurityDescription": "Mot de passe de l’application, code de récupération et verrouillage automatique.",
+    "tabMaintenanceDescription": "Sauvegardes, stockage local et réinitialisation des données.",
+    "tabStatsDescription": "Statistiques d’utilisation de vos notes et de votre écriture.",
     "intensity": "Intensité des couleurs",
     "intensitySoft": "Douce",
     "customBg": "Fond personnalisé",
