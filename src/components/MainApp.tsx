@@ -1906,6 +1906,34 @@ export default function MainApp({
     setSelectedFolderId(prev => prev === 'sticky' ? prev : note.folder_id);
   }, [allNotes]);
 
+  // Opening a note from the Recent popover hands focus to the editor instead
+  // of bouncing it back to the title bar button.
+  const [recentFocusRequest, setRecentFocusRequest] = useState<{ id: string; nonce: number } | null>(null);
+  const handleSelectNoteFromRecent = useCallback((id: string) => {
+    handleSelectNoteFromList(id);
+    setRecentFocusRequest(prev => ({ id, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, [handleSelectNoteFromList]);
+
+  useEffect(() => {
+    if (!recentFocusRequest || recentFocusRequest.id !== selectedNoteId) return;
+    let cancelled = false;
+    let attempts = 0;
+    let timer = 0;
+    const tryFocus = () => {
+      if (cancelled) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (noteActionsRef.current?.focusEditor()) return;
+      if (attempts >= 8) return;
+      attempts += 1;
+      timer = window.setTimeout(tryFocus, 40);
+    };
+    timer = window.setTimeout(tryFocus, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [recentFocusRequest, selectedNoteId, selectedNote]);
+
   const handleClearRecent = useCallback(async () => {
     const now = Date.now().toString();
     await window.cyberNotesAPI.setSetting('recent_cleared_at', now);
@@ -2166,7 +2194,7 @@ export default function MainApp({
           openedHistory,
           recentClearedAt,
           onClearRecent: handleClearRecent,
-          onSelectNote: handleSelectNoteFromList,
+          onSelectNote: handleSelectNoteFromRecent,
         }}
       />
 

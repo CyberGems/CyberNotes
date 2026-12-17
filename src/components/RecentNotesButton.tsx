@@ -364,7 +364,7 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
                     >
                       <button
                         className="recent-note-item"
-                        onClick={() => { onSelectNote(note.id); closeRecent(true); }}
+                        onClick={() => { onSelectNote(note.id); closeRecent(false); }}
                         style={{
                           display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1,
                           padding: '4px 10px', background: 'transparent', color: 'var(--text-primary)',

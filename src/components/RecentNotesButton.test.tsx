@@ -77,7 +77,8 @@ describe('RecentNotesButton', () => {
     expect(onSelectNote).toHaveBeenCalledWith('n3');
     expect(document.querySelector('[role="dialog"][aria-label="Notas recientes"]')).toBeNull();
     expect(button.classList.contains('is-open')).toBe(false);
-    expect(document.activeElement).toBe(button);
+    // Selecting a note leaves focus to the parent (the editor), not the button.
+    expect(document.activeElement).not.toBe(button);
   });
 
   it('switches tabs with Left and Right and moves from the tabs into the list', async () => {
