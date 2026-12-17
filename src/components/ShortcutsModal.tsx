@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Check, Keyboard, Search, X } from 'lucide-react';
-import { Language, TRANSLATIONS } from '../languages';
-import { SHORTCUT_GROUPS, type ShortcutGroupId } from '../shortcuts';
+import { fill, Language, TRANSLATIONS } from '../languages';
+import {
+  GLOBAL_SHORTCUT_DEFAULTS,
+  isGlobalShortcutId,
+  SHORTCUT_GROUPS,
+  type GlobalShortcutId,
+  type ShortcutEntry,
+  type ShortcutGroupId,
+} from '../shortcuts';
 import { useDialogFocusTrap, useModalKeys } from './ModalActions';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
@@ -10,7 +17,7 @@ interface Props {
   onClose: () => void;
 }
 
-type GroupFilter = ShortcutGroupId | 'all';
+type GroupFilter = ShortcutGroupId | 'all' | 'custom';
 
 interface MatchSegment {
   text: string;
@@ -64,6 +71,27 @@ function Highlighted({ text, needle }: { text: string; needle: string }) {
   );
 }
 
+function currentChord(entry: ShortcutEntry, hotkeys: Record<GlobalShortcutId, string>): string {
+  return isGlobalShortcutId(entry.id) ? hotkeys[entry.id] : entry.chord;
+}
+
+function isCustomized(entry: ShortcutEntry, hotkeys: Record<GlobalShortcutId, string>): boolean {
+  return isGlobalShortcutId(entry.id) && hotkeys[entry.id] !== GLOBAL_SHORTCUT_DEFAULTS[entry.id];
+}
+
+async function readStoredHotkey(key: string, legacyKey: string, fallback: string): Promise<string> {
+  const api = window.cyberNotesAPI;
+  if (!api || typeof api.getSetting !== 'function') return fallback;
+  try {
+    const value = await api.getSetting(key);
+    if (value !== null && value !== undefined) return value === 'disabled' ? '' : value;
+    const legacy = await api.getSetting(legacyKey);
+    return legacy === 'false' ? '' : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Searchable sheet listing the app shortcuts by group. */
 export default function ShortcutsModal({ language, onClose }: Props) {
   useDialogFocusTrap({ initialFocus: true });
@@ -77,32 +105,63 @@ export default function ShortcutsModal({ language, onClose }: Props) {
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [activeIndex, setActiveIndex] = useState(-1);
   const [copyFeedback, setCopyFeedback] = useState<{ rowKey: string; state: 'copied' | 'failed' } | null>(null);
+  const [globalHotkeys, setGlobalHotkeys] = useState<Record<GlobalShortcutId, string>>({
+    toggleWindow: GLOBAL_SHORTCUT_DEFAULTS.toggleWindow,
+    toggleSticky: GLOBAL_SHORTCUT_DEFAULTS.toggleSticky,
+  });
   const listRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const needle = normalize(query.trim());
 
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      readStoredHotkey('toggle_hotkey', 'toggle_hotkey_enabled', GLOBAL_SHORTCUT_DEFAULTS.toggleWindow),
+      readStoredHotkey('sticky_toggle_hotkey', 'sticky_toggle_hotkey_enabled', GLOBAL_SHORTCUT_DEFAULTS.toggleSticky),
+    ]).then(([toggleWindow, toggleSticky]) => {
+      if (!cancelled) setGlobalHotkeys({ toggleWindow, toggleSticky });
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const filteredGroups = useMemo(() => {
     return SHORTCUT_GROUPS.map(group => {
-      if (groupFilter !== 'all' && group.id !== groupFilter) {
+      const allowedByGroup = groupFilter === 'all'
+        || (groupFilter === 'custom' ? group.id === 'global' : group.id === groupFilter);
+      if (!allowedByGroup) {
         return { id: group.id, label: groupLabels[group.id] ?? group.id, entries: [] };
       }
       const entries = group.entries.filter(entry => {
+        if (groupFilter === 'custom' && !isCustomized(entry, globalHotkeys)) return false;
         if (!needle) return true;
         const label = labels[entry.id] ?? '';
-        return normalize(label).includes(needle) || normalize(entry.chord).includes(needle);
+        const chord = currentChord(entry, globalHotkeys);
+        return normalize(label).includes(needle)
+          || normalize(chord).includes(needle)
+          || normalize(copy.disabledShortcut).includes(needle);
       });
       return { id: group.id, label: groupLabels[group.id] ?? group.id, entries };
     }).filter(group => group.entries.length > 0);
-  }, [needle, groupFilter, labels, groupLabels]);
+  }, [needle, groupFilter, labels, groupLabels, globalHotkeys, copy.disabledShortcut]);
+
+  const customizedCount = useMemo(
+    () => SHORTCUT_GROUPS.reduce(
+      (count, group) => count + group.entries.filter(entry => isCustomized(entry, globalHotkeys)).length,
+      0
+    ),
+    [globalHotkeys]
+  );
 
   const flatRows = useMemo(
     () => filteredGroups.flatMap(group => group.entries.map(entry => `${group.id}:${entry.id}`)),
     [filteredGroups]
   );
   const chordByRow = useMemo(
-    () => new Map<string, string>(filteredGroups.flatMap(group => group.entries.map(entry => [`${group.id}:${entry.id}`, entry.chord] as const))),
-    [filteredGroups]
+    () => new Map<string, string>(
+      filteredGroups.flatMap(group => group.entries.map(entry => [`${group.id}:${entry.id}`, currentChord(entry, globalHotkeys)] as const))
+    ),
+    [filteredGroups, globalHotkeys]
   );
   const safeActive = activeIndex >= 0 && activeIndex < flatRows.length ? activeIndex : -1;
 
@@ -164,6 +223,7 @@ export default function ShortcutsModal({ language, onClose }: Props) {
   };
 
   const stopOverlay = (event: MouseEvent) => event.stopPropagation();
+  const emptyMessage = groupFilter === 'custom' && customizedCount === 0 ? copy.noCustomized : copy.noResults;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -215,6 +275,14 @@ export default function ShortcutsModal({ language, onClose }: Props) {
             >
               {copy.filters.all}
             </button>
+            <button
+              type="button"
+              className={`shortcuts-filter${groupFilter === 'custom' ? ' is-active' : ''}`}
+              aria-pressed={groupFilter === 'custom'}
+              onClick={() => changeGroup('custom')}
+            >
+              {copy.customizedFilter}{customizedCount > 0 ? ` (${customizedCount})` : ''}
+            </button>
             {SHORTCUT_GROUPS.map(group => (
               <button
                 key={group.id}
@@ -230,7 +298,7 @@ export default function ShortcutsModal({ language, onClose }: Props) {
 
           <div className="shortcuts-list" ref={listRef}>
             {filteredGroups.length === 0 ? (
-              <div className="shortcuts-empty">{copy.noResults}</div>
+              <div className="shortcuts-empty">{emptyMessage}</div>
             ) : (
               filteredGroups.map(group => (
                 <section key={group.id} className="shortcuts-group" aria-label={group.label}>
@@ -239,6 +307,10 @@ export default function ShortcutsModal({ language, onClose }: Props) {
                     const rowKey = `${group.id}:${entry.id}`;
                     const active = safeActive >= 0 && flatRows[safeActive] === rowKey;
                     const feedback = copyFeedback?.rowKey === rowKey ? copyFeedback.state : null;
+                    const chord = currentChord(entry, globalHotkeys);
+                    const customized = isCustomized(entry, globalHotkeys);
+                    const disabled = isGlobalShortcutId(entry.id) && !chord;
+                    const defaultChord = isGlobalShortcutId(entry.id) ? GLOBAL_SHORTCUT_DEFAULTS[entry.id] : '';
                     return (
                       <button
                         key={entry.id}
@@ -248,20 +320,30 @@ export default function ShortcutsModal({ language, onClose }: Props) {
                         data-active={active ? 'true' : undefined}
                         onClick={() => {
                           setActiveIndex(flatRows.indexOf(rowKey));
-                          void copyChord(rowKey, entry.chord);
+                          void copyChord(rowKey, chord);
                         }}
                       >
                         <span className="shortcuts-label">
-                          <Highlighted text={labels[entry.id] ?? entry.id} needle={needle} />
+                          <span className="shortcuts-label-text">
+                            <Highlighted text={labels[entry.id] ?? entry.id} needle={needle} />
+                            {customized && <span className="shortcuts-badge">{copy.customized}</span>}
+                          </span>
+                          {customized && defaultChord && (
+                            <span className="shortcuts-default-note">
+                              {fill(copy.defaultChord, { chord: defaultChord })}
+                            </span>
+                          )}
                         </span>
-                        <span className="shortcuts-keys" aria-label={entry.chord}>
+                        <span className="shortcuts-keys" aria-label={chord || copy.disabledShortcut}>
                           {feedback ? (
                             <span className={`shortcuts-feedback is-${feedback}`}>
                               {feedback === 'copied' ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />}
                               {feedback === 'copied' ? t.copyable.copied : t.copyable.copyFailed}
                             </span>
+                          ) : disabled ? (
+                            <span className="shortcuts-disabled">{copy.disabledShortcut}</span>
                           ) : (
-                            entry.chord.split('+').map((part, index) => (
+                            chord.split('+').map((part, index) => (
                               <span key={`${part}-${index}`} className="shortcuts-key-part">
                                 {index > 0 && <span className="shortcuts-plus" aria-hidden="true">+</span>}
                                 <kbd className="modal-key shortcuts-key">

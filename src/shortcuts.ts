@@ -4,7 +4,19 @@
  * `shortcuts.items` in the six shipped catalogs. Chords follow the suite
  * spelling (Ctrl, Alt, Shift, Win) so they match the tooltips and the checker.
  */
-export type ShortcutGroupId = 'general' | 'view' | 'note' | 'list' | 'export' | 'editor';
+export type ShortcutGroupId = 'general' | 'view' | 'note' | 'list' | 'export' | 'editor' | 'global';
+
+/** Defaults for the global window shortcuts, which the user can change in Settings. */
+export const GLOBAL_SHORTCUT_DEFAULTS = {
+  toggleWindow: 'Alt+Shift+N',
+  toggleSticky: 'Alt+Shift+F',
+} as const;
+
+export type GlobalShortcutId = keyof typeof GLOBAL_SHORTCUT_DEFAULTS;
+
+export function isGlobalShortcutId(id: string): id is GlobalShortcutId {
+  return id in GLOBAL_SHORTCUT_DEFAULTS;
+}
 
 export interface ShortcutEntry {
   id: string;
@@ -86,6 +98,13 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { id: 'changeCase', chord: 'Shift+F3' },
       { id: 'link', chord: 'Ctrl+K' },
       { id: 'table', chord: 'Ctrl+T' },
+    ],
+  },
+  {
+    id: 'global',
+    entries: [
+      { id: 'toggleWindow', chord: GLOBAL_SHORTCUT_DEFAULTS.toggleWindow },
+      { id: 'toggleSticky', chord: GLOBAL_SHORTCUT_DEFAULTS.toggleSticky },
     ],
   },
 ];

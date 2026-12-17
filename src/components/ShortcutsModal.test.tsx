@@ -26,6 +26,7 @@ describe('ShortcutsModal', () => {
     container.remove();
     document.querySelectorAll('[role="tooltip"]').forEach(el => el.remove());
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('lists shortcut groups, filters by action or chord, and closes with Escape or the close button', async () => {
@@ -68,7 +69,7 @@ describe('ShortcutsModal', () => {
     const filters = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-filter'));
     const rows = () => Array.from(dialog.querySelectorAll<HTMLElement>('.shortcuts-row'));
 
-    expect(filters().map(button => button.textContent)).toEqual(['Todos', 'General', 'Vista', 'Nota actual', 'Lista de notas', 'Exportar', 'Editor']);
+    expect(filters().map(button => button.textContent)).toEqual(['Todos', 'Personalizados', 'General', 'Vista', 'Nota actual', 'Lista de notas', 'Exportar', 'Editor', 'Ventana global']);
     expect(filters()[0].getAttribute('aria-pressed')).toBe('true');
     const chip = (label: string) => filters().find(button => button.textContent === label)!;
 
@@ -149,6 +150,53 @@ describe('ShortcutsModal', () => {
       if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
       else Reflect.deleteProperty(navigator, 'clipboard');
     }
+  });
+
+  it('lists global window shortcuts and filters customized ones against their defaults', async () => {
+    vi.stubGlobal('cyberNotesAPI', {
+      getSetting: vi.fn(async (key: string) => {
+        if (key === 'toggle_hotkey') return 'Ctrl+Alt+N';
+        if (key === 'sticky_toggle_hotkey') return 'disabled';
+        return null;
+      }),
+    });
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const filters = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-filter'));
+    const rows = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-row'));
+
+    expect(filters().map(button => button.textContent)).toEqual([
+      'Todos', 'Personalizados (2)', 'General', 'Vista', 'Nota actual', 'Lista de notas', 'Exportar', 'Editor', 'Ventana global',
+    ]);
+    expect(dialog.textContent).toContain('Mostrar u ocultar CyberNotes');
+    expect(dialog.textContent).toContain('Mostrar u ocultar notas flotantes');
+
+    await act(async () => { filters()[1].click(); });
+    expect(filters()[1].getAttribute('aria-pressed')).toBe('true');
+    expect(rows().length).toBe(2);
+    expect(dialog.textContent).not.toContain('Nueva nota');
+    expect(dialog.textContent).toContain('Predeterminado: Alt+Shift+N');
+    expect(dialog.textContent).toContain('Predeterminado: Alt+Shift+F');
+    expect(dialog.querySelectorAll('.shortcuts-badge').length).toBe(2);
+    expect(dialog.querySelectorAll('.shortcuts-badge')[0].textContent).toBe('Personalizado');
+    expect(rows()[0].querySelector('.shortcuts-keys')!.textContent).toBe('Ctrl+Alt+N');
+    expect(rows()[1].querySelector('.shortcuts-keys')!.textContent).toBe('Desactivado');
+  });
+
+  it('explains when no global shortcut has been customized', async () => {
+    vi.stubGlobal('cyberNotesAPI', { getSetting: vi.fn(async () => null) });
+    await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+    const filters = () => Array.from(dialog.querySelectorAll<HTMLButtonElement>('.shortcuts-filter'));
+    expect(filters()[1].textContent).toBe('Personalizados');
+    expect(dialog.textContent).toContain('Alt+Shift+N');
+    expect(dialog.textContent).toContain('Alt+Shift+F');
+    await act(async () => { filters()[1].click(); });
+    expect(filters()[1].getAttribute('aria-pressed')).toBe('true');
+    expect(dialog.querySelectorAll('.shortcuts-row').length).toBe(0);
+    expect(dialog.textContent).toContain('Aún no has personalizado ningún atajo global. Cámbialos en Configuración > General.');
   });
 
 });
