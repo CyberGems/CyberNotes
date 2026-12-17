@@ -752,6 +752,28 @@ describe('settings search', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
 
+  it.each([
+    { language: 'es' as const, terms: ['atajos', 'teclado'], title: 'Atajos de teclado', button: 'Ver todos los atajos' },
+    { language: 'en' as const, terms: ['shortcuts', 'keyboard'], title: 'Keyboard shortcuts', button: 'View all shortcuts' },
+  ])('finds the keyboard shortcuts card from any tab by search ($language)', async ({ language, terms, title, button }) => {
+    const onOpenShortcuts = vi.fn();
+    props.language = language;
+    props.initialTab = 'appearance';
+    props.onOpenShortcuts = onOpenShortcuts;
+    await render();
+    for (const term of terms) {
+      await search(term);
+      const open = Array.from(content().querySelectorAll<HTMLButtonElement>('button'))
+        .find(item => item.textContent?.includes(button));
+      expect(open, `${language}: ${term}`).toBeTruthy();
+      expect(content().textContent).toContain(title);
+    }
+    const open = Array.from(content().querySelectorAll<HTMLButtonElement>('button'))
+      .find(item => item.textContent?.includes(button))!;
+    await act(async () => { open.click(); });
+    expect(onOpenShortcuts).toHaveBeenCalledWith('appearance');
+  });
+
   it('opens the shortcuts sheet from the General tab card', async () => {
     const onOpenShortcuts = vi.fn();
     await act(async () => root.render(<SettingsModal {...props} onOpenShortcuts={onOpenShortcuts} />));
