@@ -1544,6 +1544,7 @@
     "resetShortcut": "Redefinir atalho",
     "shortcutReset": "Atalho redefinido para o padrão",
     "resetFailed": "Não foi possível redefinir o atalho",
+    "copyAll": "Copiar tudo",
     "groups": {
       "general": "Geral",
       "view": "Visualização",

@@ -1544,6 +1544,7 @@
     "resetShortcut": "Réinitialiser le raccourci",
     "shortcutReset": "Raccourci réinitialisé à sa valeur par défaut",
     "resetFailed": "Impossible de réinitialiser le raccourci",
+    "copyAll": "Tout copier",
     "groups": {
       "general": "Général",
       "view": "Affichage",

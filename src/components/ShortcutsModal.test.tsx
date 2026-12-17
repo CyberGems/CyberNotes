@@ -253,4 +253,57 @@ describe('ShortcutsModal', () => {
     expect(dialog.querySelector('[role="status"]')?.textContent).toBe('No se pudo restablecer el atajo');
   });
 
+  it('copies the visible shortcut list as plain text and disables the action when empty', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+      const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      const copyAll = () => dialog.querySelector<HTMLButtonElement>('.shortcuts-copy-all')!;
+      const input = dialog.querySelector<HTMLInputElement>('input')!;
+      expect(copyAll().textContent).toContain('Copiar todo');
+
+      await act(async () => { copyAll().click(); await Promise.resolve(); });
+      const fullText = writeText.mock.calls[0][0] as string;
+      expect(fullText).toContain('Atajos de teclado');
+      expect(fullText).toContain('General\nNueva nota: Ctrl+N');
+      expect(fullText).toContain('Ventana global\nMostrar u ocultar CyberNotes: Alt+Shift+N');
+      expect(fullText).toContain('Mostrar u ocultar notas flotantes: Alt+Shift+F');
+      expect(copyAll().textContent).toContain('Copiado');
+      expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Copiado');
+
+      await act(async () => { setInputValue(input, 'nueva'); });
+      await act(async () => { copyAll().click(); await Promise.resolve(); });
+      const filteredText = writeText.mock.calls[1][0] as string;
+      expect(filteredText).toContain('Nueva nota: Ctrl+N');
+      expect(filteredText).not.toContain('Bloquear aplicación');
+
+      await act(async () => { setInputValue(input, 'zzzz'); });
+      expect(copyAll().disabled).toBe(true);
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  it('writes Disabled for cleared global shortcuts in the copied list', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    vi.stubGlobal('cyberNotesAPI', {
+      getSetting: vi.fn(async (key: string) => (key === 'sticky_toggle_hotkey' ? 'disabled' : null)),
+    });
+    try {
+      await act(async () => root.render(<ShortcutsModal language="es" onClose={() => {}} />));
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await act(async () => { dialog.querySelector<HTMLButtonElement>('.shortcuts-copy-all')!.click(); await Promise.resolve(); });
+      expect(writeText.mock.calls[0][0]).toContain('Mostrar u ocultar notas flotantes: Desactivado');
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
 });

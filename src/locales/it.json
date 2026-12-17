@@ -1544,6 +1544,7 @@
     "resetShortcut": "Ripristina scorciatoia",
     "shortcutReset": "Scorciatoia ripristinata al valore predefinito",
     "resetFailed": "Impossibile ripristinare la scorciatoia",
+    "copyAll": "Copia tutto",
     "groups": {
       "general": "Generale",
       "view": "Vista",
