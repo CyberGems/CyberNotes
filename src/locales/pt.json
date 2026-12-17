@@ -1536,13 +1536,19 @@
     },
     "openButton": "Ver todos os atalhos",
     "settingsHint": "Explore os atalhos por grupo, pesquise por ação ou tecla e abra a folha a qualquer momento com Ctrl+/.",
+    "customizedFilter": "Personalizados",
+    "customized": "Personalizado",
+    "defaultChord": "Padrão: {chord}",
+    "disabledShortcut": "Desativado",
+    "noCustomized": "Você ainda não personalizou nenhum atalho global. Altere-os em Configurações > Geral.",
     "groups": {
       "general": "Geral",
       "view": "Visualização",
       "note": "Nota atual",
       "list": "Lista de notas",
       "export": "Exportar",
-      "editor": "Editor"
+      "editor": "Editor",
+      "global": "Janela global"
     },
     "items": {
       "newNote": "Nova nota",
@@ -1585,7 +1591,9 @@
       "indent": "Recuar",
       "changeCase": "Alternar maiúsculas e minúsculas",
       "link": "Inserir link",
-      "table": "Inserir tabela"
+      "table": "Inserir tabela",
+      "toggleWindow": "Mostrar ou ocultar o CyberNotes",
+      "toggleSticky": "Mostrar ou ocultar notas flutuantes"
     }
   }
 }

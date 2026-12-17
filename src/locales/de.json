@@ -1536,13 +1536,19 @@
     },
     "openButton": "Alle Tastenkürzel anzeigen",
     "settingsHint": "Tastenkürzel nach Gruppen durchsuchen, nach Aktion oder Taste suchen und die Übersicht jederzeit mit Ctrl+/ öffnen.",
+    "customizedFilter": "Angepasst",
+    "customized": "Angepasst",
+    "defaultChord": "Standard: {chord}",
+    "disabledShortcut": "Deaktiviert",
+    "noCustomized": "Du hast noch keine globalen Tastenkürzel angepasst. Ändere sie in Einstellungen > Allgemein.",
     "groups": {
       "general": "Allgemein",
       "view": "Ansicht",
       "note": "Aktuelle Notiz",
       "list": "Notizliste",
       "export": "Exportieren",
-      "editor": "Editor"
+      "editor": "Editor",
+      "global": "Globales Fenster"
     },
     "items": {
       "newNote": "Neue Notiz",
@@ -1585,7 +1591,9 @@
       "indent": "Einrücken",
       "changeCase": "Groß-/Kleinschreibung wechseln",
       "link": "Link einfügen",
-      "table": "Tabelle einfügen"
+      "table": "Tabelle einfügen",
+      "toggleWindow": "CyberNotes ein- oder ausblenden",
+      "toggleSticky": "Schwebende Notizen ein- oder ausblenden"
     }
   }
 }

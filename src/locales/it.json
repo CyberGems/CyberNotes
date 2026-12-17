@@ -1536,13 +1536,19 @@
     },
     "openButton": "Mostra tutte le scorciatoie",
     "settingsHint": "Sfoglia le scorciatoie per gruppo, cerca per azione o tasto e apri la scheda in qualsiasi momento con Ctrl+/.",
+    "customizedFilter": "Personalizzate",
+    "customized": "Personalizzato",
+    "defaultChord": "Predefinito: {chord}",
+    "disabledShortcut": "Disattivato",
+    "noCustomized": "Non hai ancora personalizzato alcuna scorciatoia globale. Modificale in Impostazioni > Generale.",
     "groups": {
       "general": "Generale",
       "view": "Vista",
       "note": "Nota corrente",
       "list": "Elenco note",
       "export": "Esporta",
-      "editor": "Editor"
+      "editor": "Editor",
+      "global": "Finestra globale"
     },
     "items": {
       "newNote": "Nuova nota",
@@ -1585,7 +1591,9 @@
       "indent": "Rientro",
       "changeCase": "Cambia maiuscole e minuscole",
       "link": "Inserisci link",
-      "table": "Inserisci tabella"
+      "table": "Inserisci tabella",
+      "toggleWindow": "Mostra o nascondi CyberNotes",
+      "toggleSticky": "Mostra o nascondi le note flottanti"
     }
   }
 }

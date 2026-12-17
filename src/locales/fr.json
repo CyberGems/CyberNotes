@@ -1536,13 +1536,19 @@
     },
     "openButton": "Voir tous les raccourcis",
     "settingsHint": "Parcourez les raccourcis par groupe, recherchez par action ou touche et ouvrez la feuille à tout moment avec Ctrl+/.",
+    "customizedFilter": "Personnalisés",
+    "customized": "Personnalisé",
+    "defaultChord": "Par défaut : {chord}",
+    "disabledShortcut": "Désactivé",
+    "noCustomized": "Vous n'avez pas encore personnalisé de raccourci global. Modifiez-les dans Paramètres > Général.",
     "groups": {
       "general": "Général",
       "view": "Affichage",
       "note": "Note actuelle",
       "list": "Liste des notes",
       "export": "Exporter",
-      "editor": "Éditeur"
+      "editor": "Éditeur",
+      "global": "Fenêtre globale"
     },
     "items": {
       "newNote": "Nouvelle note",
@@ -1585,7 +1591,9 @@
       "indent": "Augmenter le retrait",
       "changeCase": "Changer la casse du texte",
       "link": "Insérer un lien",
-      "table": "Insérer un tableau"
+      "table": "Insérer un tableau",
+      "toggleWindow": "Afficher ou masquer CyberNotes",
+      "toggleSticky": "Afficher ou masquer les notes flottantes"
     }
   }
 }

@@ -1536,13 +1536,19 @@
     },
     "openButton": "Ver todos los atajos",
     "settingsHint": "Explora los atajos por grupo, busca por acción o tecla y abre la hoja cuando quieras con Ctrl+/.",
+    "customizedFilter": "Personalizados",
+    "customized": "Personalizado",
+    "defaultChord": "Predeterminado: {chord}",
+    "disabledShortcut": "Desactivado",
+    "noCustomized": "Aún no has personalizado ningún atajo global. Cámbialos en Configuración > General.",
     "groups": {
       "general": "General",
       "view": "Vista",
       "note": "Nota actual",
       "list": "Lista de notas",
       "export": "Exportar",
-      "editor": "Editor"
+      "editor": "Editor",
+      "global": "Ventana global"
     },
     "items": {
       "newNote": "Nueva nota",
@@ -1585,7 +1591,9 @@
       "indent": "Sangrar",
       "changeCase": "Cambiar mayúsculas y minúsculas",
       "link": "Insertar enlace",
-      "table": "Insertar tabla"
+      "table": "Insertar tabla",
+      "toggleWindow": "Mostrar u ocultar CyberNotes",
+      "toggleSticky": "Mostrar u ocultar notas flotantes"
     }
   }
 }

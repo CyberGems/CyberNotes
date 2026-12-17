@@ -1536,13 +1536,19 @@
     },
     "openButton": "View all shortcuts",
     "settingsHint": "Browse shortcuts by group, search by action or key, and open the sheet anytime with Ctrl+/.",
+    "customizedFilter": "Customized",
+    "customized": "Customized",
+    "defaultChord": "Default: {chord}",
+    "disabledShortcut": "Disabled",
+    "noCustomized": "You haven't customized any global shortcuts yet. Change them in Settings > General.",
     "groups": {
       "general": "General",
       "view": "View",
       "note": "Current note",
       "list": "Note list",
       "export": "Export",
-      "editor": "Editor"
+      "editor": "Editor",
+      "global": "Global window"
     },
     "items": {
       "newNote": "New note",
@@ -1585,7 +1591,9 @@
       "indent": "Indent",
       "changeCase": "Cycle text case",
       "link": "Insert link",
-      "table": "Insert table"
+      "table": "Insert table",
+      "toggleWindow": "Show or hide CyberNotes",
+      "toggleSticky": "Show or hide floating notes"
     }
   }
 }
