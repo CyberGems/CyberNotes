@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { Check, Keyboard, RotateCcw, Search, X } from 'lucide-react';
+import { Check, Copy, Keyboard, RotateCcw, Search, X } from 'lucide-react';
 import { fill, Language, TRANSLATIONS } from '../languages';
 import {
   GLOBAL_SHORTCUT_DEFAULTS,
@@ -179,17 +179,35 @@ export default function ShortcutsModal({ language, onClose }: Props) {
     if (resetTimer.current) clearTimeout(resetTimer.current);
   }, []);
 
-  const copyChord = async (rowKey: string, chord: string) => {
-    if (!chord) return;
+  const writeClipboard = async (rowKey: string, text: string) => {
     let state: 'copied' | 'failed' = 'copied';
     try {
-      await navigator.clipboard.writeText(chord);
+      await navigator.clipboard.writeText(text);
     } catch {
       state = 'failed';
     }
     setCopyFeedback({ rowKey, state });
     if (copyTimer.current) clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopyFeedback(null), 1800);
+  };
+
+  const copyChord = async (rowKey: string, chord: string) => {
+    if (!chord) return;
+    await writeClipboard(rowKey, chord);
+  };
+
+  const copyAll = async () => {
+    if (filteredGroups.length === 0) return;
+    const lines: string[] = [copy.title, ''];
+    for (const group of filteredGroups) {
+      lines.push(group.label);
+      for (const entry of group.entries) {
+        const chord = currentChord(entry, globalHotkeys);
+        lines.push(`${labels[entry.id] ?? entry.id}: ${chord || copy.disabledShortcut}`);
+      }
+      lines.push('');
+    }
+    await writeClipboard('__all__', lines.join('\n').trimEnd());
   };
 
   const resetShortcut = async (id: GlobalShortcutId) => {
@@ -249,6 +267,7 @@ export default function ShortcutsModal({ language, onClose }: Props) {
 
   const stopOverlay = (event: MouseEvent) => event.stopPropagation();
   const emptyMessage = groupFilter === 'custom' && customizedCount === 0 ? copy.noCustomized : copy.noResults;
+  const allFeedback = copyFeedback?.rowKey === '__all__' ? copyFeedback.state : null;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -266,6 +285,24 @@ export default function ShortcutsModal({ language, onClose }: Props) {
             <h2>{copy.title}</h2>
             <p>{copy.subtitle}</p>
           </div>
+          <button
+            type="button"
+            className={`shortcuts-copy-all${allFeedback ? ` is-${allFeedback}` : ''}`}
+            onClick={() => { void copyAll(); }}
+            disabled={filteredGroups.length === 0}
+          >
+            {allFeedback ? (
+              <>
+                {allFeedback === 'copied' ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />}
+                {allFeedback === 'copied' ? t.copyable.copied : t.copyable.copyFailed}
+              </>
+            ) : (
+              <>
+                <Copy size={13} aria-hidden="true" />
+                {copy.copyAll}
+              </>
+            )}
+          </button>
           <button type="button" className="btn-icon shortcuts-close" onClick={onClose} aria-label={copy.close}>
             <X size={16} />
           </button>

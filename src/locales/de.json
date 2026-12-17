@@ -1544,6 +1544,7 @@
     "resetShortcut": "Tastenkürzel zurücksetzen",
     "shortcutReset": "Tastenkürzel auf Standard zurückgesetzt",
     "resetFailed": "Tastenkürzel konnte nicht zurückgesetzt werden",
+    "copyAll": "Alle kopieren",
     "groups": {
       "general": "Allgemein",
       "view": "Ansicht",

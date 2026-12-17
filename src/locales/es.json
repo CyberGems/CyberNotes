@@ -1544,6 +1544,7 @@
     "resetShortcut": "Restablecer atajo",
     "shortcutReset": "Atajo restablecido a su valor predeterminado",
     "resetFailed": "No se pudo restablecer el atajo",
+    "copyAll": "Copiar todo",
     "groups": {
       "general": "General",
       "view": "Vista",

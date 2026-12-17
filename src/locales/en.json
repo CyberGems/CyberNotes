@@ -1544,6 +1544,7 @@
     "resetShortcut": "Reset shortcut",
     "shortcutReset": "Shortcut reset to its default",
     "resetFailed": "Could not reset the shortcut",
+    "copyAll": "Copy all",
     "groups": {
       "general": "General",
       "view": "View",
