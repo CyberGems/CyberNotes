@@ -105,4 +105,65 @@ describe('title bar recent and lock buttons', () => {
     expect(onLock).not.toHaveBeenCalled();
     expect(document.querySelector('[role="dialog"][aria-label="Notas recientes"]')).toBeNull();
   });
+
+  it('fires view, lock, recent and menu shortcuts while the editor has focus', async () => {
+    const onLock = vi.fn();
+    const onCycleLayout = vi.fn();
+    const recent = {
+      notes: [], folders: [], openedHistory: {}, recentClearedAt: 0,
+      onClearRecent: vi.fn(), onSelectNote: vi.fn(),
+    };
+    await act(async () => root.render(
+      <TitleBar language="es" onLock={onLock} onCycleLayout={onCycleLayout} layoutMode={2} onOpenSettings={vi.fn()} recent={recent} />,
+    ));
+    const editor = document.createElement('div');
+    editor.className = 'ProseMirror';
+    editor.setAttribute('contenteditable', 'true');
+    editor.tabIndex = 0;
+    container.appendChild(editor);
+    editor.focus();
+    await act(async () => {
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', altKey: true, bubbles: true }));
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', altKey: true, bubbles: true }));
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', altKey: true, bubbles: true }));
+    });
+    expect(onCycleLayout).toHaveBeenCalledTimes(1);
+    expect(onLock).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[role="dialog"][aria-label="Notas recientes"]')).not.toBeNull();
+  });
+
+  it('opens the More options menu with Alt+O and leaves Alt+M to the editor character map', async () => {
+    await act(async () => root.render(
+      <TitleBar language="es" onOpenSettings={vi.fn()} />,
+    ));
+    const editor = document.createElement('div');
+    editor.className = 'ProseMirror';
+    editor.setAttribute('contenteditable', 'true');
+    editor.tabIndex = 0;
+    container.appendChild(editor);
+    editor.focus();
+    await act(async () => {
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', altKey: true, bubbles: true }));
+    });
+    expect(document.querySelector('[role="menu"][aria-label="Más opciones"]')).toBeNull();
+    await act(async () => {
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', altKey: true, bubbles: true }));
+    });
+    expect(document.querySelector('[role="menu"][aria-label="Más opciones"]')).not.toBeNull();
+  });
+
+  it('opens About with F1 outside text fields and dialogs', async () => {
+    const onOpenAbout = vi.fn();
+    await act(async () => root.render(
+      <TitleBar language="es" onOpenAbout={onOpenAbout} onOpenSettings={vi.fn()} />,
+    ));
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F1' })); });
+    expect(onOpenAbout).toHaveBeenCalledTimes(1);
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    container.appendChild(dialog);
+    await act(async () => { dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'F1', bubbles: true })); });
+    expect(onOpenAbout).toHaveBeenCalledTimes(1);
+  });
 });

@@ -365,6 +365,10 @@ Los artefactos quedan en `release/`:
 | `Ctrl+F` | Enfocar la barra de búsqueda |
 | `Alt+N` | Abrir notas recientes |
 | `Alt+B` | Bloquear aplicación |
+| `Alt+L` | Cambiar vista de diseño |
+| `Alt+O` | Abrir el menú Más opciones |
+| `F1` | Abrir Acerca de |
+| `Ctrl+,` | Abrir Configuración |
 | `Ctrl+S` | Guardar la nota manualmente |
 | `Alt+E` | Abrir el selector de emoji |
 | `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Exportar como PDF / Markdown / texto plano / HTML |

@@ -5073,13 +5073,14 @@ export default function NoteEditor({
 
   // Atajos de la barra de acciones (ver tooltips de cada botón):
   // Alt+C caps auto, Alt+S favorita, Alt+A flotante, Alt+H HTML,
-  // Alt+L vista, Alt+R historial. Se omiten en campos, diálogos y menús.
+  // Alt+R historial. Alt+L (vista) vive en la titlebar. Se omiten en campos,
+  // diálogos y menús.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (!note) return;
       const k = e.key.toLowerCase();
-      if (k !== 'c' && k !== 's' && k !== 'a' && k !== 'h' && k !== 'l' && k !== 'r') return;
+      if (k !== 'c' && k !== 's' && k !== 'a' && k !== 'h' && k !== 'r') return;
       const target = e.target as HTMLElement | null;
       if (target?.closest?.('input, textarea, select, [contenteditable], .ProseMirror, [role="dialog"], [role="menu"], [data-word-menu]')) return;
       e.preventDefault();
@@ -5087,12 +5088,11 @@ export default function NoteEditor({
       else if (k === 's') handlePin();
       else if (k === 'a') toggleStickyNote();
       else if (k === 'h') setIsRaw(v => !v);
-      else if (k === 'l') onToggleLayout();
       else if (k === 'r') setShowHistory(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [note, autoUnlockCapsLock, onAutoUnlockCapsLockChange, handlePin, toggleStickyNote, onToggleLayout]);
+  }, [note, autoUnlockCapsLock, onAutoUnlockCapsLockChange, handlePin, toggleStickyNote]);
 
   const convertHtmlToMarkdown = useCallback((html: string): string => {
     if (!html) return '';
