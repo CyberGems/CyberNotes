@@ -46,10 +46,12 @@ describe('shortcuts sheet wiring', () => {
   const rangeRectDescriptor = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect');
   let root: ReturnType<typeof createRoot>;
   let host: HTMLDivElement;
+  let openShortcutsFromTray: (() => void) | undefined;
 
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
+    openShortcutsFromTray = undefined;
     const note: Note = {
       id: 'n1', title: 'Nota', content: '<p>Cuerpo</p>', preview: 'Cuerpo', pinned: 0,
       folder_id: null, created_at: '2026-01-01', updated_at: '2026-01-02',
@@ -78,6 +80,10 @@ describe('shortcuts sheet wiring', () => {
       searchNotes: vi.fn().mockResolvedValue([]), searchTrashNotes: vi.fn().mockResolvedValue([]),
       saveDraft: vi.fn().mockResolvedValue(true), deleteDraft: vi.fn().mockResolvedValue(true),
       reportRendererError: vi.fn().mockResolvedValue(true),
+      onOpenShortcuts: vi.fn((callback: () => void) => {
+        openShortcutsFromTray = callback;
+        return () => { openShortcutsFromTray = undefined; };
+      }),
     };
     vi.stubGlobal('cyberNotesAPI', new Proxy(api, {
       get(target, key) {
@@ -159,5 +165,27 @@ describe('shortcuts sheet wiring', () => {
     });
     expect(shortcutsDialog()).toBeNull();
     expect(settingsDialog()).not.toBeNull();
+  });
+
+  it('opens the sheet from the tray action and closes another open modal first', async () => {
+    const noop = () => {};
+    await act(async () => root.render(<MainApp language="es" onLanguageChange={noop} currentTheme="cyber-dark" onThemeChange={noop}
+      colorIntensity={1} onIntensityChange={noop} onLock={noop} autoLockMinutes={0} onAutoLockChange={noop} />));
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    const settingsDialog = () => host.querySelector('[role="dialog"][aria-label="settings-mock"]');
+    const shortcutsDialog = () => host.querySelector('[role="dialog"][aria-label="Atajos de teclado"]');
+
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-settings"]')!.click(); });
+    expect(settingsDialog()).not.toBeNull();
+    expect(openShortcutsFromTray).toBeTypeOf('function');
+    await act(async () => { openShortcutsFromTray!(); });
+    expect(settingsDialog()).toBeNull();
+    expect(shortcutsDialog()).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(shortcutsDialog()).toBeNull();
+    expect(settingsDialog()).toBeNull();
   });
 });

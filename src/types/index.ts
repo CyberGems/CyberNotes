@@ -230,6 +230,7 @@ declare global {
       previewLockToastPosition: () => Promise<boolean>;
       onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
       onOpenTrayPin: (callback: () => void) => () => void;
+      onOpenShortcuts: (callback: () => void) => () => void;
       openTaskbarSettings: () => Promise<{ success: boolean; method: 'native' | 'uri' }>;
       onConfirmUnsavedExit: (callback: () => void) => () => void;
       respondUnsavedExit: (discard: boolean) => Promise<void>;

@@ -218,7 +218,38 @@ console.log(`SMOKE PASS ${APP} (${cfg.files.length} paths, ${cfg.keywords.length
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
 
 // Exercise appearance settings and the palette shared by startup and tray windows.
-execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/utils/trayMenu.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts'], { stdio: 'inherit' });
 
 // Cover the overlay countdown, dismissal lifecycle and hit-test geometry.
 execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'shared/toast.test.ts', 'src/components/LockKeyToastOverlay.test.ts'], { stdio: 'inherit' });
+
+// Tray Help owns a Keyboard shortcuts item that restores the window and asks
+// the renderer to open the dedicated shortcuts sheet. The main-process event,
+// preload bridge and renderer listener must agree end to end.
+const trayShortcutSmoke = [];
+const trayMenuSource = fs.readFileSync('public/tray-menu.js', 'utf8');
+const electronMainSource = fs.readFileSync('electron/main.ts', 'utf8');
+const preloadSource = fs.readFileSync('electron/preload.ts', 'utf8');
+const apiTypesSource = fs.readFileSync('src/types/index.ts', 'utf8');
+const mainAppSource = fs.readFileSync('src/components/MainApp.tsx', 'utf8');
+if (!trayMenuSource.includes("action: 'help-shortcuts'") || !trayMenuSource.includes("help.shortcutsLabel || t('shortcuts')") || !trayMenuSource.includes('keyboard:')) {
+  trayShortcutSmoke.push('public/tray-menu.js lost the localized Keyboard shortcuts item in the Help flyout');
+}
+if (!electronMainSource.includes('shortcutsLabel: trayText.shortcuts.title')) {
+  trayShortcutSmoke.push('electron/main.ts no longer sends the localized shortcuts label in the tray state');
+}
+if (!/case 'help-shortcuts':\s*restoreWindow\(\);\s*if \(mainWindow && !mainWindow\.isDestroyed\(\)\) mainWindow\.webContents\.send\('open-shortcuts'\);\s*break;/.test(electronMainSource)) {
+  trayShortcutSmoke.push('electron/main.ts no longer handles help-shortcuts by restoring the window and sending open-shortcuts');
+}
+if (!/onOpenShortcuts:\s*\(callback: \(\) => void\) => \{[\s\S]{0,200}'open-shortcuts'/.test(preloadSource) || !apiTypesSource.includes('onOpenShortcuts: (callback: () => void) => () => void;')) {
+  trayShortcutSmoke.push('the preload bridge and renderer types no longer expose onOpenShortcuts');
+}
+if (!/onOpenShortcuts\?\.\(\(\) => \{[\s\S]{0,400}openShortcuts\('app'\)/.test(mainAppSource) || !mainAppSource.includes('if (unregisterOpenShortcuts) unregisterOpenShortcuts();')) {
+  trayShortcutSmoke.push('src/components/MainApp.tsx no longer opens the shortcuts sheet from the tray action or leaks its listener');
+}
+if (trayShortcutSmoke.length) {
+  console.error('SMOKE FAIL tray Help shortcuts wiring:');
+  for (const problem of trayShortcutSmoke) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log('SMOKE PASS tray Help opens the keyboard shortcuts sheet');

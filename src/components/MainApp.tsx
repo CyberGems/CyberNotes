@@ -477,6 +477,15 @@ export default function MainApp({
       setShowTrayPin(true);
     });
 
+    const unregisterOpenShortcuts = window.cyberNotesAPI.onOpenShortcuts?.(() => {
+      setShowSettings(false);
+      setSettingsFocus(null);
+      setShowAbout(false);
+      setAboutCheckNonce(0);
+      setShowTrayPin(false);
+      openShortcuts('app');
+    });
+
     const unregisterUnsavedExit = window.cyberNotesAPI.onConfirmUnsavedExit(() => {
       setShowUnsavedExitDialog(true);
     });
@@ -560,6 +569,7 @@ export default function MainApp({
       if (unregisterOpenSettings) unregisterOpenSettings();
       if (unregisterOpenAbout) unregisterOpenAbout();
       if (unregisterOpenTrayPin) unregisterOpenTrayPin();
+      if (unregisterOpenShortcuts) unregisterOpenShortcuts();
       if (unregisterUnsavedExit) unregisterUnsavedExit();
       if (unregisterFirstClose) unregisterFirstClose();
       if (unregisterNoteUpdated) unregisterNoteUpdated();
@@ -568,7 +578,7 @@ export default function MainApp({
       stickyListenerActive = false;
       unregisterStickyList();
     };
-  }, []);
+  }, [openShortcuts]);
 
 
 
