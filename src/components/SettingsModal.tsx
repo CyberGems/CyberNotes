@@ -334,6 +334,9 @@ function DictionaryWordsManager({ language }: { language: Language }) {
       <SettingsHeading icon={<BookOpen />}>
         {TRANSLATIONS[language].editor.spellChecker}
       </SettingsHeading>
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+        {TRANSLATIONS[language].editor.spellCheckerDescription}
+      </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
           {TRANSLATIONS[language].settings.wordsYouAddedViaAddToDictionaryThe}
@@ -1814,6 +1817,9 @@ export default function SettingsModal({
                 <SettingsHeading icon={<SlidersHorizontal />}>
                   {TRANSLATIONS[language].settings.behavior}
                 </SettingsHeading>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  {TRANSLATIONS[language].settings.behaviorDescription}
+                </p>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {/* Language Selector Dropdown */}
                   <div style={{
@@ -2236,6 +2242,9 @@ export default function SettingsModal({
                 <SettingsHeading icon={<Droplets />}>
                   {TRANSLATIONS[language].settings.intensity}
                 </SettingsHeading>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  {TRANSLATIONS[language].settings.intensityDescription}
+                </p>
               <div style={{
                 opacity: isColorfulTheme(currentTheme) ? 1 : 0.4,
                 pointerEvents: isColorfulTheme(currentTheme) ? 'auto' : 'none',
@@ -2271,6 +2280,9 @@ export default function SettingsModal({
                 <SettingsHeading icon={<Image />}>
                   {TRANSLATIONS[language].settings.customBg}
                 </SettingsHeading>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  {TRANSLATIONS[language].settings.customBgDescription}
+                </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                     <div style={{
@@ -2338,6 +2350,9 @@ export default function SettingsModal({
               <SettingsHeading icon={<PanelLeft />}>
                 {TRANSLATIONS[language].settings.editor}
               </SettingsHeading>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                {TRANSLATIONS[language].settings.editorDescription}
+              </p>
               <div className="settings-option-stack">
                 <div className="settings-option-row">
                   <SettingsOptionCopy icon={<PanelLeft />}>
@@ -2640,6 +2655,9 @@ export default function SettingsModal({
                   <SettingsHeading icon={<StickyNote />}>
                     {TRANSLATIONS[language].settings.floatingNotesBehavior}
                   </SettingsHeading>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                    {TRANSLATIONS[language].settings.floatingNotesBehaviorDescription}
+                  </p>
                   <div className="settings-option-stack">
                     <label className="settings-option-row" onClick={() => handleToggleStickyRestore(!stickyRestoreOnStartup)}>
                       <SettingsOptionCopy icon={<History />}>
@@ -2933,6 +2951,9 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Keyboard />}>
                     {TRANSLATIONS[language].settings.lockKeysAutoUnlockTitle}
                   </SettingsHeading>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                    {TRANSLATIONS[language].settings.lockKeysAutoUnlockDescription}
+                  </p>
                   <div className="settings-option-stack">
                     <label
                       className="settings-option-row"
@@ -3000,6 +3021,9 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Keyboard />}>
                     {TRANSLATIONS[language].settings.lockToastKeys}
                   </SettingsHeading>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                    {TRANSLATIONS[language].settings.lockToastKeysDescription}
+                  </p>
                   <div className="settings-option-stack">
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Keyboard />}>
@@ -3051,6 +3075,9 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Bell />}>
                     {TRANSLATIONS[language].settings.lockToastTitle}
                   </SettingsHeading>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                    {TRANSLATIONS[language].settings.lockToastDescription}
+                  </p>
                   <div className="settings-option-stack">
                     <label
                       className="settings-option-row"
@@ -3260,6 +3287,9 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Volume2 />}>
                     {TRANSLATIONS[language].settings.lockKeysSoundTitle}
                   </SettingsHeading>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                    {TRANSLATIONS[language].settings.lockKeysSoundDescription}
+                  </p>
                   <div className="settings-option-stack">
                     <label
                       className="settings-option-row"

@@ -406,7 +406,8 @@
     "overtypeOnHint": "Sovrascrittura attiva (clic per cambiare)",
     "insertOnHint": "Inserimento (clic per cambiare)",
     "charactersCount": "{chars} caratteri",
-    "textFieldActions": "Azioni del campo di testo"
+    "textFieldActions": "Azioni del campo di testo",
+    "spellCheckerDescription": "Gestisci le parole aggiunte al tuo dizionario personale."
   },
   "settings": {
     "accent": "Colore di accento",
@@ -807,7 +808,16 @@
       "listsAndAlignment": "Elenchi e allineamento",
       "blocks": "Blocchi",
       "insert": "Inserisci"
-    }
+    },
+    "behaviorDescription": "Lingua, scorciatoie, barra delle applicazioni, avvio e opzioni di sessione.",
+    "intensityDescription": "Intensità del colore d’accento nell’interfaccia.",
+    "customBgDescription": "Usa una tua immagine come sfondo dell’app.",
+    "editorDescription": "Come vengono visualizzati le schede e l’editor.",
+    "floatingNotesBehaviorDescription": "Come le note flottanti si riaprono e restano sullo schermo.",
+    "lockKeysAutoUnlockDescription": "Sblocca i tasti automaticamente dopo un periodo di inattività.",
+    "lockToastKeysDescription": "Quali tasti di blocco mostrano un indicatore a schermo.",
+    "lockToastDescription": "Dove e come compare l’indicatore dei tasti di blocco.",
+    "lockKeysSoundDescription": "Suono riprodotto quando cambia un tasto di blocco."
   },
   "maintenance": {
     "title": "Backup e dati"

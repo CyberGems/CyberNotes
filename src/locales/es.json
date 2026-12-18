@@ -406,7 +406,8 @@
     "overtypeOnHint": "Sobreescritura activada (clic para cambiar)",
     "insertOnHint": "Inserción (clic para cambiar)",
     "charactersCount": "{chars} caracteres",
-    "textFieldActions": "Acciones del campo de texto"
+    "textFieldActions": "Acciones del campo de texto",
+    "spellCheckerDescription": "Gestiona las palabras añadidas a tu diccionario personal."
   },
   "settings": {
     "accent": "Color de acento",
@@ -807,7 +808,16 @@
       "listsAndAlignment": "Listas y alineación",
       "blocks": "Bloques",
       "insert": "Insertar"
-    }
+    },
+    "behaviorDescription": "Idioma, atajos, bandeja, inicio y opciones de sesión.",
+    "intensityDescription": "Intensidad del color de acento en la interfaz.",
+    "customBgDescription": "Usa tu propia imagen como fondo de la app.",
+    "editorDescription": "Cómo se muestran las pestañas y el editor.",
+    "floatingNotesBehaviorDescription": "Cómo se reabren y permanecen en pantalla las notas flotantes.",
+    "lockKeysAutoUnlockDescription": "Desbloquea las teclas automáticamente tras un periodo de inactividad.",
+    "lockToastKeysDescription": "Qué teclas de bloqueo muestran un indicador en pantalla.",
+    "lockToastDescription": "Dónde y cómo aparece el indicador de teclas de bloqueo.",
+    "lockKeysSoundDescription": "Sonido que se reproduce al cambiar una tecla de bloqueo."
   },
   "maintenance": {
     "title": "Respaldo y Datos"

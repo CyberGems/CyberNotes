@@ -406,7 +406,8 @@
     "overtypeOnHint": "Overtype on (click to change)",
     "insertOnHint": "Insert (click to change)",
     "charactersCount": "{chars} characters",
-    "textFieldActions": "Text field actions"
+    "textFieldActions": "Text field actions",
+    "spellCheckerDescription": "Manage the words added to your personal dictionary."
   },
   "settings": {
     "accent": "Accent color",
@@ -807,7 +808,16 @@
       "listsAndAlignment": "Lists and alignment",
       "blocks": "Blocks",
       "insert": "Insert"
-    }
+    },
+    "behaviorDescription": "Language, shortcuts, tray, startup, and session options.",
+    "intensityDescription": "Strength of the accent color across the interface.",
+    "customBgDescription": "Use your own image as the app background.",
+    "editorDescription": "How tabs and the editor are displayed.",
+    "floatingNotesBehaviorDescription": "How floating notes reopen and stay on screen.",
+    "lockKeysAutoUnlockDescription": "Unlock the keys automatically after a period of inactivity.",
+    "lockToastKeysDescription": "Which lock keys show an on-screen indicator.",
+    "lockToastDescription": "Where and how the lock key indicator appears.",
+    "lockKeysSoundDescription": "Sound played when a lock key changes."
   },
   "maintenance": {
     "title": "Backup & Data"
