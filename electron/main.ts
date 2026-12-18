@@ -1925,6 +1925,7 @@ function buildTrayMenuState() {
         ? trayText.main.changePassword
         : trayText.main.setPassword,
       pinLabel: trayText.main.keepVisibleInTray,
+      shortcutsLabel: trayText.shortcuts.title,
       docsLabel: trayText.main.onlineDocumentation,
       faqLabel: trayText.main.faq,
       changelogLabel: trayText.main.changelog,
@@ -2318,6 +2319,10 @@ ipcMain.on('tray-menu-action', (_event, action) => {
     case 'help-pin':
       restoreWindow();
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-tray-pin');
+      break;
+    case 'help-shortcuts':
+      restoreWindow();
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-shortcuts');
       break;
     case 'help-star':
       void starRepository().catch(console.error);

@@ -82,6 +82,11 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
     ipcRenderer.on('open-tray-pin', listener);
     return () => ipcRenderer.removeListener('open-tray-pin', listener);
   },
+  onOpenShortcuts: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on('open-shortcuts', listener);
+    return () => ipcRenderer.removeListener('open-shortcuts', listener);
+  },
   onConfirmUnsavedExit: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on('confirm-unsaved-exit', listener);

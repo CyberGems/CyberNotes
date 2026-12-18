@@ -22,6 +22,7 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
   for (const lang of ['es', 'en']) {
     const state = {
       lang, head: 'CyberNotes', showLabel: 'CyberNotes', settingsLabel: 'Settings', exitLabel: 'Exit',
+      help: { shortcutsLabel: lang === 'es' ? 'Atajos de teclado' : 'Keyboard shortcuts' },
       suite: { apps: [{ name: 'CyberPaste', desc: lang === 'es' ? 'Portapapeles' : 'Clipboard', action: 'suite-cyberpaste' }] },
     };
     receiveState({ ...state, theme: 'light', themeVars: getThemeVars('light'), resetView: true });
@@ -30,6 +31,11 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
     expect(document.documentElement.style.getPropertyValue('--bg-modal')).toBe('#ffffff');
     open(lang === 'es' ? 'Ayuda' : 'Help');
     expect(document.querySelector('#flyoutHelp.is-open')).toBeTruthy();
+    const shortcutsItem = [...document.querySelectorAll('#flyoutHelp button')]
+      .find(button => button.textContent === state.help.shortcutsLabel);
+    expect(shortcutsItem, 'localized Keyboard shortcuts item').toBeTruthy();
+    shortcutsItem!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(action).toHaveBeenLastCalledWith('help-shortcuts');
 
     receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite') });
     expect(document.querySelector('#flyoutHelp.is-open')).toBeTruthy();
