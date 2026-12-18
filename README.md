@@ -224,6 +224,19 @@ See [How Do You Use CyberNotes?](https://github.com/CyberGems/CyberNotes/wiki/Ho
 
 ## 🛠️ Tech Stack & Architecture
 
+
+### System Requirements
+
+| Requirement | Minimum |
+|---|---|
+| **Operating system** | Windows 10 (64-bit) or later |
+| **Architecture** | x64 |
+| **Processor** | Dual-core 2 GHz or equivalent |
+| **Memory** | 4 GB |
+| **Disk space** | ~200 MB |
+| **Runtime** | None (Electron bundles all dependencies) |
+| **Privileges** | Standard user |
+
 - **Platform:** Windows 10 / 11
 - **Framework:** Electron 42 + React 19 + TypeScript
 - **Editor:** TipTap (ProseMirror)
