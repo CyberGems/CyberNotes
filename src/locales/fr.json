@@ -406,7 +406,8 @@
     "overtypeOnHint": "Refrappe activée (cliquer pour changer)",
     "insertOnHint": "Insertion (cliquer pour changer)",
     "charactersCount": "{chars} caractères",
-    "textFieldActions": "Actions du champ de texte"
+    "textFieldActions": "Actions du champ de texte",
+    "spellCheckerDescription": "Gérez les mots ajoutés à votre dictionnaire personnel."
   },
   "settings": {
     "accent": "Couleur d’accent",
@@ -807,7 +808,16 @@
       "listsAndAlignment": "Listes et alignement",
       "blocks": "Blocs",
       "insert": "Insérer"
-    }
+    },
+    "behaviorDescription": "Langue, raccourcis, barre d’état, démarrage et options de session.",
+    "intensityDescription": "Intensité de la couleur d’accent dans l’interface.",
+    "customBgDescription": "Utilisez votre propre image comme arrière-plan de l’application.",
+    "editorDescription": "Comment les onglets et l’éditeur sont affichés.",
+    "floatingNotesBehaviorDescription": "Comment les notes flottantes se rouvrent et restent à l’écran.",
+    "lockKeysAutoUnlockDescription": "Déverrouille les touches automatiquement après une période d’inactivité.",
+    "lockToastKeysDescription": "Quelles touches de verrouillage affichent un indicateur à l’écran.",
+    "lockToastDescription": "Où et comment l’indicateur des touches de verrouillage apparaît.",
+    "lockKeysSoundDescription": "Son joué lorsqu’une touche de verrouillage change."
   },
   "maintenance": {
     "title": "Sauvegarde et données"

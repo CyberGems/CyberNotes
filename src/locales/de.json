@@ -406,7 +406,8 @@
     "overtypeOnHint": "Überschreiben an (zum Ändern klicken)",
     "insertOnHint": "Einfügen (zum Ändern klicken)",
     "charactersCount": "{chars} Zeichen",
-    "textFieldActions": "Aktionen im Textfeld"
+    "textFieldActions": "Aktionen im Textfeld",
+    "spellCheckerDescription": "Verwalte die Wörter in deinem persönlichen Wörterbuch."
   },
   "settings": {
     "accent": "Akzentfarbe",
@@ -807,7 +808,16 @@
       "listsAndAlignment": "Listen und Ausrichtung",
       "blocks": "Blöcke",
       "insert": "Einfügen"
-    }
+    },
+    "behaviorDescription": "Sprache, Tastenkürzel, Tray, Autostart und Sitzungsoptionen.",
+    "intensityDescription": "Stärke der Akzentfarbe in der Oberfläche.",
+    "customBgDescription": "Verwende dein eigenes Bild als App-Hintergrund.",
+    "editorDescription": "Wie Tabs und Editor dargestellt werden.",
+    "floatingNotesBehaviorDescription": "Wie schwebende Notizen wieder geöffnet werden und auf dem Bildschirm bleiben.",
+    "lockKeysAutoUnlockDescription": "Entsperrt die Tasten nach einer Zeit der Inaktivität automatisch.",
+    "lockToastKeysDescription": "Welche Sperrtasten einen Bildschirmhinweis anzeigen.",
+    "lockToastDescription": "Wo und wie der Hinweis für Sperrtasten erscheint.",
+    "lockKeysSoundDescription": "Ton, der beim Wechsel einer Sperrtaste abgespielt wird."
   },
   "maintenance": {
     "title": "Backup & Daten"
