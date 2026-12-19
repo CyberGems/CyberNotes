@@ -2609,7 +2609,6 @@ export default function SettingsModal({
                               borderRadius: 4,
                               background: isCurrent ? 'var(--accent)' : 'rgba(255, 255, 255, 0.08)',
                               color: isCurrent ? 'var(--text-on-accent)' : 'var(--text-muted)',
-                              textTransform: 'uppercase',
                               letterSpacing: '0.04em',
                             }}>
                               {categoryLabel}

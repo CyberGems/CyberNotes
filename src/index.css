@@ -2755,7 +2755,6 @@ html.tab-dragging * {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-primary);
 }
 
@@ -2861,7 +2860,6 @@ html.tab-dragging * {
   color: var(--accent-light);
   font-size: 11px;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .settings-search-empty {
@@ -2903,7 +2901,6 @@ html.tab-dragging * {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   text-align: left;
   cursor: pointer;
   font-family: inherit;
@@ -2980,7 +2977,6 @@ html.tab-dragging * {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
-  text-transform: uppercase;
   cursor: default;
   pointer-events: none;
   user-select: none;
@@ -3015,7 +3011,6 @@ html.tab-dragging * {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 700;
   font-size: 11px;
@@ -3251,7 +3246,6 @@ html.tab-dragging * {
 .settings-card>h3 {
   font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
   margin: 0 0 12px;
