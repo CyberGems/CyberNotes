@@ -176,6 +176,43 @@ async function captureLang(lang, opts, outDir, manifest) {
         'workspace scene',
       );
       await capture(page, outDir, `workspace-${lang}-${theme}.png`, { lang, theme, view: 'workspace' }, manifest);
+
+      // Keyboard shortcuts sheet across every requested theme; the default
+      // theme shot is the wiki illustration. Verify localized copy and groups
+      // before saving pixels.
+      const shortcutsCopy = JSON.parse(
+        fs.readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'locales', `${lang}.json`), 'utf8'),
+      ).shortcuts;
+      await page.keyboard.press('Control+/');
+      const shortcutsModal = page.locator('.shortcuts-modal[role="dialog"]');
+      await shortcutsModal.waitFor({ state: 'visible', timeout: 8000 });
+      const shortcutsTitle = (await shortcutsModal.locator('h2').first().textContent())?.trim();
+      if (shortcutsTitle !== shortcutsCopy.title) {
+        throw new Error(
+          `Shortcuts sheet title failed for ${lang}: expected "${shortcutsCopy.title}", got "${shortcutsTitle}"`,
+        );
+      }
+      const searchPlaceholder = await shortcutsModal
+        .locator('.shortcuts-search input')
+        .getAttribute('placeholder');
+      if (searchPlaceholder !== shortcutsCopy.searchPlaceholder) {
+        throw new Error(
+          `Shortcuts search placeholder failed for ${lang}: expected "${shortcutsCopy.searchPlaceholder}", got "${searchPlaceholder}"`,
+        );
+      }
+      const shortcutGroups = await shortcutsModal.locator('.shortcuts-group').count();
+      if (shortcutGroups < 6) {
+        throw new Error(`Shortcuts sheet shows only ${shortcutGroups} groups for ${lang} (${theme})`);
+      }
+      await capture(
+        page,
+        outDir,
+        `shortcuts-modal-${lang}-${theme}.png`,
+        { lang, theme, view: 'shortcuts-modal' },
+        manifest,
+      );
+      await page.keyboard.press('Escape');
+      await shortcutsModal.waitFor({ state: 'hidden', timeout: 5000 });
     }
   } finally {
     if (app) await app.close();
