@@ -418,7 +418,7 @@ describe('settings search', () => {
     expect(content().querySelector('[role="status"]')?.textContent).toBe('No se encontraron ajustes.');
     await act(async () => { input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
     expect(input().value).toBe('');
-    expect(content().textContent).toContain('Preferencias');
+    expect(content().textContent).toContain('Idioma de la interfaz');
     expect(props.onClose).not.toHaveBeenCalled();
     await act(async () => { input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(props.onClose).toHaveBeenCalledOnce();

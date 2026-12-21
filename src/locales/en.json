@@ -810,6 +810,10 @@
       "insert": "Insert"
     },
     "behaviorDescription": "Language, shortcuts, tray, startup, and session options.",
+    "groupLanguageName": "Language and name",
+    "groupWindowTrayStartup": "Window, tray and startup",
+    "groupUpdatesShortcuts": "Updates and shortcuts",
+    "groupSessionEditing": "Session and editing",
     "intensityDescription": "Strength of the accent color across the interface.",
     "customBgDescription": "Use your own image as the app background.",
     "editorDescription": "How tabs and the editor are displayed.",

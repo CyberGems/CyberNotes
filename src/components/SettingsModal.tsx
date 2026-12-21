@@ -1815,7 +1815,7 @@ export default function SettingsModal({
             <SettingsSearchGroup label={getTabLabel('general')}>
             <div className="settings-card settings-general-card">
                 <SettingsHeading icon={<SlidersHorizontal />}>
-                  {TRANSLATIONS[language].settings.behavior}
+                  {TRANSLATIONS[language].settings.groupLanguageName}
                 </SettingsHeading>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {/* Language Selector Dropdown */}
@@ -1824,9 +1824,6 @@ export default function SettingsModal({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     gap: 12
                   }}>
                     <SettingsOptionCopy icon={<Languages />}>
@@ -1855,9 +1852,6 @@ export default function SettingsModal({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     gap: 16,
                   }}>
                     <SettingsOptionCopy icon={<Type />}>
@@ -1893,14 +1887,18 @@ export default function SettingsModal({
                     </div>
                   </div>
 
+                  </div>
+                </div>
+            <div className="settings-card settings-general-card">
+                <SettingsHeading icon={<Archive />}>
+                  {TRANSLATIONS[language].settings.groupWindowTrayStartup}
+                </SettingsHeading>
+                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <label style={{ 
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     cursor: 'pointer'
                   }} onClick={() => handleToggleTray(!closeToTray)}>
                     <SettingsOptionCopy icon={<Archive />}>
@@ -1915,9 +1913,6 @@ export default function SettingsModal({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     cursor: 'pointer'
                   }} onClick={() => handleToggleMinimizeToTray(!minimizeToTray)}>
                     <SettingsOptionCopy icon={<Minus />}>
@@ -1932,9 +1927,6 @@ export default function SettingsModal({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     cursor: 'pointer'
                   }} onClick={() => handleToggleSuitePromo(!showSuitePromo)}>
                     <SettingsOptionCopy icon={<Sparkles />}>
@@ -1954,9 +1946,6 @@ export default function SettingsModal({
                         fontSize: 12,
                         gap: 8,
                         justifyContent: 'flex-start',
-                        border: '1px solid var(--border)',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'var(--bg-surface)',
                       }}
                     >
                       <Pin size={14} style={{ color: 'var(--accent)' }} />
@@ -1969,9 +1958,6 @@ export default function SettingsModal({
                     alignItems: 'center', 
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     cursor: 'pointer'
                   }} onClick={() => handleToggleAutoStart(!autoStart)}>
                     <SettingsOptionCopy icon={<Power />}>
@@ -1981,11 +1967,16 @@ export default function SettingsModal({
                     <div className={`custom-switch ${autoStart ? 'active' : ''}`} />
                   </label>
 
+                  </div>
+                </div>
+            <div className="settings-card settings-general-card">
+                <SettingsHeading icon={<Download />}>
+                  {TRANSLATIONS[language].settings.groupUpdatesShortcuts}
+                </SettingsHeading>
+                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     gap: 16, padding: '12px 16px',
-                    background: 'var(--bg-surface)', borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<Download />}>
                       <span id="notes-update-notifications-title" className="settings-row-name">{updateCopy.autoUpdates}</span>
@@ -2009,9 +2000,6 @@ export default function SettingsModal({
                     justifyContent: 'space-between',
                     gap: 16,
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<ShieldCheck />}>
                       <span className="settings-row-name">
@@ -2034,7 +2022,6 @@ export default function SettingsModal({
                         border: restoreNoticesFeedback
                           ? '1px solid color-mix(in srgb, var(--success) 55%, transparent)'
                           : '1px solid var(--border)',
-                        borderRadius: 'var(--radius-md)',
                         background: restoreNoticesFeedback
                           ? 'color-mix(in srgb, var(--success) 14%, transparent)'
                           : 'var(--bg-surface)',
@@ -2057,9 +2044,6 @@ export default function SettingsModal({
                     justifyContent: 'space-between',
                     gap: 16,
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<Keyboard />}>
                       <span className="settings-row-name">
@@ -2117,14 +2101,18 @@ export default function SettingsModal({
                     </div>
                   </div>
 
+                  </div>
+                </div>
+            <div className="settings-card settings-general-card">
+                <SettingsHeading icon={<Rows3 />}>
+                  {TRANSLATIONS[language].settings.groupSessionEditing}
+                </SettingsHeading>
+                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <label style={{ 
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     cursor: 'pointer'
                   }} onClick={() => onRememberLastNoteChange(!rememberLastNote)}>
                     <SettingsOptionCopy icon={<Rows3 />}>
@@ -2139,9 +2127,6 @@ export default function SettingsModal({
                     alignItems: 'center', 
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
                     cursor: 'pointer'
                   }} onClick={() => onAutosaveEnabledChange(!autosaveEnabled)}>
                     <SettingsOptionCopy icon={<Save />}>

@@ -810,6 +810,10 @@
       "insert": "Inserisci"
     },
     "behaviorDescription": "Lingua, scorciatoie, barra delle applicazioni, avvio e opzioni di sessione.",
+    "groupLanguageName": "Lingua e nome",
+    "groupWindowTrayStartup": "Finestra, area di notifica e avvio",
+    "groupUpdatesShortcuts": "Aggiornamenti e scorciatoie",
+    "groupSessionEditing": "Sessione e modifica",
     "intensityDescription": "Intensità del colore d’accento nell’interfaccia.",
     "customBgDescription": "Usa una tua immagine come sfondo dell’app.",
     "editorDescription": "Come vengono visualizzati le schede e l’editor.",

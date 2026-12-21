@@ -810,6 +810,10 @@
       "insert": "Insérer"
     },
     "behaviorDescription": "Langue, raccourcis, barre d’état, démarrage et options de session.",
+    "groupLanguageName": "Langue et nom",
+    "groupWindowTrayStartup": "Fenêtre, zone de notification et démarrage",
+    "groupUpdatesShortcuts": "Mises à jour et raccourcis",
+    "groupSessionEditing": "Session et édition",
     "intensityDescription": "Intensité de la couleur d’accent dans l’interface.",
     "customBgDescription": "Utilisez votre propre image comme arrière-plan de l’application.",
     "editorDescription": "Comment les onglets et l’éditeur sont affichés.",
