@@ -442,7 +442,6 @@
     "intensitySoft": "Soft",
     "customBg": "Custom Background",
     "opacityOverlay": "Overlay Opacity",
-    "behavior": "Preferences",
     "startWithWindows": "Start with Windows (minimized)",
     "autosave": "Autosave",
     "capsLockSound": "Sound effect",
@@ -809,7 +808,6 @@
       "blocks": "Blocks",
       "insert": "Insert"
     },
-    "behaviorDescription": "Language, shortcuts, tray, startup, and session options.",
     "groupLanguageName": "Language and name",
     "groupWindowTrayStartup": "Window, tray and startup",
     "groupUpdatesShortcuts": "Updates and shortcuts",

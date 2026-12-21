@@ -442,7 +442,6 @@
     "intensitySoft": "Douce",
     "customBg": "Fond personnalisé",
     "opacityOverlay": "Opacité de la superposition",
-    "behavior": "Préférences",
     "startWithWindows": "Démarrer avec Windows (réduit)",
     "autosave": "Enregistrement automatique",
     "capsLockSound": "Effet sonore",
@@ -809,7 +808,6 @@
       "blocks": "Blocs",
       "insert": "Insérer"
     },
-    "behaviorDescription": "Langue, raccourcis, barre d’état, démarrage et options de session.",
     "groupLanguageName": "Langue et nom",
     "groupWindowTrayStartup": "Fenêtre, zone de notification et démarrage",
     "groupUpdatesShortcuts": "Mises à jour et raccourcis",
