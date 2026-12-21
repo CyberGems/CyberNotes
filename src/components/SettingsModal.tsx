@@ -250,11 +250,11 @@ function UsageTiles({ stats, language }: { stats: UsageStats; language: Language
               <span style={{ fontSize: 19, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
                 {tile.value}
               </span>
-              <span style={{ fontSize: 10, color: 'var(--text-muted)', textAlign: 'center' }}>
+              <span className="settings-micro" style={{ textAlign: 'center' }}>
                 {tile.label}
               </span>
               {tile.sub && (
-                <span style={{ fontSize: 9.5, color: 'var(--text-muted)', opacity: 0.8 }}>
+                <span className="settings-micro" style={{ opacity: 0.8 }}>
                   {tile.sub}
                 </span>
               )}
@@ -262,7 +262,7 @@ function UsageTiles({ stats, language }: { stats: UsageStats; language: Language
           </Tooltip>
         ))}
       </div>
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
+      <div className="settings-note" style={{ textAlign: 'center' }}>
         {TRANSLATIONS[language].settings.inUseSince} {firstOpenText}
         {' · '}
         {fill(TRANSLATIONS[language].settings.value1ActiveDaysValue2Opens, { value1: fmt(stats.activeDays), value2: fmt(stats.totalOpens) })}
@@ -351,7 +351,7 @@ function DictionaryWordsManager({ language }: { language: Language }) {
             aria-label={TRANSLATIONS[language].settings.searchWords2}
             style={{ flex: 1, fontSize: 12, background: 'var(--bg-app)' }}
           />
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+          <span className="settings-note" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             {fill(TRANSLATIONS[language].settings.countWords, { count: count })}
           </span>
         </div>
@@ -598,14 +598,14 @@ function AccessLogCard({ language }: { language: Language }) {
             <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {labelOf(entry.event, entry.detail)}
             </span>
-            <span style={{ fontSize: 10.5, color: 'var(--text-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            <span className="settings-micro" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
               {formatWhen(entry.created_at)}
             </span>
           </div>
         ))}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <span style={{ flex: 1, fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+        <span className="settings-note" style={{ flex: 1, fontVariantNumeric: 'tabular-nums' }}>
           {fill(TRANSLATIONS[language].settings.countEvents, { count: count })}
         </span>
         <Tooltip label={TRANSLATIONS[language].settings.reload} placement="top">
@@ -2068,7 +2068,7 @@ export default function SettingsModal({
                       <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.globalWindowShortcut}
                       </span>
-                      <span style={{ fontSize: 11, color: hotkeyError ? 'var(--danger)' : 'var(--text-muted)' }}>
+                      <span className="settings-note">
                         {hotkeyError ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideCyberNotesClickTo)}
                       </span>
                     </SettingsOptionCopy>
@@ -2267,7 +2267,7 @@ export default function SettingsModal({
                   <span>{TRANSLATIONS[language].settings.vibrant}</span>
                 </div>
                 {!isColorfulTheme(currentTheme) && (
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, fontStyle: 'italic' }}>
+                  <div className="settings-note" style={{ marginTop: 8, fontStyle: 'italic' }}>
                     {fill(TRANSLATIONS[language].settings.notApplicableFor, {
                       theme: (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[currentTheme],
                     })}
@@ -2613,7 +2613,7 @@ export default function SettingsModal({
                             }}>
                               {categoryLabel}
                             </span>
-                            <span style={{ flexShrink: 0, fontSize: 11, color: isCurrent ? 'var(--accent-light)' : 'var(--text-muted)' }}>
+                            <span className="settings-note" style={{ flexShrink: 0 }}>
                               {isCurrent ? (TRANSLATIONS[language].settings.active2) : (TRANSLATIONS[language].settings.select)}
                             </span>
                           </button>
@@ -2634,7 +2634,7 @@ export default function SettingsModal({
                       }}>
                         {activeFont.sample}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4, marginTop: 6 }}>
+                      <div className="settings-note" style={{ lineHeight: 1.4, marginTop: 6 }}>
                         {(TRANSLATIONS[language].settings.fontDescriptions as Record<string,string>)[activeFont.id] || ''}
                       </div>
                     </div>
@@ -2709,7 +2709,7 @@ export default function SettingsModal({
                         <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.globalFloatingNotesShortcut}
                         </span>
-                        <span style={{ fontSize: 11, color: stickyHotkeyError ? 'var(--danger)' : 'var(--text-muted)' }}>
+                        <span className="settings-note">
                           {stickyHotkeyError ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideAllActiveFloating)}
                         </span>
                       </SettingsOptionCopy>
@@ -3515,7 +3515,7 @@ export default function SettingsModal({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {!hasPassword && (
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+                  <p className="settings-copy" style={{ lineHeight: 1.5, margin: 0 }}>
                     {TRANSLATIONS[language].settings.setAPasswordOrPINAboveFirstTo}
                   </p>
                 )}
@@ -3616,7 +3616,7 @@ export default function SettingsModal({
                       shellStyle={{ flex: 1 }}
                     />
                   </div>
-                  <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: 0 }}>
+                  <p className="settings-note" style={{ margin: 0 }}>
                     {TRANSLATIONS[language].settings.theApplicationWillLockAutomaticallyIfNoMouse}
                   </p>
                 </div>
@@ -3712,7 +3712,7 @@ export default function SettingsModal({
               )}
 
               {!usageStatsOn && (
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
+                <p className="settings-note" style={{ lineHeight: 1.5, margin: 0 }}>
                   {TRANSLATIONS[language].settings.disabledNothingIsRecordedAndSavedHistoryWas}
                 </p>
               )}
@@ -3972,7 +3972,7 @@ export default function SettingsModal({
                           {TRANSLATIONS[language].settings.backupsFolder}
                         </span>
                         <span
-                          style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}
+                          className="settings-note" style={{ lineHeight: 1.5 }}
                         >
                           {backupFolder
                             ? backupFolder
@@ -4278,10 +4278,7 @@ export default function SettingsModal({
                           </span>
                         )}
                       </span>
-                      <span style={{
-                        fontSize: 11, color: 'var(--text-muted)',
-                        overflowWrap: 'anywhere', lineHeight: 1.5,
-                      }}>
+                      <span className="settings-note" style={{ overflowWrap: 'anywhere', lineHeight: 1.5 }}>
                         {entry.file} · {formatBackupSize(entry.size)}
                       </span>
                     </span>
