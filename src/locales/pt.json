@@ -810,6 +810,10 @@
       "insert": "Inserir"
     },
     "behaviorDescription": "Idioma, atalhos, bandeja, inicialização e opções de sessão.",
+    "groupLanguageName": "Idioma e nome",
+    "groupWindowTrayStartup": "Janela, bandeja e inicialização",
+    "groupUpdatesShortcuts": "Atualizações e atalhos",
+    "groupSessionEditing": "Sessão e edição",
     "intensityDescription": "Intensidade da cor de destaque na interface.",
     "customBgDescription": "Use sua própria imagem como plano de fundo do app.",
     "editorDescription": "Como as abas e o editor são exibidos.",

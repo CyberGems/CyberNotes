@@ -810,6 +810,10 @@
       "insert": "Einfügen"
     },
     "behaviorDescription": "Sprache, Tastenkürzel, Tray, Autostart und Sitzungsoptionen.",
+    "groupLanguageName": "Sprache und Name",
+    "groupWindowTrayStartup": "Fenster, Infobereich und Autostart",
+    "groupUpdatesShortcuts": "Updates und Tastenkürzel",
+    "groupSessionEditing": "Sitzung und Bearbeitung",
     "intensityDescription": "Stärke der Akzentfarbe in der Oberfläche.",
     "customBgDescription": "Verwende dein eigenes Bild als App-Hintergrund.",
     "editorDescription": "Wie Tabs und Editor dargestellt werden.",
