@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS } from '../../shared/toast';
 import SettingsModal from './SettingsModal';
+import { getThemeVars } from '../themes';
 import Tooltip from './Tooltip';
 
 const audio = vi.hoisted(() => ({ playSynthSound: vi.fn() }));
@@ -132,7 +133,7 @@ describe('settings search', () => {
     }
   });
 
-  it.each(['es', 'en'] as const)('provides theme descriptions, previews and keyboard selection (%s)', async language => {
+  it.each(['es', 'en'] as const)('provides mini-window previews with the live accent and keyboard selection (%s)', async language => {
     props.language = language; props.initialTab = 'appearance'; props.onThemeChange = vi.fn();
     await render();
     const group = container.querySelector('[role="radiogroup"]')!;
@@ -141,10 +142,24 @@ describe('settings search', () => {
     expect(cards).toHaveLength(3);
     expect(cards.map(card => card.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
     expect(cards.map(card => card.tabIndex)).toEqual([0, -1, -1]);
-    expect(cards.every(card => card.querySelectorAll('.settings-theme-preview i').length === 3)).toBe(true);
-    expect(cards[1].querySelector('.settings-theme-desc')?.textContent).toBe(language === 'es' ? 'Escala de grises sobria con tu color de acento.' : 'Refined grayscale surfaces with your accent.');
     for (const card of cards) {
-      expect(document.getElementById(card.getAttribute('aria-describedby')!)?.textContent).toBeTruthy();
+      expect(card.querySelectorAll('.theme-preview-rail .theme-preview-pip')).toHaveLength(3);
+      expect(card.querySelectorAll('.theme-preview-body .theme-preview-line')).toHaveLength(3);
+      expect(card.querySelectorAll('.theme-preview-body .theme-preview-chip')).toHaveLength(1);
+      expect(card.querySelector('.settings-theme-desc')).toBeNull();
+      expect(card.hasAttribute('aria-describedby')).toBe(false);
+    }
+    const previewVar = (themeIndex: number, name: string) =>
+      cards[themeIndex].querySelector<HTMLElement>('.settings-theme-preview')!.style.getPropertyValue(name);
+    const cyanPalette = getThemeVars('cyber-dark', props.colorIntensity, 'cyan');
+    expect(previewVar(0, '--preview-bg')).toBe(cyanPalette['--bg-app']);
+    expect(previewVar(0, '--preview-sidebar')).toBe(cyanPalette['--bg-sidebar']);
+    expect(previewVar(0, '--preview-accent')).toBe(cyanPalette['--accent']);
+    props.accent = 'green'; await render();
+    const greenPalette = getThemeVars('cyber-dark', props.colorIntensity, 'green');
+    expect(previewVar(0, '--preview-accent')).toBe(greenPalette['--accent']);
+    expect(previewVar(0, '--preview-accent')).not.toBe(cyanPalette['--accent']);
+    for (const card of cards) {
       await act(async () => card.click());
     }
     expect(vi.mocked(props.onThemeChange).mock.calls.map(call => call[0])).toEqual(['cyber-dark', 'graphite', 'light']);
@@ -156,7 +171,7 @@ describe('settings search', () => {
     props.currentTheme = 'graphite'; await render();
     expect(cards.map(card => card.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
     expect(cards.map(card => card.tabIndex)).toEqual([-1, 0, -1]);
-    await search(language === 'es' ? 'escala de grises' : 'refined grayscale');
+    await search(language === 'es' ? 'Gris' : 'Gray');
     expect(container.querySelectorAll('[role="radio"]')).toHaveLength(3);
     expect(setSetting).not.toHaveBeenCalled();
   });

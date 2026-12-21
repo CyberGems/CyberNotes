@@ -766,11 +766,6 @@
       "graphite": "Grau",
       "light": "Hell"
     },
-    "themeDescriptions": {
-      "cyber-dark": "Dunkle Oberfläche mit Farbakzent.",
-      "graphite": "Feine Graustufen-Oberflächen mit deinem Akzent.",
-      "light": "Helle Oberfläche mit Farbakzent."
-    },
     "fontNames": {
       "arial": "Arial (Vertraut)",
       "montserrat": "Montserrat (Geometrisch)",

@@ -766,11 +766,6 @@
       "graphite": "Cinza",
       "light": "Claro"
     },
-    "themeDescriptions": {
-      "cyber-dark": "Interface escura com um realce de cor.",
-      "graphite": "Escala de cinza refinada com a sua cor de destaque.",
-      "light": "Interface clara com um realce de cor."
-    },
     "fontNames": {
       "arial": "Arial (Familiar)",
       "montserrat": "Montserrat (Geométrica)",
