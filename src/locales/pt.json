@@ -410,19 +410,20 @@
     "spellCheckerDescription": "Gerencie as palavras adicionadas ao seu dicionário pessoal."
   },
   "settings": {
-    "accent": "Cor de destaque",
-    "accentDescription": "Escolha uma cor de destaque para a interface. Aplica-se a todos os temas.",
+    "themeSection": "Tema da interface",
+    "themeSectionDescription": "Alterne entre CyberNotes, Cinza e Claro",
+    "accent": "Cor de destaque do tema",
+    "accentDescription": "Escolha a cor principal que define o tom geral",
     "accentNames": {
-      "default": "Ciano",
-      "indigo": "Índigo",
-      "pink": "Rosa",
-      "green": "Verde",
-      "orange": "Laranja",
-      "violet": "Violeta",
+      "cyan": "Ciano",
       "blue": "Azul",
+      "violet": "Violeta",
+      "pink": "Fúcsia",
+      "rose": "Rosa",
       "red": "Vermelho",
-      "mint": "Menta",
+      "coral": "Coral",
       "amber": "Âmbar",
+      "green": "Verde",
       "silver": "Prata"
     },
     "tabs": {

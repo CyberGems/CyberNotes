@@ -99,19 +99,19 @@ describe('settings search', () => {
   });
 
   it('selects accents including Cyan first and Silver last, staying enabled in Gray', async () => {
-    props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'mint';
+    props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'green';
     await render();
     const choices = [...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')];
-    expect(choices).toHaveLength(11);
-    expect(choices[0].textContent).toContain('Cian');
+    expect(choices).toHaveLength(10);
+    expect(choices[0].getAttribute('aria-label')).toBe('Cian');
     expect(choices[8].getAttribute('aria-pressed')).toBe('true');
-    expect(choices[10].textContent).toContain('Plata');
+    expect(choices[9].getAttribute('aria-label')).toBe('Plata');
     await act(async () => choices[1].click());
-    expect(props.onAccentChange).toHaveBeenCalledWith('indigo');
-    expect(choices[9].textContent).toContain('Ámbar');
-    await act(async () => choices[9].click());
+    expect(props.onAccentChange).toHaveBeenCalledWith('blue');
+    expect(choices[7].getAttribute('aria-label')).toBe('Ámbar');
+    await act(async () => choices[7].click());
     expect(props.onAccentChange).toHaveBeenLastCalledWith('amber');
-    await act(async () => choices[10].click());
+    await act(async () => choices[9].click());
     expect(props.onAccentChange).toHaveBeenLastCalledWith('silver');
     props.currentTheme = 'light'; await render();
     expect([...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')].every(button => !button.disabled)).toBe(true);

@@ -7,7 +7,7 @@ import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalAc
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
-export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'default', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
+export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'cyan', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [name, setName] = useState('');
