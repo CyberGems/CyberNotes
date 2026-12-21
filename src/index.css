@@ -3115,8 +3115,8 @@ html.tab-dragging * {
 
 .settings-tab-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: calc(15px * var(--ui-scale));
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -3125,6 +3125,26 @@ html.tab-dragging * {
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-muted);
+}
+
+/* Text levels inside Settings. Keep the order:
+   page > section > row name > card copy > row help. */
+.settings-row-name {
+  font-size: calc(13px * var(--ui-scale));
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.settings-row-help {
+  font-size: calc(11.5px * var(--ui-scale));
+  color: var(--text-muted);
+}
+
+.settings-card-desc {
+  font-size: calc(12px * var(--ui-scale));
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: -4px 0 12px;
 }
 
 .settings-card {
@@ -3257,6 +3277,11 @@ html.tab-dragging * {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: calc(12px * var(--ui-scale));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
 .settings-icon {
