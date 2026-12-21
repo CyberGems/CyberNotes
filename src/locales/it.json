@@ -442,7 +442,6 @@
     "intensitySoft": "Tenue",
     "customBg": "Sfondo personalizzato",
     "opacityOverlay": "Opacità overlay",
-    "behavior": "Preferenze",
     "startWithWindows": "Avvia con Windows (ridotta)",
     "autosave": "Salvataggio automatico",
     "capsLockSound": "Effetto sonoro",
@@ -809,7 +808,6 @@
       "blocks": "Blocchi",
       "insert": "Inserisci"
     },
-    "behaviorDescription": "Lingua, scorciatoie, barra delle applicazioni, avvio e opzioni di sessione.",
     "groupLanguageName": "Lingua e nome",
     "groupWindowTrayStartup": "Finestra, area di notifica e avvio",
     "groupUpdatesShortcuts": "Aggiornamenti e scorciatoie",

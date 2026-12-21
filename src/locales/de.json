@@ -442,7 +442,6 @@
     "intensitySoft": "Sanft",
     "customBg": "Eigener Hintergrund",
     "opacityOverlay": "Deckkraft der Überlagerung",
-    "behavior": "Voreinstellungen",
     "startWithWindows": "Mit Windows starten (minimiert)",
     "autosave": "Automatisch speichern",
     "capsLockSound": "Soundeffekt",
@@ -809,7 +808,6 @@
       "blocks": "Blöcke",
       "insert": "Einfügen"
     },
-    "behaviorDescription": "Sprache, Tastenkürzel, Tray, Autostart und Sitzungsoptionen.",
     "groupLanguageName": "Sprache und Name",
     "groupWindowTrayStartup": "Fenster, Infobereich und Autostart",
     "groupUpdatesShortcuts": "Updates und Tastenkürzel",

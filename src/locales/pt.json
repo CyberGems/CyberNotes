@@ -442,7 +442,6 @@
     "intensitySoft": "Suave",
     "customBg": "Fundo personalizado",
     "opacityOverlay": "Opacidade da sobreposição",
-    "behavior": "Preferências",
     "startWithWindows": "Iniciar com o Windows (minimizado)",
     "autosave": "Salvamento automático",
     "capsLockSound": "Efeito sonoro",
@@ -809,7 +808,6 @@
       "blocks": "Blocos",
       "insert": "Inserir"
     },
-    "behaviorDescription": "Idioma, atalhos, bandeja, inicialização e opções de sessão.",
     "groupLanguageName": "Idioma e nome",
     "groupWindowTrayStartup": "Janela, bandeja e inicialização",
     "groupUpdatesShortcuts": "Atualizações e atalhos",
