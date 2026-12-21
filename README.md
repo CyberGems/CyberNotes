@@ -121,6 +121,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Character & Emoji Pickers**: Search categorized Unicode symbols and Emoji 18.0; insert one item or collect several at once
 - **Save Feedback**: Live saved, saving, unsaved and error states with timestamps in the editor and floating notes
 - **Save Options**: Autosave as you type, manual save with draft protection, confirm on close/navigation
+- **Version History**: Local snapshots save automatically as you edit (at most one every 5 minutes, up to 50 per note), with preview and one-click restore from the toolbar or `Alt+R`
 
 ### 📁 Organization
 - **Folders**: Custom names, 20 icon options and 20 colors in the picker (a color already used by another folder is not offered)
@@ -387,6 +388,7 @@ Found a wording issue or a better translation? Open a pull request against one l
 | `Ctrl+,` | Open Settings |
 | `Ctrl+S` | Save note manually |
 | `Alt+E` | Open the emoji picker |
+| `Alt+R` | Open version history for the active note |
 | `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Export as PDF / Markdown / plain text / HTML |
 | `Shift+F3` | Cycle sentence, lowercase, uppercase, capitalize each word, and toggle case |
 | `↑` / `↓` | Navigate notes in list |
