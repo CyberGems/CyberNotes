@@ -152,15 +152,29 @@ describe('title bar recent and lock buttons', () => {
     expect(document.querySelector('[role="menu"][aria-label="Más opciones"]')).not.toBeNull();
   });
 
-  it('colors the title bar app name like the About dialog', async () => {
+  it('renders the adaptive tokenized icon and soft-tinted wordmark in the title bar', async () => {
     await act(async () => root.render(
       <TitleBar language="es" onOpenSettings={vi.fn()} />,
     ));
+    const brandingBtn = container.querySelector<HTMLElement>('.titlebar-branding-btn')!;
+    expect(brandingBtn.querySelector('img[src="icon.png"]')).toBeNull();
+    const svg = brandingBtn.querySelector('svg');
+    expect(svg).not.toBeNull();
+    const svgMarkup = svg!.outerHTML;
+    expect(svgMarkup).toContain('var(--brand-base');
+    expect(svgMarkup).toContain('var(--brand-mid');
+    expect(svgMarkup).toContain('var(--brand-line');
+
     const branding = container.querySelector<HTMLElement>('.branding-text')!;
     expect(branding.textContent).toBe('CyberNotes');
-    const accent = branding.querySelector('span')!;
-    expect(accent.textContent).toBe('Notes');
-    expect(accent.style.color).toContain('--brand-accent');
+    const prefix = branding.querySelector<HTMLElement>('.branding-prefix')!;
+    expect(prefix.textContent).toBe('Cyber');
+    expect(prefix.style.fontWeight).toBe('550');
+    expect(prefix.style.opacity).toBe('0.8');
+    const suffix = branding.querySelector<HTMLElement>('.branding-suffix')!;
+    expect(suffix.textContent).toBe('Notes');
+    expect(suffix.style.fontWeight).toBe('600');
+    expect(suffix.style.color).toContain('--brand-wordmark-suffix');
   });
 
   it('opens About with F1 outside text fields and dialogs', async () => {

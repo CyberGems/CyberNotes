@@ -3,6 +3,7 @@ import { Fragment, useState, useEffect, useRef, type CSSProperties, type ReactNo
 import { createPortal } from 'react-dom';
 import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown } from 'lucide-react';
 import Tooltip, { TooltipShortcut } from './Tooltip';
+import BrandIcon from './BrandIcon';
 import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
 import RecentNotesButton, { type RecentNotesHandle } from './RecentNotesButton';
@@ -778,16 +779,16 @@ export default function TitleBar({
             justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <img src="icon.png" style={{ width: 22, height: 22, borderRadius: 4 }} alt="" />
+            <BrandIcon size={22} />
           </div>
           <span className="branding-text" style={{
-            fontSize: 'calc(13px * var(--ui-scale))',
-            fontWeight: 600,
+            fontSize: 'calc(14px * var(--ui-scale))',
             color: 'var(--text-primary)',
-            letterSpacing: 0.3,
+            letterSpacing: '0.2px',
             transition: 'color 0.15s ease',
           }}>
-            Cyber<span style={{ color: 'var(--brand-accent, #00d4ff)' }}>Notes</span>
+            <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.8 }}>Cyber</span>
+            <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
           </span>
         </button>
       </Tooltip>
