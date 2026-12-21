@@ -410,19 +410,20 @@
     "spellCheckerDescription": "Manage the words added to your personal dictionary."
   },
   "settings": {
-    "accent": "Accent color",
-    "accentDescription": "Choose an accent color for the interface. Applies to every theme.",
+    "themeSection": "Interface Theme",
+    "themeSectionDescription": "Toggle between CyberNotes, Gray and Light Theme",
+    "accent": "Theme accent color",
+    "accentDescription": "Choose the main color that defines the overall tone",
     "accentNames": {
-      "default": "Cyan",
-      "indigo": "Indigo",
-      "pink": "Pink",
-      "green": "Green",
-      "orange": "Orange",
-      "violet": "Violet",
+      "cyan": "Cyan",
       "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink",
+      "rose": "Rose",
       "red": "Red",
-      "mint": "Mint",
+      "coral": "Coral",
       "amber": "Amber",
+      "green": "Green",
       "silver": "Silver"
     },
     "tabs": {

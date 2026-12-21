@@ -410,19 +410,20 @@
     "spellCheckerDescription": "Verwalte die Wörter in deinem persönlichen Wörterbuch."
   },
   "settings": {
-    "accent": "Akzentfarbe",
-    "accentDescription": "Wähle eine Akzentfarbe für die Oberfläche. Gilt für alle Designs.",
+    "themeSection": "Oberflächenthema",
+    "themeSectionDescription": "Wechselt zwischen CyberNotes, Grau und Hell",
+    "accent": "Akzentfarbe des Themes",
+    "accentDescription": "Wähle die Hauptfarbe, die den Gesamtton bestimmt",
     "accentNames": {
-      "default": "Cyan",
-      "indigo": "Indigo",
-      "pink": "Rosa",
-      "green": "Grün",
-      "orange": "Orange",
-      "violet": "Violett",
+      "cyan": "Cyan",
       "blue": "Blau",
+      "violet": "Violett",
+      "pink": "Pink",
+      "rose": "Rosé",
       "red": "Rot",
-      "mint": "Mint",
+      "coral": "Koralle",
       "amber": "Bernstein",
+      "green": "Grün",
       "silver": "Silber"
     },
     "tabs": {

@@ -638,7 +638,7 @@ function AccessLogCard({ language }: { language: Language }) {
 
 export default function SettingsModal({
   language, displayName, onDisplayNameChange, onLanguageChange,
-  accent = 'default', onAccentChange, currentTheme, onThemeChange, colorIntensity, onIntensityChange,
+  accent = 'cyan', onAccentChange, currentTheme, onThemeChange, colorIntensity, onIntensityChange,
   bgImage, onBgImageChange, glassBlur, onBlurChange, bgOpacity, onOpacityChange,
   autoLockMinutes, onAutoLockChange,
   rememberLastNote, onRememberLastNoteChange,
@@ -2167,7 +2167,8 @@ export default function SettingsModal({
           {(searching || tab === 'appearance') && (
             <SettingsSearchGroup label={getTabLabel('appearance')}>
             <div className="settings-card settings-theme-card">
-                <h3 className="settings-theme-heading">{TRANSLATIONS[language].onboarding.theme}</h3>
+                <h3 className="settings-theme-heading">{TRANSLATIONS[language].settings.themeSection}</h3>
+                <p className="settings-accent-description">{TRANSLATIONS[language].settings.themeSectionDescription}</p>
                 <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
                   {THEMES.map((theme) => {
                     const isCurrent = currentTheme === theme.id;
@@ -2190,7 +2191,7 @@ export default function SettingsModal({
                           event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
                         }}>
                         <span className="settings-theme-preview" aria-hidden="true"
-                          style={{ background: palette['--bg-app'], borderColor: palette['--border'], color: palette['--accent'] }}>
+                          style={{ background: palette['--bg-app'], borderColor: palette['--border'], color: (ACCENTS.find(item => item.id === accent) ?? ACCENTS[0]).color }}>
                           <i style={{ background: theme.vars['--bg-surface'] }} />
                           <i style={theme.id === 'light' ? { background: '#bac3d2' } : undefined} />
                           <i />
@@ -2201,23 +2202,25 @@ export default function SettingsModal({
                     );
                   })}
                 </div>
-            </div>
 
-            <div className="settings-card">
-              <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
-              <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
-              <div className="settings-accent-options" role="group" aria-label={TRANSLATIONS[language].settings.accent}>
-                {ACCENTS.map(option => (
-                  <button type="button" key={option.id} className="settings-accent-option"
-                    aria-pressed={accent === option.id}
-                    onClick={() => onAccentChange?.(option.id)}>
-                    <span className="settings-accent-swatch" style={{ background: option.color }} aria-hidden="true">
-                      {accent === option.id && <Check size={14} />}
-                    </span>
-                    <span>{TRANSLATIONS[language].settings.accentNames[option.id]}</span>
-                  </button>
-                ))}
-              </div>
+                <div className="settings-appearance-divider" />
+
+                <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
+                <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
+                <div className="settings-accent-options" role="group" aria-label={TRANSLATIONS[language].settings.accent}>
+                  {ACCENTS.map(option => (
+                    <Tooltip key={option.id} placement="top" label={TRANSLATIONS[language].settings.accentNames[option.id]}>
+                      <button type="button" className="settings-accent-option"
+                        aria-pressed={accent === option.id}
+                        aria-label={TRANSLATIONS[language].settings.accentNames[option.id]}
+                        onClick={() => onAccentChange?.(option.id)}>
+                        <span className="settings-accent-swatch" style={{ background: option.color }} aria-hidden="true">
+                          {accent === option.id && <Check size={14} />}
+                        </span>
+                      </button>
+                    </Tooltip>
+                  ))}
+                </div>
             </div>
 
             <div className="settings-card">

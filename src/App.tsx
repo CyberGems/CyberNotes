@@ -25,7 +25,7 @@ export default function App() {
 function AppShell() {
   const [view, setView] = useState<AppView>('loading');
   const [theme, setTheme] = useState<ThemeId>(() => normalizeThemeId(document.documentElement.dataset.theme));
-  const [accent, setAccent] = useState<AccentId>('default');
+  const [accent, setAccent] = useState<AccentId>('cyan');
   const [colorIntensity, setColorIntensity] = useState(50);
   const [language, setLanguage] = useState<Language>(() => resolveLanguage(document.documentElement.lang));
   const [bgImage, setBgImage] = useState<string | null>(null);

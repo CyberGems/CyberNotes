@@ -410,19 +410,20 @@
     "spellCheckerDescription": "Gestisci le parole aggiunte al tuo dizionario personale."
   },
   "settings": {
-    "accent": "Colore di accento",
-    "accentDescription": "Scegli un colore di accento per l’interfaccia. Si applica a tutti i temi.",
+    "themeSection": "Tema dell'interfaccia",
+    "themeSectionDescription": "Passa tra CyberNotes, Grigio e Chiaro",
+    "accent": "Colore d'accento del tema",
+    "accentDescription": "Scegli il colore principale che definisce il tono generale",
     "accentNames": {
-      "default": "Ciano",
-      "indigo": "Indaco",
-      "pink": "Rosa",
-      "green": "Verde",
-      "orange": "Arancione",
-      "violet": "Viola",
+      "cyan": "Ciano",
       "blue": "Blu",
+      "violet": "Viola",
+      "pink": "Fucsia",
+      "rose": "Rosa",
       "red": "Rosso",
-      "mint": "Menta",
+      "coral": "Corallo",
       "amber": "Ambra",
+      "green": "Verde",
       "silver": "Argento"
     },
     "tabs": {

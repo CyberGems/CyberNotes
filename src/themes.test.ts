@@ -124,19 +124,43 @@ describe('suite themes', () => {
 });
 
 describe('accent palettes', () => {
-  it('uses Cyan by default, keeps Indigo second, and offers Silver last', () => {
-    expect(ACCENTS).toHaveLength(11);
-    expect(ACCENTS[0]).toEqual({ id: 'default', color: '#00d4ff' });
-    expect(ACCENTS[1]).toEqual({ id: 'indigo', color: '#6c63e6' });
+  it('uses Cyan by default, keeps Blue second, and offers Silver last', () => {
+    expect(ACCENTS).toHaveLength(10);
+    expect(ACCENTS[0]).toEqual({ id: 'cyan', color: '#00d4ff' });
+    expect(ACCENTS[1]).toEqual({ id: 'blue', color: '#4d8dff' });
     expect(ACCENTS[ACCENTS.length - 1]).toEqual({ id: 'silver', color: '#a8a8a8' });
-    expect(normalizeAccentId('cyan')).toBe('default');
+    expect(normalizeAccentId('default')).toBe('cyan');
     expect(getThemeVars('cyber-dark')['--accent']).toBe(getThemeVars('cyber-dark', 50, 'cyan')['--accent']);
-    expect(getThemeVars('cyber-dark', 50, 'indigo')['--accent']).toBe('#6e65e6');
+    // The ids that left the set resolve to their successor instead of falling back.
+    expect(normalizeAccentId('indigo')).toBe('violet');
+    expect(normalizeAccentId('orange')).toBe('amber');
+    expect(normalizeAccentId('mint')).toBe('green');
   });
   it('falls back safely for missing or invalid saved accents', () => {
     for (const value of [null, undefined, '', '#ff0000', 'unknown']) {
-      expect(normalizeAccentId(value)).toBe('default');
+      expect(normalizeAccentId(value)).toBe('cyan');
       expect(getThemeVars('cyber-dark', 50, value)).toEqual(getThemeVars('cyber-dark'));
+    }
+  });
+  it('keeps every pair of accents visibly apart', () => {
+    // The colour is the whole control, so a pair that differs only in name is
+    // a trap. The floor is the one SUITE-TINTS.md sets (CIE Lab distance 20).
+    const lab = (hex: string) => {
+      const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const [r, g, b] = rgb.map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+      const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+      const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+    };
+    for (let i = 0; i < ACCENTS.length; i++) {
+      for (let j = i + 1; j < ACCENTS.length; j++) {
+        const a = lab(ACCENTS[i].color);
+        const b = lab(ACCENTS[j].color);
+        const distance = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        expect(distance, `${ACCENTS[i].id}/${ACCENTS[j].id} are only ${distance.toFixed(1)} apart`).toBeGreaterThanOrEqual(20);
+      }
     }
   });
   it('applies chromatic accents on Gray while preserving neutral surfaces and Silver monochrome', () => {
@@ -166,7 +190,7 @@ describe('accent palettes', () => {
     }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
     for (const theme of ['cyber-dark', 'graphite', 'light']) for (const accent of ACCENTS) for (const intensity of [0, 50, 100]) {
       const vars = getThemeVars(theme, intensity, accent.id);
-      if (accent.id !== 'default') expect(vars['--accent']).not.toBe(getThemeVars(theme, intensity)['--accent']);
+      if (accent.id !== 'cyan') expect(vars['--accent']).not.toBe(getThemeVars(theme, intensity)['--accent']);
       expect(vars['--bg-app']).toBe(getThemeVars(theme, intensity)['--bg-app']);
       expect(vars['--brand-accent']).toBe(theme === 'light' ? '#007a99' : '#00d4ff');
       if (accent.id === 'silver') {

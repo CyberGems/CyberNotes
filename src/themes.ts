@@ -307,22 +307,32 @@ export const THEMES: ThemeColors[] = [
 ];
 
 export const ACCENTS = [
-  { id: 'default', color: '#00d4ff' },
-  { id: 'indigo', color: '#6c63e6' },
-  { id: 'pink', color: '#ff2d78' },
-  { id: 'green', color: '#a8ff3e' },
-  { id: 'orange', color: '#ffae00' },
-  { id: 'violet', color: '#b967ff' },
+  { id: 'cyan', color: '#00d4ff' },
   { id: 'blue', color: '#4d8dff' },
+  { id: 'violet', color: '#b967ff' },
+  { id: 'pink', color: '#ff2d78' },
+  { id: 'rose', color: '#be123c' },
   { id: 'red', color: '#ff5c6c' },
-  { id: 'mint', color: '#45e0c0' },
+  { id: 'coral', color: '#fb7b54' },
   { id: 'amber', color: '#ffd866' },
+  { id: 'green', color: '#a8ff3e' },
   { id: 'silver', color: '#a8a8a8' },
 ] as const;
 export type AccentId = typeof ACCENTS[number]['id'];
+
+// Ids that left the set when it was standardized to ten (SUITE-TINTS.md).
+// Stored settings keep working: each one resolves to the tint that inherited
+// its hue.
+const LEGACY_ACCENT_IDS: Record<string, AccentId> = {
+  default: 'cyan',
+  indigo: 'violet',
+  orange: 'amber',
+  mint: 'green',
+};
+
 export function normalizeAccentId(value: unknown): AccentId {
-  if (value === 'cyan') return 'default';
-  return ACCENTS.some(accent => accent.id === value) ? value as AccentId : 'default';
+  const id = typeof value === 'string' ? (LEGACY_ACCENT_IDS[value] ?? value) : value;
+  return ACCENTS.some(accent => accent.id === id) ? id as AccentId : 'cyan';
 }
 
 export const DEFAULT_THEME: ThemeId = 'cyber-dark';
@@ -418,17 +428,15 @@ function withReadableWhiteText(hex: string): string {
 }
 
 /** Shared palette for renderer surfaces and the independent tray window. */
-export function getThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'default'): Record<string, string> {
+export function getThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'cyan'): Record<string, string> {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
   const palette = { ...theme.vars };
   const accent = ACCENTS.find(item => item.id === normalizeAccentId(accentId))!;
-  if (!((accent.id === 'indigo' && theme.id !== 'graphite') || (accent.id === 'silver' && theme.id === 'graphite'))) {
+  if (!(accent.id === 'silver' && theme.id === 'graphite')) {
     const { h, s } = hexToHsl(accent.color);
     const ink = theme.colorScheme === 'light'
       ? hslToHex(h, s, 32)
-      : accent.id === 'indigo'
-        ? '#968fff'
-        : hslToHex(h, s, 72);
+      : hslToHex(h, s, 72);
     const base = theme.colorScheme === 'light' ? ink : accent.color;
     const rgb = [1, 3, 5].map(index => parseInt(base.slice(index, index + 2), 16)).join(',');
     Object.assign(palette, {
@@ -449,7 +457,7 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
   return vars;
 }
 
-export function applyThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'default') {
+export function applyThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'cyan') {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
   const root = document.documentElement;
   for (const [key, value] of Object.entries(getThemeVars(theme.id, intensity, accentId))) {
