@@ -121,6 +121,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Mapa de caracteres y emojis**: busca símbolos Unicode y emojis 18.0 por categoría; inserta uno o reúne varios a la vez
 - **Estado de guardado**: estados de guardado, guardando, pendiente y error con hora en el editor y las notas flotantes
 - **Opciones de guardado**: guardado automático al escribir, guardado manual con protección de borrador y confirmación al cerrar o navegar
+- **Historial de versiones**: las instantáneas locales se guardan automáticamente mientras editas (como máximo una cada 5 minutos, hasta 50 por nota), con vista previa y restauración en un clic desde la barra de herramientas o con `Alt+R`
 
 ### 📁 Organización
 - **Carpetas**: nombres personalizados, 20 opciones de icono y 20 colores en el selector (un color ya usado por otra carpeta no se ofrece)
@@ -387,6 +388,7 @@ Los artefactos quedan en `release/`:
 | `Ctrl+,` | Abrir Configuración |
 | `Ctrl+S` | Guardar la nota manualmente |
 | `Alt+E` | Abrir el selector de emoji |
+| `Alt+R` | Abrir el historial de versiones de la nota activa |
 | `Alt+P` / `Alt+K` / `Alt+X` / `Alt+W` | Exportar como PDF / Markdown / texto plano / HTML |
 | `Mayús+F3` | Alternar entre modo oración, minúsculas, MAYÚSCULAS, Capitalizar y alternar mayúsculas |
 | `↑` / `↓` | Navegar por las notas de la lista |
