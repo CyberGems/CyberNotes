@@ -2898,7 +2898,7 @@ html.tab-dragging * {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: calc(14px * var(--ui-scale));
+  font-size: calc(13px * var(--ui-scale));
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: left;
