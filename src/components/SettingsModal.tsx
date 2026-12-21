@@ -334,11 +334,11 @@ function DictionaryWordsManager({ language }: { language: Language }) {
       <SettingsHeading icon={<BookOpen />}>
         {TRANSLATIONS[language].editor.spellChecker}
       </SettingsHeading>
-      <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+      <p className="settings-card-desc">
         {TRANSLATIONS[language].editor.spellCheckerDescription}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+        <span className="settings-row-help">
           {TRANSLATIONS[language].settings.wordsYouAddedViaAddToDictionaryThe}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -541,7 +541,7 @@ function AccessLogCard({ language }: { language: Language }) {
       <SettingsHeading icon={<Eye />}>
         {TRANSLATIONS[language].settings.accessLog}
       </SettingsHeading>
-      <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+      <p className="settings-card-desc">
         {TRANSLATIONS[language].settings.recentUnlocksFailedAttemptsAutoLocksAndCredential}
       </p>
       <button
@@ -1817,7 +1817,7 @@ export default function SettingsModal({
                 <SettingsHeading icon={<SlidersHorizontal />}>
                   {TRANSLATIONS[language].settings.behavior}
                 </SettingsHeading>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.behaviorDescription}
                 </p>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1833,10 +1833,10 @@ export default function SettingsModal({
                     gap: 12
                   }}>
                     <SettingsOptionCopy icon={<Languages />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.languageSelect}
                       </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.selectYourPreferredLanguageForTheApplicationUI}
                       </span>
                     </SettingsOptionCopy>
@@ -1864,10 +1864,10 @@ export default function SettingsModal({
                     gap: 16,
                   }}>
                     <SettingsOptionCopy icon={<Type />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.greetingName}
                       </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.usedToPersonalizeCyberNotesGreetings}
                       </span>
                     </SettingsOptionCopy>
@@ -1907,8 +1907,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleTray(!closeToTray)}>
                     <SettingsOptionCopy icon={<Archive />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.closeToSystemTray}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.pressingXKeepsTheAppActiveInThe}</span>
+                      <span className="settings-row-name">{TRANSLATIONS[language].settings.closeToSystemTray}</span>
+                      <span className="settings-row-help">{TRANSLATIONS[language].settings.pressingXKeepsTheAppActiveInThe}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${closeToTray ? 'active' : ''}`} />
                   </label>
@@ -1924,8 +1924,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleMinimizeToTray(!minimizeToTray)}>
                     <SettingsOptionCopy icon={<Minus />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.minimizeToSystemTray}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.minimizingHidesTheAppFromTheTaskbar}</span>
+                      <span className="settings-row-name">{TRANSLATIONS[language].settings.minimizeToSystemTray}</span>
+                      <span className="settings-row-help">{TRANSLATIONS[language].settings.minimizingHidesTheAppFromTheTaskbar}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${minimizeToTray ? 'active' : ''}`} />
                   </label>
@@ -1941,8 +1941,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleSuitePromo(!showSuitePromo)}>
                     <SettingsOptionCopy icon={<Sparkles />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.suiteRecommendations}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.aboutStripAndTrayMenuEntry}</span>
+                      <span className="settings-row-name">{TRANSLATIONS[language].settings.suiteRecommendations}</span>
+                      <span className="settings-row-help">{TRANSLATIONS[language].settings.aboutStripAndTrayMenuEntry}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${showSuitePromo ? 'active' : ''}`} />
                   </label>
@@ -1978,8 +1978,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleAutoStart(!autoStart)}>
                     <SettingsOptionCopy icon={<Power />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.startWithWindows}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.theAppStartsMinimizedToTrayOnSystem}</span>
+                      <span className="settings-row-name">{TRANSLATIONS[language].settings.startWithWindows}</span>
+                      <span className="settings-row-help">{TRANSLATIONS[language].settings.theAppStartsMinimizedToTrayOnSystem}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${autoStart ? 'active' : ''}`} />
                   </label>
@@ -1991,8 +1991,8 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<Download />}>
-                      <span id="notes-update-notifications-title" style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{updateCopy.autoUpdates}</span>
-                      <span id="notes-update-notifications-desc" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{updateCopy.autoUpdatesHint}</span>
+                      <span id="notes-update-notifications-title" className="settings-row-name">{updateCopy.autoUpdates}</span>
+                      <span id="notes-update-notifications-desc" className="settings-row-help">{updateCopy.autoUpdatesHint}</span>
                     </SettingsOptionCopy>
                     <button
                       type="button"
@@ -2017,10 +2017,10 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<ShieldCheck />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.dismissedWarnings}
                       </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.showDismissedConfirmationsAndTheCloseWindowChoice}
                       </span>
                     </SettingsOptionCopy>
@@ -2065,7 +2065,7 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<Keyboard />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.globalWindowShortcut}
                       </span>
                       <span style={{ fontSize: 11, color: hotkeyError ? 'var(--danger)' : 'var(--text-muted)' }}>
@@ -2131,8 +2131,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => onRememberLastNoteChange(!rememberLastNote)}>
                     <SettingsOptionCopy icon={<Rows3 />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.restoreLatestTabsSession}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.theAppReopensWithAllYourTabsAnd}</span>
+                      <span className="settings-row-name">{TRANSLATIONS[language].settings.restoreLatestTabsSession}</span>
+                      <span className="settings-row-help">{TRANSLATIONS[language].settings.theAppReopensWithAllYourTabsAnd}</span>
                     </SettingsOptionCopy>
                     <div className={`custom-switch ${rememberLastNote ? 'active' : ''}`} />
                   </label>
@@ -2148,8 +2148,8 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => onAutosaveEnabledChange(!autosaveEnabled)}>
                     <SettingsOptionCopy icon={<Save />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.autosave}</span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.saveChangesAutomaticallyAsYouTypeIfDisabled}</span>
+                      <span className="settings-row-name">{TRANSLATIONS[language].settings.autosave}</span>
+                      <span className="settings-row-help">{TRANSLATIONS[language].settings.saveChangesAutomaticallyAsYouTypeIfDisabled}</span>
                     </SettingsOptionCopy>
                     <div 
                       className={`custom-switch ${autosaveEnabled ? 'active' : ''}`}
@@ -2162,7 +2162,7 @@ export default function SettingsModal({
               <SettingsHeading icon={<Keyboard />}>
                 {TRANSLATIONS[language].shortcuts.title}
               </SettingsHeading>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+              <p className="settings-card-desc">
                 {TRANSLATIONS[language].shortcuts.settingsHint}
               </p>
               <button
@@ -2242,7 +2242,7 @@ export default function SettingsModal({
                 <SettingsHeading icon={<Droplets />}>
                   {TRANSLATIONS[language].settings.intensity}
                 </SettingsHeading>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.intensityDescription}
                 </p>
               <div style={{
@@ -2251,7 +2251,7 @@ export default function SettingsModal({
                 transition: 'opacity var(--transition)',
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.intensity2}</span>
+                  <span className="settings-row-name">{TRANSLATIONS[language].settings.intensity2}</span>
                   <span style={{ fontSize: 13, color: 'var(--accent-light)', fontWeight: 700, background: 'var(--accent-dim)', padding: '2px 8px', borderRadius: 4 }}>
                     {colorIntensity}%
                   </span>
@@ -2280,7 +2280,7 @@ export default function SettingsModal({
                 <SettingsHeading icon={<Image />}>
                   {TRANSLATIONS[language].settings.customBg}
                 </SettingsHeading>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.customBgDescription}
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -2350,16 +2350,16 @@ export default function SettingsModal({
               <SettingsHeading icon={<PanelLeft />}>
                 {TRANSLATIONS[language].settings.editor}
               </SettingsHeading>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+              <p className="settings-card-desc">
                 {TRANSLATIONS[language].settings.editorDescription}
               </p>
               <div className="settings-option-stack">
                 <div className="settings-option-row">
                   <SettingsOptionCopy icon={<PanelLeft />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.tabWidth}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.chooseTheHorizontalSizeOfTabsInThe}
                     </span>
                   </SettingsOptionCopy>
@@ -2377,10 +2377,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onTabsMarqueeEnabledChange?.(!tabsMarqueeEnabled)}>
                   <SettingsOptionCopy icon={<Rows3 />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.tabTitleMarquee}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.scrollLongTabTitlesOnHover}
                     </span>
                   </SettingsOptionCopy>
@@ -2389,10 +2389,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onShowLineCounterChange(!showLineCounter)}>
                   <SettingsOptionCopy icon={<Rows3 />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.showLineCounter2}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.displayCurrentLineAndColumnInTheEditor}
                     </span>
                   </SettingsOptionCopy>
@@ -2401,10 +2401,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onShowLineGutterChange(!showLineGutter)}>
                   <SettingsOptionCopy icon={<Hash />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.lineNumbersGutter}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showLineNumbersOnTheLeftSideOf}
                     </span>
                   </SettingsOptionCopy>
@@ -2413,10 +2413,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onShowWrapGuidesChange(!showWrapGuides)}>
                   <SettingsOptionCopy icon={<WrapText />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.wrappedLineGuides}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.markWrappedContinuationRowsInTheGutter}
                     </span>
                   </SettingsOptionCopy>
@@ -2425,10 +2425,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onShowMinimapChange(!showMinimap)}>
                   <SettingsOptionCopy icon={<Map />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.minimap}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showADocumentMinimapForQuickNavigation}
                     </span>
                   </SettingsOptionCopy>
@@ -2437,10 +2437,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onShowWordCounterChange(!showWordCounter)}>
                   <SettingsOptionCopy icon={<Hash />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.wordCounter}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showWordsCharactersAndReadingTimeInThe}
                     </span>
                   </SettingsOptionCopy>
@@ -2449,10 +2449,10 @@ export default function SettingsModal({
 
                 <label className="settings-option-row" onClick={() => onShowKeyboardIndicatorsChange(!showKeyboardIndicators)}>
                   <SettingsOptionCopy icon={<Keyboard />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.keyboardIndicators}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showCAPSNUMAndINSInTheEditor}
                     </span>
                   </SettingsOptionCopy>
@@ -2461,10 +2461,10 @@ export default function SettingsModal({
 
                 <button type="button" role="switch" aria-checked={showFloatingToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowFloatingToolbarChange(!showFloatingToolbar)}>
                   <SettingsOptionCopy icon={<Sparkles />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.floatingTextToolbar}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showTheMiniToolbarWhenSelectingTextIn}
                     </span>
                   </SettingsOptionCopy>
@@ -2472,10 +2472,10 @@ export default function SettingsModal({
                 </button>
                 <button type="button" role="switch" aria-checked={showImageToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowImageToolbarChange(!showImageToolbar)}>
                   <SettingsOptionCopy icon={<Image />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.imageToolbar}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showAlignmentAndSizeControlsWhenSelectingAn}
                     </span>
                   </SettingsOptionCopy>
@@ -2483,10 +2483,10 @@ export default function SettingsModal({
                 </button>
                 <button type="button" role="switch" aria-checked={showTableToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowTableToolbarChange(!showTableToolbar)}>
                   <SettingsOptionCopy icon={<LayoutGrid />}>
-                    <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.tableToolbar}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.showRowColumnAndHeaderControlsWhenEditing}
                     </span>
                   </SettingsOptionCopy>
@@ -2540,7 +2540,7 @@ export default function SettingsModal({
               <SettingsHeading icon={<Type />}>
                 {TRANSLATIONS[language].settings.editorTypography}
               </SettingsHeading>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+              <p className="settings-card-desc">
                 {TRANSLATIONS[language].settings.baseFontForTheWholeEditorAppliesTo}
               </p>
               {(() => {
@@ -2654,16 +2654,16 @@ export default function SettingsModal({
                   <SettingsHeading icon={<StickyNote />}>
                     {TRANSLATIONS[language].settings.floatingNotesBehavior}
                   </SettingsHeading>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  <p className="settings-card-desc">
                     {TRANSLATIONS[language].settings.floatingNotesBehaviorDescription}
                   </p>
                   <div className="settings-option-stack">
                     <label className="settings-option-row" onClick={() => handleToggleStickyRestore(!stickyRestoreOnStartup)}>
                       <SettingsOptionCopy icon={<History />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyRestoreOnStartup}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.reopensActiveDesktopFloatingNotesWhenCyberNotesStarts}
                         </span>
                       </SettingsOptionCopy>
@@ -2672,10 +2672,10 @@ export default function SettingsModal({
 
                     <label className="settings-option-row" onClick={() => handleToggleStickySkipTaskbar(!stickySkipTaskbar)}>
                       <SettingsOptionCopy icon={<LayoutGrid />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickySkipTaskbar}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.stickySkipTaskbarDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -2684,10 +2684,10 @@ export default function SettingsModal({
 
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<ShieldCheck />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyLockAction}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.chooseWhetherNotesAreHiddenOrRemainVisible}
                         </span>
                       </SettingsOptionCopy>
@@ -2706,7 +2706,7 @@ export default function SettingsModal({
                     {/* Global floating notes shortcut */}
                     <div className="settings-option-row" style={{ alignItems: 'center' }}>
                       <SettingsOptionCopy icon={<Keyboard />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.globalFloatingNotesShortcut}
                         </span>
                         <span style={{ fontSize: 11, color: stickyHotkeyError ? 'var(--danger)' : 'var(--text-muted)' }}>
@@ -2775,10 +2775,10 @@ export default function SettingsModal({
                     {/* Default Color */}
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Palette />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyDefaultColor}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.stickyDefaultColorDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -2850,10 +2850,10 @@ export default function SettingsModal({
                     {/* Default Opacity */}
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Droplets />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyDefaultOpacity}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.stickyDefaultOpacityDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -2875,10 +2875,10 @@ export default function SettingsModal({
                     {/* Always on top by default */}
                     <label className="settings-option-row" onClick={() => handleToggleStickyDefaultPinned(!stickyDefaultPinned)}>
                       <SettingsOptionCopy icon={<Pin />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyDefaultPinned}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.stickyDefaultPinnedDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -2888,10 +2888,10 @@ export default function SettingsModal({
                     {/* Default Zoom */}
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<SlidersHorizontal />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyDefaultZoom}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.stickyDefaultZoomDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -2913,10 +2913,10 @@ export default function SettingsModal({
                     {/* Default Window Size */}
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Maximize2 />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.stickyDefaultSize}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.stickyDefaultSizeDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -2950,7 +2950,7 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Keyboard />}>
                     {TRANSLATIONS[language].settings.lockKeysAutoUnlockTitle}
                   </SettingsHeading>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  <p className="settings-card-desc">
                     {TRANSLATIONS[language].settings.lockKeysAutoUnlockDescription}
                   </p>
                   <div className="settings-option-stack">
@@ -2960,10 +2960,10 @@ export default function SettingsModal({
                       onClick={() => onAutoUnlockCapsLockChange(!autoUnlockCapsLock)}
                     >
                       <SettingsOptionCopy icon={<Keyboard />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}
                         </span>
                       </SettingsOptionCopy>
@@ -2973,7 +2973,7 @@ export default function SettingsModal({
                     {autoUnlockCapsLock && (
                       <div className="settings-option-row">
                         <SettingsOptionCopy icon={<Clock3 />}>
-                          <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                          <span className="settings-row-name">
                             {TRANSLATIONS[language].settings.inactivityTimeout}
                           </span>
                         </SettingsOptionCopy>
@@ -3020,13 +3020,13 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Keyboard />}>
                     {TRANSLATIONS[language].settings.lockToastKeys}
                   </SettingsHeading>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  <p className="settings-card-desc">
                     {TRANSLATIONS[language].settings.lockToastKeysDescription}
                   </p>
                   <div className="settings-option-stack">
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<Keyboard />}>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.lockToastKeysDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -3074,7 +3074,7 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Bell />}>
                     {TRANSLATIONS[language].settings.lockToastTitle}
                   </SettingsHeading>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  <p className="settings-card-desc">
                     {TRANSLATIONS[language].settings.lockToastDescription}
                   </p>
                   <div className="settings-option-stack">
@@ -3084,10 +3084,10 @@ export default function SettingsModal({
                       onClick={() => onLockToastChange?.({ enabled: !lockToast.enabled })}
                     >
                       <SettingsOptionCopy icon={<Bell />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.lockToastEnabled}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.lockToastEnabledDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -3098,10 +3098,10 @@ export default function SettingsModal({
                       <>
                         <div className="settings-option-row">
                           <SettingsOptionCopy icon={<MapPin />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastPosition}
                             </span>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            <span className="settings-row-help">
                               {TRANSLATIONS[language].settings.lockToastPositionDesc}
                             </span>
                             {anchorTargetLabel && (
@@ -3155,7 +3155,7 @@ export default function SettingsModal({
 
                         <div className="settings-option-row">
                           <SettingsOptionCopy icon={<Monitor />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastMonitor}
                             </span>
                           </SettingsOptionCopy>
@@ -3173,7 +3173,7 @@ export default function SettingsModal({
 
                         <div className="settings-option-row">
                           <SettingsOptionCopy icon={<Clock3 />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastDuration}
                             </span>
                           </SettingsOptionCopy>
@@ -3194,7 +3194,7 @@ export default function SettingsModal({
 
                         <div className="settings-option-row">
                           <SettingsOptionCopy icon={<Droplets />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastOpacity}
                             </span>
                           </SettingsOptionCopy>
@@ -3219,10 +3219,10 @@ export default function SettingsModal({
                           onClick={() => onLockToastChange?.({ showSettingsButton: !lockToast.showSettingsButton })}
                         >
                           <SettingsOptionCopy icon={<Settings />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastShowSettingsButton}
                             </span>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            <span className="settings-row-help">
                               {TRANSLATIONS[language].settings.lockToastShowSettingsButtonDesc}
                             </span>
                           </SettingsOptionCopy>
@@ -3235,10 +3235,10 @@ export default function SettingsModal({
                           onClick={() => onLockToastChange?.({ animations: !lockToast.animations })}
                         >
                           <SettingsOptionCopy icon={<Sparkles />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastAnimations}
                             </span>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            <span className="settings-row-help">
                               {TRANSLATIONS[language].settings.lockToastAnimationsDesc}
                             </span>
                           </SettingsOptionCopy>
@@ -3251,10 +3251,10 @@ export default function SettingsModal({
                           onClick={() => onLockToastChange?.({ hideFullscreen: !lockToast.hideFullscreen })}
                         >
                           <SettingsOptionCopy icon={<Monitor />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.lockToastHideFullscreen}
                             </span>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            <span className="settings-row-help">
                               {TRANSLATIONS[language].settings.lockToastHideFullscreenDesc}
                             </span>
                           </SettingsOptionCopy>
@@ -3286,7 +3286,7 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Volume2 />}>
                     {TRANSLATIONS[language].settings.lockKeysSoundTitle}
                   </SettingsHeading>
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+                  <p className="settings-card-desc">
                     {TRANSLATIONS[language].settings.lockKeysSoundDescription}
                   </p>
                   <div className="settings-option-stack">
@@ -3301,10 +3301,10 @@ export default function SettingsModal({
                       }}
                     >
                       <SettingsOptionCopy icon={<Volume2 />}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.lockKeysSoundEnabled}
                         </span>
-                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <span className="settings-row-help">
                           {TRANSLATIONS[language].settings.lockKeysSoundEnabledDesc}
                         </span>
                       </SettingsOptionCopy>
@@ -3314,7 +3314,7 @@ export default function SettingsModal({
                       <>
                         <div className="settings-option-row">
                           <SettingsOptionCopy icon={<Volume2 />}>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            <span className="settings-row-help">
                               {TRANSLATIONS[language].settings.lockKeysSoundDesc}
                             </span>
                           </SettingsOptionCopy>
@@ -3344,7 +3344,7 @@ export default function SettingsModal({
                         </div>
                         <div className="settings-option-row">
                           <SettingsOptionCopy icon={<Volume2 />}>
-                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                            <span className="settings-row-name">
                               {TRANSLATIONS[language].settings.soundScope}
                             </span>
                           </SettingsOptionCopy>
@@ -3374,7 +3374,7 @@ export default function SettingsModal({
               <SettingsHeading icon={<LockKeyhole />}>
                 {TRANSLATIONS[language].lockScreen.placeholderPassword}
               </SettingsHeading>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+              <p className="settings-card-desc">
                 {hasPassword
                   ? (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppEnter)
                   : (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppSet)}
@@ -3509,7 +3509,7 @@ export default function SettingsModal({
               <SettingsHeading icon={<KeyRound />}>
                 {TRANSLATIONS[language].lockScreen.recoveryCodePlaceholder}
               </SettingsHeading>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '-4px 0 12px' }}>
+              <p className="settings-card-desc">
                 {TRANSLATIONS[language].settings.ifYouForgetYourPasswordThisCodeIs}
               </p>
 
@@ -3655,8 +3655,8 @@ export default function SettingsModal({
                 marginBottom: 10,
               }} onClick={() => handleToggleUsageStats(!usageStatsOn)}>
                 <SettingsOptionCopy icon={<BarChart3 />}>
-                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{TRANSLATIONS[language].settings.countStatistics}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{TRANSLATIONS[language].settings.opensAndActiveDays}</span>
+                  <span className="settings-row-name">{TRANSLATIONS[language].settings.countStatistics}</span>
+                  <span className="settings-row-help">{TRANSLATIONS[language].settings.opensAndActiveDays}</span>
                 </SettingsOptionCopy>
                 <div className={`custom-switch ${usageStatsOn ? 'active' : ''}`} />
               </label>
@@ -3745,10 +3745,10 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                      <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.exportBackup2}
                       </span>
-                      <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
                       </span>
                     </div>
@@ -3781,10 +3781,10 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                      <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.importBackup2}
                       </span>
-                      <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.mergeNotesAndFoldersFromAPreviousJSON}
                       </span>
                     </div>
@@ -3838,10 +3838,10 @@ export default function SettingsModal({
                     cursor: 'pointer'
                   }} onClick={() => handleToggleAutoBackup(!autoBackupEnabled)}>
                     <SettingsOptionCopy icon={<Archive />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.scheduledBackup}
                       </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.createCopiesAutomaticallyInTheBackground}
                       </span>
                     </SettingsOptionCopy>
@@ -3858,10 +3858,10 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<Clock3 />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.frequency}
                       </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.howOftenACopyIsCreated}
                       </span>
                     </SettingsOptionCopy>
@@ -3890,10 +3890,10 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <SettingsOptionCopy icon={<Database />}>
-                      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.copiesKept}
                       </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span className="settings-row-help">
                         {TRANSLATIONS[language].settings.oldestOnesAreDeletedAutomatically}
                       </span>
                     </SettingsOptionCopy>
@@ -3923,10 +3923,10 @@ export default function SettingsModal({
                     border: '1px solid var(--border)',
                   }}>
                     <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                      <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <span className="settings-row-name">
                         {TRANSLATIONS[language].settings.lastBackup}
                       </span>
-                      <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
+                      <span className="settings-row-help">
                         {formatBackupDate(autoBackupLast)}
                       </span>
                     </div>
@@ -3968,7 +3968,7 @@ export default function SettingsModal({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ color: 'var(--accent)', opacity: 0.8 }}><FolderOpen size={18} /></div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-                        <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
+                        <span className="settings-row-name">
                           {TRANSLATIONS[language].settings.backupsFolder}
                         </span>
                         <span
@@ -4034,10 +4034,10 @@ export default function SettingsModal({
                   border: '1px solid var(--border)',
                 }}>
                   <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                    <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.applicationDataFolder}
                     </span>
-                    <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.directlyAccessSQLiteDatabaseFilesAndLocalImages}
                     </span>
                   </div>
@@ -4077,10 +4077,10 @@ export default function SettingsModal({
                   border: '1px solid var(--border)',
                 }}>
                   <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                    <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.resetToFactoryDefaults}
                     </span>
-                    <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.themeInterfaceShortcutsAndPreferencesWillReturnTo}
                     </span>
                   </div>
@@ -4115,10 +4115,10 @@ export default function SettingsModal({
                   border: '1px solid color-mix(in srgb, var(--danger) 35%, var(--border))',
                 }}>
                   <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                    <span style={{ fontSize: 'calc(13px * var(--ui-scale))', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <span className="settings-row-name">
                       {TRANSLATIONS[language].settings.deleteAllData}
                     </span>
-                    <span style={{ fontSize: 'calc(11.5px * var(--ui-scale))', color: 'var(--text-secondary)' }}>
+                    <span className="settings-row-help">
                       {TRANSLATIONS[language].settings.deletesNotesFoldersStickyNotesImagesStatisticsAnd}
                     </span>
                   </div>
