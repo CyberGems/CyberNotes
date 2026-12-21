@@ -26,6 +26,7 @@ import { DialogHost, DialogOptions } from './ConfirmDialog';
 import { EnterGlyph, EscHint, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
+import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { findShortcutConflict } from '../shortcuts';
 import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
@@ -2175,10 +2176,9 @@ export default function SettingsModal({
                     const palette = getThemeVars(theme.id, colorIntensity, accent);
                     const index = THEMES.findIndex((entry) => entry.id === theme.id);
                     const themeName = (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[theme.id] || theme.name;
-                    const description = (TRANSLATIONS[language].settings.themeDescriptions as Record<string, string>)[theme.id] || '';
                     return (
                       <button type="button" key={theme.id} role="radio" aria-checked={isCurrent}
-                        aria-labelledby={`settings-theme-${theme.id}`} aria-describedby={`settings-theme-${theme.id}-desc`}
+                        aria-labelledby={`settings-theme-${theme.id}`}
                         tabIndex={isCurrent ? 0 : -1}
                         className={`settings-theme-option${isCurrent ? ' is-active' : ''}`}
                         onClick={() => onThemeChange(theme.id)}
@@ -2190,14 +2190,8 @@ export default function SettingsModal({
                           onThemeChange(THEMES[next].id);
                           event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
                         }}>
-                        <span className="settings-theme-preview" aria-hidden="true"
-                          style={{ background: palette['--bg-app'], borderColor: palette['--border'], color: (ACCENTS.find(item => item.id === accent) ?? ACCENTS[0]).color }}>
-                          <i style={{ background: theme.vars['--bg-surface'] }} />
-                          <i style={theme.id === 'light' ? { background: '#bac3d2' } : undefined} />
-                          <i />
-                        </span>
+                        <ThemePreview palette={palette} />
                         <span className="settings-theme-name" id={`settings-theme-${theme.id}`}>{themeName}</span>
-                        <span className="settings-theme-desc" id={`settings-theme-${theme.id}-desc`}>{description}</span>
                       </button>
                     );
                   })}

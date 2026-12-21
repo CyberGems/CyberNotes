@@ -766,11 +766,6 @@
       "graphite": "Gris",
       "light": "Clair"
     },
-    "themeDescriptions": {
-      "cyber-dark": "Interface sombre avec une touche de couleur.",
-      "graphite": "Niveaux de gris raffinés avec votre accent.",
-      "light": "Interface claire avec une touche de couleur."
-    },
     "fontNames": {
       "arial": "Arial (Familier)",
       "montserrat": "Montserrat (Géométrique)",

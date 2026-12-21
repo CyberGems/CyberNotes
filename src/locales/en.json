@@ -766,11 +766,6 @@
       "graphite": "Gray",
       "light": "Light"
     },
-    "themeDescriptions": {
-      "cyber-dark": "Dark interface with a colour accent.",
-      "graphite": "Refined grayscale surfaces with your accent.",
-      "light": "Light interface with a colour accent."
-    },
     "fontNames": {
       "arial": "Arial (Familiar)",
       "montserrat": "Montserrat (Geometric)",

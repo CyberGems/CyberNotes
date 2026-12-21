@@ -59,6 +59,13 @@ describe('first-run setup', () => {
     expect(input.value).toBe('');
     expect(container.textContent).toContain('Tu nombre (opcional)');
     expect(container.querySelector('#onboarding-name-help')?.textContent).toContain('saludos personalizados');
+    const previews = container.querySelectorAll('.onboarding-themes .settings-theme-preview');
+    expect(previews).toHaveLength(3);
+    for (const preview of previews) {
+      expect(preview.querySelectorAll('.theme-preview-rail .theme-preview-pip')).toHaveLength(3);
+      expect(preview.querySelectorAll('.theme-preview-body .theme-preview-line')).toHaveLength(3);
+      expect(preview.querySelectorAll('.theme-preview-body .theme-preview-chip')).toHaveLength(1);
+    }
     await act(async () => button('Claro').click());
     expect(container.querySelector<HTMLElement>('.onboarding-overlay')?.dataset.theme).toBe('light');
     expect(container.querySelector<HTMLElement>('.onboarding-overlay')?.style.getPropertyValue('--bg-modal')).toBe('#ffffff');

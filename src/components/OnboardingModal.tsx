@@ -5,6 +5,7 @@ import type { ThemeId } from '../types';
 import { getThemeVars, THEMES, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip, { TooltipShortcut } from './Tooltip';
+import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 
 export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'cyan', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
@@ -75,9 +76,8 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
           {THEMES.map(item => {
             const palette = getThemeVars(item.id, colorIntensity, accent);
             return <button type="button" key={item.id} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)}>
-              <span className="settings-theme-preview" aria-hidden="true" style={{ background: palette['--bg-app'], borderColor: palette['--border'], color: palette['--accent'] }}>
-                <i style={{ background: palette['--bg-surface'] }} /><i /><i />
-              </span><span>{(TRANSLATIONS[language].settings.themeNames as Record<string, string>)[item.id] || item.name}</span>
+              <ThemePreview palette={palette} />
+              <span>{(TRANSLATIONS[language].settings.themeNames as Record<string, string>)[item.id] || item.name}</span>
             </button>;
           })}
         </div></fieldset>
