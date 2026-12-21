@@ -1817,9 +1817,6 @@ export default function SettingsModal({
                 <SettingsHeading icon={<SlidersHorizontal />}>
                   {TRANSLATIONS[language].settings.behavior}
                 </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.behaviorDescription}
-                </p>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {/* Language Selector Dropdown */}
                   <div style={{
