@@ -254,6 +254,7 @@ CyberNotes/
 │   ├── updater.ts        Auto-update logic
 │   ├── logger.ts         File logger (userData/logs)
 │   ├── tray-tooltip.ts   Tray tooltip text and hotkey summary
+│   ├── trayPinTip.ts     Tray pin tip decisions and window geometry
 │   ├── github-star.ts    GitHub star request and result messaging
 │   └── OpenTaskbarSettings.cs  Helper source for the tray pin tool
 ├── shared/               Code shared by main and renderer (no Electron/React APIs)
@@ -276,7 +277,6 @@ CyberNotes/
 │   │   ├── LockScreen.tsx      Password lock screen
 │   │   ├── AboutModal.tsx      About dialog and update status
 │   │   ├── UpdaterBanner.tsx   Auto-update progress banner
-│   │   ├── TrayPinModal.tsx    Tray pin helper dialog
 │   │   ├── AppLoader.tsx       Startup loader and privacy shield
 │   │   ├── OnboardingModal.tsx First-run welcome and setup
 │   │   ├── WelcomeGreeting.tsx Time-aware greeting with date
@@ -287,7 +287,7 @@ CyberNotes/
 │   │   ├── VersionHistoryModal.tsx Local snapshots with preview and restore
 │   │   ├── SettingsSearch.tsx  Settings search and result navigation
 │   │   ├── EditorEdgeToggle.tsx Collapse toggle for the line-number gutter
-│   │   ├── TrayPinAnimation.tsx Tray pin hint animation
+│   │   ├── TrayPinAnimation.tsx Tray pin hint animation used by the tray pin window
 │   │   ├── TitleBarUpdateButton.tsx Title-bar update indicator
 │   │   ├── ConfirmDialog.tsx   Reusable confirm/alert dialogs
 │   │   ├── ModalActions.tsx    Shared modal motion and helpers
@@ -301,12 +301,14 @@ CyberNotes/
 │   │   ├── folderPalette.ts Shared 20-color folder palette
 │   │   └── audio.ts      Synthesized Caps Lock sounds
 │   ├── types/            TypeScript interfaces and API bridge types
+│   ├── trayPinTip.tsx    Standalone tray pin tip window entry
 │   ├── themes.ts         Theme definitions
 │   ├── fonts.ts          Editor fonts
 │   ├── languages.ts      Language registry and catalog assembler
 │   └── locales/          One catalog per language (en, es, de, fr, it, pt)
 ├── public/
 │   ├── tray-menu.html/.js/.css  Custom tray menu window
+│   ├── tray-pin-preload.js  Preload bridge for the tray pin tip window
 │   └── fonts/            Self-hosted fonts (fully offline)
 └── package.json
 ```

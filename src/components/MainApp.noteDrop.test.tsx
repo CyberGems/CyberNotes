@@ -11,7 +11,6 @@ vi.mock('./NoteEditor', () => ({ default: () => null, isToolbarItemId: () => fal
 vi.mock('./TitleBar', () => ({ default: () => null }));
 vi.mock('./SettingsModal', () => ({ default: () => null }));
 vi.mock('./AboutModal', () => ({ default: () => null }));
-vi.mock('./TrayPinModal', () => ({ default: () => null }));
 vi.mock('./UpdaterBanner', () => ({ default: () => null }));
 vi.mock('../utils/audio', () => ({ playSynthSound: vi.fn() }));
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

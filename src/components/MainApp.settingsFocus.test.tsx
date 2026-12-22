@@ -15,7 +15,6 @@ vi.mock('./SettingsModal', () => ({
   ),
 }));
 vi.mock('./AboutModal', () => ({ default: () => null }));
-vi.mock('./TrayPinModal', () => ({ default: () => null }));
 vi.mock('./UpdaterBanner', () => ({ default: () => null }));
 vi.mock('../utils/audio', () => ({ playSynthSound: vi.fn() }));
 vi.mock('@tiptap/react', async importOriginal => {

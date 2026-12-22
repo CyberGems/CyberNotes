@@ -218,7 +218,7 @@ console.log(`SMOKE PASS ${APP} (${cfg.files.length} paths, ${cfg.keywords.length
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
 
 // Exercise appearance settings and the palette shared by startup and tray windows.
-execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/utils/trayMenu.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/utils/trayMenu.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts', 'electron/trayPinTip.test.ts'], { stdio: 'inherit' });
 
 // Cover the overlay countdown, dismissal lifecycle and hit-test geometry.
 execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'shared/toast.test.ts', 'src/components/LockKeyToastOverlay.test.ts'], { stdio: 'inherit' });
@@ -253,3 +253,45 @@ if (trayShortcutSmoke.length) {
   process.exit(1);
 }
 console.log('SMOKE PASS tray Help opens the keyboard shortcuts sheet');
+
+// Tray pin tip: standalone window, one-time automatic show after onboarding,
+// persisted dismissal, and manual entry points from tray, title bar and Settings.
+const trayPinSmoke = [];
+const trayPinPreload = fs.readFileSync('public/tray-pin-preload.js', 'utf8');
+const trayPinPopup = fs.readFileSync('src/trayPinTip.tsx', 'utf8');
+const trayPinCss = fs.readFileSync('src/trayPinTip.css', 'utf8');
+if (!fs.existsSync('tray-pin-tip.html')) trayPinSmoke.push('missing tray-pin-tip.html entry');
+if (!fs.existsSync('electron/trayPinTip.ts')) trayPinSmoke.push('missing electron/trayPinTip.ts decision module');
+if (!/case 'help-pin':\s*showTrayPinTip\(false\);/.test(electronMainSource) || electronMainSource.includes("send('open-tray-pin')")) {
+  trayPinSmoke.push('electron/main.ts tray Help pin action no longer opens the standalone tray pin tip');
+}
+if (!electronMainSource.includes("ipcMain.handle('tray-pin-tip:show'") || !electronMainSource.includes("has_seen_tray_pin_tip")) {
+  trayPinSmoke.push('electron/main.ts lost the tray pin tip show handler or its seen setting');
+}
+if (!/onboarding:finish[\s\S]{0,4000}scheduleTrayPinTip\(1800\)/.test(electronMainSource)) {
+  trayPinSmoke.push('electron/main.ts no longer schedules the tray pin tip after onboarding finishes');
+}
+if (!/createTray\(\);[\s\S]{0,600}scheduleTrayPinTip\(/.test(electronMainSource)) {
+  trayPinSmoke.push('electron/main.ts no longer schedules the tray pin tip on startup');
+}
+if (!preloadSource.includes("showTrayPinTip: () => ipcRenderer.invoke('tray-pin-tip:show')") || !apiTypesSource.includes('showTrayPinTip: () => Promise<boolean>;')) {
+  trayPinSmoke.push('the preload bridge and renderer types no longer expose showTrayPinTip');
+}
+if (!mainAppSource.includes('window.cyberNotesAPI.showTrayPinTip') || mainAppSource.includes('TrayPinModal')) {
+  trayPinSmoke.push('src/components/MainApp.tsx no longer opens the tray pin tip window from its menus');
+}
+if (!trayPinPreload.includes("'tray-pin-tip:dismiss'") || !trayPinPreload.includes("'tray-pin-tip:open-settings'") || !trayPinPreload.includes("'tray-pin-tip:ready'")) {
+  trayPinSmoke.push('public/tray-pin-preload.js lost one of the tray pin tip channels');
+}
+if (!trayPinPopup.includes('state.automatic') || !trayPinPopup.includes('TRANSLATIONS[language].trayPin')) {
+  trayPinSmoke.push('src/trayPinTip.tsx no longer renders the localized automatic checkbox');
+}
+if (!trayPinCss.includes('.tray-pin-card') || !trayPinCss.includes('var(--bg-modal)')) {
+  trayPinSmoke.push('src/trayPinTip.css no longer themes the card with the shared tokens');
+}
+if (trayPinSmoke.length) {
+  console.error('SMOKE FAIL tray pin tip wiring:');
+  for (const problem of trayPinSmoke) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log('SMOKE PASS tray pin tip standalone window, one-time auto show and dismissal persistence');

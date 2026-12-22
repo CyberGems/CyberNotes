@@ -77,7 +77,7 @@ interface Props {
   onLock: () => void;
   onOpenAbout?: () => void;
   onOpenShortcuts?: (tab: Tab) => void;
-  onOpenTrayPin?: (isAutomatic?: boolean) => void;
+  onOpenTrayPin?: () => void;
   tabsWidthMode: 'normal' | 'wide';
   onTabsWidthModeChange: (v: 'normal' | 'wide') => void;
   tabsMarqueeEnabled?: boolean;
@@ -1942,7 +1942,7 @@ export default function SettingsModal({
                     <button
                       type="button"
                       className="btn btn-ghost"
-                      onClick={() => onOpenTrayPin?.(false)}
+                      onClick={() => onOpenTrayPin?.()}
                       style={{
                         padding: '9px 14px',
                         fontSize: 12,

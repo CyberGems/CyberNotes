@@ -76,12 +76,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
     ipcRenderer.on('open-about', listener);
     return () => ipcRenderer.removeListener('open-about', listener);
   },
-  openTaskbarSettings: () => ipcRenderer.invoke('open-taskbar-settings'),
-  onOpenTrayPin: (callback: () => void) => {
-    const listener = () => callback();
-    ipcRenderer.on('open-tray-pin', listener);
-    return () => ipcRenderer.removeListener('open-tray-pin', listener);
-  },
+  showTrayPinTip: () => ipcRenderer.invoke('tray-pin-tip:show'),
   onOpenShortcuts: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on('open-shortcuts', listener);
