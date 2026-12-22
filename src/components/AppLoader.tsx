@@ -1,4 +1,5 @@
 import { Language, TRANSLATIONS } from '../languages';
+import BrandIcon from './BrandIcon';
 
 interface AppLoaderProps {
   language?: Language;
@@ -46,6 +47,17 @@ export default function AppLoader({ language = 'en', isShield = false, message }
         @keyframes cyberFadeIn {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
+        }
+        .app-loader-icon {
+          animation: cyberPulse 2.6s ease-in-out infinite;
+          user-select: none;
+          pointer-events: none;
+          filter: var(--loader-icon-filter, grayscale(0));
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .app-loader-icon {
+            animation: none;
+          }
         }
       `}</style>
 
@@ -96,19 +108,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
           />
 
           {/* App Icon */}
-          <img
-            src="icon.png"
-            alt="CyberNotes"
-            style={{
-              width: 52,
-              height: 52,
-              display: 'block',
-              animation: 'cyberPulse 2.6s ease-in-out infinite',
-              userSelect: 'none',
-              pointerEvents: 'none',
-              filter: 'var(--loader-icon-filter, grayscale(0))',
-            }}
-          />
+          <BrandIcon size={52} className="app-loader-icon" />
         </div>
 
         {/* Title */}
@@ -117,13 +117,12 @@ export default function AppLoader({ language = 'en', isShield = false, message }
             fontSize: 22,
             fontWeight: 700,
             letterSpacing: '-0.02em',
-            background: 'linear-gradient(135deg, var(--loader-title-start, #ffffff) 40%, var(--accent-light, #7ce8ff) 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
+            color: 'var(--text-primary, #f8fafc)',
             marginBottom: 6,
           }}
         >
-          CyberNotes
+          <span className="branding-prefix" style={{ fontWeight: 600, opacity: 0.84 }}>Cyber</span>
+          <span className="branding-suffix" style={{ color: 'var(--brand-wordmark-suffix, var(--text-primary, #f8fafc))' }}>Notes</span>
         </div>
 
         {/* Subtitle / Status message */}
