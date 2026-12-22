@@ -137,11 +137,32 @@ function isMainWindowPage(page) {
   const url = page.url();
   if (!url || url === 'about:blank') return false;
   // Floating sticky notes share the renderer with a ?sticky= query; the tray
-  // menu and the lock keys toast are separate documents. None is the main window.
+  // menu, the tray pin tip and the lock keys toast are separate documents.
+  // None is the main window.
   if (/[?&]sticky=/.test(url)) return false;
   if (url.includes('tray-menu.html')) return false;
+  if (url.includes('tray-pin-tip.html')) return false;
   if (url.includes('toast.html')) return false;
   return url.includes('index.html') || url.startsWith('http://') || url.startsWith('https://');
+}
+
+async function trayPinTipPage(app) {
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline) {
+    const page = app.windows().find((candidate) => !candidate.isClosed() && candidate.url().includes('tray-pin-tip.html'));
+    if (page) return page;
+    await delay(100);
+  }
+  throw new Error('The tray pin tip window did not appear after onboarding');
+}
+
+async function waitForWindowClosed(app, urlPart) {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    if (!app.windows().some((candidate) => !candidate.isClosed() && candidate.url().includes(urlPart))) return;
+    await delay(100);
+  }
+  throw new Error(`The ${urlPart} window did not close`);
 }
 
 // The startup restore can open a sticky note window alongside the main one, so
@@ -207,6 +228,24 @@ async function createProfile(dataDir) {
     await page.locator('.modal-action-btn.is-save').click();
     await page.locator('.onboarding-overlay').waitFor({ state: 'detached', timeout: 30_000 });
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    // First-run tray pin tip: the standalone window opens automatically once
+    // onboarding is done, offers "Don't show again" and persists the dismissal.
+    const tipPage = await trayPinTipPage(app);
+    await tipPage.locator('.tray-pin-card').waitFor({ state: 'visible', timeout: 15_000 });
+    assert(
+      await tipPage.locator('.tray-pin-check-input').isChecked(),
+      'The automatic tray pin tip should start with "Don\'t show again" checked',
+    );
+    await tipPage.locator('.modal-action-btn.is-cancel').click();
+    await waitForWindowClosed(app, 'tray-pin-tip.html');
+    const pinTipState = runDb('read', {
+      dbPath: path.join(dataDir, 'cybernotes.db'),
+      settingKeys: ['has_seen_tray_pin_tip'],
+    });
+    assert(
+      pinTipState.settings.has_seen_tray_pin_tip === 'true',
+      `Expected has_seen_tray_pin_tip=true after dismissing the tray pin tip, got ${JSON.stringify(pinTipState.settings.has_seen_tray_pin_tip)}`,
+    );
   } catch (error) {
     await captureFailureScreenshot(page, 'onboarding');
     throw error;

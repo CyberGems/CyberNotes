@@ -37,6 +37,14 @@ const buildStrictCsp: Plugin = {
 
 export default defineConfig({
   base: './',
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        trayPinTip: path.resolve(__dirname, 'tray-pin-tip.html'),
+      },
+    },
+  },
   plugins: [
     buildStrictCsp,
     react(),

@@ -1,0 +1,347 @@
+/* Standalone tray pin tip window (suite standard).
+   Transparent frameless window anchored above the tray; the card is themed
+   with the shared theme vars the main process sends on every state update. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+.tray-pin-shell {
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.tray-pin-card {
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--bg-modal);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .tray-pin-card {
+  box-shadow: 0 16px 40px rgba(30, 34, 48, 0.2);
+}
+
+.tray-pin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-app) 75%, var(--bg-modal));
+}
+
+.tray-pin-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tray-pin-title svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.tray-pin-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tray-pin-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tray-pin-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.tray-pin-close:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  outline-offset: 1px;
+}
+
+.tray-pin-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px 12px;
+}
+
+.tray-pin-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+
+.tray-pin-hero-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.tray-pin-hero-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.tray-pin-hero-nowrap {
+  white-space: nowrap;
+}
+
+.tray-pin-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0 0.2em;
+  transform: translateY(-0.04em);
+  vertical-align: middle;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-primary);
+  opacity: 0.75;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.tray-pin-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tray-pin-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.tray-pin-step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--primary-fill, var(--accent));
+  color: var(--text-on-accent);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.tray-pin-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-top: 1px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tray-pin-check-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.tray-pin-check-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text-on-accent);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tray-pin-check-box svg {
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.tray-pin-check-input:checked + .tray-pin-check-box {
+  border-color: var(--primary-fill, var(--accent));
+  background: var(--primary-fill, var(--accent));
+}
+
+.tray-pin-check-input:checked + .tray-pin-check-box svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tray-pin-check-input:focus-visible + .tray-pin-check-box {
+  outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  outline-offset: 2px;
+}
+
+.tray-pin-check-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  transition: color 0.15s ease;
+}
+
+.tray-pin-check:hover .tray-pin-check-label {
+  color: var(--text-primary);
+}
+
+.tray-pin-error {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+  background: var(--danger-dim);
+  color: var(--danger);
+  font-size: 11.5px;
+}
+
+/* Shared dialog action buttons (same classes and tokens as src/index.css). */
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tray-pin-actions {
+  margin-top: 0;
+  padding: 11px 14px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-app) 55%, var(--bg-modal));
+}
+
+.modal-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 118px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modal-action-btn.is-cancel {
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.modal-action-btn.is-cancel:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.modal-action-btn.is-save {
+  color: var(--text-on-accent);
+  background: linear-gradient(135deg, var(--primary-fill, var(--accent)), var(--primary-fill-hover, var(--accent-light)));
+  border: 1px solid color-mix(in srgb, var(--accent-light) 70%, transparent);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.modal-action-btn.is-save:hover {
+  background: linear-gradient(135deg, var(--primary-fill-hover, var(--accent-light)), var(--primary-fill, var(--accent)));
+  border-color: var(--accent-light);
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+
+.modal-action-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  outline-offset: 2px;
+}
+
+.modal-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  opacity: 0.9;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}

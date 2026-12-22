@@ -18,6 +18,7 @@ import { getThemeVars, normalizeThemeId } from '../src/themes';
 import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune, MIGRATION_BACKUP_PREFIX, DEFAULT_MIGRATION_BACKUP_KEEP, selectMigrationBackupsToPrune } from '../shared/backup';
 import { DATA_FOLDER_NAME, LEGACY_DATA_FOLDER_NAME, DATA_MIGRATION_MARKER, isPristineSeedProfile, buildFileUrlRewrite } from '../shared/dataFolder';
 import { formatTrayTooltip } from './tray-tooltip';
+import { TRAY_PIN_TIP_DEFAULT_HEIGHT, TRAY_PIN_TIP_WIDTH, computeTrayPinTipBounds, resolveTrayPinTipHeight, shouldRememberDismissal, shouldShowAutomaticPinTip } from './trayPinTip';
 import { getFactoryNotes } from '../shared/factoryNotes';
 import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../shared/toolbarDefaults';
 import { fitWindowToWorkArea, isVisiblyMaximized, needsPlacementCorrection } from './windowState';
@@ -2317,8 +2318,7 @@ ipcMain.on('tray-menu-action', (_event, action) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-settings', 'security');
       break;
     case 'help-pin':
-      restoreWindow();
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('open-tray-pin');
+      showTrayPinTip(false);
       break;
     case 'help-shortcuts':
       restoreWindow();
@@ -2383,6 +2383,237 @@ ipcMain.on('tray-menu-ready', (event, rect) => {
   } else if (trayMenuShowPending && rect.prepared) {
     revealTrayMenuWin();
   }
+});
+
+// ─── Tray pin tip (suite standard) ─────────────────────────────────────────
+// Standalone frameless window anchored bottom-right above the tray. It shows
+// once automatically after onboarding (or on the first launch of an existing
+// profile) unless the user chose "Don't show again", and can be reopened from
+// the tray Help menu, the title bar menu and Settings.
+const TRAY_PIN_TIP_SEEN_KEY = 'has_seen_tray_pin_tip';
+let trayPinTipWin: BrowserWindow | null = null;
+let trayPinTipTimer: NodeJS.Timeout | null = null;
+let trayPinTipShowFallback: NodeJS.Timeout | null = null;
+let trayPinTipAutomatic = false;
+let trayPinTipLoaded = false;
+let trayPinTipPendingReveal = false;
+let trayPinTipHeight = TRAY_PIN_TIP_DEFAULT_HEIGHT;
+
+function hasSeenTrayPinTip(): boolean {
+  return queryGet('SELECT value FROM settings WHERE key = ?', [TRAY_PIN_TIP_SEEN_KEY])?.value === 'true';
+}
+
+function markTrayPinTipSeen(): void {
+  if (hasSeenTrayPinTip()) return;
+  runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [TRAY_PIN_TIP_SEEN_KEY, 'true']);
+}
+
+function isOnboardingPending(): boolean {
+  return queryGet('SELECT value FROM settings WHERE key = ?', ['onboarding_pending'])?.value === 'true';
+}
+
+function trayPinTipAssetPath(file: string): string {
+  return isDev
+    ? path.join(__dirname, '..', 'public', file)
+    : path.join(app.getAppPath(), 'dist', file);
+}
+
+function buildTrayPinTipState() {
+  const appearance = readAppearanceSettings();
+  return {
+    theme: appearance.theme,
+    themeVars: appearance.vars,
+    colorScheme: appearance.colorScheme,
+    lang: appearance.language,
+    automatic: trayPinTipAutomatic,
+  };
+}
+
+function getTrayPinTipWorkArea() {
+  try {
+    const bounds = tray?.getBounds();
+    if (bounds && (bounds.width > 0 || bounds.height > 0)) {
+      const display = screen.getDisplayNearestPoint({
+        x: Math.round(bounds.x + bounds.width / 2),
+        y: Math.round(bounds.y + bounds.height / 2),
+      });
+      return display.workArea;
+    }
+  } catch { /* fall back to the primary display */ }
+  return screen.getPrimaryDisplay().workArea;
+}
+
+function positionTrayPinTip(win: BrowserWindow, requestedHeight: number): void {
+  const bounds = computeTrayPinTipBounds(getTrayPinTipWorkArea(), resolveTrayPinTipHeight(requestedHeight));
+  trayPinTipHeight = bounds.height;
+  try {
+    if (!boundsClose(win.getBounds(), bounds)) win.setBounds(bounds, false);
+  } catch { /* ignore */ }
+}
+
+function destroyTrayPinTipWin(): void {
+  if (trayPinTipShowFallback) {
+    clearTimeout(trayPinTipShowFallback);
+    trayPinTipShowFallback = null;
+  }
+  const win = trayPinTipWin;
+  trayPinTipWin = null;
+  trayPinTipLoaded = false;
+  trayPinTipPendingReveal = false;
+  if (win && !win.isDestroyed()) {
+    try { win.destroy(); } catch { /* ignore */ }
+  }
+}
+
+function ensureTrayPinTipWin(): BrowserWindow {
+  if (trayPinTipWin && !trayPinTipWin.isDestroyed()) return trayPinTipWin;
+  trayPinTipLoaded = false;
+  trayPinTipPendingReveal = false;
+
+  const win = new BrowserWindow({
+    width: TRAY_PIN_TIP_WIDTH,
+    height: TRAY_PIN_TIP_DEFAULT_HEIGHT,
+    show: false,
+    frame: false,
+    thickFrame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: true,
+    paintWhenInitiallyHidden: true,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: trayPinTipAssetPath('tray-pin-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  });
+  trayPinTipWin = win;
+  // Same topmost level as the notification toasts: the taskbar must never cover it.
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+
+  const load = useDevRenderer
+    ? win.loadURL(new URL('tray-pin-tip.html', getDevRendererUrl()).toString())
+    : win.loadFile(path.join(app.getAppPath(), 'dist', 'tray-pin-tip.html'));
+  load.catch((error) => {
+    console.error('Failed to load the tray pin tip window:', error);
+  });
+
+  win.webContents.once('did-finish-load', () => {
+    if (trayPinTipWin !== win || win.isDestroyed()) return;
+    trayPinTipLoaded = true;
+    win.webContents.send('tray-pin-tip-state', buildTrayPinTipState());
+    if (trayPinTipPendingReveal) {
+      trayPinTipPendingReveal = false;
+      positionTrayPinTip(win, trayPinTipHeight);
+      win.showInactive();
+    }
+  });
+  win.on('closed', () => {
+    if (trayPinTipWin === win) {
+      trayPinTipWin = null;
+      trayPinTipLoaded = false;
+      trayPinTipPendingReveal = false;
+    }
+  });
+  return win;
+}
+
+function showTrayPinTip(automatic: boolean): void {
+  if (isQuitting) return;
+  if (automatic && !shouldShowAutomaticPinTip(hasSeenTrayPinTip(), isOnboardingPending())) return;
+  if (trayPinTipTimer) {
+    clearTimeout(trayPinTipTimer);
+    trayPinTipTimer = null;
+  }
+  trayPinTipAutomatic = automatic;
+  trayPinTipHeight = TRAY_PIN_TIP_DEFAULT_HEIGHT;
+  const win = ensureTrayPinTipWin();
+  trayPinTipPendingReveal = true;
+  positionTrayPinTip(win, trayPinTipHeight);
+  if (trayPinTipLoaded) {
+    win.webContents.send('tray-pin-tip-state', buildTrayPinTipState());
+  }
+  // The renderer reports its real height before showing; if it never does,
+  // reveal at the default height so the tip cannot stay invisible forever.
+  if (trayPinTipShowFallback) clearTimeout(trayPinTipShowFallback);
+  trayPinTipShowFallback = setTimeout(() => {
+    trayPinTipShowFallback = null;
+    if (trayPinTipWin !== win || win.isDestroyed() || !trayPinTipPendingReveal) return;
+    trayPinTipPendingReveal = false;
+    win.showInactive();
+  }, 500);
+}
+
+function scheduleTrayPinTip(delayMs = 2000): void {
+  if (isQuitting || process.platform !== 'win32') return;
+  if (trayPinTipTimer) {
+    clearTimeout(trayPinTipTimer);
+    trayPinTipTimer = null;
+  }
+  if (!shouldShowAutomaticPinTip(hasSeenTrayPinTip(), isOnboardingPending())) return;
+  trayPinTipTimer = setTimeout(() => {
+    trayPinTipTimer = null;
+    if (!isQuitting && shouldShowAutomaticPinTip(hasSeenTrayPinTip(), isOnboardingPending())) {
+      showTrayPinTip(true);
+    }
+  }, delayMs);
+}
+
+function refreshTrayPinTip(): void {
+  if (trayPinTipWin && !trayPinTipWin.isDestroyed() && trayPinTipLoaded) {
+    trayPinTipWin.webContents.send('tray-pin-tip-state', buildTrayPinTipState());
+  }
+}
+
+ipcMain.handle('tray-pin-tip:get-state', () => buildTrayPinTipState());
+
+ipcMain.handle('tray-pin-tip:show', () => {
+  showTrayPinTip(false);
+  return true;
+});
+
+ipcMain.on('tray-pin-tip:ready', (event, requestedHeight) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
+  if (trayPinTipShowFallback) {
+    clearTimeout(trayPinTipShowFallback);
+    trayPinTipShowFallback = null;
+  }
+  positionTrayPinTip(trayPinTipWin, requestedHeight);
+  trayPinTipPendingReveal = false;
+  if (!trayPinTipWin.isVisible()) trayPinTipWin.showInactive();
+});
+
+ipcMain.on('tray-pin-tip:resize', (event, requestedHeight) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return;
+  positionTrayPinTip(trayPinTipWin, requestedHeight);
+});
+
+ipcMain.handle('tray-pin-tip:dismiss', (event, dontShow: boolean) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) return false;
+  if (shouldRememberDismissal(trayPinTipAutomatic, dontShow, hasSeenTrayPinTip())) markTrayPinTipSeen();
+  destroyTrayPinTipWin();
+  return true;
+});
+
+ipcMain.handle('tray-pin-tip:open-settings', async (event, dontShow: boolean) => {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || event.sender !== trayPinTipWin.webContents) {
+    return { success: false, method: 'uri' as const };
+  }
+  if (shouldRememberDismissal(trayPinTipAutomatic, dontShow, hasSeenTrayPinTip())) markTrayPinTipSeen();
+  const result = await openTaskbarIconSettings();
+  if (result.success) destroyTrayPinTipWin();
+  return result;
 });
 
 // ─── Lock keys toast overlay ────────────────────────────────────────────────
@@ -3569,10 +3800,6 @@ async function openTaskbarIconSettings(): Promise<{ success: boolean; method: 'n
   return { success: true, method: 'uri' };
 }
 
-ipcMain.handle('open-taskbar-settings', async () => {
-  return await openTaskbarIconSettings();
-});
-
 // -- Auth --
 // Un solo throttle para el secreto de la app: la misma comparación bcrypt
 // protege el desbloqueo y la revalidación de contraseña actual en Ajustes.
@@ -3940,6 +4167,8 @@ ipcMain.handle('onboarding:finish', (_event, options: unknown) => {
     } catch (error) {
       writeLog('error', `onboarding example window failed: ${error instanceof Error ? error.message : String(error)}`);
     }
+    // First chance to show the tray pin tip once onboarding is out of the way.
+    scheduleTrayPinTip(1800);
     return { ok: true };
   } catch (error) {
     writeLog('error', `onboarding failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -4098,6 +4327,7 @@ ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
       registerGlobalShortcuts();
     }
     updateTrayMenu();
+    refreshTrayPinTip();
   }
   if (key === 'caps_lock_sound' || key === 'caps_lock_sound_scope' || key === 'caps_lock_sound_enabled' || key.startsWith('caps_lock_toast_')) {
     syncLockKeyWatcher();
@@ -5187,6 +5417,9 @@ if (!gotTheLock) {
     createTray();
     registerToggleHotkey();
     lockKeysWorker.warmUp();
+    // Existing profiles get the one-time automatic tip on their first launch
+    // after this feature lands; fresh profiles wait for onboarding to finish.
+    scheduleTrayPinTip(2200);
 
     syncLockKeyWatcher();
 
@@ -5232,6 +5465,9 @@ if (!gotTheLock) {
   app.on('before-quit', () => {
     isQuitting = true;
     if (trayMenuPrewarmTimer) { clearTimeout(trayMenuPrewarmTimer); trayMenuPrewarmTimer = null; }
+    if (trayPinTipTimer) { clearTimeout(trayPinTipTimer); trayPinTipTimer = null; }
+    if (trayPinTipShowFallback) { clearTimeout(trayPinTipShowFallback); trayPinTipShowFallback = null; }
+    destroyTrayPinTipWin();
     try { globalShortcut.unregisterAll(); } catch (_) {}
     if (idleLockInterval) {
       clearInterval(idleLockInterval);

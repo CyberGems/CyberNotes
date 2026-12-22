@@ -254,6 +254,7 @@ CyberNotes/
 │   ├── updater.ts        Lógica de actualización automática
 │   ├── logger.ts         Registro en archivo (userData/logs)
 │   ├── tray-tooltip.ts   Texto del tooltip de bandeja y resumen de atajos
+│   ├── trayPinTip.ts     Decisiones y geometría de la ventana de anclado a la bandeja
 │   ├── github-star.ts    Petición de estrella en GitHub y mensajes de resultado
 │   └── OpenTaskbarSettings.cs  Código auxiliar para la herramienta de anclado a la bandeja
 ├── shared/               Código compartido por main y renderer (sin APIs de Electron/React)
@@ -276,7 +277,6 @@ CyberNotes/
 │   │   ├── LockScreen.tsx      Pantalla de bloqueo por contraseña
 │   │   ├── AboutModal.tsx      Diálogo Acerca de y estado de actualizaciones
 │   │   ├── UpdaterBanner.tsx   Banner de progreso de actualización automática
-│   │   ├── TrayPinModal.tsx    Diálogo auxiliar de anclado a la bandeja
 │   │   ├── AppLoader.tsx       Cargador de inicio y escudo de privacidad
 │   │   ├── OnboardingModal.tsx Bienvenida y configuración inicial
 │   │   ├── WelcomeGreeting.tsx Saludo según la hora con fecha
@@ -287,7 +287,7 @@ CyberNotes/
 │   │   ├── VersionHistoryModal.tsx Instantáneas locales con vista previa y restauración
 │   │   ├── SettingsSearch.tsx  Búsqueda en Ajustes y navegación de resultados
 │   │   ├── EditorEdgeToggle.tsx Botón para plegar el margen de números de línea
-│   │   ├── TrayPinAnimation.tsx Animación del aviso de anclado a la bandeja
+│   │   ├── TrayPinAnimation.tsx Animación del aviso usada por la ventana de anclado a la bandeja
 │   │   ├── TitleBarUpdateButton.tsx Indicador de actualización en la barra de título
 │   │   ├── ConfirmDialog.tsx   Diálogos de confirmación/alerta reutilizables
 │   │   ├── ModalActions.tsx    Movimiento y ayudantes compartidos de ventanas
@@ -301,12 +301,14 @@ CyberNotes/
 │   │   ├── folderPalette.ts Paleta compartida de 20 colores para carpetas
 │   │   └── audio.ts      Sonidos sintetizados de Bloc Mayús
 │   ├── types/             Interfaces TypeScript y tipos del puente de API
+│   ├── trayPinTip.tsx    Entrada de la ventana emergente de anclado a la bandeja
 │   ├── themes.ts          Definiciones de temas
 │   ├── fonts.ts           Fuentes del editor
 │   ├── languages.ts       Registro de idiomas y ensamblador del catálogo
 │   └── locales/           Un catálogo por idioma (en, es, de, fr, it, pt)
 ├── public/
 │   ├── tray-menu.html/.js/.css  Ventana de menú de bandeja personalizada
+│   ├── tray-pin-preload.js  Puente preload de la ventana de anclado a la bandeja
 │   └── fonts/            Fuentes autoalojadas (totalmente sin conexión)
 └── package.json
 ```

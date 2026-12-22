@@ -229,9 +229,8 @@ declare global {
       setLockToastAnchor: (anchor: string) => Promise<{ ok: boolean; displayId?: string; anchor?: string }>;
       previewLockToastPosition: () => Promise<boolean>;
       onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
-      onOpenTrayPin: (callback: () => void) => () => void;
+      showTrayPinTip: () => Promise<boolean>;
       onOpenShortcuts: (callback: () => void) => () => void;
-      openTaskbarSettings: () => Promise<{ success: boolean; method: 'native' | 'uri' }>;
       onConfirmUnsavedExit: (callback: () => void) => () => void;
       respondUnsavedExit: (discard: boolean) => Promise<void>;
       onConfirmFirstClose: (callback: () => void) => () => void;

@@ -13,7 +13,6 @@ import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarI
 import SettingsModal, { type Tab as SettingsTab } from './SettingsModal';
 import AboutModal from './AboutModal';
 import ShortcutsModal from './ShortcutsModal';
-import TrayPinModal from './TrayPinModal';
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { Download, Power, X } from 'lucide-react';
@@ -182,8 +181,6 @@ export default function MainApp({
   const [aboutCheckNonce, setAboutCheckNonce] = useState(0);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [shortcutsOrigin, setShortcutsOrigin] = useState<'app' | 'about' | 'settings'>('app');
-  const [showTrayPin, setShowTrayPin] = useState(false);
-  const [isTrayPinAutomatic, setIsTrayPinAutomatic] = useState(false);
   const [showUnsavedExitDialog, setShowUnsavedExitDialog] = useState(false);
   const [showFirstCloseDialog, setShowFirstCloseDialog] = useState(false);
   const [firstCloseRemember, setFirstCloseRemember] = useState(false);
@@ -472,17 +469,11 @@ export default function MainApp({
     if (opts?.checkUpdates) setAboutCheckNonce((n) => n + 1);
   });
 
-    const unregisterOpenTrayPin = window.cyberNotesAPI.onOpenTrayPin?.(() => {
-      setIsTrayPinAutomatic(false);
-      setShowTrayPin(true);
-    });
-
     const unregisterOpenShortcuts = window.cyberNotesAPI.onOpenShortcuts?.(() => {
       setShowSettings(false);
       setSettingsFocus(null);
       setShowAbout(false);
       setAboutCheckNonce(0);
-      setShowTrayPin(false);
       openShortcuts('app');
     });
 
@@ -568,7 +559,6 @@ export default function MainApp({
       if (unregisterSettingChanged) unregisterSettingChanged();
       if (unregisterOpenSettings) unregisterOpenSettings();
       if (unregisterOpenAbout) unregisterOpenAbout();
-      if (unregisterOpenTrayPin) unregisterOpenTrayPin();
       if (unregisterOpenShortcuts) unregisterOpenShortcuts();
       if (unregisterUnsavedExit) unregisterUnsavedExit();
       if (unregisterFirstClose) unregisterFirstClose();
@@ -1784,7 +1774,6 @@ export default function MainApp({
         if (
           showSettings ||
           showAbout ||
-          showTrayPin ||
           showUnsavedExitDialog ||
           draftRecoveryQueue.length > 0 ||
           pendingNavNoteId !== null ||
@@ -1802,7 +1791,6 @@ export default function MainApp({
         showSettings ||
         showAbout ||
         showShortcuts ||
-        showTrayPin ||
         showUnsavedExitDialog ||
         draftRecoveryQueue.length > 0 ||
         pendingNavNoteId !== null ||
@@ -1878,7 +1866,6 @@ export default function MainApp({
     showSettings,
     showAbout,
     showShortcuts,
-    showTrayPin,
     showUnsavedExitDialog,
     draftRecoveryQueue.length,
     pendingNavNoteId,
@@ -2218,10 +2205,7 @@ export default function MainApp({
         }}
         updateVersion={updateNoticeVersion}
         onShowUpdate={() => setUpdateNoticeRequest({})}
-        onOpenTrayPin={() => {
-          setIsTrayPinAutomatic(false);
-          setShowTrayPin(true);
-        }}
+        onOpenTrayPin={() => { void window.cyberNotesAPI.showTrayPinTip?.(); }}
         onExportMarkdown={() => editorExportActionsRef.current?.markdown()}
         onExportHtml={() => editorExportActionsRef.current?.html()}
         onExportPdf={() => { void editorExportActionsRef.current?.pdf(); }}
@@ -2503,10 +2487,7 @@ export default function MainApp({
             setSettingsTab(tab);
             openShortcuts('settings');
           }}
-          onOpenTrayPin={(isAuto) => {
-            setIsTrayPinAutomatic(!!isAuto);
-            setShowTrayPin(true);
-          }}
+          onOpenTrayPin={() => { void window.cyberNotesAPI.showTrayPinTip?.(); }}
           tabsWidthMode={tabsWidthMode}
           onTabsWidthModeChange={handleTabsWidthModeChange}
           tabsMarqueeEnabled={tabsMarqueeEnabled}
@@ -2543,14 +2524,6 @@ export default function MainApp({
 
       {showShortcuts && (
         <ShortcutsModal language={language} onClose={closeShortcuts} />
-      )}
-
-      {showTrayPin && (
-        <TrayPinModal
-          language={language}
-          onClose={() => setShowTrayPin(false)}
-          isAutomatic={isTrayPinAutomatic}
-        />
       )}
 
       {showUnsavedExitDialog && (
