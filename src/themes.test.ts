@@ -221,7 +221,7 @@ describe('accent palettes', () => {
           expect(vars['--brand-tab'], `${theme.id}/${accent.id}/tab`).toBe(expected.tab);
           expect(vars['--brand-line'], `${theme.id}/${accent.id}/line`).toBe(expected.line);
           expect(vars['--brand-wordmark-suffix'], `${theme.id}/${accent.id}/suffix`).toBe(
-            'color-mix(in srgb, var(--accent) 40%, var(--text-primary))',
+            'color-mix(in srgb, var(--brand-bright) 35%, var(--text-primary))',
           );
           expect(vars['--brand-accent'], `${theme.id}/${accent.id}/brand-accent`).toBe(
             theme.id === 'light' ? '#007a99' : '#00d4ff',

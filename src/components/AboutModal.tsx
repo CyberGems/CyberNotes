@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
 import Tooltip, { TooltipShortcut } from './Tooltip';
+import BrandIcon from './BrandIcon';
 import { useDialogFocusTrap } from './ModalActions';
 
 const REPO_URL = 'https://github.com/CyberGems/CyberNotes';
@@ -215,19 +216,11 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
 
         <div className="modal-body about-modal-body" style={{ textAlign: 'center', padding: '0 28px 16px', overflowY: 'auto' }}>
           <div style={{ margin: '0 auto 16px', display: 'flex', justifyContent: 'center' }}>
-            <img
-              src="icon.png"
-              alt="CyberNotes"
-              style={{
-                width: 72,
-                height: 72,
-                display: 'block',
-              }}
-            />
+            <BrandIcon size={72} />
           </div>
 
           <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em', margin: '0 0 4px' }}>
-            Cyber<span style={{ color: 'var(--brand-accent, #00d4ff)' }}>Notes</span>
+            <span style={{ fontWeight: 700, opacity: 0.84 }}>Cyber</span><span style={{ color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
           </h1>
           <div style={{
             fontSize: 11, fontWeight: 700, color: 'var(--text-muted)',

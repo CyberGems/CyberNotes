@@ -166,6 +166,7 @@ describe('title bar recent and lock buttons', () => {
     expect(svgMarkup).toContain('var(--brand-line');
 
     const branding = container.querySelector<HTMLElement>('.branding-text')!;
+    expect(branding.style.fontSize).toBe('calc(13.5px * var(--ui-scale))');
     expect(branding.textContent).toBe('CyberNotes');
     const prefix = branding.querySelector<HTMLElement>('.branding-prefix')!;
     expect(prefix.textContent).toBe('Cyber');

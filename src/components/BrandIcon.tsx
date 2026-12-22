@@ -1,5 +1,6 @@
 interface BrandIconProps {
   size?: number;
+  className?: string;
 }
 
 /**
@@ -7,9 +8,10 @@ interface BrandIconProps {
  * Geometry is sanitized from C:/CyberGems/_Branding/svg/cybernotes.svg
  * (hidden checklist layer omitted) and reads decoupled --brand-* CSS tokens.
  */
-export default function BrandIcon({ size = 22 }: BrandIconProps) {
+export default function BrandIcon({ size = 22, className }: BrandIconProps) {
   return (
     <svg
+      className={className}
       width={size}
       height={size}
       viewBox="0 0 1400 1400"

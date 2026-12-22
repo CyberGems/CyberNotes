@@ -26,6 +26,13 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
       suite: { apps: [{ name: 'CyberPaste', desc: lang === 'es' ? 'Portapapeles' : 'Clipboard', action: 'suite-cyberpaste' }] },
     };
     receiveState({ ...state, theme: 'light', themeVars: getThemeVars('light'), resetView: true });
+    expect(document.querySelector('#head img.head-icon')).toBeNull();
+    const headIcon = document.querySelector('#head svg.head-icon');
+    expect(headIcon).not.toBeNull();
+    expect(headIcon!.outerHTML).toContain('var(--brand-base');
+    expect(headIcon!.outerHTML).toContain('var(--brand-mid');
+    expect(headIcon!.outerHTML).toContain('var(--brand-line');
+    expect(document.querySelector('#head .head-brand-suffix')?.textContent).toBe('Notes');
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.documentElement.style.colorScheme).toBe('light');
     expect(document.documentElement.style.getPropertyValue('--bg-modal')).toBe('#ffffff');

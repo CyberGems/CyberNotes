@@ -782,7 +782,7 @@ export default function TitleBar({
             <BrandIcon size={22} />
           </div>
           <span className="branding-text" style={{
-            fontSize: 'calc(14px * var(--ui-scale))',
+            fontSize: 'calc(13.5px * var(--ui-scale))',
             color: 'var(--text-primary)',
             letterSpacing: '0.2px',
             transition: 'color 0.15s ease',
