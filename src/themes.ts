@@ -113,7 +113,7 @@ export const THEMES: ThemeColors[] = [
       '--brand-bright': '#5fd4e8',
       '--brand-tab': '#7bc6d4',
       '--brand-line': '#e6e8ec',
-      '--brand-wordmark-suffix': 'color-mix(in srgb, var(--brand-bright) 35%, var(--text-primary))',
+      '--brand-wordmark-suffix': 'color-mix(in srgb, var(--brand-bright) 55%, var(--text-primary))',
     },
   },
   {
@@ -217,7 +217,7 @@ export const THEMES: ThemeColors[] = [
       '--brand-bright': '#c2c2c2',
       '--brand-tab': '#d6d6d6',
       '--brand-line': '#e2e2e2',
-      '--brand-wordmark-suffix': 'color-mix(in srgb, var(--brand-bright) 35%, var(--text-primary))',
+      '--brand-wordmark-suffix': 'color-mix(in srgb, var(--brand-bright) 55%, var(--text-primary))',
     },
   },
   {
@@ -319,7 +319,7 @@ export const THEMES: ThemeColors[] = [
       '--brand-bright': '#1993ad',
       '--brand-tab': '#5cb3c4',
       '--brand-line': '#f0f3f7',
-      '--brand-wordmark-suffix': 'color-mix(in srgb, var(--brand-bright) 35%, var(--text-primary))',
+      '--brand-wordmark-suffix': 'color-mix(in srgb, var(--brand-bright) 55%, var(--text-primary))',
     },
   },
 ];
