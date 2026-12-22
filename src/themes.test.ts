@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { ACCENTS, normalizeAccentId, applyThemeVars, DEFAULT_THEME, getPreviewColor, getThemeVars, normalizeThemeId, THEMES } from './themes';
+import { ACCENTS, BRAND_ICON_PALETTES, normalizeAccentId, applyThemeVars, DEFAULT_THEME, getPreviewColor, getThemeVars, normalizeThemeId, THEMES } from './themes';
 
 describe('suite themes', () => {
   afterEach(() => {
@@ -205,6 +205,29 @@ describe('accent palettes', () => {
       }
       applyThemeVars(theme, intensity, accent.id);
       expect(document.documentElement.style.getPropertyValue('--accent')).toBe(vars['--accent']);
+    }
+  });
+  it('provides decoupled brand icon tokens and soft wordmark mix across every theme and accent', () => {
+    for (const theme of THEMES) {
+      for (const accent of ACCENTS) {
+        const expected = BRAND_ICON_PALETTES[theme.id][accent.id];
+        const low = getThemeVars(theme.id, 0, accent.id);
+        const mid = getThemeVars(theme.id, 50, accent.id);
+        const high = getThemeVars(theme.id, 100, accent.id);
+        for (const vars of [low, mid, high]) {
+          expect(vars['--brand-base'], `${theme.id}/${accent.id}/base`).toBe(expected.base);
+          expect(vars['--brand-mid'], `${theme.id}/${accent.id}/mid`).toBe(expected.mid);
+          expect(vars['--brand-bright'], `${theme.id}/${accent.id}/bright`).toBe(expected.bright);
+          expect(vars['--brand-tab'], `${theme.id}/${accent.id}/tab`).toBe(expected.tab);
+          expect(vars['--brand-line'], `${theme.id}/${accent.id}/line`).toBe(expected.line);
+          expect(vars['--brand-wordmark-suffix'], `${theme.id}/${accent.id}/suffix`).toBe(
+            'color-mix(in srgb, var(--brand-bright) 55%, var(--text-primary))',
+          );
+          expect(vars['--brand-accent'], `${theme.id}/${accent.id}/brand-accent`).toBe(
+            theme.id === 'light' ? '#007a99' : '#00d4ff',
+          );
+        }
+      }
     }
   });
 });

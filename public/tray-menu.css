@@ -253,11 +253,19 @@ html, body {
   display: block;
   flex-shrink: 0;
   opacity: 1;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-accent, #00d4ff) 65%, transparent));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-mid, #249bb3) 65%, transparent));
   transition: filter 0.12s ease;
 }
 .head:hover .head-icon {
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--brand-accent, #00d4ff) 80%, transparent));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--brand-mid, #249bb3) 80%, transparent));
+}
+.head-brand-prefix {
+  font-weight: 550;
+  opacity: 0.82;
+}
+.head-brand-suffix {
+  font-weight: 600;
+  color: var(--brand-wordmark-suffix, var(--text-primary));
 }
 
 .divider {

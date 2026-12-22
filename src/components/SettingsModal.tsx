@@ -23,6 +23,7 @@ import {
 import { playSynthSound } from '../utils/audio';
 import { DEFAULT_AUTO_BACKUP_KEEP, isBackupFile } from '../../shared/backup';
 import { DialogHost, DialogOptions } from './ConfirmDialog';
+import BrandIcon from './BrandIcon';
 import { EnterGlyph, EscHint, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
@@ -4152,8 +4153,12 @@ export default function SettingsModal({
           aria-label={TRANSLATIONS[language].about.title}
         >
           <div className="config-brand-line">
-            <img className="config-brand-icon" src="icon.png" alt="" aria-hidden="true" draggable={false} />
-            <span>CyberNotes{appVersion && <> <span className="config-brand-version">v{appVersion}</span></>}</span>
+            <BrandIcon size={16} className="config-brand-icon" />
+            <span>
+              <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.82 }}>Cyber</span>
+              <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
+              {appVersion && <> <span className="config-brand-version">v{appVersion}</span></>}
+            </span>
           </div>
           <span className="config-brand-copyright">© 2026 CyberGems</span>
         </button>

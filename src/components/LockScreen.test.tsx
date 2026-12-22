@@ -34,11 +34,20 @@ describe('lock screen branding and polish', () => {
 
   it('uses the two-tone app name, lowercase version prefix and a higher contrast Enter badge', async () => {
     await act(async () => root.render(<LockScreen language="es" onUnlock={vi.fn()} />));
+    expect(container.querySelector('img.lock-screen-icon')).toBeNull();
+    const icon = container.querySelector('svg.lock-screen-icon');
+    expect(icon).not.toBeNull();
+    expect(icon!.outerHTML).toContain('var(--brand-base');
+    expect(icon!.outerHTML).toContain('var(--brand-mid');
+    expect(icon!.outerHTML).toContain('var(--brand-line');
+
     const title = container.querySelector('h1')!;
     expect(title.textContent).toBe('CyberNotes');
-    const accent = title.querySelector('span')!;
-    expect(accent.textContent).toBe('Notes');
-    expect(accent.style.color).toContain('--brand-accent');
+    const prefix = title.querySelector<HTMLElement>('.branding-prefix')!;
+    expect(prefix.textContent).toBe('Cyber');
+    const suffix = title.querySelector<HTMLElement>('.branding-suffix')!;
+    expect(suffix.textContent).toBe('Notes');
+    expect(suffix.style.color).toContain('--brand-wordmark-suffix');
     expect(title.style.background).not.toContain('gradient');
     expect(title.style.webkitTextFillColor).not.toBe('transparent');
 

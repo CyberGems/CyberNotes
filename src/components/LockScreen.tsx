@@ -4,6 +4,7 @@ import { Language, TRANSLATIONS } from '../languages';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { EnterGlyph } from './ModalActions';
 import Tooltip, { TooltipShortcut } from './Tooltip';
+import BrandIcon from './BrandIcon';
 import WelcomeGreeting from './WelcomeGreeting';
 
 interface Props {
@@ -406,16 +407,7 @@ export default function LockScreen({
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
           <div style={{ position: 'relative', width: 84, height: 84, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div className="lock-screen-halo" aria-hidden="true" />
-            <img
-              src="icon.png"
-              className="lock-screen-icon"
-              style={{
-                width: 56,
-                height: 56,
-                display: 'block',
-              }}
-              alt=""
-            />
+            <BrandIcon size={56} className="lock-screen-icon" />
           </div>
           <div style={{ textAlign: 'center' }}>
             <h1 style={{
@@ -425,7 +417,7 @@ export default function LockScreen({
               margin: 0,
               color: 'var(--text-primary)',
             }}>
-              Cyber<span style={{ color: 'var(--brand-accent, #00d4ff)' }}>Notes</span>
+              <span className="branding-prefix" style={{ fontWeight: 600, opacity: 0.84 }}>Cyber</span><span className="branding-suffix" style={{ color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
             </h1>
           </div>
         </div>
