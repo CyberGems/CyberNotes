@@ -7,6 +7,7 @@ import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalAc
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
+import BrandIcon from './BrandIcon';
 
 export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'cyan', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
@@ -32,7 +33,13 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
   const themeStyle = { ...getThemeVars(theme, colorIntensity, accent), colorScheme: THEMES.find(item => item.id === theme)?.colorScheme } as CSSProperties;
   return <div className="onboarding-overlay" data-theme={theme} style={themeStyle}>
     <div className="onboarding-titlebar">
-      <span className="onboarding-brand"><img src="icon.png" alt="" />CyberNotes</span>
+      <span className="onboarding-brand">
+        <BrandIcon size={20} />
+        <span className="onboarding-brand-wordmark">
+          <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.8 }}>Cyber</span>
+          <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
+        </span>
+      </span>
       <div className="onboarding-window-actions">
         <Tooltip label={
           <span style={{ display: 'inline-flex', alignItems: 'center' }}>

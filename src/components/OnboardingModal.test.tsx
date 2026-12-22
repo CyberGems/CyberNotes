@@ -114,4 +114,15 @@ describe('first-run setup', () => {
     expect(finishOnboarding).not.toHaveBeenCalled();
     expect(windowForceClose).not.toHaveBeenCalled();
   });
+
+  it('uses the adaptive SVG icon and tinted wordmark suffix in its titlebar', () => {
+    const brand = container.querySelector('.onboarding-brand')!;
+    expect(brand.querySelector('img[src="icon.png"]')).toBeNull();
+    const svg = brand.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg!.outerHTML).toContain('var(--brand-mid');
+    expect(brand.textContent).toBe('CyberNotes');
+    const suffix = brand.querySelector<HTMLElement>('.branding-suffix')!;
+    expect(suffix.style.color).toContain('--brand-wordmark-suffix');
+  });
 });

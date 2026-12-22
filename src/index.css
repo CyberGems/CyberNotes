@@ -949,13 +949,19 @@ select option {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
+  font-size: calc(13.5px * var(--ui-scale, 1));
+  letter-spacing: 0.2px;
+  color: var(--text-primary);
 }
 
-.onboarding-brand img {
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
+.onboarding-brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.onboarding-brand svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .onboarding-window-actions {
