@@ -2929,8 +2929,8 @@ html.tab-dragging * {
   border-top: 1px solid var(--border);
 }
 
-/* Suite-standard save flash: the nav-footer hairline pulses green on each
-   completed settings write (replayed per save via remount in SettingsModal). */
+/* Suite-standard save flash: the nav-footer hairline pulses with the active tint
+   on each completed settings write (replayed per save via remount in SettingsModal). */
 .config-save-separator-pulse {
   position: absolute;
   top: -1px;
@@ -2938,8 +2938,8 @@ html.tab-dragging * {
   right: 0;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.85), transparent);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 85%, transparent), transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
   animation: configSeparatorPulse 1.4s ease-out forwards;
 }
 
@@ -2996,8 +2996,8 @@ html.tab-dragging * {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981, 0 0 10px rgba(16, 185, 129, 0.7);
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
   flex-shrink: 0;
 }
 
