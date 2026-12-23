@@ -315,10 +315,12 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-light, #70e7ff);
+  color: rgba(255, 255, 255, 0.55);
+  transition: color 0.12s ease;
 }
 .item:hover .icon,
-.item.is-flyout-open .icon { color: #ffffff; }
+.item:focus-visible .icon,
+.item.is-flyout-open .icon { color: var(--accent-light, #70e7ff); }
 .item.donate .icon { color: #f05a73; }
 .item.donate:hover .icon { color: #ff6e86; }
 
@@ -456,11 +458,13 @@ html, body {
   .item:hover .shortcut, .item:hover .sub-desc, .item:hover .trailing-icon, .item.is-flyout-open .trailing-icon {
     color: var(--text-primary);
   }
-  .icon, .item.pill-action, .item.pill-action .icon,
+  .icon { color: var(--text-secondary); }
   .item:not(.danger):not(.donate):hover .icon,
+  .item:not(.danger):not(.donate):focus-visible .icon,
   .item:not(.danger):not(.donate).is-flyout-open .icon {
     color: var(--accent-light);
   }
+  .item.pill-action, .item.pill-action .icon { color: var(--accent-light); }
   .head-brand {
     color: var(--brand-accent, #00d4ff);
   }
