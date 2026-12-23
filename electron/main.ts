@@ -1389,6 +1389,8 @@ function openStickyNote(noteId: string, centerOnMainWindow = false, focusWindow 
       preload: path.join(__dirname, 'preload.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
     show: false,
   });
@@ -2080,6 +2082,7 @@ function ensureTrayMenuWin() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
       backgroundThrottling: false,
     }
   });
@@ -2493,6 +2496,7 @@ function ensureTrayPinTipWin(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
       backgroundThrottling: false,
     },
   });
@@ -2773,6 +2777,7 @@ function ensureToastWin(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
       backgroundThrottling: false,
     },
   });
@@ -3097,6 +3102,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
     show: false,
   });
