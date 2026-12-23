@@ -295,3 +295,29 @@ if (trayPinSmoke.length) {
   process.exit(1);
 }
 console.log('SMOKE PASS tray pin tip standalone window, one-time auto show and dismissal persistence');
+
+// Renderer isolation: every BrowserWindow with a preload must set sandbox:
+// true and webSecurity: true explicitly. Relying on Electron's default is not
+// compliance, and a `sandbox: false` here would let a compromised renderer
+// read Node from the preload. The print windows are exempt: they load only
+// data: URLs and have no preload, so their sandbox flag is the whole lockdown.
+const mainSource = fs.readFileSync(path.join(process.cwd(), 'electron/main.ts'), 'utf8');
+const windowBodies = [...mainSource.matchAll(/new BrowserWindow\(\{([\s\S]*?)\}\)/g)].map((m) => m[1]);
+if (windowBodies.length === 0) {
+  console.error('SMOKE FAIL renderer isolation: no BrowserWindow factories found in electron/main.ts');
+  process.exit(1);
+}
+const isolationProblems = [];
+for (const [index, body] of windowBodies.entries()) {
+  if (!/preload:/.test(body)) continue; // print windows: no preload, sandbox: true only
+  if (!/sandbox:\s*true/.test(body)) isolationProblems.push(`window #${index + 1} does not set sandbox: true`);
+  if (!/webSecurity:\s*true/.test(body)) isolationProblems.push(`window #${index + 1} does not set webSecurity: true`);
+  if (!/contextIsolation:\s*true/.test(body)) isolationProblems.push(`window #${index + 1} does not set contextIsolation: true`);
+  if (!/nodeIntegration:\s*false/.test(body)) isolationProblems.push(`window #${index + 1} does not set nodeIntegration: false`);
+}
+if (isolationProblems.length) {
+  console.error('SMOKE FAIL renderer isolation (sandbox / webSecurity):');
+  for (const problem of isolationProblems) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log(`SMOKE PASS every BrowserWindow sets sandbox: true (${windowBodies.length} windows scanned)`);
