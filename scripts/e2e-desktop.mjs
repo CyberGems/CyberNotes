@@ -1327,19 +1327,233 @@ async function verifyTabMarquee(dataDir) {
   });
 }
 
+// Phase 8: standalone tray pin tip layout matrix (all shipped languages x all
+// three suite themes) plus deterministic animation sync and alignment checks.
+async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
+  const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'languages.json'), 'utf8'));
+  const locales = Object.keys(registry.languages);
+  const themes = ['cyber-dark', 'graphite', 'light'];
+  if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
+
+  const { app, page } = await launch(dataDir);
+  let tipPage = null;
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.evaluate(() => window.cyberNotesAPI.showTrayPinTip());
+    tipPage = await trayPinTipPage(app);
+    await tipPage.locator('.tray-pin-card').waitFor({ state: 'visible', timeout: 15_000 });
+
+    for (const theme of themes) {
+      for (const lang of locales) {
+        await page.evaluate(
+          ({ nextLang, nextTheme }) => Promise.all([
+            window.cyberNotesAPI.setSetting('theme', nextTheme),
+            window.cyberNotesAPI.setSetting('language', nextLang),
+          ]),
+          { nextLang: lang, nextTheme: theme },
+        );
+
+        const deadline = Date.now() + 10_000;
+        let state = null;
+        while (Date.now() < deadline) {
+          state = await tipPage.evaluate(() => {
+            const card = document.querySelector('.tray-pin-card');
+            if (!card) return null;
+            const rect = card.getBoundingClientRect();
+            return {
+              lang: document.documentElement.lang,
+              theme: document.documentElement.dataset.theme,
+              cardHeight: rect.height,
+              innerHeight: window.innerHeight,
+            };
+          });
+          if (
+            state
+            && state.lang === lang
+            && state.theme === theme
+            && state.innerHeight >= Math.ceil(state.cardHeight) + 18
+          ) {
+            break;
+          }
+          await delay(80);
+        }
+        assert(
+          state && state.lang === lang && state.theme === theme,
+          `Tray pin tip did not apply theme=${theme} lang=${lang}; last state: ${JSON.stringify(state)}`,
+        );
+        // Let the window settle after ResizeObserver adjusts its height.
+        await delay(120);
+
+        const layout = await tipPage.evaluate(() => {
+          const card = document.querySelector('.tray-pin-card');
+          const icon = document.querySelector('.tray-pin-brand-icon');
+          const title = document.getElementById('tray-pin-title');
+          const cancelBtn = document.querySelector('.modal-action-btn.is-cancel');
+          const saveBtn = document.querySelector('.modal-action-btn.is-save');
+          const stage = document.querySelector('.tray-pin-anim-stage');
+          const cardRect = card.getBoundingClientRect();
+          const iconRect = icon.getBoundingClientRect();
+          const cancelRect = cancelBtn.getBoundingClientRect();
+          const saveRect = saveBtn.getBoundingClientRect();
+          return {
+            viewportW: window.innerWidth,
+            viewportH: window.innerHeight,
+            docScrollW: document.documentElement.scrollWidth,
+            cardRect: { left: cardRect.left, top: cardRect.top, right: cardRect.right, bottom: cardRect.bottom, width: cardRect.width, height: cardRect.height },
+            iconW: iconRect.width,
+            iconH: iconRect.height,
+            titleText: title.textContent || '',
+            titleScrollW: title.scrollWidth,
+            titleClientW: title.clientWidth,
+            hasHero: document.querySelectorAll('.tray-pin-hero').length,
+            hasSteps: document.querySelectorAll('.tray-pin-steps').length,
+            hasModalKey: document.querySelectorAll('.modal-key').length,
+            cancelRect: { left: cancelRect.left, top: cancelRect.top, right: cancelRect.right, bottom: cancelRect.bottom },
+            saveRect: { left: saveRect.left, top: saveRect.top, right: saveRect.right, bottom: saveRect.bottom },
+            cancelScrollW: cancelBtn.scrollWidth,
+            cancelClientW: cancelBtn.clientWidth,
+            saveScrollW: saveBtn.scrollWidth,
+            saveClientW: saveBtn.clientWidth,
+            cardBg: getComputedStyle(card).backgroundColor,
+            stageBg: getComputedStyle(stage).backgroundColor,
+          };
+        });
+
+        const tag = `[${theme}/${lang}]`;
+        assert(layout.iconW >= 24 && layout.iconH >= 24, `${tag} BrandIcon too small: ${layout.iconW}x${layout.iconH}`);
+        assert(layout.titleText.includes('CyberNotes'), `${tag} Title must name CyberNotes, got "${layout.titleText}"`);
+        assert(layout.titleScrollW <= layout.titleClientW + 1, `${tag} Title clipped horizontally (${layout.titleScrollW} > ${layout.titleClientW})`);
+        assert(layout.hasHero === 0 && layout.hasSteps === 0 && layout.hasModalKey === 0, `${tag} Unexpected legacy markup (hero=${layout.hasHero}, steps=${layout.hasSteps}, modalKey=${layout.hasModalKey})`);
+        assert(Math.abs(layout.cancelRect.top - layout.saveRect.top) <= 2, `${tag} Footer buttons wrapped onto two rows (${layout.cancelRect.top} vs ${layout.saveRect.top})`);
+        assert(layout.cancelRect.right <= layout.saveRect.left, `${tag} Footer buttons overlap (${layout.cancelRect.right} > ${layout.saveRect.left})`);
+        assert(layout.cancelRect.left >= layout.cardRect.left + 8 && layout.saveRect.right <= layout.cardRect.right - 8, `${tag} Footer buttons overflow card (${JSON.stringify({ cancel: layout.cancelRect, save: layout.saveRect, card: layout.cardRect })})`);
+        assert(layout.cancelScrollW <= layout.cancelClientW + 1, `${tag} Cancel button label clipped (${layout.cancelScrollW} > ${layout.cancelClientW})`);
+        assert(layout.saveScrollW <= layout.saveClientW + 1, `${tag} Save button label clipped (${layout.saveScrollW} > ${layout.saveClientW})`);
+        assert(layout.cardRect.right <= layout.viewportW + 1 && layout.cardRect.bottom <= layout.viewportH + 1, `${tag} Card overflows viewport (${JSON.stringify({ card: layout.cardRect, vw: layout.viewportW, vh: layout.viewportH })})`);
+        assert(layout.docScrollW <= layout.viewportW, `${tag} Document overflows horizontally (${layout.docScrollW} > ${layout.viewportW})`);
+        if (theme === 'light') {
+          assert(layout.cardBg !== layout.stageBg, `${tag} Light theme stage background should contrast with card (${layout.stageBg} === ${layout.cardBg})`);
+        }
+
+        if (shotsDir && ['de', 'fr', 'es'].includes(lang)) {
+          await tipPage.screenshot({ path: path.join(shotsDir, `tray-pin-${theme}-${lang}.png`) });
+        }
+      }
+    }
+
+    // Animation sync & pixel alignment check in cyber-dark / en.
+    await page.evaluate(() => Promise.all([
+      window.cyberNotesAPI.setSetting('theme', 'cyber-dark'),
+      window.cyberNotesAPI.setSetting('language', 'en'),
+    ]));
+    await tipPage.waitForFunction(
+      () => document.documentElement.lang === 'en' && document.documentElement.dataset.theme === 'cyber-dark',
+      { timeout: 10_000 },
+    );
+    await waitForImageLoaded(tipPage.locator('.tray-pin-anim-source-icon img'), 'tray-pin-source-icon');
+    await waitForImageLoaded(tipPage.locator('.tray-pin-anim-drag-icon img'), 'tray-pin-drag-icon');
+
+    const sampleAt = async (ms) => tipPage.evaluate(async (timeMs) => {
+      const stage = document.querySelector('.tray-pin-anim-stage');
+      const animations = document.getAnimations({ subtree: true })
+        .filter((anim) => anim.effect && anim.effect.target && stage.contains(anim.effect.target));
+      for (const anim of animations) {
+        anim.pause();
+        anim.currentTime = timeMs;
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const box = (sel) => {
+        const el = document.querySelector(sel);
+        const r = el.getBoundingClientRect();
+        return {
+          opacity: parseFloat(getComputedStyle(el).opacity),
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+        };
+      };
+      return {
+        animationCount: animations.length,
+        flyout: box('.tray-pin-anim-flyout'),
+        sourceCell: box('.tray-pin-anim-source-cell'),
+        sourceIcon: box('.tray-pin-anim-source-icon'),
+        sourceGhost: box('.tray-pin-anim-source-ghost'),
+        dragIcon: box('.tray-pin-anim-drag-icon'),
+        slotTarget: box('.tray-pin-anim-slot-target'),
+      };
+    }, ms);
+
+    const assertRectClose = (actual, expected, tolerance, label) => {
+      for (const key of ['left', 'top', 'width', 'height']) {
+        const diff = Math.abs(actual[key] - expected[key]);
+        assert(diff <= tolerance, `${label} ${key} mismatch: actual=${actual[key].toFixed(2)}, expected=${expected[key].toFixed(2)}, diff=${diff.toFixed(2)} > ${tolerance}`);
+      }
+    };
+
+    // 14% (728 ms): flyout is opening and the source icon is already visible inside it.
+    const at14 = await sampleAt(728);
+    assert(at14.animationCount > 0, 'Expected active CSS animations inside .tray-pin-anim-stage');
+    assert(at14.flyout.opacity > 0.1, `At 14%, expected flyout opening (opacity > 0.1), got ${at14.flyout.opacity}`);
+    assert(at14.sourceIcon.opacity >= 0.99, `At 14%, expected source icon visible with flyout (opacity >= 0.99), got ${at14.sourceIcon.opacity}`);
+    if (shotsDir) await tipPage.screenshot({ path: path.join(shotsDir, 'anim-14pct.png') });
+
+    // 25% (1300 ms): flyout fully open before pickup.
+    const at25 = await sampleAt(1300);
+    assert(at25.flyout.opacity >= 0.99, `At 25%, expected flyout opaque, got ${at25.flyout.opacity}`);
+    assert(at25.sourceIcon.opacity >= 0.99, `At 25%, expected source icon opaque, got ${at25.sourceIcon.opacity}`);
+    assert(at25.sourceGhost.opacity === 0, `At 25%, expected source ghost hidden, got ${at25.sourceGhost.opacity}`);
+    assert(at25.dragIcon.opacity === 0, `At 25%, expected drag icon hidden, got ${at25.dragIcon.opacity}`);
+    assertRectClose(at25.sourceIcon, at25.sourceCell, 0.5, 'At 25% sourceIcon vs sourceCell');
+    if (shotsDir) await tipPage.screenshot({ path: path.join(shotsDir, 'anim-25pct.png') });
+
+    // 33% (1716 ms): exact pickup handoff aligned on the source cell.
+    const at33 = await sampleAt(1716);
+    assert(at33.dragIcon.opacity >= 0.99, `At 33%, expected drag icon visible, got ${at33.dragIcon.opacity}`);
+    assertRectClose(at33.dragIcon, at33.sourceCell, 1, 'At 33% dragIcon vs sourceCell');
+    if (shotsDir) await tipPage.screenshot({ path: path.join(shotsDir, 'anim-33pct.png') });
+
+    // 70% (3640 ms): icon landed cleanly in the taskbar slot.
+    const at70 = await sampleAt(3640);
+    assert(at70.dragIcon.opacity >= 0.99, `At 70%, expected drag icon landed and visible, got ${at70.dragIcon.opacity}`);
+    assertRectClose(at70.dragIcon, at70.slotTarget, 1, 'At 70% dragIcon vs slotTarget');
+    if (shotsDir) await tipPage.screenshot({ path: path.join(shotsDir, 'anim-70pct.png') });
+
+    // Dispatch keydown directly because dismissing destroys the BrowserWindow
+    // before Playwright's keyboard.press can finish sending keyup.
+    await tipPage.evaluate(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    await waitForWindowClosed(app, 'tray-pin-tip.html');
+  } catch (error) {
+    await captureFailureScreenshot(tipPage || page, 'tray-pin-tip');
+    throw error;
+  } finally {
+    await app.close();
+  }
+}
+
 async function main() {
   const entry = path.join(ROOT, 'dist-electron', 'main.js');
   if (!fs.existsSync(entry)) {
     throw new Error(`Missing build output ${entry}. Run "npm run build" first.`);
   }
 
+  const shotsArg = process.argv.find((arg) => arg.startsWith('--tray-pin-shots='));
+  const shotsDir = shotsArg ? shotsArg.slice('--tray-pin-shots='.length) : null;
+
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cybernotes-e2e-'));
   console.log(`E2E profile: ${dataDir}`);
   let failure = null;
   try {
-    console.log('1/7 first launch: schema + onboarding');
+    console.log('1/8 first launch: schema + onboarding');
     await createProfile(dataDir);
-    console.log('2/7 seeding real rows with better-sqlite3');
+    if (process.argv.includes('--tray-pin-only')) {
+      await verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir);
+      console.log('E2E PASS: tray pin tip layout (6 locales x 3 themes) and animation sync/alignment');
+      return;
+    }
+    console.log('2/8 seeding real rows with better-sqlite3');
     seedRows(dataDir);
     // Run just the native regression when iterating locally. CI runs every
     // phase, including the same native checks, without this argument.
@@ -1348,17 +1562,19 @@ async function main() {
       console.log('E2E PASS: native Windows toast input');
       return;
     }
-    console.log('3/7 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
+    console.log('3/8 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('4/7 relaunch on an http renderer origin: attached images still load');
+    console.log('4/8 relaunch on an http renderer origin: attached images still load');
     await verifyDevOriginImages(dataDir);
-    console.log('5/7 relaunch: create backup, mutate note and background, restore and verify');
+    console.log('5/8 relaunch: create backup, mutate note and background, restore and verify');
     await verifyBackupRestoreCycle(dataDir);
-    console.log('6/7 relaunch: preview the lock keys toast and open Settings from its gear button');
+    console.log('6/8 relaunch: preview the lock keys toast and open Settings from its gear button');
     await verifyLockToast(dataDir);
-    console.log('7/7 relaunch: long tab title marquee on hover and its settings toggle');
+    console.log('7/8 relaunch: long tab title marquee on hover and its settings toggle');
     await verifyTabMarquee(dataDir);
-    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, and the tab title marquee follows its setting');
+    console.log('8/8 relaunch: tray pin tip layout (6 locales x 3 themes) and animation sync/alignment');
+    await verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, the tab title marquee follows its setting, and the tray pin tip fits all 6 locales x 3 themes with synced animation');
   } catch (error) {
     failure = error;
     throw error;

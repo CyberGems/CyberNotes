@@ -13,7 +13,12 @@ export function TrayPinAnimation({ iconSrc = 'icon.png' }: TrayPinAnimationProps
         <div className="tray-pin-anim-dummy">
           <Shield size={11} strokeWidth={2} />
         </div>
-        <div className="tray-pin-anim-source-ghost" />
+        <div className="tray-pin-anim-source-cell">
+          <div className="tray-pin-anim-source-ghost" />
+          <div className="tray-pin-anim-source-icon">
+            <img src={iconSrc} alt="" draggable={false} className="tray-pin-anim-app-img" />
+          </div>
+        </div>
         <div className="tray-pin-anim-dummy">
           <span className="tray-pin-anim-dummy-dot" />
         </div>
