@@ -183,7 +183,15 @@
   transform: rotate(45deg);
 }
 
+.tray-pin-anim-source-cell {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+
 .tray-pin-anim-source-ghost {
+  position: absolute;
+  inset: 0;
   width: 22px;
   height: 22px;
   border-radius: 5px;
@@ -191,6 +199,21 @@
   background: color-mix(in srgb, var(--text-muted) 8%, transparent);
   opacity: 0;
   animation: tray-pin-source-ghost 5.2s ease-in-out infinite;
+}
+
+.tray-pin-anim-source-icon {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-dim);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 1;
+  animation: tray-pin-source-icon 5.2s linear infinite;
 }
 
 .tray-pin-anim-drag-icon {
@@ -319,6 +342,17 @@
   }
 }
 
+@keyframes tray-pin-source-icon {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  33.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes tray-pin-slot {
   0%,
   40% {
@@ -354,12 +388,11 @@
 
 @keyframes tray-pin-drag-icon {
   0%,
-  14% {
+  32.99% {
     opacity: 0;
-    transform: translate(0, 6px) scale(0.88);
+    transform: translate(0, 0) scale(1);
     box-shadow: none;
   }
-  19%,
   33% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
@@ -466,6 +499,7 @@
   .tray-pin-anim-chevron-ripple,
   .tray-pin-anim-flyout,
   .tray-pin-anim-source-ghost,
+  .tray-pin-anim-source-icon,
   .tray-pin-anim-slot,
   .tray-pin-anim-slot-target,
   .tray-pin-anim-drag-icon,
@@ -481,6 +515,10 @@
 
   .tray-pin-anim-source-ghost {
     opacity: 1;
+  }
+
+  .tray-pin-anim-source-icon {
+    opacity: 0;
   }
 
   .tray-pin-anim-slot {
