@@ -1492,10 +1492,8 @@
   },
   "trayPin": {
     "couldNotOpenWindowsTrayIconSettings": "Die Windows-Einstellungen für Infobereichssymbole konnten nicht geöffnet werden.",
-    "windowsMayPlaceNewTrayIconsBehindThe": "Windows platziert neue Infobereichssymbole möglicherweise hinter dem Überlaufmenü (^). Lege in den Windows-Einstellungen fest, ob CyberNotes neben der Uhr sichtbar bleibt.",
-    "keepVisibleInTheSystemTray": "Im Infobereich sichtbar halten",
-    "openWindowsSettings": "Windows-Einstellungen öffnen.",
-    "findCyberNotesUnderTheNotificationAreaIconsAnd": "Finde CyberNotes unter den Symbolen des Infobereichs und aktiviere es.",
+    "windowsMayPlaceNewTrayIconsBehindThe": "Windows blendet neue Infobereichssymbole hinter dem Überlauf (^) aus. Ziehe CyberNotes auf die Taskleiste oder hefte es in den Windows-Einstellungen an.",
+    "keepVisibleInTheSystemTray": "CyberNotes im Infobereich sichtbar halten",
     "dontShowAgain": "Nicht mehr anzeigen",
     "gotIt": "Verstanden",
     "openWindowsSettings2": "Windows-Einstellungen öffnen"

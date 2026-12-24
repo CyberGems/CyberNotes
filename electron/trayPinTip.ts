@@ -5,10 +5,10 @@
  * pure and unit-tested in trayPinTip.test.ts.
  */
 
-export const TRAY_PIN_TIP_WIDTH = 400;
-export const TRAY_PIN_TIP_DEFAULT_HEIGHT = 460;
+export const TRAY_PIN_TIP_WIDTH = 380;
+export const TRAY_PIN_TIP_DEFAULT_HEIGHT = 340;
 /** The tip never shrinks below this height. */
-export const TRAY_PIN_TIP_MIN_HEIGHT = 260;
+export const TRAY_PIN_TIP_MIN_HEIGHT = 220;
 export const TRAY_PIN_TIP_MARGIN = 12;
 /** Slack kept between the tip and the bottom edge of the work area. */
 export const TRAY_PIN_TIP_WORK_AREA_SLACK = 24;
