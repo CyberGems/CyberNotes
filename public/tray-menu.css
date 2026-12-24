@@ -113,21 +113,27 @@ html, body {
 }
 
 .head {
-  padding: 14px 14px 10px;
+  padding: 12px 14px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 12px 12px 0 0;
+  outline: none;
   text-align: center;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.2px;
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   user-select: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: color 0.12s ease;
+  gap: 7px;
+  transition: background 0.15s ease;
 }
-.head:hover {
+.head:hover,
+.head:focus-visible {
+  background: rgba(255, 255, 255, 0.03);
   color: rgba(255, 255, 255, 0.95);
 }
 
@@ -138,13 +144,26 @@ html, body {
 
 /* Título del submenú a la derecha del encabezado (estilo familia). */
 .head-title {
-  margin-left: auto;
-  padding: 2px 0 2px 6px;
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+  color: var(--text-primary, rgba(255, 255, 255, 0.92));
+  opacity: 0.85;
+  pointer-events: none;
   user-select: none;
+  transition: opacity 0.2s ease;
+}
+.head:hover .head-title,
+.head:focus-visible .head-title {
+  opacity: 1;
+}
+.head-ver {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
 }
 
 .head-back {
@@ -248,24 +267,26 @@ html, body {
 }
 
 .head-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   display: block;
   flex-shrink: 0;
-  opacity: 1;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-mid, #249bb3) 65%, transparent));
-  transition: filter 0.12s ease;
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.head:hover .head-icon {
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--brand-mid, #249bb3) 80%, transparent));
+.head:hover .head-icon,
+.head:focus-visible .head-icon {
+  opacity: 1;
+  transform: scale(1.08);
 }
 .head-brand-prefix {
   font-weight: 550;
-  opacity: 0.82;
+  opacity: 0.80;
 }
 .head-brand-suffix {
   font-weight: 600;
-  color: var(--brand-wordmark-suffix, var(--text-primary));
+  color: var(--brand-wordmark-suffix, color-mix(in srgb, var(--brand-bright, #5fd4e8) 55%, var(--text-primary, #eeeef5)));
 }
 
 .divider {
@@ -480,6 +501,10 @@ html, body {
   .item:hover, .item.is-flyout-open, .head-back:hover, .head-suite-back:hover {
     background: var(--bg-hover);
   }
+  .head:hover, .head:focus-visible {
+    background: rgba(31, 41, 51, 0.04);
+  }
+  .head-ver { color: var(--text-secondary); }
   .item:active { background: var(--bg-active); }
   .head-suite-back:hover, .item:hover .shortcut { border-color: var(--accent); }
   .item.pill-action {

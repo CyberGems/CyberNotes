@@ -285,22 +285,26 @@ const BRAND_ICON_SVG = '<svg class="head-icon" viewBox="0 0 1400 1400" fill-rule
 
 function renderHead() {
   headEl.replaceChildren();
+  headEl.setAttribute('role', 'button');
+  headEl.setAttribute('tabindex', '0');
+  headEl.setAttribute('aria-label', t('about'));
+  headEl.title = t('about');
   headEl.insertAdjacentHTML('beforeend', BRAND_ICON_SVG);
   const title = document.createElement('span');
-  const headText = currentState.head || ('CyberNotes v' + (currentState.version || ''));
-  if (headText.startsWith('CyberNotes')) {
-    const prefix = document.createElement('span');
-    prefix.className = 'head-brand-prefix';
-    prefix.textContent = 'Cyber';
-    const suffix = document.createElement('span');
-    suffix.className = 'head-brand-suffix';
-    suffix.textContent = 'Notes';
-    title.appendChild(prefix);
-    title.appendChild(suffix);
-    const rest = headText.slice('CyberNotes'.length);
-    if (rest) title.appendChild(document.createTextNode(rest));
-  } else {
-    title.textContent = headText;
+  title.className = 'head-title';
+  const prefix = document.createElement('span');
+  prefix.className = 'head-brand-prefix';
+  prefix.textContent = 'Cyber';
+  const suffix = document.createElement('span');
+  suffix.className = 'head-brand-suffix';
+  suffix.textContent = 'Notes';
+  title.append(prefix, suffix);
+  const version = currentState.version || '';
+  if (version) {
+    const ver = document.createElement('span');
+    ver.className = 'head-ver';
+    ver.textContent = 'v' + version;
+    title.appendChild(ver);
   }
   headEl.appendChild(title);
 }
@@ -585,5 +589,14 @@ headEl.addEventListener('pointerdown', (e) => {
   e.stopPropagation();
   if (api && typeof api.action === 'function') {
     api.action('about');
+  }
+});
+headEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    e.stopPropagation();
+    if (api && typeof api.action === 'function') {
+      api.action('about');
+    }
   }
 });
