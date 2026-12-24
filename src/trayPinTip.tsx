@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import { Check, ChevronUp, ExternalLink, Pin, X } from 'lucide-react';
+import { Check, ChevronUp, X } from 'lucide-react';
 import { TRANSLATIONS, resolveLanguage, type Language } from './languages';
+import BrandIcon from './components/BrandIcon';
 import { TrayPinAnimation } from './components/TrayPinAnimation';
 import './trayPinTip.css';
 
@@ -124,12 +125,14 @@ function TrayPinTip({ state }: { state: TrayPinTipState }) {
         className="tray-pin-card"
         role="dialog"
         aria-modal="false"
-        aria-label={t.keepVisibleInTheSystemTray}
+        aria-labelledby="tray-pin-title"
       >
         <div className="tray-pin-head">
-          <div className="tray-pin-title">
-            <Pin size={15} aria-hidden="true" />
-            <span>{t.keepVisibleInTheSystemTray}</span>
+          <div className="tray-pin-title-wrap">
+            <BrandIcon size={28} className="tray-pin-brand-icon" />
+            <h1 id="tray-pin-title" className="tray-pin-title">
+              {t.keepVisibleInTheSystemTray}
+            </h1>
           </div>
           <button
             type="button"
@@ -141,66 +144,52 @@ function TrayPinTip({ state }: { state: TrayPinTipState }) {
           </button>
         </div>
 
-        <div className="tray-pin-body">
-          <div className="tray-pin-hero">
-            <div className="tray-pin-hero-icon" aria-hidden="true">
-              <Pin size={18} />
-            </div>
-            <p className="tray-pin-hero-text">
+        <p className="tray-pin-body-text">
+          {markerIndex >= 0 ? (
+            <>
               {descriptionPrefix}
-              <span className="tray-pin-hero-nowrap">
+              <span className="tray-pin-nowrap">
                 {overflowLead}
                 <span aria-hidden="true" className="tray-pin-caret">
                   <ChevronUp size={11} strokeWidth={2.5} />
                 </span>
               </span>
               {afterMarker}
-            </p>
-          </div>
-
-          <TrayPinAnimation />
-
-          <ol className="tray-pin-steps">
-            <li>
-              <span className="tray-pin-step-num">1</span>
-              <span>{t.openWindowsSettings}</span>
-            </li>
-            <li>
-              <span className="tray-pin-step-num">2</span>
-              <span>{t.findCyberNotesUnderTheNotificationAreaIconsAnd}</span>
-            </li>
-          </ol>
-
-          {state.automatic && (
-            <label className="tray-pin-check">
-              <input
-                type="checkbox"
-                className="tray-pin-check-input"
-                checked={dontShowAgain}
-                onChange={(e) => setDontShowAgain(e.target.checked)}
-              />
-              <span className="tray-pin-check-box" aria-hidden="true">
-                <Check size={12} strokeWidth={3} />
-              </span>
-              <span className="tray-pin-check-label">{t.dontShowAgain}</span>
-            </label>
+            </>
+          ) : (
+            description
           )}
+        </p>
 
-          {errorMsg && <div className="tray-pin-error">{errorMsg}</div>}
-        </div>
+        <TrayPinAnimation />
+
+        {state.automatic && (
+          <label className="tray-pin-check">
+            <input
+              type="checkbox"
+              className="tray-pin-check-input"
+              checked={dontShowAgain}
+              onChange={(e) => setDontShowAgain(e.target.checked)}
+            />
+            <span className="tray-pin-check-box" aria-hidden="true">
+              <Check size={12} strokeWidth={3} />
+            </span>
+            <span className="tray-pin-check-label">{t.dontShowAgain}</span>
+          </label>
+        )}
+
+        {errorMsg && <div className="tray-pin-error">{errorMsg}</div>}
 
         <div className="modal-actions tray-pin-actions">
           <button type="button" className="modal-action-btn is-cancel" onClick={handleClose}>
             {t.gotIt}
-            <kbd className="modal-key">Esc</kbd>
           </button>
           <button
             type="button"
             className="modal-action-btn is-save"
             onClick={() => { void handleOpenSettings(); }}
           >
-            <span>{t.openWindowsSettings2}</span>
-            <ExternalLink size={13} aria-hidden="true" />
+            {t.openWindowsSettings2}
           </button>
         </div>
       </div>

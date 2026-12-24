@@ -1492,10 +1492,8 @@
   },
   "trayPin": {
     "couldNotOpenWindowsTrayIconSettings": "No se pudo abrir la configuración de iconos de Windows.",
-    "windowsMayPlaceNewTrayIconsBehindThe": "Windows puede colocar los iconos nuevos detrás del menú de desbordamiento (^). Usa la Configuración de Windows para que CyberNotes permanezca siempre visible junto al reloj.",
-    "keepVisibleInTheSystemTray": "Mantener visible en la bandeja del sistema",
-    "openWindowsSettings": "Abre la Configuración de Windows.",
-    "findCyberNotesUnderTheNotificationAreaIconsAnd": "Busca CyberNotes en los iconos del área de notificación y actívalo.",
+    "windowsMayPlaceNewTrayIconsBehindThe": "Windows oculta los iconos nuevos detrás de la flecha (^). Arrastra CyberNotes a la barra de tareas, o fíjalo en Configuración de Windows.",
+    "keepVisibleInTheSystemTray": "Mantén CyberNotes visible en la bandeja",
     "dontShowAgain": "No mostrar más",
     "gotIt": "Entendido",
     "openWindowsSettings2": "Abrir configuración de Windows"

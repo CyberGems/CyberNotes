@@ -1,3 +1,10 @@
+.tray-pin-anim-stage,
+.tray-pin-anim-stage *,
+.tray-pin-anim-stage *::before,
+.tray-pin-anim-stage *::after {
+  box-sizing: border-box;
+}
+
 .tray-pin-anim-stage {
   position: relative;
   width: 100%;
@@ -11,7 +18,7 @@
       color-mix(in srgb, var(--accent) 12%, transparent) 0%,
       transparent 65%
     ),
-    var(--bg-surface);
+    var(--block-surface, var(--bg-surface));
   user-select: none;
 }
 
@@ -118,8 +125,8 @@
   position: absolute;
   right: 48px;
   bottom: 38px;
-  width: 92px;
-  height: 60px;
+  width: 94px;
+  height: 62px;
   padding: 6px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -188,8 +195,8 @@
 
 .tray-pin-anim-drag-icon {
   position: absolute;
-  right: 83px;
-  bottom: 70px;
+  right: 84px;
+  bottom: 71px;
   width: 22px;
   height: 22px;
   border-radius: 5px;
@@ -212,8 +219,8 @@
 
 .tray-pin-anim-drop-ring {
   position: absolute;
-  right: 78px;
-  bottom: 3px;
+  right: 79px;
+  bottom: 2px;
   width: 26px;
   height: 26px;
   border-radius: 7px;
@@ -225,8 +232,8 @@
 
 .tray-pin-anim-cursor {
   position: absolute;
-  right: 83px;
-  bottom: 67px;
+  right: 84px;
+  bottom: 68px;
   width: 17px;
   height: 19px;
   z-index: 6;
@@ -365,18 +372,18 @@
   }
   58% {
     opacity: 1;
-    transform: translate(3px, 63px) scale(1.12);
+    transform: translate(3px, 65px) scale(1.12);
     box-shadow: 0 5px 14px var(--accent-glow);
   }
   62% {
     opacity: 1;
-    transform: translate(3px, 65px) scale(0.95);
+    transform: translate(3px, 67px) scale(0.95);
     box-shadow: none;
   }
   66%,
   85% {
     opacity: 1;
-    transform: translate(3px, 65px) scale(1);
+    transform: translate(3px, 67px) scale(1);
     box-shadow: none;
     background-color: transparent;
     border-color: transparent;
@@ -384,7 +391,7 @@
   92%,
   100% {
     opacity: 0;
-    transform: translate(3px, 65px) scale(0.85);
+    transform: translate(3px, 67px) scale(0.85);
     box-shadow: none;
   }
 }
@@ -417,15 +424,15 @@
   }
   10% {
     opacity: 1;
-    transform: translate(2px, 58px) scale(1);
+    transform: translate(4px, 64px) scale(1);
   }
   12% {
     opacity: 1;
-    transform: translate(2px, 58px) scale(0.84);
+    transform: translate(4px, 64px) scale(0.84);
   }
   15% {
     opacity: 1;
-    transform: translate(2px, 58px) scale(1);
+    transform: translate(4px, 64px) scale(1);
   }
   32% {
     opacity: 1;
@@ -437,20 +444,20 @@
   }
   58% {
     opacity: 1;
-    transform: translate(3px, 64px) scale(0.85);
+    transform: translate(3px, 66px) scale(0.85);
   }
   62% {
     opacity: 1;
-    transform: translate(3px, 65px) scale(1);
+    transform: translate(3px, 67px) scale(1);
   }
   68% {
     opacity: 1;
-    transform: translate(12px, 70px) scale(1);
+    transform: translate(12px, 72px) scale(1);
   }
   75%,
   100% {
     opacity: 0;
-    transform: translate(18px, 75px) scale(1);
+    transform: translate(18px, 77px) scale(1);
   }
 }
 
@@ -487,7 +494,7 @@
 
   .tray-pin-anim-drag-icon {
     opacity: 1;
-    transform: translate(3px, 65px) scale(1);
+    transform: translate(3px, 67px) scale(1);
     background: transparent;
     border-color: transparent;
   }

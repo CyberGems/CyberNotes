@@ -1492,10 +1492,8 @@
   },
   "trayPin": {
     "couldNotOpenWindowsTrayIconSettings": "Could not open Windows tray icon settings.",
-    "windowsMayPlaceNewTrayIconsBehindThe": "Windows may place new tray icons behind the overflow menu (^). Use Windows Settings to choose whether CyberNotes stays visible next to the clock.",
-    "keepVisibleInTheSystemTray": "Keep visible in the system tray",
-    "openWindowsSettings": "Open Windows Settings.",
-    "findCyberNotesUnderTheNotificationAreaIconsAnd": "Find CyberNotes under the notification area icons and enable it.",
+    "windowsMayPlaceNewTrayIconsBehindThe": "Windows hides new tray icons behind the overflow (^). Drag CyberNotes onto the taskbar, or pin it in Windows Settings.",
+    "keepVisibleInTheSystemTray": "Keep CyberNotes visible in the tray",
     "dontShowAgain": "Don't show again",
     "gotIt": "Got it",
     "openWindowsSettings2": "Open Windows Settings"

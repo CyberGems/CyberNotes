@@ -1492,10 +1492,8 @@
   },
   "trayPin": {
     "couldNotOpenWindowsTrayIconSettings": "Não foi possível abrir as configurações de ícones da bandeja do Windows.",
-    "windowsMayPlaceNewTrayIconsBehindThe": "O Windows pode colocar novos ícones da bandeja atrás do menu de estouro (^). Use as Configurações do Windows para escolher se o CyberNotes fica visível ao lado do relógio.",
-    "keepVisibleInTheSystemTray": "Manter visível na bandeja do sistema",
-    "openWindowsSettings": "Abrir as Configurações do Windows.",
-    "findCyberNotesUnderTheNotificationAreaIconsAnd": "Encontre o CyberNotes em ícones da área de notificação e ative-o.",
+    "windowsMayPlaceNewTrayIconsBehindThe": "O Windows oculta novos ícones da bandeja atrás do menu de estouro (^). Arraste o CyberNotes para a barra de tarefas ou fixe-o nas Configurações do Windows.",
+    "keepVisibleInTheSystemTray": "Mantenha o CyberNotes visível na bandeja",
     "dontShowAgain": "Não mostrar novamente",
     "gotIt": "Entendi",
     "openWindowsSettings2": "Abrir as Configurações do Windows"

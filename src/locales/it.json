@@ -1492,10 +1492,8 @@
   },
   "trayPin": {
     "couldNotOpenWindowsTrayIconSettings": "Impossibile aprire le impostazioni delle icone dell'area di notifica di Windows.",
-    "windowsMayPlaceNewTrayIconsBehindThe": "Windows può inserire le nuove icone nell'area di notifica dietro il menu di overflow (^). Usa Impostazioni di Windows per scegliere se CyberNotes resta visibile accanto all'orologio.",
-    "keepVisibleInTheSystemTray": "Mantieni visibile nell'area di notifica",
-    "openWindowsSettings": "Apri Impostazioni di Windows.",
-    "findCyberNotesUnderTheNotificationAreaIconsAnd": "Trova CyberNotes tra le icone dell'area di notifica e attivalo.",
+    "windowsMayPlaceNewTrayIconsBehindThe": "Windows nasconde le nuove icone dell'area di notifica dietro il menu a comparsa (^). Trascina CyberNotes sulla barra delle applicazioni oppure fissalo in Impostazioni di Windows.",
+    "keepVisibleInTheSystemTray": "Mantieni CyberNotes visibile nell'area di notifica",
     "dontShowAgain": "Non mostrare più",
     "gotIt": "Ho capito",
     "openWindowsSettings2": "Apri Impostazioni di Windows"
