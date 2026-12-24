@@ -199,6 +199,12 @@ function makeItem(def) {
     img.src = def.img;
     img.alt = '';
     img.draggable = false;
+    img.addEventListener('error', () => {
+      img.remove();
+      // Suite (stacked) items fall back to the diamond brand icon; any
+      // other imaged item falls back to its declared icon.
+      iconSpan.innerHTML = ICONS[def.stacked ? 'diamond' : (def.icon || 'diamond')] || ICONS.diamond || '';
+    }, { once: true });
     iconSpan.appendChild(img);
   } else {
     iconSpan.innerHTML = ICONS[def.icon] || '';
@@ -409,7 +415,7 @@ function renderSuiteFlyout() {
   const group = document.createElement('div');
   group.className = 'group';
   group.append(
-    ...apps.map((a) => makeItem({ action: a.action, img: a.img, icon: 'apps', label: a.name, desc: a.desc, stacked: true, inFlyout: true })),
+    ...apps.map((a) => makeItem({ action: a.action, img: a.img, icon: 'diamond', label: a.name, desc: a.desc, stacked: true, inFlyout: true })),
     makeSeparator(),
     makeItem({ action: 'suite-view-all', icon: 'arrowRight', label: suite.viewAllLabel || t('viewAll'), pill: true, inFlyout: true })
   );

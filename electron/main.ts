@@ -1814,15 +1814,21 @@ const SELF_SLUG = 'cybernotes';
 
 // Submenú "Más de CyberGems": se lee de public/suite/suite.json (copia local
 // generada con _Website/scripts/build-suite-json.mjs; sin red en runtime).
-// Si el archivo falta, se usan estas 4 hermanas como respaldo.
+// Si el archivo falta, se usan estas 9 hermanas (todas menos esta app) como
+// respaldo, en el mismo orden que el manifiesto canónico suite.json.
 let suiteAppsCache: SuiteApp[] | null = null;
 function loadSuiteApps(): SuiteApp[] {
   if (suiteAppsCache) return suiteAppsCache;
   const fallback: SuiteApp[] = [
-    { slug: 'cyberpaste', name: 'CyberPaste', site: 'https://cybergems.org/apps/cyberpaste/' },
+    { slug: 'cyberclock', name: 'CyberClock', site: 'https://cybergems.org/apps/cyberclock/' },
     { slug: 'cyberfeeds', name: 'CyberFeeds', site: 'https://cybergems.org/apps/cyberfeeds/' },
+    { slug: 'cyberlauncher', name: 'CyberLauncher', site: 'https://cybergems.org/apps/cyberlauncher/' },
+    { slug: 'cybermanager', name: 'CyberManager', site: 'https://cybergems.org/apps/cybermanager/' },
+    { slug: 'cyberpaste', name: 'CyberPaste', site: 'https://cybergems.org/apps/cyberpaste/' },
     { slug: 'cybersnap', name: 'CyberSnap', site: 'https://cybergems.org/apps/cybersnap/' },
+    { slug: 'cybertray', name: 'CyberTray', site: 'https://cybergems.org/apps/cybertray/' },
     { slug: 'cyberviewer', name: 'CyberViewer', site: 'https://cybergems.org/apps/cyberviewer/' },
+    { slug: 'cyberwall', name: 'CyberWall', site: 'https://cybergems.org/apps/cyberwall/' },
   ];
   try {
     const candidates = [
