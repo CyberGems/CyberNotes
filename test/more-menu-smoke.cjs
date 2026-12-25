@@ -111,7 +111,7 @@ app.whenReady().then(async () => {
     }
     return counts;
   `);
-  assert.deepEqual(flyoutCounts, [8, 5, 9, 7], 'Flyout row counts: ' + JSON.stringify(flyoutCounts));
+  assert.deepEqual(flyoutCounts, [8, 5, 9, 12], 'Flyout row counts: ' + JSON.stringify(flyoutCounts));
 
   const geometry = await evaluate(`
     const menu = document.querySelector('.more-menu');
@@ -132,11 +132,63 @@ app.whenReady().then(async () => {
   );
   assert.ok(geometry.panelLeft >= 0 && geometry.panelRight <= geometry.viewport, 'Flyout stays inside the window: ' + JSON.stringify(geometry));
 
-  const helpItems = await evaluate(`
+  const help = await evaluate(`
     const panel = document.querySelector('.more-menu-flyout');
-    return panel ? Array.from(panel.querySelectorAll('button.menu-item')).map(el => el.textContent.trim()) : null;
+    if (!panel) return null;
+    const rows = Array.from(panel.querySelectorAll('button.menu-item'));
+    const panelRect = panel.getBoundingClientRect();
+    return {
+      className: panel.className,
+      width: panel.style.width,
+      panelLeft: Math.round(panelRect.left),
+      panelRight: Math.round(panelRect.right),
+      scrollWidth: panel.scrollWidth,
+      clientWidth: panel.clientWidth,
+      labels: rows.map(el => el.querySelector('span')?.textContent?.trim() ?? el.textContent.trim()),
+      websiteIcon: rows
+        .find(el => /^(Official website|Sitio web oficial)$/.test(el.querySelector('span')?.textContent?.trim() ?? ''))
+        ?.querySelector('svg')?.getAttribute('class') ?? '',
+      labelGeometry: rows.map(el => {
+        const label = el.querySelector('span');
+        const style = label ? getComputedStyle(label) : null;
+        const rect = label ? label.getBoundingClientRect() : null;
+        return {
+          whiteSpace: style?.whiteSpace ?? null,
+          textOverflow: style?.textOverflow ?? null,
+          right: rect ? Math.round(rect.right) : null,
+        };
+      }),
+    };
   `);
-  assert.ok(helpItems && helpItems.some(item => /Keep visible in system tray|Mantener visible en la bandeja/.test(item)), 'Tray pin is inside the Help flyout: ' + JSON.stringify(helpItems));
+  assert.ok(help, 'Help flyout is open');
+  assert.ok(help.className.includes('more-menu-flyout-help'), 'Help flyout has its width/no-clip modifier: ' + JSON.stringify(help));
+  assert.equal(help.width, '340px', 'Help flyout width: ' + JSON.stringify(help));
+  const expectedHelpLabels = [
+    /^(Set password\.\.\.|Configurar contraseña\.\.\.)$/,
+    /^(Keyboard shortcuts|Atajos de teclado)$/,
+    /^(Online documentation|Documentación online)$/,
+    /^(FAQ|Preguntas frecuentes)$/,
+    /^(Changelog|Registro de cambios)$/,
+    /^(Report an issue|Reportar un problema)$/,
+    /^(Copy diagnostic info|Copiar info de diagnóstico)$/,
+    /^(Star on GitHub|Dar una estrella en GitHub)$/,
+    /^(Official website|Sitio web oficial)$/,
+    /^(Keep visible in tray\.\.\.|Mantener visible en la bandeja\.\.\.)$/,
+    /^(Check for updates\.\.\.|Buscar actualizaciones\.\.\.)$/,
+    /^(About CyberNotes\.\.\.|Acerca de CyberNotes\.\.\.)$/,
+  ];
+  assert.equal(help.labels.length, expectedHelpLabels.length, 'Help row count: ' + JSON.stringify(help.labels));
+  expectedHelpLabels.forEach((pattern, index) => {
+    assert.match(help.labels[index], pattern, 'Help row ' + (index + 1) + ' order: ' + JSON.stringify(help.labels));
+  });
+  assert.match(help.websiteIcon, /lucide-gem/, 'Help website row uses the suite gem icon: ' + JSON.stringify(help.websiteIcon));
+  assert.ok(!help.websiteIcon.includes('lucide-globe'), 'Help website row does not use a globe: ' + JSON.stringify(help.websiteIcon));
+  assert.ok(help.scrollWidth <= help.clientWidth + 1, 'Help flyout does not overflow horizontally: ' + JSON.stringify(help));
+  help.labelGeometry.forEach((style, index) => {
+    assert.equal(style.whiteSpace, 'nowrap', 'Help row ' + (index + 1) + ' stays on one line: ' + JSON.stringify(style));
+    assert.equal(style.textOverflow, 'clip', 'Help row ' + (index + 1) + ' is not trimmed: ' + JSON.stringify(style));
+    assert.ok(style.right !== null && style.right <= help.panelRight - 4, 'Help row ' + (index + 1) + ' stays inside the flyout: ' + JSON.stringify({ style, help }));
+  });
 
   // The outside-click guard must accept the portaled flyout.
   const survived = await evaluate(`
@@ -207,7 +259,7 @@ app.whenReady().then(async () => {
 
 
   assert.deepEqual(errors, [], 'Renderer logged no console errors');
-  console.log('PASS More menu structure: ' + JSON.stringify({ headers, mainItems, helpItems, geometry }));
+  console.log('PASS More menu structure: ' + JSON.stringify({ headers, mainItems, help, geometry }));
   app.exit(0);
 }).catch(async error => {
   console.error('FAIL ' + (error && error.stack ? error.stack : error));

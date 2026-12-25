@@ -344,6 +344,7 @@ function AppShell() {
         onRegisterLockPreparation={registerLockPreparation}
         autoLockMinutes={autoLockMinutes}
         onAutoLockChange={handleAutoLockChange}
+        hasPassword={hasPassword}
       />
       {showWelcomeNameSetup && (
         <WelcomeNameModal

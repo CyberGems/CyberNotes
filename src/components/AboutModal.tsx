@@ -8,6 +8,7 @@ import { Language, TRANSLATIONS } from '../languages';
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import BrandIcon from './BrandIcon';
 import { useDialogFocusTrap } from './ModalActions';
+import { copyDiagnosticInfo } from '../utils/diagnostics';
 
 const REPO_URL = 'https://github.com/CyberGems/CyberNotes';
 const WIKI_URL = `${REPO_URL}/wiki`;
@@ -28,13 +29,6 @@ type AppVersions = {
 };
 
 type CheckStatus = 'idle' | 'checking' | 'available' | 'not-available' | 'error';
-
-function platformLabel(platform: string): string {
-  if (platform === 'win32') return 'Windows';
-  if (platform === 'darwin') return 'macOS';
-  if (platform === 'linux') return 'Linux';
-  return platform;
-}
 
 interface Props {
   language: Language;
@@ -114,24 +108,15 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
   };
 
   const handleCopyDiagnostics = useCallback(async () => {
-    if (!versions) return;
-    const lines = [
-      `CyberNotes ${versions.app}`,
-      `Electron: ${versions.electron}`,
-      `Chrome: ${versions.chrome}`,
-      `Node: ${versions.node}`,
-      `OS: ${platformLabel(versions.platform)} ${versions.osRelease} (${versions.arch})`,
-      `Locale: ${language}`,
-    ];
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await copyDiagnosticInfo(language);
       setDiagCopied(true);
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setDiagCopied(false), 1800);
     } catch {
       /* ignore */
     }
-  }, [versions, language]);
+  }, [language]);
 
   // Tira "Suite": iconos en copias LOCALES (public/suite/) porque la app es
   // offline y no descarga nada en runtime. Si una hermana actualiza su icono,
