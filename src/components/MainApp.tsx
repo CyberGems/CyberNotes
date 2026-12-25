@@ -123,6 +123,7 @@ interface Props {
   onRegisterLockPreparation?: (handler: () => Promise<void>) => () => void;
   autoLockMinutes: number;
   onAutoLockChange: (v: number) => void;
+  hasPassword?: boolean;
 }
 
 type DraftEntry = Pick<NoteDraft, 'title' | 'content'> & {
@@ -144,6 +145,7 @@ export default function MainApp({
   onRegisterLockPreparation,
   autoLockMinutes,
   onAutoLockChange,
+  hasPassword = false,
 }: Props) {
   useDialogFocusTrap();
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -2192,6 +2194,12 @@ export default function MainApp({
         displayName={displayName}
         onLock={onLock}
         onOpenSettings={() => { setSettingsFocus(null); setShowSettings(true); }}
+        onOpenPasswordSettings={() => {
+          setSettingsFocus(null);
+          setSettingsTab('security');
+          setShowSettings(true);
+        }}
+        hasPassword={hasPassword}
         onOpenAutoUnlockCapsSetting={() => {
           setSettingsTab('lockKeys');
           setSettingsFocus('auto-unlock-caps-lock');

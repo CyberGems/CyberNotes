@@ -20,9 +20,54 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
     button!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   };
   for (const lang of ['es', 'en']) {
+    const labels = lang === 'es'
+      ? {
+          password: 'Configurar contraseña...',
+          shortcuts: 'Atajos de teclado',
+          docs: 'Documentación online',
+          faq: 'Preguntas frecuentes',
+          changelog: 'Registro de cambios',
+          reportIssue: 'Reportar un problema',
+          copyDiagnostics: 'Copiar info de diagnóstico',
+          star: 'Dar una estrella en GitHub',
+          website: 'Sitio web oficial',
+          donate: 'Donar',
+          pin: 'Mantener visible en la bandeja...',
+          updates: 'Buscar actualizaciones...',
+          about: 'Acerca de CyberNotes...',
+        }
+      : {
+          password: 'Set password...',
+          shortcuts: 'Keyboard shortcuts',
+          docs: 'Online documentation',
+          faq: 'FAQ',
+          changelog: 'Changelog',
+          reportIssue: 'Report an issue',
+          copyDiagnostics: 'Copy diagnostic info',
+          star: 'Star on GitHub',
+          website: 'Official website',
+          donate: 'Donate',
+          pin: 'Keep visible in tray...',
+          updates: 'Check for updates...',
+          about: 'About CyberNotes...',
+        };
     const state = {
       lang, head: 'CyberNotes', showLabel: 'CyberNotes', settingsLabel: 'Settings', exitLabel: 'Exit',
-      help: { shortcutsLabel: lang === 'es' ? 'Atajos de teclado' : 'Keyboard shortcuts' },
+      starLabel: labels.star,
+      help: {
+        setPasswordLabel: labels.password,
+        shortcutsLabel: labels.shortcuts,
+        docsLabel: labels.docs,
+        faqLabel: labels.faq,
+        changelogLabel: labels.changelog,
+        reportIssueLabel: labels.reportIssue,
+        copyDiagnosticsLabel: labels.copyDiagnostics,
+        websiteLabel: labels.website,
+        donateLabel: labels.donate,
+        pinLabel: labels.pin,
+        updatesLabel: labels.updates,
+        aboutLabel: labels.about,
+      },
       suite: { apps: [{ name: 'CyberPaste', desc: lang === 'es' ? 'Portapapeles' : 'Clipboard', action: 'suite-cyberpaste' }] },
     };
     receiveState({ ...state, theme: 'light', themeVars: getThemeVars('light'), resetView: true });
@@ -38,11 +83,36 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
     expect(document.documentElement.style.getPropertyValue('--bg-modal')).toBe('#ffffff');
     open(lang === 'es' ? 'Ayuda' : 'Help');
     expect(document.querySelector('#flyoutHelp.is-open')).toBeTruthy();
-    const shortcutsItem = [...document.querySelectorAll('#flyoutHelp button')]
-      .find(button => button.textContent === state.help.shortcutsLabel);
-    expect(shortcutsItem, 'localized Keyboard shortcuts item').toBeTruthy();
-    shortcutsItem!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    expect(action).toHaveBeenLastCalledWith('help-shortcuts');
+    const helpItems = [...document.querySelectorAll('#flyoutHelp button')];
+    expect(helpItems.map(item => item.textContent)).toEqual([
+      labels.password,
+      labels.shortcuts,
+      labels.docs,
+      labels.faq,
+      labels.changelog,
+      labels.reportIssue,
+      labels.copyDiagnostics,
+      labels.star,
+      labels.website,
+      labels.donate,
+      labels.pin,
+      labels.updates,
+      labels.about,
+    ]);
+    const visit = (label: string, expectedAction: string) => {
+      const item = helpItems.find(button => button.textContent === label);
+      expect(item, label).toBeTruthy();
+      item!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(action).toHaveBeenLastCalledWith(expectedAction);
+    };
+    visit(labels.password, 'help-set-password');
+    visit(labels.reportIssue, 'help-report-issue');
+    visit(labels.copyDiagnostics, 'help-copy-diagnostics');
+    visit(labels.shortcuts, 'help-shortcuts');
+    expect(document.querySelectorAll('#flyoutHelp .submenu-divider').length).toBe(4);
+    for (const icon of document.querySelectorAll('#flyoutHelp .icon')) {
+      expect(icon.innerHTML).not.toContain('M2 12h20');
+    }
 
     receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite') });
     expect(document.querySelector('#flyoutHelp.is-open')).toBeTruthy();

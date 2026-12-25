@@ -1,13 +1,14 @@
 import { TRANSLATIONS, fill, type Language } from '../languages';
 import { Fragment, useState, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown } from 'lucide-react';
+import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Gem, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown, Bug, ClipboardCopy, KeyRound } from 'lucide-react';
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import BrandIcon from './BrandIcon';
 import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
 import RecentNotesButton, { type RecentNotesHandle } from './RecentNotesButton';
 import { isLocalShortcutBlocked } from '../utils/shortcutGuard';
+import { copyDiagnosticInfo } from '../utils/diagnostics';
 import type { Folder, Note } from '../types';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 
@@ -17,7 +18,9 @@ interface Props {
   displayName?: string | null;
   onLock?: () => void;
   onOpenSettings?: () => void;
+  onOpenPasswordSettings?: () => void;
   onOpenAutoUnlockCapsSetting?: () => void;
+  hasPassword?: boolean;
   onOpenAbout?: () => void;
   onOpenShortcuts?: () => void;
   onCheckForUpdates?: () => void;
@@ -109,7 +112,9 @@ export default function TitleBar({
   displayName,
   onLock,
   onOpenSettings,
+  onOpenPasswordSettings,
   onOpenAutoUnlockCapsSetting,
+  hasPassword = false,
   onOpenAbout,
   onOpenShortcuts,
   onCheckForUpdates,
@@ -429,10 +434,12 @@ export default function TitleBar({
     }
   };
 
+  const flyoutWidth = (section: MoreSectionId) => (section === 'help' ? 340 : 240) * menuScale;
+
   const openFlyoutFor = (section: MoreSectionId, trigger: HTMLElement) => {
     clearFlyoutTimer();
     const rect = trigger.getBoundingClientRect();
-    const width = 240 * menuScale;
+    const width = flyoutWidth(section);
     const gap = 6;
     const margin = 8;
     // Windows-style: open towards the right when it fits, otherwise flip left.
@@ -700,17 +707,22 @@ export default function TitleBar({
   ];
 
   const helpRows: MoreMenuEntry[] = [
-    { id: 'github-star', icon: <Star size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.starOnGitHub, run: () => { setMenuOpen(false); void window.cyberNotesAPI.starRepository().catch(console.error); } },
-    { id: 'github-star-divider', divider: true },
+    { id: 'password', icon: <KeyRound size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].main[hasPassword ? 'changePassword' : 'setPassword'], run: () => { setMenuOpen(false); onOpenPasswordSettings?.(); } },
+    { id: 'help-extra-divider', divider: true },
+    { id: 'shortcuts', icon: <Keyboard size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].shortcuts.title, shortcut: 'Ctrl+/', keyshortcuts: 'Control+/', run: () => { setMenuOpen(false); onOpenShortcuts?.(); } },
     { id: 'docs', icon: <BookOpen size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.onlineDocumentation, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/wiki'); } },
     { id: 'faq', icon: <HelpCircle size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.frequentlyAskedQuestions, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/wiki/FAQ'); } },
-    { id: 'changelog', icon: <Tag size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.changelog, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/releases'); } },
-    { id: 'website', icon: <Globe size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.website, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://cybergems.org'); } },
+    { id: 'changelog', icon: <Tag size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.changelog, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/blob/main/CHANGELOG.md'); } },
+    { id: 'report-issue', icon: <Bug size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].main.reportIssue, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://github.com/CyberGems/CyberNotes/issues'); } },
+    { id: 'copy-diagnostics', icon: <ClipboardCopy size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].about.copyDiagnostics, run: () => { setMenuOpen(false); void copyDiagnosticInfo(language).catch(console.error); } },
     { id: 'help-divider', divider: true },
-    { id: 'shortcuts', icon: <Keyboard size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].shortcuts.title, shortcut: 'Ctrl+/', keyshortcuts: 'Control+/', run: () => { setMenuOpen(false); onOpenShortcuts?.(); } },
-    { id: 'about', icon: <Info size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].settings.tabs.about, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
-    { id: 'updates', icon: <Download size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].about.checkUpdates, run: () => { setMenuOpen(false); onCheckForUpdates?.(); } },
+    { id: 'github-star', icon: <Star size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.starOnGitHub, run: () => { setMenuOpen(false); void window.cyberNotesAPI.starRepository().catch(console.error); } },
+    { id: 'website', icon: <Gem size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.website, run: () => { setMenuOpen(false); window.cyberNotesAPI.openExternal('https://cybergems.org'); } },
+    { id: 'tray-pin-divider', divider: true },
     { id: 'tray-pin', icon: <Pin size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].titleBar.keepVisibleInSystemTray, run: () => { setMenuOpen(false); onOpenTrayPin?.(); } },
+    { id: 'about-updates-divider', divider: true },
+    { id: 'updates', icon: <Download size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].main.checkForUpdates, run: () => { setMenuOpen(false); onCheckForUpdates?.(); } },
+    { id: 'about', icon: <Info size={13} style={{ opacity: 0.7 }} />, label: TRANSLATIONS[language].main.aboutCyberNotes, run: () => { setMenuOpen(false); onOpenAbout?.(); } },
   ];
 
   const sections: { id: MoreSectionId; label: string; rows: MoreMenuEntry[] }[] = [
@@ -1112,12 +1124,12 @@ export default function TitleBar({
               ref={flyoutRef}
               role="menu"
               aria-label={activeFlyout.label}
-              className="glass-effect more-menu more-menu-flyout"
+              className={`glass-effect more-menu more-menu-flyout${activeFlyout.id === 'help' ? ' more-menu-flyout-help' : ''}`}
               style={{
                 position: 'fixed',
                 top: flyoutPos.top,
                 left: flyoutPos.left,
-                width: `${240 * menuScale}px`,
+                width: `${flyoutWidth(activeFlyout.id)}px`,
                 maxWidth: 'calc(100vw - 16px)',
                 background: 'var(--bg-modal)',
                 border: '1px solid var(--border)',

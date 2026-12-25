@@ -2259,6 +2259,13 @@ select option {
   font-size: inherit !important;
 }
 
+/* Help rows grow to fit their longest localized label instead of trimming it. */
+.more-menu-flyout-help .menu-item>span:not(.more-menu-shortcut) {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .more-menu .menu-item>.more-menu-shortcut {
   flex: none;
   font-size: var(--more-menu-shortcut-font-size, 9px) !important;

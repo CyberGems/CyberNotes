@@ -156,4 +156,88 @@ describe('More menu', () => {
       container.remove();
     }
   });
+
+  it('keeps the Help flyout in standard order with its destinations and diagnostics', async () => {
+    const openExternal = vi.fn().mockResolvedValue(true);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    Object.defineProperty(window, 'cyberNotesAPI', {
+      configurable: true,
+      value: {
+        isMaximized: vi.fn().mockResolvedValue(false),
+        onMaximizedState: () => () => {},
+        openExternal,
+        starRepository: vi.fn().mockResolvedValue('opened'),
+        getVersions: vi.fn().mockResolvedValue({
+          app: '1.21.0', electron: '42.11.18', chrome: '142.0.0.0', node: '22.0.0',
+          platform: 'win32', arch: 'x64', osRelease: '10.0.19045', osType: 'Windows_NT',
+        }),
+      },
+    });
+    const onOpenPasswordSettings = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const openHelp = async () => {
+      await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', altKey: true })));
+      const menu = document.querySelector<HTMLElement>('[role="menu"][aria-label="Más opciones"]')!;
+      const helpHeader = [...menu.querySelectorAll<HTMLButtonElement>('.more-menu-section-toggle')]
+        .find(button => button.textContent?.includes('Ayuda'))!;
+      await act(async () => helpHeader.click());
+      return document.querySelector<HTMLElement>('.more-menu-flyout')!;
+    };
+    try {
+      await act(async () => root.render(
+        <TitleBar
+          language="es"
+          hasPassword
+          onOpenPasswordSettings={onOpenPasswordSettings}
+        />,
+      ));
+      let flyout = await openHelp();
+      expect(flyout.classList.contains('more-menu-flyout-help')).toBe(true);
+      expect(flyout.style.width).toBe('340px');
+      const rows = [...flyout.querySelectorAll<HTMLButtonElement>('button.menu-item')];
+      expect(rows.map(row => row.querySelector('span')?.textContent?.trim())).toEqual([
+        'Cambiar contraseña...',
+        'Atajos de teclado',
+        'Documentación online',
+        'Preguntas frecuentes',
+        'Registro de cambios',
+        'Reportar un problema',
+        'Copiar info de diagnóstico',
+        'Dar una estrella en GitHub',
+        'Sitio web oficial',
+        'Mantener visible en la bandeja...',
+        'Buscar actualizaciones...',
+        'Acerca de CyberNotes...',
+      ]);
+      const website = rows.find(row => row.textContent?.includes('Sitio web oficial'))!;
+      expect(website.querySelector('svg')?.getAttribute('class') ?? '').toContain('lucide-gem');
+
+      await act(async () => rows[0].click());
+      expect(onOpenPasswordSettings).toHaveBeenCalledTimes(1);
+
+      flyout = await openHelp();
+      const report = [...flyout.querySelectorAll<HTMLButtonElement>('button.menu-item')]
+        .find(row => row.textContent?.includes('Reportar un problema'))!;
+      await act(async () => report.click());
+      expect(openExternal).toHaveBeenCalledWith('https://github.com/CyberGems/CyberNotes/issues');
+
+      flyout = await openHelp();
+      const diagnostics = [...flyout.querySelectorAll<HTMLButtonElement>('button.menu-item')]
+        .find(row => row.textContent?.includes('Copiar info de diagnóstico'))!;
+      await act(async () => diagnostics.click());
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(writeText.mock.calls[0][0]).toContain('CyberNotes 1.21.0');
+      expect(writeText.mock.calls[0][0]).toContain('Locale: es');
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
 });

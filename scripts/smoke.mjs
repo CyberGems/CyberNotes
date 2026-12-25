@@ -300,6 +300,8 @@ if (trayPinSmoke.length) {
 }
 console.log('SMOKE PASS tray pin tip standalone window, one-time auto show and dismissal persistence');
 
+execFileSync(process.execPath, ['scripts/check-tray-help.mjs'], { stdio: 'inherit' });
+
 // Renderer isolation: every BrowserWindow with a preload must set sandbox:
 // true and webSecurity: true explicitly. Relying on Electron's default is not
 // compliance, and a `sandbox: false` here would let a compromised renderer

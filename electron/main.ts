@@ -31,6 +31,7 @@ import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
 import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, fromPortableImageRefs, hasLegacyImageUrls, normalizeImportedImageValue, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
+import { formatDiagnosticReport } from '../shared/diagnostics';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -1751,7 +1752,7 @@ function focusMainWindowWithNote(noteId: string): void {
 
 const TRAY_MENU_SHADOW_PAD = 26;
 const TRAY_MENU_WIDTH = 300;
-const TRAY_MENU_FLYOUT_WIDTH = 300;
+const TRAY_MENU_FLYOUT_WIDTH = 360;
 const TRAY_MENU_FLYOUT_GAP = 4;
 const TRAY_MENU_FLYOUT_SPAN = TRAY_MENU_FLYOUT_WIDTH + TRAY_MENU_FLYOUT_GAP;
 const TRAY_MENU_WINDOW_WIDTH = TRAY_MENU_WIDTH + TRAY_MENU_FLYOUT_SPAN + 2 * TRAY_MENU_SHADOW_PAD;
@@ -1875,6 +1876,23 @@ function readAppearanceSettings() {
   return { theme, vars: getThemeVars(theme, intensity, queryGet('SELECT value FROM settings WHERE key = ?', ['accent'])?.value), colorScheme: theme === 'light' ? 'light' as const : 'dark' as const, language };
 }
 
+function getVersionInfo() {
+  return {
+    app: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    platform: process.platform,
+    arch: process.arch,
+    osRelease: os.release(),
+    osType: os.type(),
+  };
+}
+
+function buildDiagnosticReport(): string {
+  return formatDiagnosticReport(getVersionInfo(), activeLanguage());
+}
+
 function buildTrayMenuState() {
   const appearance = readAppearanceSettings();
   const trayText = TRANSLATIONS[appearance.language];
@@ -1938,6 +1956,8 @@ function buildTrayMenuState() {
       docsLabel: trayText.main.onlineDocumentation,
       faqLabel: trayText.main.faq,
       changelogLabel: trayText.main.changelog,
+      reportIssueLabel: trayText.main.reportIssue,
+      copyDiagnosticsLabel: trayText.about.copyDiagnostics,
       websiteLabel: trayText.main.website,
       donateLabel: trayText.main.donate,
       aboutLabel: trayText.main.aboutCyberNotes,
@@ -2343,7 +2363,13 @@ ipcMain.on('tray-menu-action', (_event, action) => {
       shell.openExternal('https://github.com/CyberGems/CyberNotes/wiki/FAQ');
       break;
     case 'help-changelog':
-      shell.openExternal('https://github.com/CyberGems/CyberNotes/releases');
+      shell.openExternal('https://github.com/CyberGems/CyberNotes/blob/main/CHANGELOG.md');
+      break;
+    case 'help-report-issue':
+      shell.openExternal('https://github.com/CyberGems/CyberNotes/issues');
+      break;
+    case 'help-copy-diagnostics':
+      clipboard.writeText(buildDiagnosticReport());
       break;
     case 'help-website':
       shell.openExternal('https://cybergems.org');
@@ -3747,16 +3773,7 @@ ipcMain.handle('spell:setState', (_e: any, patch: { enabled?: boolean; languages
 });
 
 // -- Updates (handled by electron/updater.ts via update:check|download|install) --
-ipcMain.handle('app:getVersions', () => ({
-  app: app.getVersion(),
-  electron: process.versions.electron,
-  chrome: process.versions.chrome,
-  node: process.versions.node,
-  platform: process.platform,
-  arch: process.arch,
-  osRelease: os.release(),
-  osType: os.type(),
-}));
+ipcMain.handle('app:getVersions', () => getVersionInfo());
 
 ipcMain.handle('app:getUserName', () => {
   try {
