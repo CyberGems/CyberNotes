@@ -19,8 +19,9 @@
 //      and can be disabled from Settings.
 //   8. Relaunch and check the tray pin tip layout matrix across six languages
 //      and three themes, plus animation sync and alignment.
-//   9. Relaunch and check the tray Help flyout layout matrix across six
-//      languages and three themes, keeping every label unclipped.
+//   9. Relaunch and check the tray and in-app More menu Help flyout layout
+//      matrices across six languages and three themes, keeping every label
+//      unclipped.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -1537,12 +1538,165 @@ async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
   }
 }
 
-// Phase 9: tray Help layout matrix (all shipped languages x all three suite
-// themes). The real tray-menu HTML/CSS/JS runs in a hidden BrowserWindow with
-// the real preload, fed the same localized state shape the main process sends,
-// so a future translation that outgrows the flyout fails here instead of
-// shipping clipped.
-async function verifyTrayHelpLayout(dataDir) {
+// Phase 9: Help layout matrices (all shipped languages x all three suite
+// themes). The tray flyout runs in a hidden BrowserWindow with the real
+// tray-menu HTML/CSS/JS and preload, fed the same localized state shape the
+// main process sends; the in-app More menu Help flyout runs in the real main
+// renderer. A future translation that outgrows either flyout fails here instead
+// of shipping clipped.
+const MORE_HELP_KINDS = [
+  'row', 'sep',
+  'row', 'row', 'row', 'row', 'row', 'row',
+  'sep',
+  'row', 'row',
+  'sep',
+  'row',
+  'sep',
+  'row', 'row',
+];
+
+async function assertMoreHelpLayout(page, theme, lang, locale) {
+  const expectedLabels = [
+    locale.main.setPassword,
+    locale.shortcuts.title,
+    locale.titleBar.onlineDocumentation,
+    locale.titleBar.frequentlyAskedQuestions,
+    locale.titleBar.changelog,
+    locale.main.reportIssue,
+    locale.about.copyDiagnostics,
+    locale.titleBar.starOnGitHub,
+    locale.titleBar.website,
+    locale.titleBar.keepVisibleInSystemTray,
+    locale.main.checkForUpdates,
+    locale.main.aboutCyberNotes,
+  ];
+
+  await page.evaluate(() => {
+    const trigger = document.querySelector('button[aria-haspopup="menu"]');
+    if (!trigger) throw new Error('The title bar More menu button is missing');
+    trigger.click();
+  });
+  await page.waitForFunction(() => (
+    Boolean(document.querySelector('.more-menu:not(.more-menu-flyout):not([data-caps-badge-menu])'))
+    && Boolean(document.querySelector('.more-menu-section-toggle[data-section="help"]'))
+  ), null, { timeout: 5_000 });
+  await page.evaluate(() => {
+    document.querySelector('.more-menu-section-toggle[data-section="help"]').click();
+  });
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('.more-menu-flyout-help');
+    return Boolean(panel) && panel.querySelectorAll(':scope > button.menu-item').length === 12;
+  }, null, { timeout: 5_000 });
+  await delay(160);
+
+  const measured = await page.evaluate(() => {
+    const menu = document.querySelector('.more-menu:not(.more-menu-flyout):not([data-caps-badge-menu])');
+    const panel = document.querySelector('.more-menu-flyout-help');
+    const pr = panel.getBoundingClientRect();
+    const mr = menu?.getBoundingClientRect() ?? null;
+    const rows = [...panel.querySelectorAll(':scope > button.menu-item')];
+    return {
+      panel: { left: pr.left, top: pr.top, right: pr.right, bottom: pr.bottom, width: pr.width, height: pr.height },
+      menu: mr ? { left: mr.left, top: mr.top, right: mr.right, bottom: mr.bottom } : null,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+      docScrollW: document.documentElement.scrollWidth,
+      scrollWidth: panel.scrollWidth,
+      clientWidth: panel.clientWidth,
+      inlineWidth: panel.style.width,
+      kinds: [...panel.children].map((child) => {
+        if (child.matches('button.menu-item')) return 'row';
+        if (child.tagName === 'DIV') return 'sep';
+        return child.tagName.toLowerCase();
+      }),
+      labels: rows.map((row) => (
+        row.querySelector(':scope > span:not(.more-menu-shortcut)')?.textContent
+      )),
+      rows: rows.map((row) => {
+        const label = row.querySelector(':scope > span:not(.more-menu-shortcut)');
+        if (!label) throw new Error('Help row is missing its label');
+        const style = getComputedStyle(label);
+        const sr = label.getBoundingClientRect();
+        const rr = row.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const shortcut = row.querySelector(':scope > .more-menu-shortcut');
+        const shortcutRect = shortcut?.getBoundingClientRect() ?? null;
+        const svg = row.querySelector(':scope > svg');
+        return {
+          text: label.textContent,
+          whiteSpace: style.whiteSpace,
+          textOverflow: style.textOverflow,
+          overflow: style.overflow,
+          right: sr.right,
+          rowRight: rr.right,
+          scrollWidth: label.scrollWidth,
+          clientWidth: label.clientWidth,
+          textWidth: Math.ceil(range.getBoundingClientRect().width),
+          rowScrollWidth: row.scrollWidth,
+          rowClientWidth: row.clientWidth,
+          shortcut: shortcut?.textContent ?? null,
+          shortcutRight: shortcutRect?.right ?? null,
+          iconClass: svg?.getAttribute('class') ?? '',
+          iconHtml: svg?.innerHTML ?? '',
+        };
+      }),
+    };
+  });
+
+  const tag = `[more-help ${theme}/${lang}]`;
+  assert(Math.round(measured.panel.width) === 340,
+    `${tag} flyout width ${measured.panel.width}, expected 340`);
+  assert(measured.inlineWidth === '340px',
+    `${tag} flyout inline width ${JSON.stringify(measured.inlineWidth)}, expected "340px"`);
+  assert(JSON.stringify(measured.kinds) === JSON.stringify(MORE_HELP_KINDS),
+    `${tag} row/separator layout ${JSON.stringify(measured.kinds)} !== ${JSON.stringify(MORE_HELP_KINDS)}`);
+  assert(measured.scrollWidth <= measured.clientWidth + 1,
+    `${tag} flyout overflows horizontally (${measured.scrollWidth} > ${measured.clientWidth})`);
+  assert(measured.docScrollW <= measured.viewportW,
+    `${tag} document overflows horizontally (${measured.docScrollW} > ${measured.viewportW})`);
+  assert(measured.panel.left >= 0 && measured.panel.right <= measured.viewportW + 1,
+    `${tag} flyout outside viewport horizontally: ${JSON.stringify({ panel: measured.panel, viewportW: measured.viewportW })}`);
+  assert(measured.panel.top >= 0 && measured.panel.bottom <= measured.viewportH + 1,
+    `${tag} flyout outside viewport vertically: ${JSON.stringify({ panel: measured.panel, viewportH: measured.viewportH })}`);
+  assert(measured.menu, `${tag} More menu was not found beside the flyout`);
+  assert(
+    measured.panel.right <= measured.menu.left + 1 || measured.panel.left >= measured.menu.right - 1,
+    `${tag} flyout overlaps its menu instead of opening beside it: ${JSON.stringify({ panel: measured.panel, menu: measured.menu })}`,
+  );
+  assert(JSON.stringify(measured.labels) === JSON.stringify(expectedLabels),
+    `${tag} labels ${JSON.stringify(measured.labels)} !== ${JSON.stringify(expectedLabels)}`);
+  measured.rows.forEach((row, index) => {
+    const rowTag = `${tag} row ${index + 1} "${row.text}"`;
+    assert(row.whiteSpace === 'nowrap', `${rowTag} whiteSpace ${row.whiteSpace}`);
+    assert(row.textOverflow === 'clip', `${rowTag} textOverflow ${row.textOverflow}`);
+    assert(row.overflow === 'visible', `${rowTag} overflow ${row.overflow}`);
+    assert(row.scrollWidth <= row.clientWidth + 1,
+      `${rowTag} clipped (${row.scrollWidth} > ${row.clientWidth})`);
+    assert(row.textWidth <= row.clientWidth + 1,
+      `${rowTag} text width ${row.textWidth} exceeds ${row.clientWidth}`);
+    assert(row.rowScrollWidth <= row.rowClientWidth + 1,
+      `${rowTag} button overflows horizontally (${row.rowScrollWidth} > ${row.rowClientWidth})`);
+    assert(row.right <= measured.panel.right - 4,
+      `${rowTag} overflows the flyout (${row.right} > ${measured.panel.right - 4})`);
+    assert(row.rowRight <= measured.panel.right + 0.5,
+      `${rowTag} button overflows the flyout (${row.rowRight} > ${measured.panel.right})`);
+    if (row.shortcutRight !== null) {
+      assert(row.shortcutRight <= measured.panel.right - 4,
+        `${rowTag} shortcut chip overflows the flyout (${row.shortcutRight} > ${measured.panel.right - 4})`);
+    }
+  });
+  const shortcuts = measured.rows.find((row) => row.text === locale.shortcuts.title);
+  assert(shortcuts && shortcuts.shortcut === 'Ctrl+/',
+    `${tag} Keyboard shortcuts row lost its Ctrl+/ chip: ${JSON.stringify(shortcuts?.shortcut)}`);
+  const website = measured.rows.find((row) => row.text === locale.titleBar.website);
+  assert(website && website.iconClass.includes('lucide-gem') && !website.iconClass.includes('lucide-globe'),
+    `${tag} website row does not use the suite diamond: ${JSON.stringify(website?.iconClass)}`);
+  assert(website.iconHtml.includes('<path'),
+    `${tag} website row diamond has no rendered path: ${JSON.stringify(website?.iconHtml)}`);
+}
+
+async function verifyHelpLayoutMatrices(dataDir, { tray = true, more = true } = {}) {
   const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'languages.json'), 'utf8'));
   const locales = Object.keys(registry.languages);
   const themes = ['cyber-dark', 'graphite', 'light'];
@@ -1602,61 +1756,80 @@ async function verifyTrayHelpLayout(dataDir) {
   let trayPage = null;
   try {
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+    await configureWindow(app);
 
-    await app.evaluate(async ({ BrowserWindow }, opts) => {
-      const win = new BrowserWindow({
-        width: 716,
-        height: 660,
-        show: false,
-        frame: false,
-        transparent: true,
-        hasShadow: false,
-        resizable: false,
-        skipTaskbar: true,
-        alwaysOnTop: false,
-        paintWhenInitiallyHidden: true,
-        backgroundColor: '#00000000',
-        webPreferences: {
-          preload: opts.preload,
-          contextIsolation: true,
-          nodeIntegration: false,
-          sandbox: true,
-        },
+    if (tray) {
+      await app.evaluate(async ({ BrowserWindow }, opts) => {
+        const win = new BrowserWindow({
+          width: 716,
+          height: 660,
+          show: false,
+          frame: false,
+          transparent: true,
+          hasShadow: false,
+          resizable: false,
+          skipTaskbar: true,
+          alwaysOnTop: false,
+          paintWhenInitiallyHidden: true,
+          backgroundColor: '#00000000',
+          webPreferences: {
+            preload: opts.preload,
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+          },
+        });
+        globalThis.__cyberNotesE2eTrayWin = win;
+        await win.loadFile(opts.html);
+      }, {
+        preload: path.join(ROOT, 'dist', 'tray-preload.js'),
+        html: path.join(ROOT, 'dist', 'tray-menu.html'),
       });
-      globalThis.__cyberNotesE2eTrayWin = win;
-      await win.loadFile(opts.html);
-    }, {
-      preload: path.join(ROOT, 'dist', 'tray-preload.js'),
-      html: path.join(ROOT, 'dist', 'tray-menu.html'),
-    });
 
-    const windowDeadline = Date.now() + 15_000;
-    while (Date.now() < windowDeadline) {
-      trayPage = app.windows().find((candidate) => !candidate.isClosed() && candidate.url().includes('tray-menu.html'));
-      if (trayPage) break;
-      await delay(80);
+      const windowDeadline = Date.now() + 15_000;
+      while (Date.now() < windowDeadline) {
+        trayPage = app.windows().find((candidate) => !candidate.isClosed() && candidate.url().includes('tray-menu.html'));
+        if (trayPage) break;
+        await delay(80);
+      }
+      assert(trayPage, 'The tray Help layout window did not appear');
+      await trayPage.locator('#card').waitFor({ state: 'attached', timeout: 10_000 });
     }
-    assert(trayPage, 'The tray Help layout window did not appear');
-    await trayPage.locator('#card').waitFor({ state: 'attached', timeout: 10_000 });
 
     for (const theme of themes) {
-      await page.evaluate((nextTheme) => window.cyberNotesAPI.setSetting('theme', nextTheme), theme);
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForFunction((nextTheme) => (
-        Boolean(window.cyberNotesAPI) && document.documentElement.dataset.theme === nextTheme
-      ), theme, { timeout: 15_000 });
-      const themeVars = await page.evaluate(() => {
-        const style = document.documentElement.style;
-        const vars = {};
-        for (let index = 0; index < style.length; index += 1) {
-          const name = style[index];
-          if (name.startsWith('--')) vars[name] = style.getPropertyValue(name);
-        }
-        return vars;
-      });
-
       for (const lang of locales) {
         const locale = catalogs[lang];
+        await page.evaluate(
+          ({ nextLang, nextTheme }) => Promise.all([
+            window.cyberNotesAPI.setSetting('theme', nextTheme),
+            window.cyberNotesAPI.setSetting('language', nextLang),
+          ]),
+          { nextLang: lang, nextTheme: theme },
+        );
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.waitForFunction(
+          ({ nextLang, nextTheme }) => (
+            Boolean(window.cyberNotesAPI)
+            && document.documentElement.dataset.theme === nextTheme
+            && document.documentElement.lang === nextLang
+            && Boolean(document.querySelector('button[aria-haspopup="menu"]'))
+          ),
+          { nextLang: lang, nextTheme: theme },
+          { timeout: 15_000 },
+        );
+        if (more) await assertMoreHelpLayout(page, theme, lang, locale);
+        if (!tray) continue;
+
+        const themeVars = await page.evaluate(() => {
+          const style = document.documentElement.style;
+          const vars = {};
+          for (let index = 0; index < style.length; index += 1) {
+            const name = style[index];
+            if (name.startsWith('--')) vars[name] = style.getPropertyValue(name);
+          }
+          return vars;
+        });
         const expected = [
           locale.main.setPassword,
           locale.shortcuts.title,
@@ -1760,7 +1933,8 @@ async function verifyTrayHelpLayout(dataDir) {
       }
     }
   } catch (error) {
-    await captureFailureScreenshot(trayPage || page, 'tray-help');
+    await captureFailureScreenshot(page, 'help-layout-main');
+    if (trayPage) await captureFailureScreenshot(trayPage, 'tray-help');
     throw error;
   } finally {
     await app.close();
@@ -1788,8 +1962,13 @@ async function main() {
       return;
     }
     if (process.argv.includes('--tray-help-only')) {
-      await verifyTrayHelpLayout(dataDir);
+      await verifyHelpLayoutMatrices(dataDir, { more: false });
       console.log('E2E PASS: tray Help layout (6 locales x 3 themes) without clipped labels');
+      return;
+    }
+    if (process.argv.includes('--more-help-only')) {
+      await verifyHelpLayoutMatrices(dataDir, { tray: false });
+      console.log('E2E PASS: More menu Help layout (6 locales x 3 themes) without clipped labels');
       return;
     }
     console.log('2/9 seeding real rows with better-sqlite3');
@@ -1813,9 +1992,9 @@ async function main() {
     await verifyTabMarquee(dataDir);
     console.log('8/9 relaunch: tray pin tip layout (6 locales x 3 themes) and animation sync/alignment');
     await verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir);
-    console.log('9/9 relaunch: tray Help layout (6 locales x 3 themes) without clipped labels');
-    await verifyTrayHelpLayout(dataDir);
-    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, the tab title marquee follows its setting, the tray pin tip fits all 6 locales x 3 themes with synced animation, and the tray Help flyout fits all 6 locales x 3 themes without clipped labels');
+    console.log('9/9 relaunch: tray and More menu Help layout (6 locales x 3 themes) without clipped labels');
+    await verifyHelpLayoutMatrices(dataDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, the tab title marquee follows its setting, the tray pin tip fits all 6 locales x 3 themes with synced animation, and the tray and More menu Help flyouts fit all 6 locales x 3 themes without clipped labels');
   } catch (error) {
     failure = error;
     throw error;
