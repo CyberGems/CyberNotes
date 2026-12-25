@@ -70,6 +70,10 @@ html, body {
   transform: translateY(0) scale(1);
 }
 
+/* Same specificity as the bottom-anchor base rule so bottom toasts also settle
+   at the final position and scale instead of staying offset while visible. */
+:root[data-anchor^="bottom"] .card.is-visible { transform: translateY(0) scale(1); }
+
 .card.is-leaving {
   opacity: 0;
   transform: translateY(-10px) scale(0.98);

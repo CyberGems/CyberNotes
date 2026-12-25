@@ -34,8 +34,28 @@ public static class CnForeground {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, StringBuilder name, int maxCount);
   [DllImport("user32.dll")] static extern short GetKeyState(int nVirtKey);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  // GetKeyState reads the calling thread's keyboard state. A freshly started
+  // PowerShell thread has not attached to the desktop input queue yet, so its
+  // Insert toggle reads false even when Insert is already on, and turning it
+  // off would be missed. Attach to the foreground thread briefly before each
+  // poll so the toggle bit matches the live desktop state.
+  static void SyncInsertState() {
+    uint processId;
+    uint foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), out processId);
+    uint currentThread = GetCurrentThreadId();
+    if (foregroundThread != 0 && foregroundThread != currentThread) {
+      AttachThreadInput(currentThread, foregroundThread, true);
+      AttachThreadInput(currentThread, foregroundThread, false);
+    }
+  }
   public static IntPtr ForegroundWindow() { return GetForegroundWindow(); }
-  public static int IsInsertToggled() { return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0; }
+  public static int IsInsertToggled() {
+    SyncInsertState();
+    return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0;
+  }
   public static bool IsForegroundFullscreen(int left, int top, int right, int bottom) {
     IntPtr h = GetForegroundWindow();
     if (h == IntPtr.Zero || !IsWindowVisible(h)) return false;

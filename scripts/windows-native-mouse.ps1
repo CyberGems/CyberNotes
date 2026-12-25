@@ -39,6 +39,7 @@ public static class NativeToastMouse {
     [DllImport("user32.dll", SetLastError=true)] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll", SetLastError=true)] public static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
     [StructLayout(LayoutKind.Sequential)] public struct Message {
         public IntPtr Window;
         public uint Id;
@@ -123,7 +124,6 @@ public static class NativeToastMouse {
             Rect rect;
             if (!GetWindowRect(sentinel, out rect)) throw new Win32Exception(Marshal.GetLastWin32Error());
             int x = (rect.Left + rect.Right) / 2, y = (rect.Top + rect.Bottom) / 2;
-            Move(x, y);
             Click(sentinel.ToInt64(), System.Diagnostics.Process.GetCurrentProcess().Id, GetForegroundWindow().ToInt64(), x, y);
             for (int attempt = 0; attempt < 200 && GetForegroundWindow() != sentinel; attempt++) Thread.Sleep(10);
             if (GetForegroundWindow() != sentinel)
@@ -150,7 +150,6 @@ public static class NativeToastMouse {
     }
     public static uint Click(long target, int expectedProcess, long foreground, int x, int y) {
         CheckTarget(target, expectedProcess);
-        Point point = Cursor();
         if ((GetAsyncKeyState(1) & 0x8000) != 0)
             throw new InvalidOperationException("Mouse button is already held; refusing to interrupt an existing gesture");
         long actualForeground = GetForegroundWindow().ToInt64();
@@ -158,19 +157,41 @@ public static class NativeToastMouse {
             throw new InvalidOperationException(String.Format(
                 "Foreground changed before native click, or toast was activated first (expected={0}, actual={1}, toast={2})",
                 foreground, actualForeground, target));
-        if (point.X != x || point.Y != y || GetAncestor(WindowFromPoint(point), 2).ToInt64() != target)
-            throw new InvalidOperationException("Cursor is not over the expected toast; refusing to click another window");
-        Input[] inputs = new Input[2];
-        inputs[0].Data.Mouse.Flags = 0x0002; // MOUSEEVENTF_LEFTDOWN
-        inputs[1].Data.Mouse.Flags = 0x0004; // MOUSEEVENTF_LEFTUP
-        uint sent = SendInput(2, inputs, Marshal.SizeOf(typeof(Input)));
-        if (sent != 2) {
+        // Validate hit-testing at the intended point rather than at wherever the
+        // shared desktop cursor drifted after the earlier Move(). The button
+        // event itself moves to the point atomically in one SendInput batch, so
+        // another pointer nudge cannot turn the click into a click elsewhere.
+        Point expectedPoint = new Point { X = x, Y = y };
+        Point point = Cursor();
+        IntPtr hit = WindowFromPoint(expectedPoint);
+        IntPtr root = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2);
+        if (root.ToInt64() != target)
+            throw new InvalidOperationException(String.Format(
+                "Expected click point is not over the expected test window; refusing to click another window (cursor={0},{1} expected={2},{3} hit={4} root={5} target={6})",
+                point.X, point.Y, x, y, hit.ToInt64(), root.ToInt64(), target));
+        if (!SetCursorPos(x, y))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "SetCursorPos failed before native click");
+        int virtualLeft = GetSystemMetrics(76); // SM_XVIRTUALSCREEN
+        int virtualTop = GetSystemMetrics(77); // SM_YVIRTUALSCREEN
+        int virtualWidth = GetSystemMetrics(78); // SM_CXVIRTUALSCREEN
+        int virtualHeight = GetSystemMetrics(79); // SM_CYVIRTUALSCREEN
+        if (virtualWidth <= 1 || virtualHeight <= 1)
+            throw new InvalidOperationException("Virtual screen metrics are unavailable; refusing to click");
+        const uint moveAbsolute = 0x0001 | 0x4000 | 0x8000; // MOVE | VIRTUALDESK | ABSOLUTE
+        Input[] inputs = new Input[3];
+        inputs[0].Data.Mouse.X = (int)Math.Round((x - virtualLeft) * 65535.0 / (virtualWidth - 1));
+        inputs[0].Data.Mouse.Y = (int)Math.Round((y - virtualTop) * 65535.0 / (virtualHeight - 1));
+        inputs[0].Data.Mouse.Flags = moveAbsolute;
+        inputs[1].Data.Mouse.Flags = 0x0002; // MOUSEEVENTF_LEFTDOWN
+        inputs[2].Data.Mouse.Flags = 0x0004; // MOUSEEVENTF_LEFTUP
+        uint sent = SendInput(3, inputs, Marshal.SizeOf(typeof(Input)));
+        if (sent != 3) {
             int error = Marshal.GetLastWin32Error();
-            if (sent == 1) {
+            if (sent == 2) {
                 // Release a partially injected press before reporting failure.
-                SendInput(1, new Input[] { inputs[1] }, Marshal.SizeOf(typeof(Input)));
+                SendInput(1, new Input[] { inputs[2] }, Marshal.SizeOf(typeof(Input)));
             }
-            throw new Win32Exception(error, "SendInput did not insert both mouse events");
+            throw new Win32Exception(error, "SendInput did not insert the mouse move and both button events");
         }
         return sent;
     }
