@@ -224,8 +224,8 @@ execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inhe
 // Exercise appearance settings and the palette shared by startup and tray windows.
 execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/utils/trayMenu.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts', 'electron/trayPinTip.test.ts'], { stdio: 'inherit' });
 
-// Cover the overlay countdown, dismissal lifecycle and hit-test geometry.
-execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'shared/toast.test.ts', 'src/components/LockKeyToastOverlay.test.ts'], { stdio: 'inherit' });
+// Cover the overlay countdown, dismissal lifecycle, transform cascade and hit-test geometry.
+execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'shared/toast.test.ts', 'shared/toastCss.test.ts', 'src/components/LockKeyToastOverlay.test.ts'], { stdio: 'inherit' });
 
 // Tray Help owns a Keyboard shortcuts item that restores the window and asks
 // the renderer to open the dedicated shortcuts sheet. The main-process event,
