@@ -38,6 +38,7 @@ describe('lock key watcher', () => {
     // GetKeyState(VK_INSERT) reports it like ModernFlyouts does.
     expect(script).not.toContain("IsKeyLocked('Insert')");
     expect(script).toContain('GetKeyState(0x2D)');
+    expect(script).toContain('AttachThreadInput(currentThread, foregroundThread, true)');
     expect(script).toContain('IsInsertToggled');
     expect(script).toContain('LOCK $caps $num $scroll $insert');
     expect(script).toContain('GetForegroundWindow');

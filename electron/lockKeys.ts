@@ -16,14 +16,35 @@ using System.Runtime.InteropServices;
 public static class CnLockState {
   [DllImport("user32.dll")] static extern short GetKeyState(int nVirtKey);
   [DllImport("user32.dll")] static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-  public static int IsInsertToggled() { return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0; }
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  // GetKeyState reads the calling thread's keyboard state. A freshly started
+  // PowerShell thread has not attached to the desktop input queue yet, so its
+  // Insert toggle starts at false even when Insert is already on. Attaching to
+  // the foreground thread briefly syncs the toggle bit before reading it.
+  static void SyncInsertState() {
+    uint processId;
+    uint foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), out processId);
+    uint currentThread = GetCurrentThreadId();
+    if (foregroundThread != 0 && foregroundThread != currentThread) {
+      AttachThreadInput(currentThread, foregroundThread, true);
+      AttachThreadInput(currentThread, foregroundThread, false);
+    }
+  }
+  public static int IsInsertToggled() {
+    SyncInsertState();
+    return (GetKeyState(0x2D) & 1) != 0 ? 1 : 0;
+  }
   // Insert has no system lock state, but the OS keeps its toggle bit in
   // GetKeyState(0x2D) and flips it on a real key press, so injecting Insert
-  // (scan code 0x52) lets the global watcher see the transition just like the
-  // physical key. The editor also receives the key and updates its overtype.
+  // (the extended scan code 0x52) lets the global watcher see the transition
+  // just like the physical key. The editor also receives the key and updates
+  // its overtype.
   public static void PressInsert() {
-    keybd_event(0x2D, 0x52, 0, UIntPtr.Zero);
-    keybd_event(0x2D, 0x52, 2, UIntPtr.Zero);
+    keybd_event(0x2D, 0x52, 1, UIntPtr.Zero);
+    keybd_event(0x2D, 0x52, 3, UIntPtr.Zero);
   }
 }
 '@

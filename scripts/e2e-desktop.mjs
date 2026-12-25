@@ -687,6 +687,52 @@ async function waitForToastPage(app) {
   throw new Error('The lock keys toast window did not appear');
 }
 
+// The preview cycles through keys and can restart its entrance animation; a
+// failed wait should report what the toast renderer and window were doing
+// instead of only the Playwright timeout.
+async function waitForToastCard(toastPage, app, label, timeout = 10_000) {
+  try {
+    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout });
+  } catch (error) {
+    const renderer = await toastPage.evaluate(() => ({
+      cardClass: document.getElementById('card')?.className ?? null,
+      title: document.getElementById('title')?.textContent ?? null,
+      state: document.getElementById('statePill')?.textContent ?? null,
+      animations: document.documentElement.dataset.animations ?? null,
+    })).catch((stateError) => ({ error: stateError.message }));
+    const native = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes('toast.html'));
+      return win ? { visible: win.isVisible(), bounds: win.getBounds() } : null;
+    }).catch((winError) => ({ error: winError.message }));
+    throw new Error(`${label}: toast card did not become visible: ${JSON.stringify({ renderer, native, cause: error.message })}`);
+  }
+}
+
+// Windows can drop the first setIgnoreMouseEvents(false) call in the same tick
+// as showInactive(), so main repeats it 80 ms after showing the toast. The
+// entrance animation also moves the card for 220 ms. Native clicks need both
+// to finish before reading the target rect or checking hit-testing.
+async function waitForToastSettled(toastPage, app, label) {
+  await waitForToastCard(toastPage, app, label);
+  await toastPage.waitForFunction(() => {
+    const card = document.getElementById('card');
+    if (!card) return false;
+    const transform = getComputedStyle(card).transform;
+    const matrix = new DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
+    return Math.abs(matrix.a - 1) < 0.001 && Math.abs(matrix.d - 1) < 0.001 && Math.abs(matrix.e) < 0.001 && Math.abs(matrix.f) < 0.001;
+  }, null, { timeout: 2_000 });
+  await delay(100);
+}
+
+async function mainNativeWindow(app, page) {
+  return app.evaluate(({ BrowserWindow }, url) => {
+    const win = BrowserWindow.getAllWindows().find(candidate => candidate.webContents.getURL() === url);
+    if (!win) throw new Error('Main test window not found');
+    const handle = win.getNativeWindowHandle();
+    return { id: win.id, handle: Number(handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()), process: process.pid };
+  }, page.url());
+}
+
 function windowsMouse(action, values = {}) {
   const args = ['-NoProfile', '-NonInteractive', '-File', path.join(ROOT, 'scripts', 'windows-native-mouse.ps1'), '-Action', action];
   for (const [key, value] of Object.entries(values)) args.push(`-${key}`, String(value));
@@ -754,12 +800,7 @@ async function startForegroundSentinel() {
 
 async function verifyNativeToastClicks(app, page, toastPage) {
   assert(process.platform === 'win32', 'Native toast regression requires Windows');
-  const main = await app.evaluate(({ BrowserWindow }, url) => {
-    const win = BrowserWindow.getAllWindows().find(candidate => candidate.webContents.getURL() === url);
-    if (!win) throw new Error('Main test window not found');
-    const handle = win.getNativeWindowHandle();
-    return { id: win.id, handle: Number(handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()), process: process.pid };
-  }, page.url());
+  const main = await mainNativeWindow(app, page);
   const originalCursor = windowsMouse('snapshot');
   const sentinel = await startForegroundSentinel();
   let failure = null;
@@ -775,13 +816,26 @@ async function verifyNativeToastClicks(app, page, toastPage) {
     });
     // No locator.click(), hover(), bringToFront() or native activation of the
     // toast: the OS must deliver the first mouse-down to an inactive overlay.
+    const focusSentinel = async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await sentinel.focus();
+          return;
+        } catch (error) {
+          // The shared desktop can move the pointer or briefly cover the
+          // fixture; no click was sent, so refocusing is safe.
+          if (attempt >= 2 || !/not over the expected|Native click did not focus the test-owned foreground sentinel/.test(error.message)) throw error;
+          await delay(80);
+        }
+      }
+    };
     for (const [index, selector] of ['#title', '#title', '#settingsBtn'].entries()) {
-      await sentinel.focus();
+      await focusSentinel();
       await toastPage.evaluate(() => { window.__nativeToastEvents = []; });
       await page.evaluate(async () => {
         await window.cyberNotesAPI.previewLockKeyToast('caps', true);
       });
-      await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+      await waitForToastSettled(toastPage, app, 'native toast click');
       const rect = await toastPage.locator(selector).boundingBox();
       assert(rect, `Missing native click target ${selector}`);
       const target = await app.evaluate(({ BrowserWindow, screen }, local) => {
@@ -793,10 +847,39 @@ async function verifyNativeToastClicks(app, page, toastPage) {
         const point = screen.dipToScreenPoint({ x: Math.round(bounds.x + local.x * zoom), y: Math.round(bounds.y + local.y * zoom) });
         return { TargetWindow: Number(handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()), TargetProcess: process.pid, X: point.x, Y: point.y };
       }, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
-      await sentinel.request('move', target);
-      await toastPage.locator('#card.is-hovered').waitFor({ state: 'visible', timeout: 5_000 });
-      const input = await sentinel.request('click', { ...target, ForegroundWindow: sentinel.handle });
-      assert(input.sent === 2, 'Expected Windows to accept both native mouse inputs');
+      let input = null;
+      for (let attempt = 0; ; attempt++) {
+        await sentinel.request('move', target);
+        await toastPage.locator('#card.is-hovered').waitFor({ state: 'visible', timeout: 5_000 });
+        try {
+          input = await sentinel.request('click', { ...target, ForegroundWindow: sentinel.handle });
+          break;
+        } catch (error) {
+          // Windows can drop the first hit-test toggle issued in the same tick
+          // as showInactive(), and another desktop pointer move can land before
+          // the check. Click() validates before sending input, so re-aiming is
+          // safe as long as the toast is still on screen.
+          const cursorFailure = /not over the expected/.test(error.message);
+          if (attempt >= 2 || !cursorFailure) {
+            if (cursorFailure) {
+              const windows = await app.evaluate(({ BrowserWindow, screen }) => BrowserWindow.getAllWindows().map(win => {
+                const handle = win.getNativeWindowHandle();
+                return {
+                  id: win.id,
+                  url: win.webContents.getURL().split('/').pop(),
+                  handle: handle.length === 8 ? Number(handle.readBigUInt64LE()) : Number(handle.readUInt32LE()),
+                  visible: win.isVisible(),
+                  bounds: win.getContentBounds(),
+                };
+              }).concat([{ cursor: screen.getCursorScreenPoint() }])).catch(() => null);
+              throw new Error(`${error.message} [target=${JSON.stringify(target)} windows=${JSON.stringify(windows)}]`);
+            }
+            throw error;
+          }
+          await delay(80);
+        }
+      }
+      assert(input.sent === 3, 'Expected Windows to accept the mouse move and both native mouse inputs');
       const hidden = await (async () => {
         const deadline = Date.now() + 5_000;
         while (Date.now() < deadline) {
@@ -847,7 +930,7 @@ async function verifyNativeToastOnly(dataDir) {
       await window.cyberNotesAPI.previewLockKeyToast('caps', true);
     });
     const toastPage = await waitForToastPage(app);
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'native toast preview');
     await verifyNativeToastClicks(app, page, toastPage);
   } catch (error) {
     await captureFailureScreenshot(page, 'native-toast');
@@ -863,9 +946,28 @@ async function verifyNativeToastOnly(dataDir) {
 async function verifyLockToast(dataDir) {
   const dbPath = path.join(dataDir, 'cybernotes.db');
   const { app, page } = await launch(dataDir);
+  let parkedCursor = null;
   try {
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
     await configureWindow(app);
+    // The toast pauses its countdown while the real OS pointer is over the
+    // card, so an idle cursor resting on the anchor area can hold a preview
+    // open indefinitely. Park it in the middle of its current display (same
+    // display, so "cursor monitor" still resolves to the same screen) and
+    // restore it when the checks finish.
+    if (process.platform === 'win32') {
+      const main = await mainNativeWindow(app, page);
+      const saved = windowsMouse('snapshot');
+      parkedCursor = { main, saved };
+      const safePoint = await app.evaluate(({ screen }) => {
+        const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+        return screen.dipToScreenPoint({
+          x: Math.round(display.workArea.x + display.workArea.width / 2),
+          y: Math.round(display.workArea.y + display.workArea.height / 2),
+        });
+      });
+      windowsMouse('move', { TargetWindow: main.handle, TargetProcess: main.process, X: safePoint.x, Y: safePoint.y });
+    }
 
     // settings:set normalizes toast values (canonical key order, clamped opacity).
     const normalized = await page.evaluate(async () => {
@@ -990,7 +1092,7 @@ async function verifyLockToast(dataDir) {
     // Preview the toast from the card button.
     await toastCard.locator('.settings-lock-toast-preview').click();
     const toastPage = await waitForToastPage(app);
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'initial preview');
     const toastTitle = await toastPage.locator('#title').textContent();
     const toastState = await toastPage.locator('#statePill').textContent();
     assert(toastTitle === 'Caps Lock', `Expected the toast title Caps Lock, got ${JSON.stringify(toastTitle)}`);
@@ -1034,7 +1136,7 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
     });
     await page.locator('.settings-lock-toast-preview').click();
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'persistent preview');
     assert(await toastPage.locator('#closeBtn').isVisible(), 'Expected the close button on a persistent toast');
     await delay(2800);
     assert(await toastPage.locator('#card.is-visible').isVisible(), 'Expected the persistent toast to stay visible');
@@ -1061,7 +1163,7 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '5000');
       await window.cyberNotesAPI.previewLockKeyToast('caps', true);
     });
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'timed preview');
     let timedCloseStyle = { opacity: '', pointerEvents: '' };
     const timedCloseDeadline = Date.now() + 2_000;
     while (Date.now() < timedCloseDeadline) {
@@ -1105,9 +1207,10 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '4000');
       await window.cyberNotesAPI.previewLockKeyToast('caps', true);
     });
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'hover preview');
     await delay(2500);
     await toastPage.locator('#card').hover();
+    await toastPage.locator('#card.is-hovered').waitFor({ state: 'visible', timeout: 2_000 });
     await delay(2200);
     assert(
       await toastPage.locator('#card.is-visible').isVisible(),
@@ -1140,7 +1243,7 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_duration_ms', '0');
       await window.cyberNotesAPI.previewLockKeyToast('num', true);
     });
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'body click preview');
     await toastPage.locator('#card').hover();
     await toastPage.locator('#title').click();
     const clickDismissHidden = await (async () => {
@@ -1160,7 +1263,7 @@ async function verifyLockToast(dataDir) {
     await page.evaluate(async () => {
       await window.cyberNotesAPI.previewLockKeyToast('scroll', true);
     });
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'second body click preview');
     await toastPage.locator('#card').hover();
     await toastPage.locator('#title').click();
     const secondClickDismissHidden = await (async () => {
@@ -1180,7 +1283,7 @@ async function verifyLockToast(dataDir) {
     await page.evaluate(async () => {
       await window.cyberNotesAPI.previewLockKeyToast('insert', true);
     });
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'insert preview');
     assert(
       (await toastPage.locator('#title').textContent()) === 'Insert',
       `Expected the toast title Insert, got ${JSON.stringify(await toastPage.locator('#title').textContent())}`,
@@ -1207,7 +1310,7 @@ async function verifyLockToast(dataDir) {
       await window.cyberNotesAPI.setSetting('caps_lock_toast_keys', '["caps","num","scroll","insert"]');
     });
     await insBadge.first().click();
-    await toastPage.locator('#card.is-visible').waitFor({ state: 'visible', timeout: 10_000 });
+    await waitForToastCard(toastPage, app, 'INS badge toast');
     assert(
       (await toastPage.locator('#title').textContent()) === 'Insert',
       `Expected the INS badge click to show the Insert toast, got ${JSON.stringify(await toastPage.locator('#title').textContent())}`,
@@ -1225,6 +1328,18 @@ async function verifyLockToast(dataDir) {
     await captureFailureScreenshot(page, 'lock-toast');
     throw error;
   } finally {
+    if (parkedCursor) {
+      try {
+        windowsMouse('move', {
+          TargetWindow: parkedCursor.main.handle,
+          TargetProcess: parkedCursor.main.process,
+          X: parkedCursor.saved.x,
+          Y: parkedCursor.saved.y,
+        });
+      } catch (error) {
+        console.warn('Could not restore the cursor after lock toast checks:', error.message);
+      }
+    }
     await app.close();
   }
 
@@ -1978,6 +2093,11 @@ async function main() {
     if (process.argv.includes('--native-toast-only')) {
       await verifyNativeToastOnly(dataDir);
       console.log('E2E PASS: native Windows toast input');
+      return;
+    }
+    if (process.argv.includes('--lock-toast-only')) {
+      await verifyLockToast(dataDir);
+      console.log('E2E PASS: lock keys toast');
       return;
     }
     console.log('3/9 relaunch: images, migration, pin, edit, trash, restore and verify persistence');

@@ -66,7 +66,9 @@ describe('lock keys worker', () => {
     expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('GetKeyState(0x2D)')]);
     expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('STATE $caps $num $scroll $insert')]);
     expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('TOGGLE_INSERT')]);
-    expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('keybd_event(0x2D, 0x52, 0, UIntPtr.Zero)')]);
+    expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('AttachThreadInput(currentThread, foregroundThread, true)')]);
+    expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('keybd_event(0x2D, 0x52, 1, UIntPtr.Zero)')]);
+    expect(spawnFn.mock.calls[0][1]).toEqual(['-NoProfile', '-Command', expect.stringContaining('keybd_event(0x2D, 0x52, 3, UIntPtr.Zero)')]);
 
     await expect(worker.run('STATE')).resolves.toEqual({ caps: false, num: true, scroll: false, insert: true });
     await expect(worker.run('TOGGLE_CAPS')).resolves.toEqual({ caps: true, num: true, scroll: false, insert: true });
