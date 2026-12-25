@@ -4,7 +4,7 @@
 // Chromium, and verifies persisted results in SQLite. The toast phase also
 // exercises Windows SendInput without activating the overlay beforehand.
 //
-// Determinism comes from seven phases:
+// Determinism comes from nine phases:
 //   1. Launch once so the app creates its schema and finishes onboarding.
 //   2. Close it and seed real rows with the project's better-sqlite3 driver,
 //      including attached images referenced by canonical and legacy URLs.
@@ -17,6 +17,10 @@
 //      dismiss repeated appearances with native Windows mouse input.
 //   7. Relaunch with a long tab title open and verify the hover marquee starts
 //      and can be disabled from Settings.
+//   8. Relaunch and check the tray pin tip layout matrix across six languages
+//      and three themes, plus animation sync and alignment.
+//   9. Relaunch and check the tray Help flyout layout matrix across six
+//      languages and three themes, keeping every label unclipped.
 //
 // The profile is a temporary directory passed through
 // CYBERNOTES_USER_DATA_DIR, so the user's real profile is never touched. It is
@@ -1533,6 +1537,236 @@ async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
   }
 }
 
+// Phase 9: tray Help layout matrix (all shipped languages x all three suite
+// themes). The real tray-menu HTML/CSS/JS runs in a hidden BrowserWindow with
+// the real preload, fed the same localized state shape the main process sends,
+// so a future translation that outgrows the flyout fails here instead of
+// shipping clipped.
+async function verifyTrayHelpLayout(dataDir) {
+  const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'languages.json'), 'utf8'));
+  const locales = Object.keys(registry.languages);
+  const themes = ['cyber-dark', 'graphite', 'light'];
+  const catalogs = Object.fromEntries(locales.map((lang) => [
+    lang,
+    JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'locales', `${lang}.json`), 'utf8')),
+  ]));
+
+  const buildState = (locale, lang, theme, themeVars) => ({
+    version: '1.21.0',
+    head: 'CyberNotes v1.21.0',
+    theme,
+    themeVars,
+    lang,
+    flyoutSide: 'left',
+    verticalAlign: 'bottom',
+    visible: true,
+    canLock: false,
+    stickyCount: 0,
+    anyStickyVisible: false,
+    showLabel: locale.main.hideCyberNotes,
+    newStickyLabel: locale.main.newFloatingNote,
+    toggleStickyLabel: locale.main.showFloatingNotes,
+    lockLabel: locale.main.lock,
+    settingsLabel: locale.main.settings,
+    aboutLabel: locale.main.aboutCyberNotes,
+    starLabel: locale.titleBar.starOnGitHub,
+    exitLabel: locale.main.exit,
+    shortcut: 'Alt+Shift+N',
+    stickyShortcut: '',
+    suite: {
+      label: locale.main.moreFromCyberGems,
+      viewAllLabel: locale.main.moreDetailsOnline,
+      apps: [],
+    },
+    help: {
+      label: locale.main.help,
+      backLabel: locale.main.back,
+      setPasswordLabel: locale.main.setPassword,
+      pinLabel: locale.main.keepVisibleInTray,
+      shortcutsLabel: locale.shortcuts.title,
+      docsLabel: locale.main.onlineDocumentation,
+      faqLabel: locale.main.faq,
+      changelogLabel: locale.main.changelog,
+      reportIssueLabel: locale.main.reportIssue,
+      copyDiagnosticsLabel: locale.about.copyDiagnostics,
+      websiteLabel: locale.main.website,
+      donateLabel: locale.main.donate,
+      aboutLabel: locale.main.aboutCyberNotes,
+      updatesLabel: locale.main.checkForUpdates,
+    },
+    resetView: true,
+    prepareReveal: false,
+  });
+
+  const { app, page } = await launch(dataDir);
+  let trayPage = null;
+  try {
+    await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
+
+    await app.evaluate(async ({ BrowserWindow }, opts) => {
+      const win = new BrowserWindow({
+        width: 716,
+        height: 660,
+        show: false,
+        frame: false,
+        transparent: true,
+        hasShadow: false,
+        resizable: false,
+        skipTaskbar: true,
+        alwaysOnTop: false,
+        paintWhenInitiallyHidden: true,
+        backgroundColor: '#00000000',
+        webPreferences: {
+          preload: opts.preload,
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+        },
+      });
+      globalThis.__cyberNotesE2eTrayWin = win;
+      await win.loadFile(opts.html);
+    }, {
+      preload: path.join(ROOT, 'dist', 'tray-preload.js'),
+      html: path.join(ROOT, 'dist', 'tray-menu.html'),
+    });
+
+    const windowDeadline = Date.now() + 15_000;
+    while (Date.now() < windowDeadline) {
+      trayPage = app.windows().find((candidate) => !candidate.isClosed() && candidate.url().includes('tray-menu.html'));
+      if (trayPage) break;
+      await delay(80);
+    }
+    assert(trayPage, 'The tray Help layout window did not appear');
+    await trayPage.locator('#card').waitFor({ state: 'attached', timeout: 10_000 });
+
+    for (const theme of themes) {
+      await page.evaluate((nextTheme) => window.cyberNotesAPI.setSetting('theme', nextTheme), theme);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction((nextTheme) => (
+        Boolean(window.cyberNotesAPI) && document.documentElement.dataset.theme === nextTheme
+      ), theme, { timeout: 15_000 });
+      const themeVars = await page.evaluate(() => {
+        const style = document.documentElement.style;
+        const vars = {};
+        for (let index = 0; index < style.length; index += 1) {
+          const name = style[index];
+          if (name.startsWith('--')) vars[name] = style.getPropertyValue(name);
+        }
+        return vars;
+      });
+
+      for (const lang of locales) {
+        const locale = catalogs[lang];
+        const expected = [
+          locale.main.setPassword,
+          locale.shortcuts.title,
+          locale.main.onlineDocumentation,
+          locale.main.faq,
+          locale.main.changelog,
+          locale.main.reportIssue,
+          locale.about.copyDiagnostics,
+          locale.titleBar.starOnGitHub,
+          locale.main.website,
+          locale.main.donate,
+          locale.main.keepVisibleInTray,
+          locale.main.checkForUpdates,
+          locale.main.aboutCyberNotes,
+        ];
+
+        await app.evaluate(({ BrowserWindow }, nextState) => {
+          const win = globalThis.__cyberNotesE2eTrayWin;
+          win.webContents.send('tray-menu-state', nextState);
+          win.webContents.send('tray-menu-show');
+        }, buildState(locale, lang, theme, themeVars));
+
+        await trayPage.waitForFunction(({ nextTheme, helpLabel }) => (
+          document.documentElement.dataset.theme === nextTheme
+          && document.querySelector('[data-flyout="help"] .label')?.textContent === helpLabel
+        ), { nextTheme: theme, helpLabel: locale.main.help }, { timeout: 10_000 });
+        await trayPage.evaluate(() => {
+          document.querySelector('[data-flyout="help"]')
+            .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        });
+        await trayPage.waitForFunction(
+          () => document.querySelector('#flyoutHelp')?.classList.contains('is-open'),
+          null,
+          { timeout: 5_000 },
+        );
+        await delay(160);
+
+        const measured = await trayPage.evaluate(() => {
+          const flyout = document.querySelector('#flyoutHelp');
+          const fr = flyout.getBoundingClientRect();
+          const rows = [...flyout.querySelectorAll('button.item')];
+          return {
+            flyout: { left: fr.left, top: fr.top, right: fr.right, bottom: fr.bottom, width: fr.width, height: fr.height },
+            viewportW: window.innerWidth,
+            viewportH: window.innerHeight,
+            docScrollW: document.documentElement.scrollWidth,
+            scrollWidth: flyout.scrollWidth,
+            clientWidth: flyout.clientWidth,
+            dividerCount: flyout.querySelectorAll('.submenu-divider').length,
+            labels: rows.map((row) => row.querySelector('.label')?.textContent),
+            rows: rows.map((row) => {
+              const span = row.querySelector('.label');
+              const style = getComputedStyle(span);
+              const sr = span.getBoundingClientRect();
+              const rr = row.getBoundingClientRect();
+              const range = document.createRange();
+              range.selectNodeContents(span);
+              return {
+                text: span.textContent,
+                whiteSpace: style.whiteSpace,
+                textOverflow: style.textOverflow,
+                overflow: style.overflow,
+                right: sr.right,
+                rowRight: rr.right,
+                scrollWidth: span.scrollWidth,
+                clientWidth: span.clientWidth,
+                textWidth: Math.ceil(range.getBoundingClientRect().width),
+                iconHtml: row.querySelector('.icon')?.innerHTML ?? '',
+              };
+            }),
+          };
+        });
+
+        const tag = `[tray-help ${theme}/${lang}]`;
+        assert(Math.round(measured.flyout.width) === 360, `${tag} flyout width ${measured.flyout.width}, expected 360`);
+        assert(measured.dividerCount === 4, `${tag} divider count ${measured.dividerCount}, expected 4`);
+        assert(measured.scrollWidth <= measured.clientWidth + 1, `${tag} flyout overflows horizontally (${measured.scrollWidth} > ${measured.clientWidth})`);
+        assert(measured.docScrollW <= measured.viewportW, `${tag} document overflows horizontally (${measured.docScrollW} > ${measured.viewportW})`);
+        assert(measured.flyout.left >= 0 && measured.flyout.right <= measured.viewportW + 1,
+          `${tag} flyout outside viewport horizontally: ${JSON.stringify({ flyout: measured.flyout, viewportW: measured.viewportW })}`);
+        assert(measured.flyout.top >= 0 && measured.flyout.bottom <= measured.viewportH + 1,
+          `${tag} flyout outside viewport vertically: ${JSON.stringify({ flyout: measured.flyout, viewportH: measured.viewportH })}`);
+        assert(JSON.stringify(measured.labels) === JSON.stringify(expected),
+          `${tag} labels ${JSON.stringify(measured.labels)} !== ${JSON.stringify(expected)}`);
+        measured.rows.forEach((row, index) => {
+          assert(row.whiteSpace === 'nowrap', `${tag} row ${index + 1} whiteSpace ${row.whiteSpace}`);
+          assert(row.textOverflow === 'clip', `${tag} row ${index + 1} textOverflow ${row.textOverflow}`);
+          assert(row.overflow === 'visible', `${tag} row ${index + 1} overflow ${row.overflow}`);
+          assert(row.scrollWidth <= row.clientWidth + 1,
+            `${tag} row ${index + 1} "${row.text}" clipped (${row.scrollWidth} > ${row.clientWidth})`);
+          assert(row.textWidth <= row.clientWidth + 1,
+            `${tag} row ${index + 1} "${row.text}" text width ${row.textWidth} exceeds ${row.clientWidth}`);
+          assert(row.right <= measured.flyout.right - 4,
+            `${tag} row ${index + 1} "${row.text}" overflows the card (${row.right} > ${measured.flyout.right - 4})`);
+          assert(row.rowRight <= measured.flyout.right - 3,
+            `${tag} row ${index + 1} "${row.text}" button overflows the card`);
+        });
+        const website = measured.rows.find((row) => row.text === locale.main.website);
+        assert(website && website.iconHtml.includes('M6 3h12') && !website.iconHtml.includes('M2 12h20'),
+          `${tag} website row does not use the suite diamond: ${JSON.stringify(website?.iconHtml)}`);
+      }
+    }
+  } catch (error) {
+    await captureFailureScreenshot(trayPage || page, 'tray-help');
+    throw error;
+  } finally {
+    await app.close();
+  }
+}
+
 async function main() {
   const entry = path.join(ROOT, 'dist-electron', 'main.js');
   if (!fs.existsSync(entry)) {
@@ -1546,14 +1780,19 @@ async function main() {
   console.log(`E2E profile: ${dataDir}`);
   let failure = null;
   try {
-    console.log('1/8 first launch: schema + onboarding');
+    console.log('1/9 first launch: schema + onboarding');
     await createProfile(dataDir);
     if (process.argv.includes('--tray-pin-only')) {
       await verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir);
       console.log('E2E PASS: tray pin tip layout (6 locales x 3 themes) and animation sync/alignment');
       return;
     }
-    console.log('2/8 seeding real rows with better-sqlite3');
+    if (process.argv.includes('--tray-help-only')) {
+      await verifyTrayHelpLayout(dataDir);
+      console.log('E2E PASS: tray Help layout (6 locales x 3 themes) without clipped labels');
+      return;
+    }
+    console.log('2/9 seeding real rows with better-sqlite3');
     seedRows(dataDir);
     // Run just the native regression when iterating locally. CI runs every
     // phase, including the same native checks, without this argument.
@@ -1562,19 +1801,21 @@ async function main() {
       console.log('E2E PASS: native Windows toast input');
       return;
     }
-    console.log('3/8 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
+    console.log('3/9 relaunch: images, migration, pin, edit, trash, restore and verify persistence');
     await exerciseFlow(dataDir);
-    console.log('4/8 relaunch on an http renderer origin: attached images still load');
+    console.log('4/9 relaunch on an http renderer origin: attached images still load');
     await verifyDevOriginImages(dataDir);
-    console.log('5/8 relaunch: create backup, mutate note and background, restore and verify');
+    console.log('5/9 relaunch: create backup, mutate note and background, restore and verify');
     await verifyBackupRestoreCycle(dataDir);
-    console.log('6/8 relaunch: preview the lock keys toast and open Settings from its gear button');
+    console.log('6/9 relaunch: preview the lock keys toast and open Settings from its gear button');
     await verifyLockToast(dataDir);
-    console.log('7/8 relaunch: long tab title marquee on hover and its settings toggle');
+    console.log('7/9 relaunch: long tab title marquee on hover and its settings toggle');
     await verifyTabMarquee(dataDir);
-    console.log('8/8 relaunch: tray pin tip layout (6 locales x 3 themes) and animation sync/alignment');
+    console.log('8/9 relaunch: tray pin tip layout (6 locales x 3 themes) and animation sync/alignment');
     await verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir);
-    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, the tab title marquee follows its setting, and the tray pin tip fits all 6 locales x 3 themes with synced animation');
+    console.log('9/9 relaunch: tray Help layout (6 locales x 3 themes) without clipped labels');
+    await verifyTrayHelpLayout(dataDir);
+    console.log('E2E PASS: attached images load in both origins, legacy URLs migrated, pin/edit/trash/restore persisted, backup/restore round-trips images and background, the lock keys toast previews and opens its settings card, the tab title marquee follows its setting, the tray pin tip fits all 6 locales x 3 themes with synced animation, and the tray Help flyout fits all 6 locales x 3 themes without clipped labels');
   } catch (error) {
     failure = error;
     throw error;
