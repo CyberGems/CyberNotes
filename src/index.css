@@ -2975,8 +2975,8 @@ html.tab-dragging * {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 0;
-  padding: 4px 2px;
+  min-height: 22px;
+  padding: 2px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -2989,7 +2989,16 @@ html.tab-dragging * {
   cursor: default;
   pointer-events: none;
   user-select: none;
-  transition: color 0.2s ease, opacity 0.2s ease;
+  transition: opacity 0.2s ease;
+}
+
+/* The live region stays mounted so screen readers announce the text that
+   appears inside it, and its slot is reserved so the footer never jumps. */
+.config-autosave-pill:empty {
+  opacity: 0;
+}
+
+.config-autosave-pill:not(:empty) {
   animation: fadeInPill 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -3048,38 +3057,34 @@ html.tab-dragging * {
   letter-spacing: normal;
 }
 
-.config-brand-footer {
+/* Compact About entry inside the nav footer; the old full-width brand bar
+   stole 58 px from the content and duplicated the close action. */
+.settings-nav-brand {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 58px;
-  flex: 0 0 58px;
-  padding: 7px 28px;
-  box-sizing: border-box;
-  border-top: 1px solid var(--border);
-  background: var(--inset-bg, rgba(0, 0, 0, 0.16));
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 11px;
-  line-height: 1.15;
-  width: 100%;
-  border-right: 0;
-  border-bottom: 0;
-  border-left: 0;
+  font-size: 10.5px;
+  line-height: 1.2;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
-.config-brand-footer:hover {
+.settings-nav-brand:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(255, 255, 255, 0.03);
 }
 
-.config-brand-footer:focus-visible {
+.settings-nav-brand:focus-visible {
   outline: 1px solid var(--accent);
-  outline-offset: -3px;
+  outline-offset: -1px;
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 
@@ -3091,22 +3096,17 @@ html.tab-dragging * {
 }
 
 .config-brand-icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   object-fit: contain;
   opacity: 0.82;
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.config-brand-footer:hover .config-brand-icon,
-.config-brand-footer:focus-visible .config-brand-icon {
+.settings-nav-brand:hover .config-brand-icon,
+.settings-nav-brand:focus-visible .config-brand-icon {
   opacity: 1;
   transform: scale(1.08);
-}
-
-.config-brand-copyright {
-  color: var(--text-muted);
-  font-size: 10.5px;
 }
 
 .settings-content {
@@ -3183,22 +3183,6 @@ html.tab-dragging * {
 
 .settings-theme-card {
   container-type: inline-size;
-}
-
-.settings-theme-card>.settings-theme-heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.settings-theme-heading::before {
-  content: '';
-  width: 3px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--accent-light);
-  box-shadow: 0 0 8px var(--accent-glow);
 }
 
 .settings-theme-grid {
@@ -3327,7 +3311,7 @@ html.tab-dragging * {
   margin-bottom: 0;
 }
 
-.settings-card>h3 {
+.settings-card>h3:not(.settings-section-heading) {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -3341,6 +3325,7 @@ html.tab-dragging * {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 12px;
   font-size: calc(12px * var(--ui-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -3698,28 +3683,6 @@ button.settings-switch-row {
   border: 1px dashed var(--border);
 }
 
-.settings-lock-toast-slider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.settings-lock-toast-slider input[type="range"] {
-  flex: 1 1 auto;
-  min-width: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.settings-lock-toast-slider > span {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent-light);
-  min-width: 36px;
-  text-align: right;
-}
-
 .settings-lock-toast-preview-row {
   display: flex;
   justify-content: flex-end;
@@ -3734,21 +3697,6 @@ button.settings-switch-row {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
-}
-
-.settings-lock-keys-timeout {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.settings-lock-keys-timeout-value {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent-light);
-  min-width: 36px;
-  text-align: right;
 }
 
 .settings-target-highlight {
@@ -3782,12 +3730,44 @@ button.settings-switch-row {
 }
 
 .settings-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
   flex: 1 1 240px !important;
 }
 
-.settings-data-row {
+/* One data row shape for every card: same padding, gap, border and radius. */
+.settings-data-row,
+button.settings-switch-row.settings-data-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
   flex-wrap: wrap;
+}
+
+.settings-data-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.settings-data-row.settings-data-row-stack>.settings-option-copy {
+  flex: 0 0 auto;
+}
+
+.settings-data-row-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+.settings-row-note {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .settings-data-row>.settings-option-copy {
@@ -3802,9 +3782,92 @@ button.settings-switch-row {
 }
 
 .settings-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
   min-width: 0;
   max-width: 100%;
+}
+
+/* Neutral action buttons inside rows; only destructive actions use danger. */
+.settings-row-button {
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  font-size: calc(12.5px * var(--ui-scale));
+  color: var(--text-primary);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.settings-row-button svg {
+  color: var(--accent-light);
+}
+
+.settings-row-button.btn-danger {
+  color: var(--danger);
+  background: var(--danger-dim);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+.settings-row-button.btn-danger:hover:not(:disabled) {
+  color: var(--danger-fill-text, #fff);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.settings-row-button.btn-danger svg {
+  color: inherit;
+}
+
+/* Sliders: label and value share a line, the range spans the full row. */
+.settings-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settings-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.settings-slider-head>.settings-option-copy {
+  flex: 1 1 auto;
+}
+
+.settings-slider-value {
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--accent-dim);
+  color: var(--accent-light);
+  font-size: calc(12px * var(--ui-scale));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.settings-slider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.settings-slider-row .cfg-range {
+  width: 100%;
+  accent-color: var(--accent);
+  /* A track that stays visible on the dark themes without competing with
+     the thumb; the base .cfg-range track is almost black there. */
+  background: color-mix(in srgb, var(--text-muted) 32%, var(--border));
 }
 
 .settings-usage-grid {
@@ -3894,12 +3957,17 @@ button.settings-switch-row {
 
   .settings-nav-footer {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
     gap: 12px;
     padding-top: 0;
     margin-top: 5px;
     border-top: 0;
+  }
+
+  .settings-nav-brand {
+    width: auto;
   }
 
   .settings-nav-close {
@@ -3919,6 +3987,28 @@ button.settings-switch-row {
 .settings-hotkey-controls {
   min-width: 0;
   max-width: 100%;
+}
+
+.settings-hotkey-input {
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  min-width: 120px;
+  max-width: 160px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: center;
+  letter-spacing: 0.04em;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-hotkey-input[data-capturing] {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
 }
 
 .settings-hotkey-controls .settings-hotkey-button {

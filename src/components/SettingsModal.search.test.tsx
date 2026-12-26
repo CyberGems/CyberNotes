@@ -948,4 +948,97 @@ describe('settings search', () => {
     expect(setSetting).not.toHaveBeenCalled();
   });
 
+  it('previews held modifiers and cancels shortcut capture with Escape', async () => {
+    props.initialTab = 'general';
+    await render();
+    const input = container.querySelector<HTMLInputElement>('.settings-hotkey-controls input')!;
+    setSetting.mockClear();
+    await act(async () => input.click());
+    expect(input.dataset.capturing).toBe('true');
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(input.value).toBe('Ctrl + …');
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(input.dataset.capturing).toBeUndefined();
+    expect(input.value).toBe('Alt+Shift+N');
+    expect(setSetting).not.toHaveBeenCalled();
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps backup and data rows on one layout and reserves danger colours for destructive actions', async () => {
+    props.initialTab = 'maintenance';
+    await render();
+    const rows = [...content().querySelectorAll<HTMLElement>('.settings-data-row')];
+    expect(rows.length).toBeGreaterThanOrEqual(8);
+    for (const row of rows) expect(row.getAttribute('style')).toBeNull();
+    expect(content().querySelectorAll('.settings-data-row-danger')).toHaveLength(1);
+    const buttons = [...content().querySelectorAll<HTMLButtonElement>('button.settings-row-button')];
+    const labelsOf = (list: HTMLButtonElement[]) => list.map(button => button.textContent?.trim() ?? '');
+    const neutral = buttons.filter(button => !button.classList.contains('btn-danger'));
+    const danger = buttons.filter(button => button.classList.contains('btn-danger'));
+    expect(labelsOf(neutral)).toEqual(expect.arrayContaining(['Exportar', 'Importar', 'Respaldar ahora', 'Restaurar…']));
+    expect(labelsOf(danger)).toEqual(['Restablecer', 'Borrar todo']);
+    for (const button of buttons) expect(button.getAttribute('style')).toBeNull();
+  });
+
+  it('renders every card section title as an h3 section heading', async () => {
+    props.initialTab = 'maintenance';
+    await render();
+    const headings = [...content().querySelectorAll<HTMLHeadingElement>('h3')];
+    expect(headings.length).toBeGreaterThanOrEqual(4);
+    for (const heading of headings) expect(heading.classList.contains('settings-section-heading')).toBe(true);
+  });
+
+  it('keeps the saved status in a live region and hides it when changes are reverted', async () => {
+    props.initialTab = 'general';
+    await render();
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    expect(pill.getAttribute('role')).toBe('status');
+    expect(pill.getAttribute('aria-live')).toBe('polite');
+    expect(pill.textContent).toBe('');
+    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    await act(async () => toggle.click());
+    expect(pill.textContent?.trim()).toBe('Guardado');
+    await act(async () => toggle.click());
+    expect(pill.textContent).toBe('');
+  });
+
+  it('labels every slider and shows its value with the shared slider markup', async () => {
+    props.initialTab = 'appearance';
+    props.colorIntensity = 60;
+    props.glassBlur = 12;
+    props.bgOpacity = 0.4;
+    await render();
+    const sliders = [...content().querySelectorAll<HTMLInputElement>('.settings-slider-row input[type="range"]')];
+    expect(sliders.map(input => input.getAttribute('aria-label'))).toEqual([
+      'Intensidad', 'Efecto Glass (Desenfoque)', 'Opacidad del Overlay',
+    ]);
+    expect(sliders.map(input => input.getAttribute('aria-valuetext'))).toEqual(['60%', '12px', '40%']);
+    const values = [...content().querySelectorAll('.settings-slider-value')].map(node => node.textContent);
+    expect(values).toEqual(['60%', '12px', '40%']);
+    expect(content().querySelector('.settings-slider-scale')?.textContent).toBe('SuaveIntenso');
+  });
+
+  it('edits the Caps Lock inactivity step from a single ordered scale', async () => {
+    props.initialTab = 'lockKeys';
+    props.autoUnlockCapsLock = true;
+    props.autoUnlockCapsLockTimeout = 10;
+    props.onAutoUnlockCapsLockTimeoutChange = vi.fn();
+    await render();
+    const slider = content().querySelector<HTMLInputElement>('input[aria-label="Tiempo de inactividad"]')!;
+    expect(slider.value).toBe('1');
+    expect(slider.max).toBe('16');
+    expect(slider.getAttribute('aria-valuetext')).toBe('10s');
+    expect(content().querySelector('.settings-slider-value')?.textContent).toBe('10s');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider, '6');
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(props.onAutoUnlockCapsLockTimeoutChange).toHaveBeenCalledWith(120);
+  });
+
 });
