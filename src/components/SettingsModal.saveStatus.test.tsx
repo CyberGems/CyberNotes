@@ -31,6 +31,8 @@ describe('settings save status', () => {
       getVersions: vi.fn().mockResolvedValue({ app: '1.17.0' }), getAutoStart: vi.fn().mockResolvedValue(false),
       listDictionaryWords: vi.fn().mockResolvedValue({ ok: true, words: [] }),
       listAccessLog: vi.fn().mockResolvedValue({ ok: true, events: [] }), setSetting,
+      getUsageStats: vi.fn().mockResolvedValue({ ok: true, stats: null }),
+      purgeUsageStats: vi.fn().mockResolvedValue({ ok: true }),
       previewLockKeyToast: vi.fn().mockResolvedValue(true),
       onLockToastPreviewStep: vi.fn(() => () => {}),
       getToastTargetDisplay: vi.fn().mockResolvedValue({ displayId: '1', anchor: 'top-right', label: 'Monitor 1' }),

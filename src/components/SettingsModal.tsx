@@ -381,44 +381,59 @@ export default function SettingsModal({
   const [usageStats, setUsageStats] = useState<UsageStats | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
   const [usageError, setUsageError] = useState(false);
-  const [usageExpanded, setUsageExpanded] = useState(false);
-
-  const handleToggleUsageStats = async (val: boolean) => {
-    setUsageStatsOn(val);
-    await persist(async () => {
-      const saved = await window.cyberNotesAPI.setSetting('usage_stats_enabled', val ? 'true' : 'false');
-      if (!val) {
-        await window.cyberNotesAPI.purgeUsageStats().catch(() => {});
-        setUsageStats(null);
-      }
-      return saved;
-    });
-  };
 
   const handleLoadUsageStats = useCallback(async () => {
-    setUsageExpanded(true);
-    await window.cyberNotesAPI.setSetting('usage_stats_expanded', 'true').catch(() => {});
     setUsageLoading(true);
     setUsageError(false);
     try {
       const res = await window.cyberNotesAPI.getUsageStats();
       if (res?.ok && res.stats) {
         setUsageStats(res.stats);
-      } else {
-        setUsageError(true);
+        return true;
       }
+      setUsageError(true);
+      return false;
     } catch {
       setUsageError(true);
+      return false;
     } finally {
       setUsageLoading(false);
     }
   }, []);
 
-  const handleHideUsageStats = useCallback(async () => {
-    setUsageExpanded(false);
-    setUsageStats(null);
-    await window.cyberNotesAPI.setSetting('usage_stats_expanded', 'false').catch(() => {});
-  }, []);
+  const handleToggleUsageStats = async (val: boolean) => {
+    if (!val) {
+      const proceed = await showDialog({
+        variant: 'warning',
+        confirm: true,
+        title: TRANSLATIONS[language].settings.trackActivity,
+        message: TRANSLATIONS[language].settings.disableStatsConfirm,
+        confirmLabel: TRANSLATIONS[language].settings.disableAction,
+      });
+      if (!proceed) return;
+    }
+    await persist(async () => {
+      const saved = await window.cyberNotesAPI.setSetting('usage_stats_enabled', val ? 'true' : 'false');
+      if (saved === false) return false;
+      if (!val) {
+        const res = await window.cyberNotesAPI.purgeUsageStats();
+        if (!res?.ok) {
+          // Keep preference and stored history consistent when the purge fails.
+          await window.cyberNotesAPI.setSetting('usage_stats_enabled', 'true').catch(() => {});
+          setUsageError(true);
+          return false;
+        }
+        setUsageStatsOn(false);
+        setUsageStats(null);
+        setUsageError(false);
+        return true;
+      }
+      setUsageStatsOn(true);
+      setUsageError(false);
+      await handleLoadUsageStats();
+      return true;
+    }, { snapshotTracked: false });
+  };
 
   const handleResetUsageStats = async () => {
     const proceed = await showDialog({
@@ -429,19 +444,26 @@ export default function SettingsModal({
       confirmLabel: TRANSLATIONS[language].settings.reset,
     });
     if (!proceed) return;
-    await window.cyberNotesAPI.purgeUsageStats().catch(() => {});
-    usageAutoRef.current = true;
-    setUsageStats(null);
+    await persist(async () => {
+      const res = await window.cyberNotesAPI.purgeUsageStats();
+      if (!res?.ok) {
+        setUsageError(true);
+        return false;
+      }
+      setUsageError(false);
+      await handleLoadUsageStats();
+      return true;
+    }, { snapshotTracked: false });
   };
 
-  // Auto-mostrar al entrar a la pestaña si así quedó la última vez.
+  // Auto-load cumulative totals when entering the Statistics tab.
   const usageAutoRef = useRef(false);
   useEffect(() => {
-    if (tab === 'stats' && usageStatsOn && usageExpanded && !usageStats && !usageLoading && !usageAutoRef.current) {
+    if (tab === 'stats' && usageStatsOn && !usageStats && !usageLoading && !usageAutoRef.current) {
       usageAutoRef.current = true;
       void handleLoadUsageStats();
     }
-  }, [tab, usageStatsOn, usageExpanded, usageStats, usageLoading, handleLoadUsageStats]);
+  }, [tab, usageStatsOn, usageStats, usageLoading, handleLoadUsageStats]);
 
   const handleToggleStickySkipTaskbar = async (val: boolean) => {
     setStickySkipTaskbar(val);
@@ -669,8 +691,6 @@ export default function SettingsModal({
       const usageVal = await window.cyberNotesAPI.getSetting('usage_stats_enabled');
       setUsageStatsOn(usageVal !== 'false');
       const initialAutoUpdates = await window.cyberNotesAPI.getSetting('auto_check_updates');
-      const usageExpandedVal = await window.cyberNotesAPI.getSetting('usage_stats_expanded');
-      if (usageExpandedVal === 'true') setUsageExpanded(true);
       const isAutoStart = await window.cyberNotesAPI.getAutoStart();
       setAutoStart(isAutoStart);
       const hkVal = await window.cyberNotesAPI.getSetting('toggle_hotkey');
@@ -1400,7 +1420,6 @@ export default function SettingsModal({
                 usageLoading={usageLoading}
                 usageError={usageError}
                 handleLoadUsageStats={handleLoadUsageStats}
-                handleHideUsageStats={handleHideUsageStats}
                 handleResetUsageStats={handleResetUsageStats}
               />
             </SettingsSearchGroup>

@@ -13,95 +13,82 @@ export interface SettingsStatsTabProps {
   usageLoading: boolean;
   usageError: boolean;
   handleLoadUsageStats: () => void;
-  handleHideUsageStats: () => void;
   handleResetUsageStats: () => void;
 }
 
-/** Statistics tab: opt-in usage totals and reset. */
+/** Statistics tab: all-time cumulative totals and reset. */
 export function SettingsStatsTab({
   language, usageStatsOn, handleToggleUsageStats, usageStats, usageLoading, usageError,
-  handleLoadUsageStats, handleHideUsageStats, handleResetUsageStats,
+  handleLoadUsageStats, handleResetUsageStats,
 }: SettingsStatsTabProps) {
+  const privacyTip = TRANSLATIONS[language].settings.yourStatsNeverLeaveThisAppNoAccounts;
   return (
-    <>
-      <div className="settings-card">
-        <SettingsHeading icon={<BarChart3 />}>
-          {TRANSLATIONS[language].settings.usageStatistics}
-          <Tooltip
-            label={TRANSLATIONS[language].settings.yourStatsNeverLeaveThisAppNoAccounts}
-            placement="top"
+    <div className="settings-card">
+      <SettingsHeading icon={<BarChart3 />}>
+        {TRANSLATIONS[language].settings.cumulativeRecord}
+        <Tooltip label={privacyTip} placement="top">
+          <button
+            type="button"
+            className="settings-info-button"
+            aria-label={privacyTip}
           >
-            <span
-              style={{ display: 'inline-flex', marginLeft: 7, color: 'var(--text-muted)', cursor: 'help', verticalAlign: '1px' }}
-              onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent-light)'; }}
-              onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; }}
-            >
-              <Info size={13} />
-            </span>
-          </Tooltip>
-        </SettingsHeading>
-        <div className="settings-option-stack">
-          <SettingsSwitchRow
-            icon={<BarChart3 />}
-            name={TRANSLATIONS[language].settings.countStatistics}
-            help={TRANSLATIONS[language].settings.opensAndActiveDays}
-            checked={usageStatsOn}
-            onToggle={(next) => handleToggleUsageStats(next)}
-            className="settings-switch-row settings-data-row"
-          />
+            <Info size={13} />
+          </button>
+        </Tooltip>
+      </SettingsHeading>
+      <div className="settings-option-stack">
+        <SettingsSwitchRow
+          icon={<BarChart3 />}
+          name={TRANSLATIONS[language].settings.trackActivity}
+          help={TRANSLATIONS[language].settings.trackActivityDescription}
+          checked={usageStatsOn}
+          onToggle={(next) => handleToggleUsageStats(next)}
+          className="settings-switch-row settings-data-row"
+        />
 
-          {usageStatsOn && (
-            !usageStats ? (
-              <div className="settings-option-stack">
+        {usageStatsOn && usageError && (
+          <div className="settings-error-note" role="alert">
+            {TRANSLATIONS[language].settings.couldNotCalculate}
+          </div>
+        )}
+
+        {usageStatsOn && (
+          usageStats ? (
+            <>
+              <UsageTiles stats={usageStats} language={language} />
+              <div className="settings-row-actions">
                 <button
                   type="button"
                   className="btn btn-ghost settings-row-button"
-                  onClick={handleLoadUsageStats}
-                  disabled={usageLoading}
+                  onClick={handleResetUsageStats}
                 >
-                  <BarChart3 size={14} />
-                  {usageLoading
-                    ? (TRANSLATIONS[language].settings.calculating)
-                    : (TRANSLATIONS[language].settings.showStatistics)}
+                  <RotateCcw size={14} />
+                  {TRANSLATIONS[language].settings.resetStatistics}
                 </button>
-                {usageError && (
-                  <div className="settings-error-note" role="alert">
-                    {TRANSLATIONS[language].settings.couldNotCalculate}
-                  </div>
-                )}
               </div>
-            ) : (
-              <>
-                <UsageTiles stats={usageStats} language={language} />
-                <div className="settings-row-actions">
-                  <button
-                    type="button"
-                    className="btn btn-ghost settings-row-button"
-                    onClick={handleHideUsageStats}
-                  >
-                    {TRANSLATIONS[language].editor.hide}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost settings-row-button"
-                    onClick={handleResetUsageStats}
-                  >
-                    <RotateCcw size={14} />
-                    {TRANSLATIONS[language].settings.resetStatistics}
-                  </button>
-                </div>
-              </>
-            )
-          )}
-        </div>
+            </>
+          ) : usageError ? (
+            <button
+              type="button"
+              className="btn btn-ghost settings-row-button"
+              onClick={handleLoadUsageStats}
+              disabled={usageLoading}
+            >
+              <BarChart3 size={14} />
+              {usageLoading
+                ? TRANSLATIONS[language].settings.calculating
+                : TRANSLATIONS[language].settings.retry}
+            </button>
+          ) : null
+        )}
 
         {!usageStatsOn && (
-          <p className="settings-note" style={{ lineHeight: 1.5, margin: 0 }}>
+          <p className="settings-note settings-note-block">
             {TRANSLATIONS[language].settings.disabledNothingIsRecordedAndSavedHistoryWas}
           </p>
         )}
       </div>
-    </>
+    </div>
   );
 }
 // Lets SettingsSearch expand this tab and index each of its cards.

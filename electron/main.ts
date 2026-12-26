@@ -827,11 +827,40 @@ function recordAppOpen(): void {
 function recordUnlock(): void {
   try {
     if (!db || !isUsageStatsEnabled()) return;
-    const row = queryGet('SELECT value FROM settings WHERE key = ?', ['unlock_count']);
-    const next = (row ? parseInt(row.value, 10) : 0) || 0;
-    runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['unlock_count', String(next + 1)]);
+    incrementUsageCounter('unlock_count');
   } catch {
     /* nunca romper el desbloqueo por estadísticas */
+  }
+}
+
+const USAGE_TOTAL_KEYS = [
+  'unlock_count', 'notes_created_total', 'stickies_created_total', 'words_written_total',
+] as const;
+
+/** Atomic increment of a cumulative counter (single SQL UPDATE, no read-modify-write race). */
+function incrementUsageCounter(key: string, delta = 1): void {
+  try {
+    if (!db || !isUsageStatsEnabled() || delta <= 0) return;
+    runQuery('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', [key, '0']);
+    runQuery('UPDATE settings SET value = CAST(CAST(value AS INTEGER) + ? AS TEXT) WHERE key = ?', [delta, key]);
+  } catch {
+    /* statistics must never break note creation or editing */
+  }
+}
+
+/** One-time baseline for existing installations: current words in all notes. */
+function ensureWordsWrittenBaseline(): void {
+  try {
+    if (!db || !isUsageStatsEnabled()) return;
+    if (queryGet('SELECT value FROM settings WHERE key = ?', ['words_written_baseline_done'])) return;
+    const rows = queryAll('SELECT content FROM notes') as { content: string }[];
+    const total = rows.reduce((acc, n) => acc + stripHtmlToWords(n.content).length, 0);
+    runQueryBatch([
+      { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['words_written_total', String(total)] },
+      { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['words_written_baseline_done', '1'] },
+    ]);
+  } catch {
+    /* statistics must never break startup */
   }
 }
 
@@ -912,27 +941,10 @@ function computeUsageStats() {
     prev = day;
   }
 
-  const notes = queryAll(
-    'SELECT content, folder_id, pinned, created_at FROM notes WHERE deleted_at IS NULL',
-  ) as { content: string; folder_id: string | null; pinned: number; created_at: string }[];
-  let words = 0;
-  let images = 0;
-  let favorites = 0;
-  let newWeek = 0;
-  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  for (const n of notes) {
-    const w = stripHtmlToWords(n.content).length;
-    words += w;
-    const imgs = typeof n.content === 'string' ? n.content.match(/<img\b/gi) : null;
-    if (imgs) images += imgs.length;
-    if (Number(n.pinned) === 1) favorites++;
-    const created = Date.parse(n.created_at);
-    if (Number.isFinite(created) && created >= weekAgo) newWeek++;
-  }
-  const folderRows = queryAll('SELECT COUNT(*) as count FROM folders') as { count: number }[];
-  const unlockRow = queryGet('SELECT value FROM settings WHERE key = ?', ['unlock_count']);
-  const createdRow = queryGet('SELECT value FROM settings WHERE key = ?', ['notes_created_total']);
-  const stickiesRow = queryGet('SELECT value FROM settings WHERE key = ?', ['stickies_created_total']);
+  const totalValue = (key: string) => {
+    const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
+    return row ? Math.max(0, Number(row.value) || 0) : 0;
+  };
 
   return {
     firstOpen: days.length > 0 ? days[0] : null,
@@ -940,18 +952,10 @@ function computeUsageStats() {
     activeDays: days.length,
     currentStreak,
     longestStreak,
-    totalUnlocks: unlockRow ? Number(unlockRow.value) || 0 : 0,
-    createdTotal: createdRow ? Number(createdRow.value) || 0 : 0,
-    stickiesTotal: stickiesRow ? Number(stickiesRow.value) || 0 : 0,
-    avgWords: notes.length > 0 ? Math.round((words / notes.length) * 10) / 10 : 0,
-    newWeek,
-    totals: {
-      notes: notes.length,
-      words,
-      folders: folderRows.length > 0 ? Number(folderRows[0].count) || 0 : 0,
-      favorites,
-      images,
-    },
+    totalUnlocks: totalValue('unlock_count'),
+    createdTotal: totalValue('notes_created_total'),
+    stickiesTotal: totalValue('stickies_created_total'),
+    wordsWrittenTotal: totalValue('words_written_total'),
   };
 }
 
@@ -1711,6 +1715,8 @@ function createAndOpenStickyNote(centerOnMainWindow = false): string {
     'INSERT INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [newId, null, defaultTitle, '', '', '', 0, now, now]
   );
+  incrementUsageCounter('notes_created_total');
+  incrementUsageCounter('stickies_created_total');
 
   const preferredSize = getPreferredStickySize();
   const preferredColor = getPreferredStickyColor();
@@ -4100,10 +4106,10 @@ ipcMain.handle('stats:getUsage', () => {
 
 ipcMain.handle('stats:purgeUsage', () => {
   try {
-    runQuery('DELETE FROM usage_days');
-    runQuery('DELETE FROM settings WHERE key = ?', ['unlock_count']);
-    runQuery('DELETE FROM settings WHERE key = ?', ['notes_created_total']);
-    runQuery('DELETE FROM settings WHERE key = ?', ['stickies_created_total']);
+    runQueryBatch([
+      { sql: 'DELETE FROM usage_days' },
+      ...USAGE_TOTAL_KEYS.map(key => ({ sql: 'DELETE FROM settings WHERE key = ?', params: [key] })),
+    ]);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: String((err as Error)?.message || err) };
@@ -4136,9 +4142,8 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'sticky_default_color', 'sticky_default_opacity', 'sticky_default_pinned', 'sticky_default_zoom', 'sticky_default_size',
   'sticky_toggle_hotkey', 'sticky_toggle_hotkey_enabled',
   'toggle_hotkey', 'toggle_hotkey_enabled',
-  'auth_method', 'show_suite_promo', 'usage_stats_enabled', 'usage_stats_expanded',
+  'auth_method', 'show_suite_promo', 'usage_stats_enabled',
   'auto_backup_enabled', 'auto_backup_hours', 'auto_backup_keep', 'backup_folder',
-  'notes_created_total', 'stickies_created_total',
 ]);
 
 const SETTINGS_RESERVED_KEYS: ReadonlySet<string> = new Set([
@@ -4634,6 +4639,12 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
       },
       { sql: 'DELETE FROM note_drafts WHERE note_id = ?', params: [note.id] },
     ]);
+    // Cumulative words written: only positive deltas, so words survive deletion
+    // and re-saving unchanged content never inflates the counter.
+    incrementUsageCounter(
+      'words_written_total',
+      stripHtmlToWords(content).length - stripHtmlToWords(exists.content || '').length,
+    );
   } else {
     runQueryBatch([
       {
@@ -4642,6 +4653,8 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
       },
       { sql: 'DELETE FROM note_drafts WHERE note_id = ?', params: [note.id] },
     ]);
+    incrementUsageCounter('notes_created_total');
+    incrementUsageCounter('words_written_total', stripHtmlToWords(content).length);
   }
 
   // Sincronización en tiempo real (canonical image references already stored)
@@ -5008,6 +5021,7 @@ type ExportPayload = {
   folders: any[];
   notes: any[];
   usage_days: any[];
+  usage_totals?: Record<string, number>;
   images: Record<string, string>;
   settings?: { bg_image?: string };
   version: number;
@@ -5038,7 +5052,13 @@ function buildExportPayload(): ExportPayload {
     n.thumb = portablizeImageRefs(n.thumb);
   }
 
-  const payload: ExportPayload = { folders, notes, usage_days: usageDays, images, version: 2 };
+  const usageTotals: Record<string, number> = {};
+  for (const key of USAGE_TOTAL_KEYS) {
+    const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
+    if (row) usageTotals[key] = Math.max(0, Number(row.value) || 0);
+  }
+
+  const payload: ExportPayload = { folders, notes, usage_days: usageDays, usage_totals: usageTotals, images, version: 2 };
   const bgRow = queryGet("SELECT value FROM settings WHERE key = 'bg_image'");
   if (bgRow && typeof bgRow.value === 'string' && bgRow.value) {
     payload.settings = { bg_image: portablizeImageRefs(bgRow.value) };
@@ -5152,20 +5172,38 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
         ops.push({ sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['bg_image', bgImage] });
       }
     }
-    // Uso: fusionar días válidos (fecha real + aperturas sanas, con tope).
+    // Uso: fusionar días y totales acumulados válidos (con tope).
     // Si el usuario lo tiene desactivado, no resucitar historial importado.
     const usageEnabledRow = queryGet('SELECT value FROM settings WHERE key = ?', ['usage_stats_enabled']);
-    if ((!usageEnabledRow || usageEnabledRow.value !== 'false') && Array.isArray((data as any)?.usage_days)) {
-      const usageRows = (data as any).usage_days.slice(0, 4000);
-      for (const u of usageRows) {
-        if (typeof u?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(u.day)) continue;
-        const d = new Date(`${u.day}T12:00:00`);
-        if (Number.isNaN(d.getTime())) continue;
-        const opens = Math.max(0, Math.min(100000, Math.floor(Number(u?.opens) || 0)));
-        ops.push({
-          sql: 'INSERT OR REPLACE INTO usage_days (day, opens) VALUES (?, ?)',
-          params: [u.day, opens],
-        });
+    if (!usageEnabledRow || usageEnabledRow.value !== 'false') {
+      if (Array.isArray((data as any)?.usage_days)) {
+        const usageRows = (data as any).usage_days.slice(0, 4000);
+        for (const u of usageRows) {
+          if (typeof u?.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(u.day)) continue;
+          const d = new Date(`${u.day}T12:00:00`);
+          if (Number.isNaN(d.getTime())) continue;
+          const opens = Math.max(0, Math.min(100000, Math.floor(Number(u?.opens) || 0)));
+          ops.push({
+            sql: 'INSERT OR REPLACE INTO usage_days (day, opens) VALUES (?, ?)',
+            params: [u.day, opens],
+          });
+        }
+      }
+      const importedTotals = (data as any)?.usage_totals;
+      if (importedTotals && typeof importedTotals === 'object' && !Array.isArray(importedTotals)) {
+        if (mode === 'replace') {
+          for (const key of USAGE_TOTAL_KEYS) {
+            ops.push({ sql: 'DELETE FROM settings WHERE key = ?', params: [key] });
+          }
+        }
+        for (const key of USAGE_TOTAL_KEYS) {
+          const value = Number(importedTotals[key]);
+          if (!Number.isFinite(value) || value < 0) continue;
+          ops.push({
+            sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+            params: [key, String(Math.min(1_000_000_000, Math.floor(value)))],
+          });
+        }
       }
     }
     runQueryBatch(ops);
@@ -5427,6 +5465,7 @@ if (!gotTheLock) {
     await migrateLegacyDataFolder();
     await initDatabase();
     registerImageProtocol();
+    ensureWordsWrittenBaseline();
     recordAppOpen();
     // Diccionarios del corrector según preferencia guardada (bilingüe por
     // defecto). Requiere la BD iniciada (lee spellcheck_* de settings), por
