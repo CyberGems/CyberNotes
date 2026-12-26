@@ -1,105 +1,99 @@
-import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo, Fragment, startTransition, type ReactNode } from 'react';
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, useCallback, Fragment, startTransition, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ThemeId, type UsageStats } from '../types';
-import { THEMES, isColorfulTheme, getThemeVars, ACCENTS, type AccentId } from '../themes';
-import { EditorFontId, EDITOR_FONTS, DEFAULT_EDITOR_FONT } from '../fonts';
-import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
-import { Language, TRANSLATIONS, fill, intlLocale, LANGUAGE_OPTIONS } from '../languages';
+import { type AccentId } from '../themes';
+import { EditorFontId, DEFAULT_EDITOR_FONT } from '../fonts';
+import { Language, TRANSLATIONS, fill } from '../languages';
 import { useUpdateNotifications } from '../hooks/useUpdateNotifications';
-import { Lock, Shield, FolderOpen, Palette, Trash2, Eye, EyeOff, Download, Upload, Languages, Volume2, Settings, SlidersHorizontal, Database, RotateCcw, BrushCleaning, X, Pin, Type, Archive, Minus, Power, Keyboard, PanelLeft, Rows3, Map, Hash, WrapText, Save, Image, Droplets, Clock3, HardDrive, LockKeyhole, ShieldCheck, StickyNote, Copy, Check, KeyRound, History, LayoutGrid, Sparkles, BarChart3, Info, Folder, Flame, Sigma, FilePlus2, Plus, Layers, BookOpen, Search, Maximize2, Bell, MapPin, Monitor } from 'lucide-react';
-import { STICKY_ACCENTS } from '../../shared/sticky';
-import {
-  DEFAULT_LOCK_TOAST_SETTINGS,
-  LOCK_KEY_IDS,
-  TOAST_ANCHOR_GRID,
-  TOAST_OPACITY_MAX,
-  TOAST_OPACITY_MIN,
-  parseToastDurationMs,
-  parseToastMonitor,
-  parseToastOpacity,
-  type LockToastSettings,
-  type ToastAnchor,
-} from '../../shared/toast';
+import { BarChart3, Copy, Database, History, KeyRound, Keyboard, Palette, Search, Settings, Shield, SlidersHorizontal, StickyNote, X } from 'lucide-react';
+import { DEFAULT_LOCK_TOAST_SETTINGS, type LockToastSettings, type ToastAnchor } from '../../shared/toast';
 import { playSynthSound } from '../utils/audio';
 import { DEFAULT_AUTO_BACKUP_KEEP, isBackupFile } from '../../shared/backup';
 import { DialogHost, DialogOptions } from './ConfirmDialog';
 import BrandIcon from './BrandIcon';
 import { EnterGlyph, EscHint, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip from './Tooltip';
-import CustomSelect from './CustomSelect';
-import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
-import { SettingsHeading, SettingsOptionCopy, SettingsRow, SettingsSliderRow, SettingsSwitchRow } from './SettingsPrimitives';
-import { AccessLogCard, DictionaryWordsManager, UsageTiles } from './SettingsCards';
-import { useHotkeyCapture } from '../hooks/useHotkeyCapture';
-import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
+import { DEFAULT_STICKY_TOGGLE_HOTKEY, DEFAULT_TOGGLE_HOTKEY, useHotkeyCapture } from '../hooks/useHotkeyCapture';
+import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup } from './SettingsSearch';
+import { SettingsGeneralTab } from './SettingsGeneralTab';
+import { SettingsAppearanceTab } from './SettingsAppearanceTab';
+import { SettingsFloatingTab } from './SettingsFloatingTab';
+import { SettingsLockKeysTab } from './SettingsLockKeysTab';
+import { SettingsSecurityTab } from './SettingsSecurityTab';
+import { SettingsStatsTab } from './SettingsStatsTab';
+import { SettingsMaintenanceTab } from './SettingsMaintenanceTab';
+import { formatBackupDate, formatBackupSize } from './settingsFormat';
+
+/** Parent callbacks may confirm their write by resolving (or returning a boolean). */
+type PersistResult = void | boolean | Promise<void | boolean>;
 
 interface Props {
   language: Language;
   displayName?: string | null;
   onDisplayNameChange?: (name: string) => void | Promise<void>;
-  onLanguageChange: (lang: Language) => void;
+  onLanguageChange: (lang: Language) => PersistResult;
   accent?: AccentId;
-  onAccentChange?: (accent: AccentId) => void;
+  onAccentChange?: (accent: AccentId) => PersistResult;
   currentTheme: ThemeId;
-  onThemeChange: (t: ThemeId) => void;
+  onThemeChange: (t: ThemeId) => PersistResult;
   colorIntensity: number;
-  onIntensityChange: (v: number) => void;
+  onIntensityChange: (v: number) => PersistResult;
   bgImage: string | null;
-  onBgImageChange: (url: string | null) => void;
+  onBgImageChange: (url: string | null) => PersistResult;
   glassBlur: number;
-  onBlurChange: (v: number) => void;
+  onBlurChange: (v: number) => PersistResult;
   bgOpacity: number;
-  onOpacityChange: (v: number) => void;
+  onOpacityChange: (v: number) => PersistResult;
   autoLockMinutes: number;
-  onAutoLockChange: (v: number) => void;
+  onAutoLockChange: (v: number) => PersistResult;
   rememberLastNote: boolean;
-  onRememberLastNoteChange: (v: boolean) => void;
+  onRememberLastNoteChange: (v: boolean) => PersistResult;
   showLineCounter: boolean;
-  onShowLineCounterChange: (v: boolean) => void;
+  onShowLineCounterChange: (v: boolean) => PersistResult;
   showLineGutter: boolean;
-  onShowLineGutterChange: (v: boolean) => void;
+  onShowLineGutterChange: (v: boolean) => PersistResult;
   showWrapGuides: boolean;
-  onShowWrapGuidesChange: (v: boolean) => void;
+  onShowWrapGuidesChange: (v: boolean) => PersistResult;
   autosaveEnabled: boolean;
-  onAutosaveEnabledChange: (v: boolean) => void;
+  onAutosaveEnabledChange: (v: boolean) => PersistResult;
   autoUnlockCapsLock: boolean;
-  onAutoUnlockCapsLockChange: (v: boolean) => void;
+  onAutoUnlockCapsLockChange: (v: boolean) => PersistResult;
   autoUnlockCapsLockTimeout: number;
-  onAutoUnlockCapsLockTimeoutChange: (v: number) => void;
+  onAutoUnlockCapsLockTimeoutChange: (v: number) => PersistResult;
   capsLockSound: string;
-  onCapsLockSoundChange: (v: string) => void;
+  onCapsLockSoundChange: (v: string) => PersistResult;
   capsLockSoundEnabled?: boolean;
-  onCapsLockSoundEnabledChange?: (v: boolean) => void;
+  onCapsLockSoundEnabledChange?: (v: boolean) => PersistResult;
   capsLockSoundScope: string;
-  onCapsLockSoundScopeChange: (v: string) => void;
+  onCapsLockSoundScopeChange: (v: string) => PersistResult;
   lockToast?: LockToastSettings;
-  onLockToastChange?: (patch: Partial<LockToastSettings>) => void;
+  onLockToastChange?: (patch: Partial<LockToastSettings>) => PersistResult;
   onClose: () => void;
   onLock: () => void;
   onOpenAbout?: () => void;
   onOpenShortcuts?: (tab: Tab) => void;
   onOpenTrayPin?: () => void;
   tabsWidthMode: 'normal' | 'wide';
-  onTabsWidthModeChange: (v: 'normal' | 'wide') => void;
+  onTabsWidthModeChange: (v: 'normal' | 'wide') => PersistResult;
   tabsMarqueeEnabled?: boolean;
-  onTabsMarqueeEnabledChange?: (v: boolean) => void;
+  onTabsMarqueeEnabledChange?: (v: boolean) => PersistResult;
   editorFont?: EditorFontId;
-  onEditorFontChange?: (font: EditorFontId) => void;
+  onEditorFontChange?: (font: EditorFontId) => PersistResult;
   showMinimap: boolean;
-  onShowMinimapChange: (v: boolean) => void;
+  onShowMinimapChange: (v: boolean) => PersistResult;
   showWordCounter: boolean;
-  onShowWordCounterChange: (v: boolean) => void;
+  onShowWordCounterChange: (v: boolean) => PersistResult;
   showKeyboardIndicators: boolean;
-  onShowKeyboardIndicatorsChange: (v: boolean) => void;
+  onShowKeyboardIndicatorsChange: (v: boolean) => PersistResult;
   showFloatingToolbar: boolean;
-  onShowFloatingToolbarChange: (v: boolean) => void;
+  onShowFloatingToolbarChange: (v: boolean) => PersistResult;
   showImageToolbar: boolean;
-  onShowImageToolbarChange: (v: boolean) => void;
+  onShowImageToolbarChange: (v: boolean) => PersistResult;
   showTableToolbar: boolean;
-  onShowTableToolbarChange: (v: boolean) => void;
+  onShowTableToolbarChange: (v: boolean) => PersistResult;
   hiddenToolbarIds: string[];
-  onHiddenToolbarIdsChange: (ids: string[]) => void;
+  onHiddenToolbarIdsChange: (ids: string[]) => PersistResult;
   initialTab?: Tab;
   focusSetting?: string | null;
 }
@@ -107,28 +101,11 @@ interface Props {
 export const SETTINGS_TABS = ['general', 'appearance', 'floating', 'lockKeys', 'security', 'maintenance', 'stats'] as const;
 export type Tab = typeof SETTINGS_TABS[number];
 
-/** Atajo global por defecto (misma fuente que electron/main.ts). */
-const DEFAULT_TOGGLE_HOTKEY = 'Alt+Shift+N';
-const DEFAULT_STICKY_TOGGLE_HOTKEY = 'Alt+Shift+F';
-
-/** Inactivity steps for the Caps Lock auto-unlock, from 5 s to 24 h. */
-const CAPS_LOCK_STEPS: readonly number[] = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-/** Relative units read the same in every language. */
-const CAPS_LOCK_LABELS: readonly string[] = ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
-const CAPS_LOCK_DEFAULT_INDEX = 6;
-
 const DISMISSIBLE_CONFIRMATION_KEYS = [
   'confirm_move_note_to_trash_dismissed',
   'confirm_leave_note_dismissed',
   'close_choice_remembered',
 ] as const;
-
-/** 8912896 -> "8.5 MB" (los respaldos incluyen la copia de imágenes). */
-function formatBackupSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${bytes} B`;
-}
 
 export default function SettingsModal({
   language, displayName, onDisplayNameChange, onLanguageChange,
@@ -287,14 +264,20 @@ export default function SettingsModal({
 
   const handleSetHotkey = async (val: string) => {
     setToggleHotkey(val);
-    await window.cyberNotesAPI.setSetting('toggle_hotkey', val.trim() || 'disabled');
-    await window.cyberNotesAPI.setSetting('toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
+    await persist(async () => {
+      const saved = await window.cyberNotesAPI.setSetting('toggle_hotkey', val.trim() || 'disabled');
+      const enabled = await window.cyberNotesAPI.setSetting('toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
+      return saved !== false && enabled !== false;
+    });
   };
 
   const handleSetStickyHotkey = async (val: string) => {
     setStickyToggleHotkey(val);
-    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey', val.trim() || 'disabled');
-    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
+    await persist(async () => {
+      const saved = await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey', val.trim() || 'disabled');
+      const enabled = await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
+      return saved !== false && enabled !== false;
+    });
   };
 
   const mainHotkey = useHotkeyCapture({
@@ -322,28 +305,73 @@ export default function SettingsModal({
   // replays its green pulse per save action (suite standard).
   const [savePulse, setSavePulse] = useState(0);
   const savePulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const markSaved = () => {
-    setHasSavedChanges(true);
-    setSavePulse((p) => p + 1);
-    if (savePulseTimer.current) clearTimeout(savePulseTimer.current);
-    savePulseTimer.current = setTimeout(() => setSavePulse(0), 1600);
-  };
+  const pendingWritesRef = useRef(0);
+  const batchFailedRef = useRef(false);
+  const snapshotRef = useRef<string | null>(null);
   useEffect(() => () => {
     if (savePulseTimer.current) clearTimeout(savePulseTimer.current);
   }, []);
+
+  /**
+   * Runs one persisted change and reports "Saved" only after the write
+   * confirms. The pill stays hidden while any write of the batch is in
+   * flight, when a write is rejected or throws, and when a snapshot-tracked
+   * change ends up back at the loaded value.
+   */
+  const persist = async <T,>(
+    action: () => T | Promise<T>,
+    options?: { snapshotTracked?: boolean },
+  ): Promise<T | undefined> => {
+    const snapshotTracked = options?.snapshotTracked ?? true;
+    if (pendingWritesRef.current === 0) batchFailedRef.current = false;
+    pendingWritesRef.current += 1;
+    setHasSavedChanges(false);
+    let failed = false;
+    try {
+      const result = await action();
+      if (result === false) failed = true;
+      return result;
+    } catch {
+      failed = true;
+      return undefined;
+    } finally {
+      if (failed) batchFailedRef.current = true;
+      pendingWritesRef.current -= 1;
+      if (pendingWritesRef.current === 0) {
+        if (batchFailedRef.current) {
+          setHasSavedChanges(false);
+        } else {
+          setSavePulse((p) => p + 1);
+          if (savePulseTimer.current) clearTimeout(savePulseTimer.current);
+          savePulseTimer.current = setTimeout(() => setSavePulse(0), 1600);
+          const dirty = snapshotRef.current !== null && snapshotRef.current !== initialSnapshotRef.current;
+          setHasSavedChanges(!snapshotTracked || dirty);
+        }
+      }
+    }
+  };
+
+  /** Routes a parent-owned setting callback through the save tracker. */
+  const track = <T,>(callback: ((value: T) => PersistResult) | undefined) => (value: T) => {
+    void persist(() => {
+      if (!callback) return false;
+      return callback(value);
+    });
+  };
+
   const [loaded, setLoaded] = useState(false);
   const initialSnapshotRef = useRef<string | null>(null);
 
   const handleToggleStickyRestore = async (val: boolean) => {
     setStickyRestoreOnStartup(val);
-    await window.cyberNotesAPI.setSetting('sticky_restore_on_startup', val ? 'true' : 'false');
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_restore_on_startup', val ? 'true' : 'false'));
   };
 
   const [showSuitePromo, setShowSuitePromo] = useState(true);
 
   const handleToggleSuitePromo = async (val: boolean) => {
     setShowSuitePromo(val);
-    await window.cyberNotesAPI.setSetting('show_suite_promo', val ? 'true' : 'false');
+    await persist(() => window.cyberNotesAPI.setSetting('show_suite_promo', val ? 'true' : 'false'));
   };
 
   const [usageStatsOn, setUsageStatsOn] = useState(true);
@@ -354,11 +382,14 @@ export default function SettingsModal({
 
   const handleToggleUsageStats = async (val: boolean) => {
     setUsageStatsOn(val);
-    await window.cyberNotesAPI.setSetting('usage_stats_enabled', val ? 'true' : 'false');
-    if (!val) {
-      await window.cyberNotesAPI.purgeUsageStats().catch(() => {});
-      setUsageStats(null);
-    }
+    await persist(async () => {
+      const saved = await window.cyberNotesAPI.setSetting('usage_stats_enabled', val ? 'true' : 'false');
+      if (!val) {
+        await window.cyberNotesAPI.purgeUsageStats().catch(() => {});
+        setUsageStats(null);
+      }
+      return saved;
+    });
   };
 
   const handleLoadUsageStats = useCallback(async () => {
@@ -411,43 +442,46 @@ export default function SettingsModal({
 
   const handleToggleStickySkipTaskbar = async (val: boolean) => {
     setStickySkipTaskbar(val);
-    await window.cyberNotesAPI.setSetting('sticky_skip_taskbar', val ? 'true' : 'false');
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_skip_taskbar', val ? 'true' : 'false'));
   };
 
   const handleChangeStickyLockAction = async (val: 'hide' | 'shield') => {
     setStickyLockAction(val);
-    await window.cyberNotesAPI.setSetting('sticky_lock_action', val);
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_lock_action', val));
   };
 
   const handleChangeStickyDefaultColor = async (val: string) => {
     setStickyDefaultColor(val);
-    await window.cyberNotesAPI.setSetting('sticky_default_color', val);
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_default_color', val));
   };
 
   const handleChangeStickyDefaultOpacity = async (val: number) => {
     setStickyDefaultOpacity(val);
-    await window.cyberNotesAPI.setSetting('sticky_default_opacity', String(val));
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_default_opacity', String(val)));
   };
 
   const handleToggleStickyDefaultPinned = async (val: boolean) => {
     setStickyDefaultPinned(val);
-    await window.cyberNotesAPI.setSetting('sticky_default_pinned', val ? 'true' : 'false');
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_default_pinned', val ? 'true' : 'false'));
   };
 
   const handleChangeStickyDefaultZoom = async (val: number) => {
     setStickyDefaultZoom(val);
-    await window.cyberNotesAPI.setSetting('sticky_default_zoom', String(val));
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_default_zoom', String(val)));
   };
 
   const handleChangeStickyDefaultSize = async (val: string) => {
     setStickyDefaultSize(val);
-    await window.cyberNotesAPI.setSetting('sticky_default_size', val);
+    await persist(() => window.cyberNotesAPI.setSetting('sticky_default_size', val));
   };
 
   const handleRestoreDismissedConfirmations = async () => {
-    await Promise.all(DISMISSIBLE_CONFIRMATION_KEYS.map((key) => window.cyberNotesAPI.setSetting(key, 'false')));
+    const saved = await persist(async () => {
+      const results = await Promise.all(DISMISSIBLE_CONFIRMATION_KEYS.map((key) => window.cyberNotesAPI.setSetting(key, 'false')));
+      return results.every((result) => result !== false);
+    }, { snapshotTracked: false });
+    if (!saved) return;
     setDismissedConfirmationCount(0);
-    markSaved();
     setRestoreNoticesFeedback(true);
     if (restoreNoticesTimerRef.current) clearTimeout(restoreNoticesTimerRef.current);
     restoreNoticesTimerRef.current = setTimeout(() => {
@@ -458,31 +492,43 @@ export default function SettingsModal({
 
   const handleToggleAutoBackup = async (val: boolean) => {
     setAutoBackupEnabled(val);
-    await window.cyberNotesAPI.setSetting('auto_backup_enabled', val ? 'true' : 'false');
+    await persist(() => window.cyberNotesAPI.setSetting('auto_backup_enabled', val ? 'true' : 'false'));
   };
 
   const handleAutoBackupHours = async (val: string) => {
     setAutoBackupHours(val);
-    await window.cyberNotesAPI.setSetting('auto_backup_hours', val);
+    await persist(() => window.cyberNotesAPI.setSetting('auto_backup_hours', val));
   };
 
   const handleAutoBackupKeep = async (val: string) => {
     setAutoBackupKeep(val);
-    await window.cyberNotesAPI.setSetting('auto_backup_keep', val);
+    await persist(() => window.cyberNotesAPI.setSetting('auto_backup_keep', val));
   };
 
   const handlePickBackupFolder = async () => {
     const picked = await window.cyberNotesAPI.pickBackupFolder();
     if (!picked) return;
     // El proceso principal valida la ruta (absoluta y creable); si la
-    // rechaza, el ajuste queda como estaba.
-    const ok = await window.cyberNotesAPI.setSetting('backup_folder', picked);
+    // rechaza, el ajuste queda como estaba. El estado local solo cambia
+    // tras confirmar, por eso la píldora no depende del snapshot aquí.
+    const ok = await persist(() => window.cyberNotesAPI.setSetting('backup_folder', picked), { snapshotTracked: false });
     if (ok) setBackupFolder(picked);
   };
 
   const handleResetBackupFolder = async () => {
-    const ok = await window.cyberNotesAPI.setSetting('backup_folder', '');
+    const ok = await persist(() => window.cyberNotesAPI.setSetting('backup_folder', ''), { snapshotTracked: false });
     if (ok) setBackupFolder('');
+  };
+
+  const handleSetToastAnchor = async (anchor: ToastAnchor) => {
+    if (window.cyberNotesAPI?.setLockToastAnchor) {
+      await persist(async () => {
+        const result = await window.cyberNotesAPI.setLockToastAnchor(anchor);
+        return result?.ok !== false;
+      }, { snapshotTracked: false });
+      return;
+    }
+    await persist(() => onLockToastChange?.({ anchor }), { snapshotTracked: false });
   };
 
   const handleBackupNow = async () => {
@@ -569,17 +615,6 @@ export default function SettingsModal({
       else restoreDialogRef.current?.focus();
     }
   }, [restorePickerOpen, restoreSelected]);
-
-  const formatBackupDate = (iso: string | null): string => {
-    if (!iso) return TRANSLATIONS[language].settings.never;
-    try {
-      return new Intl.DateTimeFormat(intlLocale(language), {
-        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-      }).format(new Date(iso));
-    } catch {
-      return iso;
-    }
-  };
 
   // Diálogo personalizado (reemplaza alert/confirm nativos)
   const [dialog, setDialog] = useState<DialogOptions | null>(null);
@@ -685,7 +720,7 @@ export default function SettingsModal({
       setBackupFolder(backupSettings.backup_folder || '');
 
       initialSnapshotRef.current = JSON.stringify({
-        language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
+        language, displayName: displayName ?? null, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
         autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
         autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
         capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, tabsMarqueeEnabled, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
@@ -716,36 +751,8 @@ export default function SettingsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!loaded || !initialSnapshotRef.current) return;
-    const currentSnapshot = JSON.stringify({
-      language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
-      autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
-      autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
-      capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, tabsMarqueeEnabled, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
-      closeToTray, minimizeToTray, autoStart, toggleHotkey,
-      stickyRestoreOnStartup, stickySkipTaskbar, stickyLockAction,
-      stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
-      stickyDefaultSize,
-      stickyToggleHotkey,
-      showSuitePromo,
-      usageStatsOn,
-      autoBackupEnabled,
-      autoBackupHours,
-      autoBackupKeep,
-      backupFolder,
-      dismissedConfirmationCount,
-    });
-    // The pill only reports a real difference from the loaded settings and
-    // goes away when every change is reverted.
-    if (currentSnapshot !== initialSnapshotRef.current) {
-      markSaved();
-    } else {
-      setHasSavedChanges(false);
-    }
-  }, [
-    loaded,
-    language, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
+  const currentSnapshot = JSON.stringify({
+    language, displayName: displayName ?? null, currentTheme, accent, colorIntensity, bgImage, glassBlur, bgOpacity,
     autoLockMinutes, rememberLastNote, showLineCounter, showLineGutter, showWrapGuides,
     autosaveEnabled, autoUnlockCapsLock, autoUnlockCapsLockTimeout,
     capsLockSound, capsLockSoundEnabled, capsLockSoundScope, lockToast, tabsWidthMode, tabsMarqueeEnabled, editorFont, showMinimap, showWordCounter, showKeyboardIndicators, showFloatingToolbar, showImageToolbar, showTableToolbar,
@@ -761,7 +768,18 @@ export default function SettingsModal({
     autoBackupKeep,
     backupFolder,
     dismissedConfirmationCount,
-  ]);
+  });
+  // Layout effect: the ref must hold the snapshot of the latest committed
+  // render before a pending write resolves and checks whether it is dirty.
+  useLayoutEffect(() => {
+    if (!loaded || !initialSnapshotRef.current) return;
+    snapshotRef.current = currentSnapshot;
+    // The pill only reports a real difference from the loaded settings and
+    // goes away when every change is reverted.
+    if (currentSnapshot === initialSnapshotRef.current) {
+      setHasSavedChanges(false);
+    }
+  }, [loaded, currentSnapshot]);
 
   // A prior key listener can trigger a render in the same event. Keep this
   // listener installed while still calling the latest parent close callback.
@@ -805,17 +823,17 @@ export default function SettingsModal({
 
   const handleToggleTray = async (val: boolean) => {
     setCloseToTray(val);
-    await window.cyberNotesAPI.setSetting('close_to_tray', val.toString());
+    await persist(() => window.cyberNotesAPI.setSetting('close_to_tray', val.toString()));
   };
 
   const handleToggleMinimizeToTray = async (val: boolean) => {
     setMinimizeToTray(val);
-    await window.cyberNotesAPI.setSetting('minimize_to_tray', val.toString());
+    await persist(() => window.cyberNotesAPI.setSetting('minimize_to_tray', val.toString()));
   };
 
   const handleToggleAutoStart = async (val: boolean) => {
     setAutoStart(val);
-    await window.cyberNotesAPI.setAutoStart(val);
+    await persist(() => window.cyberNotesAPI.setAutoStart(val));
   };
 
   const handleSetPassword = async () => {
@@ -875,16 +893,20 @@ export default function SettingsModal({
 
       // El proceso principal revalida `currentPwd` por su cuenta: aquí solo se
       // le pasa para que no dependa de la comprobación de esta pantalla.
-      const saved = await window.cyberNotesAPI.setPassword(newPwd, authMethod, hasPassword ? currentPwd : undefined);
-      if (!saved) {
-        setPwdMessage(TRANSLATIONS[language].settings.couldNotSaveCheckTheFormat);
+      const saved = await persist(
+        () => window.cyberNotesAPI.setPassword(newPwd, authMethod, hasPassword ? currentPwd : undefined),
+        { snapshotTracked: false },
+      );
+      if (saved !== true) {
+        setPwdMessage(saved === false
+          ? TRANSLATIONS[language].settings.couldNotSaveCheckTheFormat
+          : TRANSLATIONS[language].settings.errorSavingPassword);
         setPwdError(true);
         return;
       }
       setStoredMethod(authMethod);
       setHasPassword(true);
       setPwdMessage(TRANSLATIONS[language].settings.passwordSavedSuccessfully);
-      markSaved();
       setPwdError(false);
       setCurrentPwd('');
       setNewPwd('');
@@ -926,8 +948,11 @@ export default function SettingsModal({
       setPwdError(true);
       return;
     }
-    const removed = await window.cyberNotesAPI.removePassword(currentPwd);
-    if (!removed) {
+    const removed = await persist(
+      () => window.cyberNotesAPI.removePassword(currentPwd),
+      { snapshotTracked: false },
+    );
+    if (removed !== true) {
       setPwdMessage(TRANSLATIONS[language].settings.incorrectCurrentPassword);
       setPwdError(true);
       return;
@@ -939,7 +964,6 @@ export default function SettingsModal({
     setRecAck(false);
     setRecHint('');
     setPwdMessage(TRANSLATIONS[language].settings.passwordRemoved);
-    markSaved();
     setPwdError(false);
     setCurrentPwd('');
   };
@@ -980,14 +1004,13 @@ export default function SettingsModal({
     if (!recCode || !recAck) return false;
     setRecLoading(true);
     try {
-      const ok = await window.cyberNotesAPI.setRecoveryCode(recCode);
-      if (!ok) throw new Error('save failed');
+      const ok = await persist(() => window.cyberNotesAPI.setRecoveryCode(recCode), { snapshotTracked: false });
+      if (ok !== true) throw new Error('save failed');
       setRecHas(true);
       setRecCode(null);
       setRecAck(false);
       setRecMessage(TRANSLATIONS[language].settings.recoveryCodeSaved);
       setRecError(false);
-      markSaved();
       return true;
     } catch {
       setRecMessage(TRANSLATIONS[language].settings.errorSavingTheCode);
@@ -1028,10 +1051,17 @@ export default function SettingsModal({
   const handleSaveHint = async () => {
     setRecLoading(true);
     try {
-      await window.cyberNotesAPI.setSetting('password_hint', recHint.trim());
+      const saved = await persist(
+        () => window.cyberNotesAPI.setSetting('password_hint', recHint.trim()),
+        { snapshotTracked: false },
+      );
+      if (saved === false) {
+        setRecMessage(TRANSLATIONS[language].settings.errorSavingTheHint);
+        setRecError(true);
+        return;
+      }
       setRecMessage(TRANSLATIONS[language].settings.hintSaved);
       setRecError(false);
-      markSaved();
     } catch {
       setRecMessage(TRANSLATIONS[language].settings.errorSavingTheHint);
       setRecError(true);
@@ -1039,10 +1069,6 @@ export default function SettingsModal({
       setRecLoading(false);
     }
   };
-
-  const capsLockStepIndex = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
-  const capsLockSliderIndex = capsLockStepIndex !== -1 ? capsLockStepIndex : CAPS_LOCK_DEFAULT_INDEX;
-  const capsLockTimeoutLabel = CAPS_LOCK_LABELS[capsLockSliderIndex];
 
   return (
     <>
@@ -1187,2081 +1213,214 @@ export default function SettingsModal({
           {/* ── GENERAL ── */}
           {(searching || tab === 'general') && (
             <SettingsSearchGroup id="general" label={getTabLabel('general')}>
-            <div className="settings-card settings-general-card">
-                <SettingsHeading icon={<SlidersHorizontal />}>
-                  {TRANSLATIONS[language].settings.groupLanguageName}
-                </SettingsHeading>
-                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {/* Language Selector Dropdown */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    gap: 12
-                  }}>
-                    <SettingsOptionCopy icon={<Languages />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.languageSelect}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.selectYourPreferredLanguageForTheApplicationUI}
-                      </span>
-                    </SettingsOptionCopy>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
-                      <CustomSelect
-                        value={language}
-                        onChange={(val) => onLanguageChange(val as Language)}
-                        options={[...LANGUAGE_OPTIONS]}
-                        ariaLabel={TRANSLATIONS[language].settings.languageSelect}
-                        shellStyle={{ width: 130 }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Welcome name */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    gap: 16,
-                  }}>
-                    <SettingsOptionCopy icon={<Type />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.greetingName}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.usedToPersonalizeCyberNotesGreetings}
-                      </span>
-                    </SettingsOptionCopy>
-                    <div style={{ flex: '0 0 auto', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
-                    <input
-                      className="input"
-                      value={displayName || ''}
-                      onChange={event => { void onDisplayNameChange?.(event.target.value); }}
-                      onContextMenu={inputMenu.onContextMenu}
-                      placeholder={TRANSLATIONS[language].settings.yourName}
-                      aria-label={TRANSLATIONS[language].settings.greetingName}
-                      style={{
-                        width: 180,
-                        maxWidth: '100%',
-                        height: 32,
-                        minHeight: 32,
-                        maxHeight: 32,
-                        background: 'var(--bg-app)',
-                        padding: '7px 10px',
-                        fontSize: 12,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    />
-                    </div>
-                  </div>
-
-                  </div>
-                </div>
-            <div className="settings-card settings-general-card">
-                <SettingsHeading icon={<Archive />}>
-                  {TRANSLATIONS[language].settings.groupWindowTrayStartup}
-                </SettingsHeading>
-                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <SettingsSwitchRow
-                    icon={<Archive />}
-                    name={TRANSLATIONS[language].settings.closeToSystemTray}
-                    help={TRANSLATIONS[language].settings.pressingXKeepsTheAppActiveInThe}
-                    checked={closeToTray}
-                    onToggle={(next) => handleToggleTray(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      cursor: 'pointer'
-                    }}
-                  />
-
-                  <SettingsSwitchRow
-                    icon={<Minus />}
-                    name={TRANSLATIONS[language].settings.minimizeToSystemTray}
-                    help={TRANSLATIONS[language].settings.minimizingHidesTheAppFromTheTaskbar}
-                    checked={minimizeToTray}
-                    onToggle={(next) => handleToggleMinimizeToTray(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      cursor: 'pointer'
-                    }}
-                  />
-
-                  <SettingsSwitchRow
-                    icon={<Sparkles />}
-                    name={TRANSLATIONS[language].settings.suiteRecommendations}
-                    help={TRANSLATIONS[language].settings.aboutStripAndTrayMenuEntry}
-                    checked={showSuitePromo}
-                    onToggle={(next) => handleToggleSuitePromo(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      cursor: 'pointer'
-                    }}
-                  />
-
-                  {(closeToTray || minimizeToTray) && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => onOpenTrayPin?.()}
-                      style={{
-                        padding: '9px 14px',
-                        fontSize: 12,
-                        gap: 8,
-                        justifyContent: 'flex-start',
-                      }}
-                    >
-                      <Pin size={14} style={{ color: 'var(--accent)' }} />
-                      <span>{TRANSLATIONS[language].settings.keepVisibleInTheSystemTray}</span>
-                    </button>
-                  )}
-
-                  <SettingsSwitchRow
-                    icon={<Power />}
-                    name={TRANSLATIONS[language].settings.startWithWindows}
-                    help={TRANSLATIONS[language].settings.theAppStartsMinimizedToTrayOnSystem}
-                    checked={autoStart}
-                    onToggle={(next) => handleToggleAutoStart(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      cursor: 'pointer'
-                    }}
-                  />
-
-                  </div>
-                </div>
-            <div className="settings-card settings-general-card">
-                <SettingsHeading icon={<Download />}>
-                  {TRANSLATIONS[language].settings.groupUpdatesShortcuts}
-                </SettingsHeading>
-                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    gap: 16, padding: '12px 16px',
-                  }}>
-                    <SettingsOptionCopy icon={<Download />}>
-                      <span id="notes-update-notifications-title" className="settings-row-name">{updateCopy.autoUpdates}</span>
-                      <span id="notes-update-notifications-desc" className="settings-row-help">{updateCopy.autoUpdatesHint}</span>
-                    </SettingsOptionCopy>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={updateNotifications === true}
-                      aria-labelledby="notes-update-notifications-title"
-                      aria-describedby="notes-update-notifications-desc"
-                      disabled={updateNotifications === null}
-                      onClick={() => changeUpdateNotifications(!updateNotifications)}
-                      className={`custom-switch ${updateNotifications ? 'active' : ''}`}
-                    />
-                  </div>
-
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 16,
-                    padding: '12px 16px',
-                  }}>
-                    <SettingsOptionCopy icon={<ShieldCheck />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.dismissedWarnings}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.showDismissedConfirmationsAndTheCloseWindowChoice}
-                      </span>
-                    </SettingsOptionCopy>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={handleRestoreDismissedConfirmations}
-                      disabled={dismissedConfirmationCount === 0}
-                      style={{
-                        gap: 7,
-                        fontSize: 'calc(12px * var(--ui-scale))',
-                        flexShrink: 0,
-                        padding: '7px 11px',
-                        border: restoreNoticesFeedback
-                          ? '1px solid color-mix(in srgb, var(--success) 55%, transparent)'
-                          : '1px solid var(--border)',
-                        background: restoreNoticesFeedback
-                          ? 'color-mix(in srgb, var(--success) 14%, transparent)'
-                          : 'var(--bg-surface)',
-                        color: restoreNoticesFeedback ? 'var(--success)' : undefined,
-                        boxShadow: restoreNoticesFeedback
-                          ? '0 0 12px color-mix(in srgb, var(--success) 30%, transparent)'
-                          : undefined,
-                      }}
-                    >
-                      {restoreNoticesFeedback ? <Check size={14} /> : <RotateCcw size={14} />}
-                      {restoreNoticesFeedback
-                        ? (TRANSLATIONS[language].settings.warningsRestored)
-                        : (TRANSLATIONS[language].settings.restoreWarnings)}
-                    </button>
-                  </div>
-
-                  <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'space-between',
-                    gap: 16,
-                    padding: '12px 16px',
-                  }}>
-                    <SettingsOptionCopy icon={<Keyboard />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.globalWindowShortcut}
-                      </span>
-                      <span className="settings-note">
-                        {mainHotkey.error ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideCyberNotesClickTo)}
-                      </span>
-                    </SettingsOptionCopy>
-                    <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      <input
-                        ref={mainHotkey.inputRef}
-                        type="text"
-                        readOnly
-                        className="settings-hotkey-input"
-                        data-capturing={mainHotkey.capturing ? 'true' : undefined}
-                        value={mainHotkey.inputValue}
-                        placeholder={
-                          mainHotkey.capturing
-                            ? (TRANSLATIONS[language].settings.pressKeys)
-                            : (toggleHotkey ? toggleHotkey : (TRANSLATIONS[language].settings.disabled))
-                        }
-                        onClick={mainHotkey.startCapture}
-                        onKeyDown={mainHotkey.handleKeyDown}
-                        onKeyUp={mainHotkey.handleKeyUp}
-                        style={{ color: toggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)' }}
-                      />
-                      <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_TOGGLE_HOTKEY})`} placement="top">
-                        <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={mainHotkey.restore}
-                          aria-label={TRANSLATIONS[language].settings.restoreDefaultShortcut}>
-                          <RotateCcw size={14} aria-hidden="true" />
-                        </button>
-                      </Tooltip>
-                      <Tooltip label={TRANSLATIONS[language].settings.clearShortcut} placement="top">
-                        <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={mainHotkey.clear}
-                          aria-label={TRANSLATIONS[language].settings.clearShortcut}>
-                          <BrushCleaning size={14} aria-hidden="true" />
-                        </button>
-                      </Tooltip>
-                    </div>
-                  </div>
-
-                  </div>
-                </div>
-            <div className="settings-card settings-general-card">
-                <SettingsHeading icon={<Rows3 />}>
-                  {TRANSLATIONS[language].settings.groupSessionEditing}
-                </SettingsHeading>
-                <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <SettingsSwitchRow
-                    icon={<Rows3 />}
-                    name={TRANSLATIONS[language].settings.restoreLatestTabsSession}
-                    help={TRANSLATIONS[language].settings.theAppReopensWithAllYourTabsAnd}
-                    checked={rememberLastNote}
-                    onToggle={(next) => onRememberLastNoteChange(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      cursor: 'pointer'
-                    }}
-                  />
-
-                  <SettingsSwitchRow
-                    icon={<Save />}
-                    name={TRANSLATIONS[language].settings.autosave}
-                    help={TRANSLATIONS[language].settings.saveChangesAutomaticallyAsYouTypeIfDisabled}
-                    checked={autosaveEnabled}
-                    onToggle={(next) => onAutosaveEnabledChange(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      cursor: 'pointer'
-                    }}
-                  />
-
-                </div>
-            </div>
-            <div className="settings-card">
-              <SettingsHeading icon={<Keyboard />}>
-                {TRANSLATIONS[language].shortcuts.title}
-              </SettingsHeading>
-              <p className="settings-card-desc">
-                {TRANSLATIONS[language].shortcuts.settingsHint}
-              </p>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => onOpenShortcuts?.(tab)}
-                style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', justifyContent: 'flex-start', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-              >
-                <Keyboard size={14} />
-                {TRANSLATIONS[language].shortcuts.openButton}
-              </button>
-            </div>
-            <SettingsSearchItem searchText={TRANSLATIONS[language].settings.personalDictionarySpellCheckerWords}>
-              <DictionaryWordsManager language={language} />
-            </SettingsSearchItem>
+              <SettingsGeneralTab
+                language={language}
+                displayName={displayName}
+                onDisplayNameChange={track(onDisplayNameChange)}
+                onLanguageChange={track(onLanguageChange)}
+                inputMenu={inputMenu}
+                closeToTray={closeToTray}
+                handleToggleTray={handleToggleTray}
+                minimizeToTray={minimizeToTray}
+                handleToggleMinimizeToTray={handleToggleMinimizeToTray}
+                showSuitePromo={showSuitePromo}
+                handleToggleSuitePromo={handleToggleSuitePromo}
+                onOpenTrayPin={onOpenTrayPin}
+                autoStart={autoStart}
+                handleToggleAutoStart={handleToggleAutoStart}
+                updateNotifications={updateNotifications}
+                changeUpdateNotifications={changeUpdateNotifications}
+                dismissedConfirmationCount={dismissedConfirmationCount}
+                handleRestoreDismissedConfirmations={handleRestoreDismissedConfirmations}
+                restoreNoticesFeedback={restoreNoticesFeedback}
+                mainHotkey={mainHotkey}
+                toggleHotkey={toggleHotkey}
+                rememberLastNote={rememberLastNote}
+                onRememberLastNoteChange={track(onRememberLastNoteChange)}
+                autosaveEnabled={autosaveEnabled}
+                onAutosaveEnabledChange={track(onAutosaveEnabledChange)}
+                onOpenShortcuts={onOpenShortcuts ? () => onOpenShortcuts(tab) : undefined}
+              />
             </SettingsSearchGroup>
           )}
 
           {/* ── APPEARANCE ── */}
           {(searching || tab === 'appearance') && (
             <SettingsSearchGroup id="appearance" label={getTabLabel('appearance')}>
-            <div className="settings-card settings-theme-card">
-                <SettingsHeading icon={<Palette />}>
-                  {TRANSLATIONS[language].settings.themeSection}
-                </SettingsHeading>
-                <p className="settings-accent-description">{TRANSLATIONS[language].settings.themeSectionDescription}</p>
-                <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
-                  {THEMES.map((theme) => {
-                    const isCurrent = currentTheme === theme.id;
-                    const palette = getThemeVars(theme.id, colorIntensity, accent);
-                    const index = THEMES.findIndex((entry) => entry.id === theme.id);
-                    const themeName = (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[theme.id] || theme.name;
-                    return (
-                      <button type="button" key={theme.id} role="radio" aria-checked={isCurrent}
-                        aria-labelledby={`settings-theme-${theme.id}`}
-                        tabIndex={isCurrent ? 0 : -1}
-                        className={`settings-theme-option${isCurrent ? ' is-active' : ''}`}
-                        onClick={() => onThemeChange(theme.id)}
-                        onKeyDown={event => {
-                          const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
-                          if (!direction && event.key !== 'Home' && event.key !== 'End') return;
-                          event.preventDefault();
-                          const next = event.key === 'Home' ? 0 : event.key === 'End' ? THEMES.length - 1 : (index + direction + THEMES.length) % THEMES.length;
-                          onThemeChange(THEMES[next].id);
-                          event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
-                        }}>
-                        <ThemePreview palette={palette} />
-                        <span className="settings-theme-name" id={`settings-theme-${theme.id}`}>{themeName}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="settings-appearance-divider" />
-
-                <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
-                <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
-                <div className="settings-accent-options" role="group" aria-label={TRANSLATIONS[language].settings.accent}>
-                  {ACCENTS.map(option => (
-                    <Tooltip key={option.id} placement="top" label={TRANSLATIONS[language].settings.accentNames[option.id]}>
-                      <button type="button" className="settings-accent-option"
-                        aria-pressed={accent === option.id}
-                        aria-label={TRANSLATIONS[language].settings.accentNames[option.id]}
-                        onClick={() => onAccentChange?.(option.id)}>
-                        <span className="settings-accent-swatch" style={{ background: option.color }} aria-hidden="true">
-                          {accent === option.id && <Check size={14} />}
-                        </span>
-                      </button>
-                    </Tooltip>
-                  ))}
-                </div>
-            </div>
-
-            <div className="settings-card">
-                <SettingsHeading icon={<Droplets />}>
-                  {TRANSLATIONS[language].settings.intensity}
-                </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.intensityDescription}
-                </p>
-              <div style={{
-                opacity: isColorfulTheme(currentTheme) ? 1 : 0.4,
-                pointerEvents: isColorfulTheme(currentTheme) ? 'auto' : 'none',
-                transition: 'opacity var(--transition)',
-              }}>
-                <SettingsSliderRow
-                  label={TRANSLATIONS[language].settings.intensity2}
-                  valueText={`${colorIntensity}%`}
-                  value={colorIntensity}
-                  min={0}
-                  max={100}
-                  step={5}
-                  onChange={onIntensityChange}
-                  ariaLabel={TRANSLATIONS[language].settings.intensity2}
-                  minLabel={TRANSLATIONS[language].settings.intensitySoft}
-                  maxLabel={TRANSLATIONS[language].settings.vibrant}
-                />
-                {!isColorfulTheme(currentTheme) && (
-                  <div className="settings-note" style={{ marginTop: 8, fontStyle: 'italic' }}>
-                    {fill(TRANSLATIONS[language].settings.notApplicableFor, {
-                      theme: (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[currentTheme],
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="settings-card">
-                <SettingsHeading icon={<Image />}>
-                  {TRANSLATIONS[language].settings.customBg}
-                </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.customBgDescription}
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <div style={{
-                      width: 80,
-                      height: 50,
-                      borderRadius: 8,
-                      background: bgImage ? `url("${bgImage}")` : 'var(--bg-surface)',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      border: '1px solid var(--border)',
-                      flexShrink: 0
-                    }} />
-                    <div className="settings-row-actions" style={{ flex: 1, display: 'flex', gap: 8 }}>
-                      <button 
-                        className="btn btn-primary" 
-                        style={{ flex: 1, fontSize: 12 }}
-                        onClick={async () => {
-                          const url = await window.cyberNotesAPI.selectAndSaveImage();
-                          if (url) onBgImageChange(url);
-                        }}
-                      >
-                        {TRANSLATIONS[language].settings.changeImage2}
-                      </button>
-                      {bgImage && (
-                        <Tooltip label={TRANSLATIONS[language].settings.removeBackgroundImage} placement="top">
-                          <button
-                            type="button"
-                            className="btn btn-danger"
-                            style={{ padding: '8px 12px' }}
-                            aria-label={TRANSLATIONS[language].settings.removeBackgroundImage}
-                            onClick={() => onBgImageChange(null)}
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                          </button>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <SettingsSliderRow
-                      label={TRANSLATIONS[language].settings.glassBlurEffect}
-                      valueText={`${glassBlur}px`}
-                      value={glassBlur}
-                      min={0}
-                      max={40}
-                      step={1}
-                      onChange={onBlurChange}
-                      ariaLabel={TRANSLATIONS[language].settings.glassBlurEffect}
-                    />
-                    <SettingsSliderRow
-                      label={TRANSLATIONS[language].settings.opacityOverlay}
-                      valueText={`${Math.round(bgOpacity * 100)}%`}
-                      value={bgOpacity}
-                      min={0}
-                      max={0.95}
-                      step={0.05}
-                      onChange={onOpacityChange}
-                      ariaLabel={TRANSLATIONS[language].settings.opacityOverlay}
-                    />
-                  </div>
-                </div>
-            </div>
-
-            <div className="settings-card settings-editor-card">
-              <SettingsHeading icon={<PanelLeft />}>
-                {TRANSLATIONS[language].settings.editor}
-              </SettingsHeading>
-              <p className="settings-card-desc">
-                {TRANSLATIONS[language].settings.editorDescription}
-              </p>
-              <div className="settings-option-stack">
-                <div className="settings-option-row">
-                  <SettingsOptionCopy icon={<PanelLeft />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.tabWidth}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.chooseTheHorizontalSizeOfTabsInThe}
-                    </span>
-                  </SettingsOptionCopy>
-                  <CustomSelect
-                    value={tabsWidthMode}
-                    onChange={(val) => onTabsWidthModeChange(val as 'normal' | 'wide')}
-                    options={[
-                      { value: 'normal', label: TRANSLATIONS[language].settings.normal },
-                      { value: 'wide', label: TRANSLATIONS[language].settings.wide30 },
-                    ]}
-                    ariaLabel={TRANSLATIONS[language].settings.tabWidth}
-                    className="settings-option-select"
-                  />
-                </div>
-
-                <SettingsSwitchRow
-                  icon={<Rows3 />}
-                  name={TRANSLATIONS[language].settings.tabTitleMarquee}
-                  help={TRANSLATIONS[language].settings.scrollLongTabTitlesOnHover}
-                  checked={tabsMarqueeEnabled}
-                  onToggle={(next) => onTabsMarqueeEnabledChange?.(next)}
-                  className="settings-option-row"
-                />
-
-                <SettingsSwitchRow
-                  icon={<Rows3 />}
-                  name={TRANSLATIONS[language].settings.showLineCounter2}
-                  help={TRANSLATIONS[language].settings.displayCurrentLineAndColumnInTheEditor}
-                  checked={showLineCounter}
-                  onToggle={(next) => onShowLineCounterChange(next)}
-                  className="settings-option-row"
-                />
-
-                <SettingsSwitchRow
-                  icon={<Hash />}
-                  name={TRANSLATIONS[language].settings.lineNumbersGutter}
-                  help={TRANSLATIONS[language].settings.showLineNumbersOnTheLeftSideOf}
-                  checked={showLineGutter}
-                  onToggle={(next) => onShowLineGutterChange(next)}
-                  className="settings-option-row"
-                />
-
-                <SettingsSwitchRow
-                  icon={<WrapText />}
-                  name={TRANSLATIONS[language].settings.wrappedLineGuides}
-                  help={TRANSLATIONS[language].settings.markWrappedContinuationRowsInTheGutter}
-                  checked={showWrapGuides}
-                  onToggle={(next) => onShowWrapGuidesChange(next)}
-                  className="settings-option-row"
-                />
-
-                <SettingsSwitchRow
-                  icon={<Map />}
-                  name={TRANSLATIONS[language].settings.minimap}
-                  help={TRANSLATIONS[language].settings.showADocumentMinimapForQuickNavigation}
-                  checked={showMinimap}
-                  onToggle={(next) => onShowMinimapChange(next)}
-                  className="settings-option-row"
-                />
-
-                <SettingsSwitchRow
-                  icon={<Hash />}
-                  name={TRANSLATIONS[language].settings.wordCounter}
-                  help={TRANSLATIONS[language].settings.showWordsCharactersAndReadingTimeInThe}
-                  checked={showWordCounter}
-                  onToggle={(next) => onShowWordCounterChange(next)}
-                  className="settings-option-row"
-                />
-
-                <SettingsSwitchRow
-                  icon={<Keyboard />}
-                  name={TRANSLATIONS[language].settings.keyboardIndicators}
-                  help={TRANSLATIONS[language].settings.showCAPSNUMAndINSInTheEditor}
-                  checked={showKeyboardIndicators}
-                  onToggle={(next) => onShowKeyboardIndicatorsChange(next)}
-                  className="settings-option-row"
-                />
-
-                <button type="button" role="switch" aria-checked={showFloatingToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowFloatingToolbarChange(!showFloatingToolbar)}>
-                  <SettingsOptionCopy icon={<Sparkles />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.floatingTextToolbar}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showTheMiniToolbarWhenSelectingTextIn}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showFloatingToolbar ? 'active' : ''}`} />
-                </button>
-                <button type="button" role="switch" aria-checked={showImageToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowImageToolbarChange(!showImageToolbar)}>
-                  <SettingsOptionCopy icon={<Image />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.imageToolbar}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showAlignmentAndSizeControlsWhenSelectingAn}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showImageToolbar ? 'active' : ''}`} />
-                </button>
-                <button type="button" role="switch" aria-checked={showTableToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowTableToolbarChange(!showTableToolbar)}>
-                  <SettingsOptionCopy icon={<LayoutGrid />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.tableToolbar}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showRowColumnAndHeaderControlsWhenEditing}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showTableToolbar ? 'active' : ''}`} />
-                </button>
-              </div>
-            </div>
-
-            <div className="settings-card settings-toolbar-card">
-              <SettingsHeading icon={<SlidersHorizontal />}>
-                {TRANSLATIONS[language].settings.toolbar}
-              </SettingsHeading>
-              <p className="settings-toolbar-help">{TRANSLATIONS[language].settings.checkTheButtonsYouWantInTheToolbar}</p>
-              {(() => {
-                const hidden = new Set(hiddenToolbarIds.filter((id): id is ToolbarItemDef['id'] => TOOLBAR_ITEMS.some(item => item.id === id)));
-                const groups: { key: keyof typeof TRANSLATIONS.en.settings.toolbarGroups; ids: ToolbarItemDef['id'][] }[] = [
-                  { key: 'editing', ids: ['undo', 'redo', 'copy', 'paste', 'find'] },
-                  { key: 'text', ids: ['fontFamily', 'fontSize', 'changeCase', 'clearFormat'] },
-                  { key: 'formatting', ids: ['bold', 'italic', 'underline', 'strike', 'highlight', 'h1', 'h2'] },
-                  { key: 'listsAndAlignment', ids: ['bullet', 'ordered', 'alignLeft', 'alignCenter', 'alignRight', 'alignJustify'] },
-                  { key: 'blocks', ids: ['quote', 'code'] },
-                  { key: 'insert', ids: ['link', 'image', 'table', 'video', 'characters', 'emojis'] },
-                ];
-                return <>
-                  <div className="settings-toolbar-summary">
-                    <span role="status">{fill(TRANSLATIONS[language].settings.inToolbarSizeInMoreValue2, { size: TOOLBAR_ITEMS.length - hidden.size, value2: hidden.size })}</span>
-                    <button type="button" className="btn btn-ghost" disabled={!hidden.size} onClick={() => onHiddenToolbarIdsChange([])}>
-                      <RotateCcw size={13} />{TRANSLATIONS[language].settings.showAll}
-                    </button>
-                  </div>
-                  <div className="settings-toolbar-groups">
-                    {groups.map(group => <fieldset key={group.key}>
-                      <legend>{TRANSLATIONS[language].settings.toolbarGroups[group.key]}</legend>
-                      {group.ids.map(id => {
-                        const item = TOOLBAR_ITEMS.find(entry => entry.id === id)!;
-                        const Icon = item.icon;
-                        return <label key={id} className="settings-toolbar-item">
-                          <input type="checkbox" checked={!hidden.has(id)} onChange={event => onHiddenToolbarIdsChange(event.target.checked
-                            ? hiddenToolbarIds.filter(value => value !== id) : [...hiddenToolbarIds, id])} />
-                          <Icon size={15} aria-hidden="true" />
-                          <span>{toolbarLabel(item.id, language)}</span>
-                        </label>;
-                      })}
-                    </fieldset>)}
-                  </div>
-                </>;
-              })()}
-            </div>
-
-            <div className="settings-card">
-              <SettingsHeading icon={<Type />}>
-                {TRANSLATIONS[language].settings.editorTypography}
-              </SettingsHeading>
-              <p className="settings-card-desc">
-                {TRANSLATIONS[language].settings.baseFontForTheWholeEditorAppliesTo}
-              </p>
-              {(() => {
-                const activeFont = EDITOR_FONTS.find(f => f.id === (editorFont || DEFAULT_EDITOR_FONT)) || EDITOR_FONTS[0];
-                return (
-                  <>
-                    <div role="radiogroup" aria-label={TRANSLATIONS[language].settings.editorTypography} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {EDITOR_FONTS.map((font, index) => {
-                        const isCurrent = (editorFont || DEFAULT_EDITOR_FONT) === font.id;
-                        const fontName = (TRANSLATIONS[language].settings.fontNames as Record<string,string>)[font.id] || font.name;
-                        const categoryLabel = (TRANSLATIONS[language].settings.fontCategories as Record<string,string>)[font.id] || '';
-
-                        return (
-                          <button
-                            key={font.id}
-                            type="button"
-                            role="radio"
-                            className="settings-font-option"
-                            aria-checked={isCurrent}
-                            tabIndex={isCurrent ? 0 : -1}
-                            onClick={() => onEditorFontChange?.(font.id)}
-                            onKeyDown={event => {
-                              const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
-                              if (!direction && event.key !== 'Home' && event.key !== 'End') return;
-                              event.preventDefault();
-                              const next = event.key === 'Home' ? 0 : event.key === 'End' ? EDITOR_FONTS.length - 1 : (index + direction + EDITOR_FONTS.length) % EDITOR_FONTS.length;
-                              onEditorFontChange?.(EDITOR_FONTS[next].id);
-                              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
-                            }}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 10,
-                              width: '100%',
-                              padding: '8px 12px',
-                              borderRadius: 'var(--radius-md)',
-                              border: isCurrent ? '1px solid var(--accent)' : '1px solid var(--border)',
-                              background: isCurrent ? 'var(--accent-dim)' : 'var(--bg-surface)',
-                              boxShadow: isCurrent ? '0 0 10px var(--accent-glow)' : 'none',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              transition: 'all var(--transition)',
-                            }}
-                          >
-                            <span
-                              aria-hidden="true"
-                              style={{
-                                width: 8,
-                                height: 8,
-                                flexShrink: 0,
-                                borderRadius: '50%',
-                                background: isCurrent ? 'var(--accent-light)' : 'transparent',
-                                border: isCurrent ? 'none' : '1px solid var(--text-muted)',
-                                boxShadow: isCurrent ? '0 0 6px var(--accent-glow)' : 'none',
-                              }}
-                            />
-                            <span className="settings-font-name" style={{
-                              flex: 1,
-                              minWidth: 0,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              fontFamily: font.family,
-                              fontSize: 14,
-                              fontWeight: 600,
-                              color: 'var(--text-primary)',
-                            }}>
-                              {fontName}
-                            </span>
-                            <span style={{
-                              flexShrink: 0,
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: '1px 6px',
-                              borderRadius: 4,
-                              background: isCurrent ? 'var(--accent)' : 'rgba(255, 255, 255, 0.08)',
-                              color: isCurrent ? 'var(--text-on-accent)' : 'var(--text-muted)',
-                              letterSpacing: '0.04em',
-                            }}>
-                              {categoryLabel}
-                            </span>
-                            <span className="settings-note" style={{ flexShrink: 0 }}>
-                              {isCurrent ? (TRANSLATIONS[language].settings.active2) : (TRANSLATIONS[language].settings.select)}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div style={{
-                      marginTop: 10,
-                      padding: '10px 12px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--inset-bg, rgba(0, 0, 0, 0.25))',
-                    }}>
-                      <div style={{
-                        fontFamily: activeFont.family,
-                        fontSize: 16,
-                        color: 'var(--text-primary)',
-                      }}>
-                        {activeFont.sample}
-                      </div>
-                      <div className="settings-note" style={{ lineHeight: 1.4, marginTop: 6 }}>
-                        {(TRANSLATIONS[language].settings.fontDescriptions as Record<string,string>)[activeFont.id] || ''}
-                      </div>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
+              <SettingsAppearanceTab
+                language={language}
+                currentTheme={currentTheme}
+                onThemeChange={track(onThemeChange)}
+                colorIntensity={colorIntensity}
+                onIntensityChange={track(onIntensityChange)}
+                accent={accent}
+                onAccentChange={track(onAccentChange)}
+                bgImage={bgImage}
+                onBgImageChange={track(onBgImageChange)}
+                glassBlur={glassBlur}
+                onBlurChange={track(onBlurChange)}
+                bgOpacity={bgOpacity}
+                onOpacityChange={track(onOpacityChange)}
+                tabsWidthMode={tabsWidthMode}
+                onTabsWidthModeChange={track(onTabsWidthModeChange)}
+                tabsMarqueeEnabled={tabsMarqueeEnabled}
+                onTabsMarqueeEnabledChange={track(onTabsMarqueeEnabledChange)}
+                showLineCounter={showLineCounter}
+                onShowLineCounterChange={track(onShowLineCounterChange)}
+                showLineGutter={showLineGutter}
+                onShowLineGutterChange={track(onShowLineGutterChange)}
+                showWrapGuides={showWrapGuides}
+                onShowWrapGuidesChange={track(onShowWrapGuidesChange)}
+                showMinimap={showMinimap}
+                onShowMinimapChange={track(onShowMinimapChange)}
+                showWordCounter={showWordCounter}
+                onShowWordCounterChange={track(onShowWordCounterChange)}
+                showKeyboardIndicators={showKeyboardIndicators}
+                onShowKeyboardIndicatorsChange={track(onShowKeyboardIndicatorsChange)}
+                showFloatingToolbar={showFloatingToolbar}
+                onShowFloatingToolbarChange={track(onShowFloatingToolbarChange)}
+                showImageToolbar={showImageToolbar}
+                onShowImageToolbarChange={track(onShowImageToolbarChange)}
+                showTableToolbar={showTableToolbar}
+                onShowTableToolbarChange={track(onShowTableToolbarChange)}
+                hiddenToolbarIds={hiddenToolbarIds}
+                onHiddenToolbarIdsChange={track(onHiddenToolbarIdsChange)}
+                editorFont={editorFont}
+                onEditorFontChange={track(onEditorFontChange)}
+              />
             </SettingsSearchGroup>
           )}
 
           {/* ── NOTAS FLOTANTES / FLOATING NOTES ── */}
           {(searching || tab === 'floating') && (
             <SettingsSearchGroup id="floating" label={getTabLabel('floating')}>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {/* Card 1: Comportamiento / Behavior */}
-                <div className="settings-card settings-floating-card">
-                  <SettingsHeading icon={<StickyNote />}>
-                    {TRANSLATIONS[language].settings.floatingNotesBehavior}
-                  </SettingsHeading>
-                  <p className="settings-card-desc">
-                    {TRANSLATIONS[language].settings.floatingNotesBehaviorDescription}
-                  </p>
-                  <div className="settings-option-stack">
-                    <SettingsSwitchRow
-                      icon={<History />}
-                      name={TRANSLATIONS[language].settings.stickyRestoreOnStartup}
-                      help={TRANSLATIONS[language].settings.reopensActiveDesktopFloatingNotesWhenCyberNotesStarts}
-                      checked={stickyRestoreOnStartup}
-                      onToggle={(next) => handleToggleStickyRestore(next)}
-                      className="settings-option-row"
-                    />
-
-                    <SettingsSwitchRow
-                      icon={<LayoutGrid />}
-                      name={TRANSLATIONS[language].settings.stickySkipTaskbar}
-                      help={TRANSLATIONS[language].settings.stickySkipTaskbarDesc}
-                      checked={stickySkipTaskbar}
-                      onToggle={(next) => handleToggleStickySkipTaskbar(next)}
-                      className="settings-option-row"
-                    />
-
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<ShieldCheck />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyLockAction}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.chooseWhetherNotesAreHiddenOrRemainVisible}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={stickyLockAction}
-                        onChange={(val) => handleChangeStickyLockAction(val as 'hide' | 'shield')}
-                        options={[
-                          { value: 'hide', label: TRANSLATIONS[language].settings.hideWhileLocked },
-                          { value: 'shield', label: TRANSLATIONS[language].settings.keepVisibleWithAnOpaqueBlurredLayer },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.stickyLockAction}
-                        className="settings-option-select"
-                      />
-                    </div>
-
-                    {/* Global floating notes shortcut */}
-                    <div className="settings-option-row" style={{ alignItems: 'center' }}>
-                      <SettingsOptionCopy icon={<Keyboard />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.globalFloatingNotesShortcut}
-                        </span>
-                        <span className="settings-note">
-                          {floatingHotkey.error ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideAllActiveFloating)}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                        <input
-                          ref={floatingHotkey.inputRef}
-                          type="text"
-                          readOnly
-                          className="settings-hotkey-input"
-                          data-capturing={floatingHotkey.capturing ? 'true' : undefined}
-                          value={floatingHotkey.inputValue}
-                          placeholder={
-                            floatingHotkey.capturing
-                              ? (TRANSLATIONS[language].settings.pressKeys)
-                              : (stickyToggleHotkey ? stickyToggleHotkey : (TRANSLATIONS[language].settings.disabled))
-                          }
-                          onClick={floatingHotkey.startCapture}
-                          onKeyDown={floatingHotkey.handleKeyDown}
-                          onKeyUp={floatingHotkey.handleKeyUp}
-                          style={{ color: stickyToggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)' }}
-                        />
-                        <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_STICKY_TOGGLE_HOTKEY})`} placement="top">
-                          <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={floatingHotkey.restore}
-                            aria-label={TRANSLATIONS[language].settings.restoreDefaultShortcut}>
-                            <RotateCcw size={14} aria-hidden="true" />
-                          </button>
-                        </Tooltip>
-                        <Tooltip label={TRANSLATIONS[language].settings.clearShortcut} placement="top">
-                          <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={floatingHotkey.clear}
-                            aria-label={TRANSLATIONS[language].settings.clearShortcut}>
-                            <BrushCleaning size={14} aria-hidden="true" />
-                          </button>
-                        </Tooltip>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card 2: Valores predeterminados / Defaults for new notes */}
-                <div className="settings-card">
-                  <SettingsHeading icon={<Sparkles />}>
-                    {TRANSLATIONS[language].settings.defaultsForNewNotes}
-                  </SettingsHeading>
-                  <p className="settings-card-desc">
-                    {TRANSLATIONS[language].settings.configureTheInitialAppearanceAndBehaviorForNewly}
-                  </p>
-                  <div className="settings-option-stack">
-                    {/* Default Color */}
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Palette />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyDefaultColor}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.stickyDefaultColorDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={stickyDefaultColor}
-                        onChange={(val) => handleChangeStickyDefaultColor(val)}
-                        options={[
-                          {
-                            value: 'random',
-                            label: TRANSLATIONS[language].settings.stickyColorRandom,
-                            icon: <span style={{ fontSize: 13, lineHeight: 1 }}>🎲</span>,
-                          },
-                          {
-                            value: 'cyber-yellow',
-                            label: TRANSLATIONS[language].editor.stickyColors.yellow,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['cyber-yellow'], boxShadow: `0 0 5px ${STICKY_ACCENTS['cyber-yellow']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'neon-cyan',
-                            label: TRANSLATIONS[language].editor.stickyColors.cyan,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['neon-cyan'], boxShadow: `0 0 5px ${STICKY_ACCENTS['neon-cyan']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'matrix-green',
-                            label: TRANSLATIONS[language].editor.stickyColors.green,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['matrix-green'], boxShadow: `0 0 5px ${STICKY_ACCENTS['matrix-green']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'midnight-purple',
-                            label: TRANSLATIONS[language].editor.stickyColors.purple,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['midnight-purple'], boxShadow: `0 0 5px ${STICKY_ACCENTS['midnight-purple']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'cyber-pink',
-                            label: TRANSLATIONS[language].editor.stickyColors.pink,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['cyber-pink'], boxShadow: `0 0 5px ${STICKY_ACCENTS['cyber-pink']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'graphite',
-                            label: TRANSLATIONS[language].editor.stickyColors.dark,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS.graphite, boxShadow: `0 0 5px ${STICKY_ACCENTS.graphite}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'electric-blue',
-                            label: TRANSLATIONS[language].editor.stickyColors.blue,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['electric-blue'], boxShadow: `0 0 5px ${STICKY_ACCENTS['electric-blue']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'cyber-orange',
-                            label: TRANSLATIONS[language].editor.stickyColors.orange,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['cyber-orange'], boxShadow: `0 0 5px ${STICKY_ACCENTS['cyber-orange']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'acid-lime',
-                            label: TRANSLATIONS[language].editor.stickyColors.lime,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['acid-lime'], boxShadow: `0 0 5px ${STICKY_ACCENTS['acid-lime']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                          {
-                            value: 'cyber-red',
-                            label: TRANSLATIONS[language].editor.stickyColors.red,
-                            icon: <span style={{ width: 10, height: 10, borderRadius: '50%', background: STICKY_ACCENTS['cyber-red'], boxShadow: `0 0 5px ${STICKY_ACCENTS['cyber-red']}`, border: '1px solid rgba(255, 255, 255, 0.35)', display: 'inline-block' }} />,
-                          },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultColor}
-                        className="settings-option-select"
-                      />
-                    </div>
-
-                    {/* Default Opacity */}
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Droplets />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyDefaultOpacity}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.stickyDefaultOpacityDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={String(stickyDefaultOpacity)}
-                        onChange={(val) => handleChangeStickyDefaultOpacity(Number(val))}
-                        options={[
-                          { value: '1', label: `100% (${TRANSLATIONS[language].settings.opaqueDefault})` },
-                          { value: '0.9', label: '90%' },
-                          { value: '0.8', label: '80%' },
-                          { value: '0.7', label: '70%' },
-                          { value: '0.6', label: `60% (${TRANSLATIONS[language].settings.maxTransparency})` },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultOpacity}
-                        className="settings-option-select"
-                      />
-                    </div>
-
-                    {/* Always on top by default */}
-                    <SettingsSwitchRow
-                      icon={<Pin />}
-                      name={TRANSLATIONS[language].settings.stickyDefaultPinned}
-                      help={TRANSLATIONS[language].settings.stickyDefaultPinnedDesc}
-                      checked={stickyDefaultPinned}
-                      onToggle={(next) => handleToggleStickyDefaultPinned(next)}
-                      className="settings-option-row"
-                    />
-
-                    {/* Default Zoom */}
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<SlidersHorizontal />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyDefaultZoom}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.stickyDefaultZoomDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={String(stickyDefaultZoom)}
-                        onChange={(val) => handleChangeStickyDefaultZoom(Number(val))}
-                        options={[
-                          { value: '0.9', label: '90%' },
-                          { value: '1', label: `100% (${TRANSLATIONS[language].settings.normalDefault})` },
-                          { value: '1.1', label: '110%' },
-                          { value: '1.2', label: '120%' },
-                          { value: '1.3', label: '130%' },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultZoom}
-                        className="settings-option-select"
-                      />
-                    </div>
-
-                    {/* Default Window Size */}
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Maximize2 />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyDefaultSize}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.stickyDefaultSizeDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <CustomSelect
-                        value={stickyDefaultSize}
-                        onChange={(val) => handleChangeStickyDefaultSize(val)}
-                        options={[
-                          { value: 'compact', label: TRANSLATIONS[language].settings.stickySizeCompact },
-                          { value: 'standard', label: TRANSLATIONS[language].settings.standard320360Default },
-                          { value: 'large', label: TRANSLATIONS[language].settings.stickySizeLarge },
-                        ]}
-                        ariaLabel={TRANSLATIONS[language].settings.stickyDefaultSize}
-                        className="settings-option-select"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <SettingsFloatingTab
+                language={language}
+                stickyRestoreOnStartup={stickyRestoreOnStartup}
+                handleToggleStickyRestore={handleToggleStickyRestore}
+                stickySkipTaskbar={stickySkipTaskbar}
+                handleToggleStickySkipTaskbar={handleToggleStickySkipTaskbar}
+                stickyLockAction={stickyLockAction}
+                handleChangeStickyLockAction={handleChangeStickyLockAction}
+                floatingHotkey={floatingHotkey}
+                stickyToggleHotkey={stickyToggleHotkey}
+                stickyDefaultColor={stickyDefaultColor}
+                handleChangeStickyDefaultColor={handleChangeStickyDefaultColor}
+                stickyDefaultOpacity={stickyDefaultOpacity}
+                handleChangeStickyDefaultOpacity={handleChangeStickyDefaultOpacity}
+                stickyDefaultPinned={stickyDefaultPinned}
+                handleToggleStickyDefaultPinned={handleToggleStickyDefaultPinned}
+                stickyDefaultZoom={stickyDefaultZoom}
+                handleChangeStickyDefaultZoom={handleChangeStickyDefaultZoom}
+                stickyDefaultSize={stickyDefaultSize}
+                handleChangeStickyDefaultSize={handleChangeStickyDefaultSize}
+              />
             </SettingsSearchGroup>
           )}
 
           {/* ── TECLAS DE BLOQUEO / LOCK KEYS ── */}
           {(searching || tab === 'lockKeys') && (
             <SettingsSearchGroup id="lockKeys" label={getTabLabel('lockKeys')}>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {/* Card: auto-unlock Caps Lock */}
-                <div
-                  className={`settings-card settings-lock-keys-card${highlightedSetting === 'auto-unlock-caps-lock' ? ' settings-target-highlight' : ''}`}
-                  data-setting-id="auto-unlock-caps-lock"
-                >
-                  <SettingsHeading icon={<Keyboard />}>
-                    {TRANSLATIONS[language].settings.lockKeysAutoUnlockTitle}
-                  </SettingsHeading>
-                  <p className="settings-card-desc">
-                    {TRANSLATIONS[language].settings.lockKeysAutoUnlockDescription}
-                  </p>
-                  <div className="settings-option-stack">
-                    <SettingsSwitchRow
-                      icon={<Keyboard />}
-                      name={TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}
-                      help={TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}
-                      checked={autoUnlockCapsLock}
-                      onToggle={(next) => onAutoUnlockCapsLockChange(next)}
-                      className="settings-option-row"
-                      style={{ cursor: 'pointer' }}
-                    />
-
-                    {autoUnlockCapsLock && (
-                      <SettingsSliderRow
-                        icon={<Clock3 />}
-                        label={TRANSLATIONS[language].settings.inactivityTimeout}
-                        valueText={capsLockTimeoutLabel}
-                        value={capsLockSliderIndex}
-                        min={0}
-                        max={CAPS_LOCK_STEPS.length - 1}
-                        step={1}
-                        onChange={(index) => onAutoUnlockCapsLockTimeoutChange(CAPS_LOCK_STEPS[index])}
-                        ariaLabel={TRANSLATIONS[language].settings.inactivityTimeout}
-                        className="settings-option-row"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* Card: notified keys (shared by the toast and the sound) */}
-                <div
-                  className={`settings-card settings-lock-keys-card${highlightedSetting === 'lock-keys-keys' ? ' settings-target-highlight' : ''}`}
-                  data-setting-id="lock-keys-keys"
-                >
-                  <SettingsHeading icon={<Keyboard />}>
-                    {TRANSLATIONS[language].settings.lockToastKeys}
-                  </SettingsHeading>
-                  <p className="settings-card-desc">
-                    {TRANSLATIONS[language].settings.lockToastKeysDescription}
-                  </p>
-                  <div className="settings-option-stack">
-                    <div className="settings-option-row">
-                      <SettingsOptionCopy icon={<Keyboard />}>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.lockToastKeysDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div
-                        className="settings-lock-key-group"
-                        role="group"
-                        aria-label={TRANSLATIONS[language].settings.lockToastKeys}
-                      >
-                        {LOCK_KEY_IDS.map(key => {
-                          const keyLabel = key === 'caps'
-                            ? TRANSLATIONS[language].settings.lockToastKeyCaps
-                            : key === 'num'
-                              ? TRANSLATIONS[language].settings.lockToastKeyNum
-                              : key === 'scroll'
-                                ? TRANSLATIONS[language].settings.lockToastKeyScroll
-                                : TRANSLATIONS[language].settings.lockToastKeyInsert;
-                          const active = lockToast.keys.includes(key);
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              className={`settings-lock-key-toggle${active ? ' is-active' : ''}`}
-                              aria-pressed={active}
-                              onClick={() => {
-                                const next = active
-                                  ? lockToast.keys.filter(item => item !== key)
-                                  : [...lockToast.keys, key];
-                                onLockToastChange?.({ keys: LOCK_KEY_IDS.filter(item => next.includes(item)) });
-                              }}
-                            >
-                              {keyLabel}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card: on-screen toast */}
-                <div
-                  className={`settings-card settings-lock-toast-card${highlightedSetting === 'caps-lock-toast' ? ' settings-target-highlight' : ''}`}
-                  data-setting-id="caps-lock-toast"
-                >
-                  <SettingsHeading icon={<Bell />}>
-                    {TRANSLATIONS[language].settings.lockToastTitle}
-                  </SettingsHeading>
-                  <p className="settings-card-desc">
-                    {TRANSLATIONS[language].settings.lockToastDescription}
-                  </p>
-                  <div className="settings-option-stack">
-                    <SettingsSwitchRow
-                      icon={<Bell />}
-                      name={TRANSLATIONS[language].settings.lockToastEnabled}
-                      help={TRANSLATIONS[language].settings.lockToastEnabledDesc}
-                      checked={lockToast.enabled}
-                      onToggle={(next) => onLockToastChange?.({ enabled: next })}
-                      className="settings-option-row"
-                      style={{ cursor: 'pointer' }}
-                    />
-
-                    {lockToast.enabled && (
-                      <>
-                        <div className="settings-option-row">
-                          <SettingsOptionCopy icon={<MapPin />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastPosition}
-                            </span>
-                            <span className="settings-row-help">
-                              {TRANSLATIONS[language].settings.lockToastPositionDesc}
-                            </span>
-                            {anchorTargetLabel && (
-                              <span className="settings-anchor-target" style={{ fontSize: 11, color: 'var(--accent-light)' }}>
-                                {fill(TRANSLATIONS[language].settings.lockToastPositionTarget, { monitor: anchorTargetLabel })}
-                              </span>
-                            )}
-                          </SettingsOptionCopy>
-                          <div
-                            className="settings-anchor-grid"
-                            role="group"
-                            aria-label={TRANSLATIONS[language].settings.lockToastPosition}
-                            onPointerEnter={() => { void refreshAnchorTarget(); }}
-                          >
-                            {TOAST_ANCHOR_GRID.map((anchor, index) => {
-                              if (!anchor) {
-                                return <span key={`center-${index}`} className="settings-anchor-dot" aria-hidden="true" />;
-                              }
-                              const anchorLabels: Record<ToastAnchor, string> = {
-                                'top-left': TRANSLATIONS[language].settings.lockToastAnchorTopLeft,
-                                'top-center': TRANSLATIONS[language].settings.lockToastAnchorTopCenter,
-                                'top-right': TRANSLATIONS[language].settings.lockToastAnchorTopRight,
-                                'center-left': TRANSLATIONS[language].settings.lockToastAnchorCenterLeft,
-                                'center-right': TRANSLATIONS[language].settings.lockToastAnchorCenterRight,
-                                'bottom-left': TRANSLATIONS[language].settings.lockToastAnchorBottomLeft,
-                                'bottom-center': TRANSLATIONS[language].settings.lockToastAnchorBottomCenter,
-                                'bottom-right': TRANSLATIONS[language].settings.lockToastAnchorBottomRight,
-                              };
-                              const active = effectiveToastAnchor === anchor;
-                              return (
-                                <button
-                                  key={anchor}
-                                  type="button"
-                                  className={`settings-anchor-cell${active ? ' is-active' : ''}`}
-                                  aria-pressed={active}
-                                  aria-label={anchorLabels[anchor]}
-                                  onClick={() => {
-                                    if (window.cyberNotesAPI?.setLockToastAnchor) {
-                                      void window.cyberNotesAPI.setLockToastAnchor(anchor);
-                                    } else {
-                                      onLockToastChange?.({ anchor });
-                                    }
-                                  }}
-                                >
-                                  <span className="settings-anchor-pin" aria-hidden="true" />
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="settings-option-row">
-                          <SettingsOptionCopy icon={<Monitor />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastMonitor}
-                            </span>
-                          </SettingsOptionCopy>
-                          <CustomSelect
-                            value={lockToast.monitor}
-                            onChange={(val) => onLockToastChange?.({ monitor: parseToastMonitor(val) })}
-                            options={[
-                              { value: 'cursor', label: TRANSLATIONS[language].settings.lockToastMonitorCursor },
-                              { value: 'primary', label: TRANSLATIONS[language].settings.lockToastMonitorPrimary },
-                            ]}
-                            ariaLabel={TRANSLATIONS[language].settings.lockToastMonitor}
-                            shellStyle={{ width: '100%', maxWidth: 320 }}
-                          />
-                        </div>
-
-                        <div className="settings-option-row">
-                          <SettingsOptionCopy icon={<Clock3 />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastDuration}
-                            </span>
-                          </SettingsOptionCopy>
-                          <CustomSelect
-                            value={lockToast.durationMs}
-                            onChange={(val) => onLockToastChange?.({ durationMs: parseToastDurationMs(val) })}
-                            options={[
-                              ...[1500, 2500, 4000, 6000].map(ms => ({
-                                value: ms,
-                                label: `${new Intl.NumberFormat(intlLocale(language), { maximumFractionDigits: 1 }).format(ms / 1000)} s`,
-                              })),
-                              { value: 0, label: TRANSLATIONS[language].settings.lockToastDurationPersistent },
-                            ]}
-                            ariaLabel={TRANSLATIONS[language].settings.lockToastDuration}
-                            shellStyle={{ width: '100%', maxWidth: 320 }}
-                          />
-                        </div>
-
-                        <SettingsSliderRow
-                          icon={<Droplets />}
-                          label={TRANSLATIONS[language].settings.lockToastOpacity}
-                          valueText={`${lockToast.opacity}%`}
-                          value={lockToast.opacity}
-                          min={TOAST_OPACITY_MIN}
-                          max={TOAST_OPACITY_MAX}
-                          step={5}
-                          onChange={(opacity) => onLockToastChange?.({ opacity: parseToastOpacity(opacity) })}
-                          ariaLabel={TRANSLATIONS[language].settings.lockToastOpacity}
-                          className="settings-option-row"
-                        />
-
-                        <SettingsSwitchRow
-                          icon={<Settings />}
-                          name={TRANSLATIONS[language].settings.lockToastShowSettingsButton}
-                          help={TRANSLATIONS[language].settings.lockToastShowSettingsButtonDesc}
-                          checked={lockToast.showSettingsButton}
-                          onToggle={(next) => onLockToastChange?.({ showSettingsButton: next })}
-                          className="settings-option-row"
-                          style={{ cursor: 'pointer' }}
-                        />
-
-                        <SettingsSwitchRow
-                          icon={<Sparkles />}
-                          name={TRANSLATIONS[language].settings.lockToastAnimations}
-                          help={TRANSLATIONS[language].settings.lockToastAnimationsDesc}
-                          checked={lockToast.animations}
-                          onToggle={(next) => onLockToastChange?.({ animations: next })}
-                          className="settings-option-row"
-                          style={{ cursor: 'pointer' }}
-                        />
-
-                        <SettingsSwitchRow
-                          icon={<Monitor />}
-                          name={TRANSLATIONS[language].settings.lockToastHideFullscreen}
-                          help={TRANSLATIONS[language].settings.lockToastHideFullscreenDesc}
-                          checked={lockToast.hideFullscreen}
-                          onToggle={(next) => onLockToastChange?.({ hideFullscreen: next })}
-                          className="settings-option-row"
-                          style={{ cursor: 'pointer' }}
-                        />
-                      </>
-                    )}
-
-                    <div className="settings-lock-toast-preview-row">
-                      <button
-                        type="button"
-                        className="btn btn-ghost settings-lock-toast-preview"
-                        onClick={() => {
-                          void window.cyberNotesAPI.previewLockKeyToast?.();
-                        }}
-                      >
-                        <Bell size={14} aria-hidden="true" />
-                        {TRANSLATIONS[language].settings.lockToastPreview}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card: shared sound for auto-unlock and notifications */}
-                <div
-                  className={`settings-card settings-lock-keys-card${highlightedSetting === 'lock-keys-sound' ? ' settings-target-highlight' : ''}`}
-                  data-setting-id="lock-keys-sound"
-                >
-                  <SettingsHeading icon={<Volume2 />}>
-                    {TRANSLATIONS[language].settings.lockKeysSoundTitle}
-                  </SettingsHeading>
-                  <p className="settings-card-desc">
-                    {TRANSLATIONS[language].settings.lockKeysSoundDescription}
-                  </p>
-                  <div className="settings-option-stack">
-                    <SettingsSwitchRow
-                      icon={<Volume2 />}
-                      name={TRANSLATIONS[language].settings.lockKeysSoundEnabled}
-                      help={TRANSLATIONS[language].settings.lockKeysSoundEnabledDesc}
-                      checked={capsLockSoundEnabled}
-                      onToggle={(next) => {
-                        onCapsLockSoundEnabledChange?.(next);
-                        // Confirmation sound so turning the switch on is audible right away.
-                        if (next) playSynthSound(soundPreset);
-                      }}
-                      style={{ cursor: 'pointer' }}
-                    />
-                    {capsLockSoundEnabled && (
-                      <>
-                        <div className="settings-option-row">
-                          <SettingsOptionCopy icon={<Volume2 />}>
-                            <span className="settings-row-help">
-                              {TRANSLATIONS[language].settings.lockKeysSoundDesc}
-                            </span>
-                          </SettingsOptionCopy>
-                          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                            <CustomSelect
-                              value={soundPreset}
-                              onChange={(val) => onCapsLockSoundChange(val)}
-                              options={[
-                                { value: 'mechanical-click', label: TRANSLATIONS[language].settings.soundPresets.click },
-                                { value: 'cyber-beep', label: TRANSLATIONS[language].settings.soundPresets.beep },
-                                { value: 'digital-chime', label: TRANSLATIONS[language].settings.soundPresets.chime },
-                                { value: 'glitch-blip', label: TRANSLATIONS[language].settings.soundPresets.glitch },
-                              ]}
-                              ariaLabel={TRANSLATIONS[language].settings.capsLockSound}
-                              shellStyle={{ flex: '1 1 auto', minWidth: 0 }}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              onClick={() => playSynthSound(soundPreset)}
-                              style={{ gap: 4, fontSize: 12, padding: '6px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', flexShrink: 0 }}
-                            >
-                              <Volume2 size={14} />
-                              {TRANSLATIONS[language].settings.soundPreview}
-                            </button>
-                          </div>
-                        </div>
-                        <div className="settings-option-row">
-                          <SettingsOptionCopy icon={<Volume2 />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.soundScope}
-                            </span>
-                          </SettingsOptionCopy>
-                          <CustomSelect
-                            value={capsLockSoundScope}
-                            onChange={(val) => onCapsLockSoundScopeChange(val)}
-                            options={[
-                              { value: 'app', label: TRANSLATIONS[language].settings.scopeApp },
-                              { value: 'global', label: TRANSLATIONS[language].settings.scopeGlobal },
-                            ]}
-                            ariaLabel={TRANSLATIONS[language].settings.soundScope}
-                            shellStyle={{ width: '100%', maxWidth: 320 }}
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <SettingsLockKeysTab
+                language={language}
+                highlightedSetting={highlightedSetting}
+                autoUnlockCapsLock={autoUnlockCapsLock}
+                onAutoUnlockCapsLockChange={track(onAutoUnlockCapsLockChange)}
+                autoUnlockCapsLockTimeout={autoUnlockCapsLockTimeout}
+                onAutoUnlockCapsLockTimeoutChange={track(onAutoUnlockCapsLockTimeoutChange)}
+                lockToast={lockToast}
+                onLockToastChange={track(onLockToastChange)}
+                anchorTargetLabel={anchorTargetLabel}
+                refreshAnchorTarget={refreshAnchorTarget}
+                onSetToastAnchor={handleSetToastAnchor}
+                effectiveToastAnchor={effectiveToastAnchor}
+                capsLockSoundEnabled={capsLockSoundEnabled}
+                onCapsLockSoundEnabledChange={track(onCapsLockSoundEnabledChange)}
+                capsLockSound={capsLockSound}
+                onCapsLockSoundChange={track(onCapsLockSoundChange)}
+                capsLockSoundScope={capsLockSoundScope}
+                onCapsLockSoundScopeChange={track(onCapsLockSoundScopeChange)}
+              />
             </SettingsSearchGroup>
           )}
 
           {/* ── SECURITY ── */}
           {(searching || tab === 'security') && (
             <SettingsSearchGroup id="security" label={getTabLabel('security')}>
-            <div className="settings-card">
-              <SettingsHeading icon={<LockKeyhole />}>
-                {TRANSLATIONS[language].lockScreen.placeholderPassword}
-              </SettingsHeading>
-              <p className="settings-card-desc">
-                {hasPassword
-                  ? (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppEnter)
-                  : (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppSet)}
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
-                  <span>{TRANSLATIONS[language].settings.unlockMethod}</span>
-                  <CustomSelect
-                    value={authMethod}
-                    onChange={(val) => setAuthMethod(val === 'pin' ? 'pin' : 'password')}
-                    options={[
-                      { value: 'password', label: TRANSLATIONS[language].lockScreen.placeholderPassword },
-                      { value: 'pin', label: TRANSLATIONS[language].settings.pIN4To8Digits },
-                    ]}
-                    ariaLabel={TRANSLATIONS[language].settings.unlockMethod}
-                  />
-                </div>
-                {hasPassword && (
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type={showPwd ? 'text' : 'password'}
-                      value={currentPwd}
-                      onChange={e => setCurrentPwd(storedMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
-                      inputMode={storedMethod === 'pin' ? 'numeric' : undefined}
-                      placeholder={storedMethod === 'pin'
-                        ? (TRANSLATIONS[language].settings.currentPIN)
-                        : (TRANSLATIONS[language].settings.currentPassword)}
-                      aria-label={storedMethod === 'pin'
-                        ? (TRANSLATIONS[language].settings.currentPIN)
-                        : (TRANSLATIONS[language].settings.currentPassword)}
-                      className="input"
-                      style={{ paddingRight: 36 }}
-                      onContextMenu={inputMenu.onContextMenu}
-                    />
-                    <button
-                      type="button"
-                      className="btn-icon"
-                      onClick={() => setShowPwd(!showPwd)}
-                      aria-label={showPwd
-                        ? TRANSLATIONS[language].lockScreen.hidePassword
-                        : TRANSLATIONS[language].lockScreen.showPassword}
-                      style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
-                    >
-                      {showPwd ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
-                    </button>
-                  </div>
-                )}
-
-                <input
-                  type={showPwd ? 'text' : 'password'}
-                  value={newPwd}
-                  onChange={e => setNewPwd(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
-                  inputMode={authMethod === 'pin' ? 'numeric' : undefined}
-                  placeholder={authMethod === 'pin'
-                    ? (TRANSLATIONS[language].lockScreen.newPIN4To8Digits)
-                    : (TRANSLATIONS[language].lockScreen.recoveryNewPassword)}
-                  aria-label={authMethod === 'pin'
-                    ? (TRANSLATIONS[language].lockScreen.newPIN4To8Digits)
-                    : (TRANSLATIONS[language].lockScreen.recoveryNewPassword)}
-                  className="input"
-                  onContextMenu={inputMenu.onContextMenu}
-                />
-
-                <input
-                  type={showPwd ? 'text' : 'password'}
-                  value={confirmPwd}
-                  onChange={e => setConfirmPwd(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
-                  inputMode={authMethod === 'pin' ? 'numeric' : undefined}
-                  placeholder={authMethod === 'pin'
-                    ? (TRANSLATIONS[language].lockScreen.confirmPIN)
-                    : (TRANSLATIONS[language].lockScreen.recoveryConfirmPassword)}
-                  aria-label={authMethod === 'pin'
-                    ? (TRANSLATIONS[language].lockScreen.confirmPIN)
-                    : (TRANSLATIONS[language].lockScreen.recoveryConfirmPassword)}
-                  className="input"
-                  onKeyDown={e => { if (e.key === 'Enter') handleSetPassword(); }}
-                  onContextMenu={inputMenu.onContextMenu}
-                />
-
-                {pwdMessage && (
-                  <div role={pwdError ? 'alert' : 'status'} style={{
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: pwdError ? 'var(--danger-dim)' : 'rgba(var(--success-rgb, 34, 197, 94), 0.12)',
-                    color: pwdError ? 'var(--danger)' : 'var(--success)',
-                    fontSize: 12,
-                  }}>
-                    {pwdMessage}
-                  </div>
-                )}
-
-                <div className="settings-row-actions" style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="btn btn-primary"
-                    onClick={handleSetPassword}
-                    disabled={pwdLoading}
-                    style={{ flex: 1, gap: 6 }}
-                  >
-                    <Lock size={14} />
-                    {pwdLoading
-                      ? (TRANSLATIONS[language].editor.saving)
-                      : (authMethod === 'pin'
-                        ? (TRANSLATIONS[language].settings.savePIN)
-                        : (TRANSLATIONS[language].security.savePassword))}
-                  </button>
-                  {hasPassword && (
-                    <Tooltip
-                      label={TRANSLATIONS[language].settings.deletePassword}
-                      placement="top"
-                    >
-                    <button
-                      className="btn btn-danger"
-                      onClick={handleRemovePassword}
-                      aria-label={TRANSLATIONS[language].settings.deletePassword}
-                      style={{ gap: 6 }}
-                    >
-                      <Trash2 size={14} />
-                      {TRANSLATIONS[language].security.removePassword}
-                    </button>
-                    </Tooltip>
-                  )}
-                </div>
-              </div>
-
-              {hasPassword && (
-                <>
-                  <div style={{ height: 1, background: 'var(--border)', margin: '14px 0' }} />
-
-                  <button
-                    className="btn btn-ghost"
-                    onClick={() => { onClose(); onLock(); }}
-                    style={{ gap: 8, fontSize: 'calc(13px * var(--ui-scale))', justifyContent: 'flex-start', width: '100%', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-                  >
-                    <Lock size={14} />
-                    {TRANSLATIONS[language].security.lockAppNow}
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="settings-card">
-              <SettingsHeading icon={<KeyRound />}>
-                {TRANSLATIONS[language].lockScreen.recoveryCodePlaceholder}
-              </SettingsHeading>
-              <p className="settings-card-desc">
-                {TRANSLATIONS[language].settings.ifYouForgetYourPasswordThisCodeIs}
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {!hasPassword && (
-                  <p className="settings-copy" style={{ lineHeight: 1.5, margin: 0 }}>
-                    {TRANSLATIONS[language].settings.setAPasswordOrPINAboveFirstTo}
-                  </p>
-                )}
-
-                {hasPassword && !recHas && (
-                  <button
-                    className="btn btn-ghost"
-                    onClick={handleGenerateRecoveryCode}
-                    disabled={recLoading}
-                    style={{ gap: 6, justifyContent: 'flex-start', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-                  >
-                    <KeyRound size={14} />
-                    {TRANSLATIONS[language].settings.generateRecoveryCode}
-                  </button>
-                )}
-
-                {recHas && (
-                  <>
-                    <div style={{ fontSize: 12, color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Check size={14} />
-                      {TRANSLATIONS[language].settings.recoveryCodeConfigured}
-                    </div>
-                    <button
-                      className="btn btn-ghost"
-                      onClick={handleGenerateRecoveryCode}
-                      disabled={recLoading}
-                      style={{ gap: 6, justifyContent: 'flex-start', fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-                    >
-                      <RotateCcw size={14} />
-                      {TRANSLATIONS[language].settings.regenerateCode}
-                    </button>
-                  </>
-                )}
-
-                <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
-
-                <input
-                  value={recHint}
-                  onChange={e => setRecHint(e.target.value)}
-                  maxLength={120}
-                  placeholder={TRANSLATIONS[language].settings.optionalHintShownAtLogin}
-                  aria-label={TRANSLATIONS[language].settings.passwordHint}
-                  className="input"
-                  onContextMenu={inputMenu.onContextMenu}
-                />
-                <button
-                  className="btn btn-ghost"
-                  onClick={handleSaveHint}
-                  disabled={recLoading}
-                  style={{ gap: 6, alignSelf: 'flex-start', fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
-                >
-                  <Save size={14} />
-                  {TRANSLATIONS[language].settings.saveHint}
-                </button>
-
-                {recMessage && (
-                  <div role={recError ? 'alert' : 'status'} style={{
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: recError ? 'var(--danger-dim)' : 'rgba(var(--success-rgb, 34, 197, 94), 0.12)',
-                    color: recError ? 'var(--danger)' : 'var(--success)',
-                    fontSize: 12,
-                  }}>
-                    {recMessage}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <SettingsSearchItem searchText={TRANSLATIONS[language].settings.accessLogHistoryLocksUnlocksSecurity}>
-              <AccessLogCard language={language} />
-            </SettingsSearchItem>
-
-            <div className="settings-card">
-                <SettingsHeading icon={<ShieldCheck />}>
-                  {TRANSLATIONS[language].security.autoLockTitle}
-                </SettingsHeading>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ color: 'var(--accent)', opacity: 0.8 }}><Shield size={18} /></div>
-                    <CustomSelect
-                      value={autoLockMinutes}
-                      onChange={(val) => onAutoLockChange(parseInt(val, 10))}
-                      options={[
-                        { value: '0', label: TRANSLATIONS[language].security.autoLockOptions.never },
-                        { value: '1', label: TRANSLATIONS[language].security.autoLockOptions.m1 },
-                        { value: '5', label: TRANSLATIONS[language].security.autoLockOptions.m5 },
-                        { value: '15', label: TRANSLATIONS[language].security.autoLockOptions.m15 },
-                        { value: '30', label: TRANSLATIONS[language].security.autoLockOptions.m30 },
-                        { value: '60', label: TRANSLATIONS[language].security.autoLockOptions.h1 },
-                        { value: '120', label: TRANSLATIONS[language].security.autoLockOptions.h2 },
-                        { value: '240', label: TRANSLATIONS[language].security.autoLockOptions.h4 },
-                        { value: '480', label: TRANSLATIONS[language].security.autoLockOptions.h8 },
-                        { value: '720', label: TRANSLATIONS[language].security.autoLockOptions.h12 },
-                        { value: '1440', label: TRANSLATIONS[language].security.autoLockOptions.h24 },
-                      ]}
-                      ariaLabel={TRANSLATIONS[language].security.autoLockTitle}
-                      shellStyle={{ flex: 1 }}
-                    />
-                  </div>
-                  <p className="settings-note" style={{ margin: 0 }}>
-                    {TRANSLATIONS[language].settings.theApplicationWillLockAutomaticallyIfNoMouse}
-                  </p>
-                </div>
-            </div>
+              <SettingsSecurityTab
+                language={language}
+                onClose={onClose}
+                onLock={onLock}
+                inputMenu={inputMenu}
+                hasPassword={hasPassword}
+                authMethod={authMethod}
+                setAuthMethod={setAuthMethod}
+                showPwd={showPwd}
+                setShowPwd={setShowPwd}
+                currentPwd={currentPwd}
+                setCurrentPwd={setCurrentPwd}
+                storedMethod={storedMethod}
+                newPwd={newPwd}
+                setNewPwd={setNewPwd}
+                confirmPwd={confirmPwd}
+                setConfirmPwd={setConfirmPwd}
+                pwdMessage={pwdMessage}
+                pwdError={pwdError}
+                pwdLoading={pwdLoading}
+                handleSetPassword={handleSetPassword}
+                handleRemovePassword={handleRemovePassword}
+                recHas={recHas}
+                recHint={recHint}
+                setRecHint={setRecHint}
+                recMessage={recMessage}
+                recError={recError}
+                recLoading={recLoading}
+                handleGenerateRecoveryCode={handleGenerateRecoveryCode}
+                handleSaveHint={handleSaveHint}
+                autoLockMinutes={autoLockMinutes}
+                onAutoLockChange={track(onAutoLockChange)}
+              />
             </SettingsSearchGroup>
           )}
 
           {/* ── ESTADÍSTICAS / STATISTICS ── */}
           {(searching || tab === 'stats') && (
             <SettingsSearchGroup id="stats" label={getTabLabel('stats')}>
-            <div className="settings-card">
-              <SettingsHeading icon={<BarChart3 />}>
-                {TRANSLATIONS[language].settings.usageStatistics}
-                <Tooltip
-                  label={TRANSLATIONS[language].settings.yourStatsNeverLeaveThisAppNoAccounts}
-                  placement="top"
-                >
-                  <span
-                    style={{ display: 'inline-flex', marginLeft: 7, color: 'var(--text-muted)', cursor: 'help', verticalAlign: '1px' }}
-                    onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent-light)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; }}
-                  >
-                    <Info size={13} />
-                  </span>
-                </Tooltip>
-              </SettingsHeading>
-              <SettingsSwitchRow
-                icon={<BarChart3 />}
-                name={TRANSLATIONS[language].settings.countStatistics}
-                help={TRANSLATIONS[language].settings.opensAndActiveDays}
-                checked={usageStatsOn}
-                onToggle={(next) => handleToggleUsageStats(next)}
-                className="settings-switch-row"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 16px',
-                  background: 'var(--bg-surface)',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border)',
-                  cursor: 'pointer',
-                  marginBottom: 10,
-                }}
+              <SettingsStatsTab
+                language={language}
+                usageStatsOn={usageStatsOn}
+                handleToggleUsageStats={handleToggleUsageStats}
+                usageStats={usageStats}
+                usageLoading={usageLoading}
+                usageError={usageError}
+                handleLoadUsageStats={handleLoadUsageStats}
+                handleHideUsageStats={handleHideUsageStats}
+                handleResetUsageStats={handleResetUsageStats}
               />
-
-              {usageStatsOn && (
-                !usageStats ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'stretch' }}>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={handleLoadUsageStats}
-                      disabled={usageLoading}
-                      style={{ gap: 6, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-                    >
-                      <BarChart3 size={14} />
-                      {usageLoading
-                        ? (TRANSLATIONS[language].settings.calculating)
-                        : (TRANSLATIONS[language].settings.showStatistics)}
-                    </button>
-                    {usageError && (
-                      <div style={{
-                        padding: '8px 12px', borderRadius: 'var(--radius-sm)',
-                        background: 'var(--danger-dim)', color: 'var(--danger)', fontSize: 12,
-                      }}>
-                        {TRANSLATIONS[language].settings.couldNotCalculate}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <UsageTiles stats={usageStats} language={language} />
-                    <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={handleHideUsageStats}
-                        style={{ gap: 6, fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
-                      >
-                        {TRANSLATIONS[language].editor.hide}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={handleResetUsageStats}
-                        style={{ gap: 6, fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
-                      >
-                        <RotateCcw size={14} />
-                        {TRANSLATIONS[language].settings.resetStatistics}
-                      </button>
-                    </div>
-                  </>
-                )
-              )}
-
-              {!usageStatsOn && (
-                <p className="settings-note" style={{ lineHeight: 1.5, margin: 0 }}>
-                  {TRANSLATIONS[language].settings.disabledNothingIsRecordedAndSavedHistoryWas}
-                </p>
-              )}
-            </div>
             </SettingsSearchGroup>
           )}
 
           {/* ── RESPALDO Y DATOS / BACKUP & DATA ── */}
           {(searching || tab === 'maintenance') && (
             <SettingsSearchGroup id="maintenance" label={getTabLabel('maintenance')}>
-              {/* Card 1: Copias de seguridad (Exportar / Importar) */}
-              <div className="settings-card">
-                <SettingsHeading icon={<Database />}>
-                  {TRANSLATIONS[language].settings.manualBackup}
-                </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.exportOrRestoreAllYourNotesFoldersAnd}
-                </p>
-
-                <div className="settings-option-stack">
-                  <SettingsRow
-                    name={TRANSLATIONS[language].settings.exportBackup2}
-                    help={TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
-                  >
-                    <button
-                      type="button"
-                      className="btn btn-ghost settings-row-button"
-                      onClick={async () => {
-                        const ok = await window.cyberNotesAPI.exportData();
-                        if (ok) await showDialog({
-                          variant: 'success',
-                          title: TRANSLATIONS[language].settings.exportComplete,
-                          message: TRANSLATIONS[language].settings.dataSuccessfullyExportedIncludingTheImages,
-                        });
-                      }}
-                    >
-                      <Upload size={15} />
-                      {TRANSLATIONS[language].settings.export}
-                    </button>
-                  </SettingsRow>
-
-                  <SettingsRow
-                    name={TRANSLATIONS[language].settings.importBackup2}
-                    help={TRANSLATIONS[language].settings.mergeNotesAndFoldersFromAPreviousJSON}
-                  >
-                    <button
-                      type="button"
-                      className="btn btn-ghost settings-row-button"
-                      onClick={async () => {
-                        const proceed = await showDialog({
-                          variant: 'warning',
-                          confirm: true,
-                          title: TRANSLATIONS[language].settings.importBackup3,
-                          message: TRANSLATIONS[language].settings.importingABackupWillMergeDataWithCurrent,
-                        });
-                        if (!proceed) return;
-                        const ok = await window.cyberNotesAPI.importData();
-                        if (ok) {
-                          await showDialog({
-                            variant: 'success',
-                            title: TRANSLATIONS[language].settings.importComplete,
-                            message: TRANSLATIONS[language].settings.dataSuccessfullyImportedTheApplicationWillReload,
-                          });
-                          window.location.reload();
-                        }
-                      }}
-                    >
-                      <Download size={15} />
-                      {TRANSLATIONS[language].settings.import}
-                    </button>
-                  </SettingsRow>
-                </div>
-              </div>
-
-              {/* Card 2: Respaldo automático programado */}
-              <div className="settings-card">
-                <SettingsHeading icon={<Archive />}>
-                  {TRANSLATIONS[language].settings.automaticBackups}
-                </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.createsBackupsInTheBackupsFolderOnA}
-                </p>
-
-                <div className="settings-option-stack">
-                  <SettingsSwitchRow
-                    icon={<Archive />}
-                    name={TRANSLATIONS[language].settings.scheduledBackup}
-                    help={TRANSLATIONS[language].settings.createCopiesAutomaticallyInTheBackground}
-                    checked={autoBackupEnabled}
-                    onToggle={(next) => handleToggleAutoBackup(next)}
-                    className="settings-switch-row settings-data-row"
-                  />
-
-                  <SettingsRow
-                    icon={<Clock3 />}
-                    name={TRANSLATIONS[language].settings.frequency}
-                    help={TRANSLATIONS[language].settings.howOftenACopyIsCreated}
-                  >
-                    <CustomSelect
-                      ariaLabel={TRANSLATIONS[language].settings.backupFrequency}
-                      value={autoBackupHours}
-                      onChange={(val) => handleAutoBackupHours(val)}
-                      options={[
-                        { value: '6', label: TRANSLATIONS[language].settings.every6Hours },
-                        { value: '12', label: TRANSLATIONS[language].settings.every12Hours },
-                        { value: '24', label: TRANSLATIONS[language].settings.everyDay },
-                        { value: '168', label: TRANSLATIONS[language].settings.everyWeek },
-                      ]}
-                      disabled={!autoBackupEnabled}
-                      className="settings-row-select"
-                    />
-                  </SettingsRow>
-
-                  <SettingsRow
-                    icon={<Database />}
-                    name={TRANSLATIONS[language].settings.copiesKept}
-                    help={TRANSLATIONS[language].settings.oldestOnesAreDeletedAutomatically}
-                  >
-                    <CustomSelect
-                      ariaLabel={TRANSLATIONS[language].settings.copiesKept}
-                      value={autoBackupKeep}
-                      onChange={(val) => handleAutoBackupKeep(val)}
-                      options={[
-                        { value: '1', label: '1' },
-                        { value: '3', label: '3' },
-                        { value: '5', label: '5' },
-                        { value: '7', label: '7' },
-                      ]}
-                      disabled={!autoBackupEnabled}
-                      className="settings-row-select"
-                    />
-                  </SettingsRow>
-
-                  <SettingsRow
-                    icon={<History />}
-                    name={TRANSLATIONS[language].settings.lastBackup}
-                    help={formatBackupDate(autoBackupLast)}
-                  >
-                    <div className="settings-row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-ghost settings-row-button"
-                        onClick={handleBackupNow}
-                        disabled={backupBusy}
-                      >
-                        <Upload size={15} />
-                        {backupBusy
-                          ? (TRANSLATIONS[language].settings.backingUp)
-                          : (TRANSLATIONS[language].settings.backUpNow)}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost settings-row-button"
-                        onClick={handleOpenRestorePicker}
-                        disabled={restoreBusy || backupBusy}
-                      >
-                        <RotateCcw size={15} />
-                        {restoreBusy
-                          ? (TRANSLATIONS[language].settings.restoring)
-                          : (TRANSLATIONS[language].settings.restore)}
-                      </button>
-                    </div>
-                  </SettingsRow>
-
-                  <SettingsRow
-                    icon={<FolderOpen />}
-                    name={TRANSLATIONS[language].settings.backupsFolder}
-                    note={backupFolder
-                      ? backupFolder
-                      : (TRANSLATIONS[language].settings.defaultCyberNotesDataFolder)}
-                    className="settings-data-row-stack"
-                  >
-                    <div className="settings-row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-ghost settings-row-button"
-                        onClick={() => window.cyberNotesAPI.openBackupsFolder()}
-                      >
-                        <FolderOpen size={15} />
-                        {TRANSLATIONS[language].settings.openFolder}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost settings-row-button"
-                        onClick={handlePickBackupFolder}
-                      >
-                        <FolderOpen size={15} />
-                        {TRANSLATIONS[language].settings.change}
-                      </button>
-                      {backupFolder && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost settings-row-button"
-                          onClick={handleResetBackupFolder}
-                        >
-                          {TRANSLATIONS[language].settings.useDefault}
-                        </button>
-                      )}
-                    </div>
-                  </SettingsRow>
-                </div>
-              </div>
-
-              {/* Card 3: Almacenamiento Local */}
-              <div className="settings-card">
-                <SettingsHeading icon={<HardDrive />}>
-                  {TRANSLATIONS[language].settings.localStorage}
-                </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.cyberNotesStoresAllYourInformationLocallyOnYour}
-                </p>
-
-                <div className="settings-option-stack">
-                  <SettingsRow
-                    name={TRANSLATIONS[language].settings.applicationDataFolder}
-                    help={TRANSLATIONS[language].settings.directlyAccessSQLiteDatabaseFilesAndLocalImages}
-                  >
-                    <button
-                      type="button"
-                      className="btn btn-ghost settings-row-button"
-                      onClick={() => window.cyberNotesAPI.openDataFolder()}
-                    >
-                      <FolderOpen size={15} />
-                      {TRANSLATIONS[language].settings.openFolder}
-                    </button>
-                  </SettingsRow>
-                </div>
-              </div>
-
-              {/* Card 4: Danger Zone */}
-              <div className="settings-card">
-                <SettingsHeading icon={<RotateCcw />} tone="danger">
-                  {TRANSLATIONS[language].settings.dangerZone}
-                </SettingsHeading>
-                <p className="settings-card-desc">
-                  {TRANSLATIONS[language].settings.irreversibleActionsResetAppPreferencesOrPermanentlyDelete}
-                </p>
-
-                <div className="settings-option-stack">
-                  <SettingsRow
-                    name={TRANSLATIONS[language].settings.resetToFactoryDefaults}
-                    help={TRANSLATIONS[language].settings.themeInterfaceShortcutsAndPreferencesWillReturnTo}
-                  >
-                    <button
-                      type="button"
-                      className="btn btn-danger settings-row-button"
-                      onClick={async () => {
-                        const proceed = await showDialog({
-                          variant: 'warning',
-                          confirm: true,
-                          title: TRANSLATIONS[language].settings.resetSettings,
-                          message: TRANSLATIONS[language].settings.areYouSureYouWantToResetAll,
-                        });
-                        if (!proceed) return;
-                        await window.cyberNotesAPI.resetSettings?.();
-                        window.location.reload();
-                      }}
-                    >
-                      <RotateCcw size={15} />
-                      {TRANSLATIONS[language].settings.reset}
-                    </button>
-                  </SettingsRow>
-
-                  <SettingsRow
-                    name={TRANSLATIONS[language].settings.deleteAllData}
-                    help={TRANSLATIONS[language].settings.deletesNotesFoldersStickyNotesImagesStatisticsAnd}
-                    className="settings-data-row-danger"
-                  >
-                    <button
-                      type="button"
-                      className="btn btn-danger settings-row-button"
-                      onClick={async () => {
-                        const proceed = await showDialog({
-                          variant: 'warning',
-                          confirm: true,
-                          confirmLabel: TRANSLATIONS[language].settings.yesDeleteEverything,
-                          title: TRANSLATIONS[language].settings.deleteAllData,
-                          message: TRANSLATIONS[language].settings.areYouSureYouWantToPERMANENTLYDelete,
-                        });
-                        if (!proceed) return;
-                        const result = await window.cyberNotesAPI.wipeAllData?.();
-                        if (!result?.ok) {
-                          await showDialog({
-                            variant: 'warning',
-                            title: TRANSLATIONS[language].settings.deleteAllData,
-                            message: fill(TRANSLATIONS[language].settings.theDataCouldNotBeDeletedValue1, { value1: result?.error ? ` (${result.error})` : '' }),
-                          });
-                          return;
-                        }
-                        window.location.reload();
-                      }}
-                    >
-                      <Trash2 size={15} />
-                      {TRANSLATIONS[language].settings.deleteAll}
-                    </button>
-                  </SettingsRow>
-                </div>
-              </div>
+              <SettingsMaintenanceTab
+                language={language}
+                showDialog={showDialog}
+                autoBackupEnabled={autoBackupEnabled}
+                handleToggleAutoBackup={handleToggleAutoBackup}
+                autoBackupHours={autoBackupHours}
+                handleAutoBackupHours={handleAutoBackupHours}
+                autoBackupKeep={autoBackupKeep}
+                handleAutoBackupKeep={handleAutoBackupKeep}
+                autoBackupLast={autoBackupLast}
+                backupBusy={backupBusy}
+                handleBackupNow={handleBackupNow}
+                restoreBusy={restoreBusy}
+                handleOpenRestorePicker={handleOpenRestorePicker}
+                backupFolder={backupFolder}
+                handlePickBackupFolder={handlePickBackupFolder}
+                handleResetBackupFolder={handleResetBackupFolder}
+              />
             </SettingsSearchGroup>
           )}
           </SettingsSearch>
@@ -3359,7 +1518,7 @@ export default function SettingsModal({
                     }} />
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
                       <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {formatBackupDate(entry.mtime)}
+                        {formatBackupDate(entry.mtime, language)}
                         {legacy && (
                           <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
                             {' · '}{TRANSLATIONS[language].settings.databaseOnly}
