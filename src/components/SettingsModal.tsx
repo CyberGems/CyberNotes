@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent, useId, useRef, useCallback, useMemo, Fragment, type CSSProperties, type ReactNode } from 'react';
+import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo, Fragment, startTransition, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
 import { THEMES, isColorfulTheme, getThemeVars, ACCENTS, type AccentId } from '../themes';
@@ -30,6 +30,7 @@ import CustomSelect from './CustomSelect';
 import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { findShortcutConflict } from '../shortcuts';
+import { SettingsHeading, SettingsOptionCopy, SettingsSwitchRow } from './SettingsPrimitives';
 import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
 
 interface Props {
@@ -115,110 +116,11 @@ const DISMISSIBLE_CONFIRMATION_KEYS = [
   'close_choice_remembered',
 ] as const;
 
-type SettingsIconTone = 'accent' | 'warning' | 'danger' | 'success';
-
-function SettingsIcon({
-  icon,
-  tone = 'accent',
-  variant = 'row',
-}: {
-  icon: ReactNode;
-  tone?: SettingsIconTone;
-  variant?: 'row' | 'heading';
-}) {
-  return (
-    <span
-      className={`settings-icon settings-icon-${variant} settings-icon-${tone}`}
-      aria-hidden="true"
-    >
-      {icon}
-    </span>
-  );
-}
-
 /** 8912896 -> "8.5 MB" (los respaldos incluyen la copia de imágenes). */
 function formatBackupSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${bytes} B`;
-}
-
-function SettingsHeading({
-  icon,
-  tone = 'accent',
-  children,
-}: {
-  icon: ReactNode;
-  tone?: SettingsIconTone;
-  children: ReactNode;
-}) {
-  return (
-    <h3 className="settings-section-heading">
-      <SettingsIcon icon={icon} tone={tone} variant="heading" />
-      <span>{children}</span>
-    </h3>
-  );
-}
-
-function SettingsOptionCopy({
-  icon,
-  tone = 'accent',
-  children,
-}: {
-  icon: ReactNode;
-  tone?: SettingsIconTone;
-  children: ReactNode;
-}) {
-  return (
-    <div className="settings-option-copy">
-      <SettingsIcon icon={icon} tone={tone} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1 }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/** Row that toggles a boolean setting. A real switch button so keyboard, screen
- *  readers and tests all see the same state; the visual pill stays inside. */
-function SettingsSwitchRow({
-  icon,
-  name,
-  help,
-  checked,
-  onToggle,
-  className = 'settings-option-row',
-  style,
-}: {
-  icon: ReactNode;
-  name: ReactNode;
-  help?: ReactNode;
-  checked: boolean;
-  onToggle: (next: boolean) => void;
-  className?: string;
-  style?: CSSProperties;
-}) {
-  const id = useId();
-  const labelId = `${id}-label`;
-  const helpId = `${id}-help`;
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-labelledby={labelId}
-      aria-describedby={help ? helpId : undefined}
-      className={className}
-      style={style}
-      onClick={() => onToggle(!checked)}
-    >
-      <SettingsOptionCopy icon={icon}>
-        <span id={labelId} className="settings-row-name">{name}</span>
-        {help != null && <span id={helpId} className="settings-row-help">{help}</span>}
-      </SettingsOptionCopy>
-      <span className={`custom-switch${checked ? ' active' : ''}`} aria-hidden="true" />
-    </button>
-  );
 }
 
 function UsageTiles({ stats, language }: { stats: UsageStats; language: Language }) {
@@ -752,6 +654,19 @@ export default function SettingsModal({
     : lockToast.anchor;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const settingsContentRef = useRef<HTMLDivElement>(null);
+  const searchGenerationRef = useRef(0);
+  // The query updates as a transition so typing never blocks on the results
+  // render; the generation guard drops transitions superseded by a clear.
+  const applySearchQuery = (next: string) => {
+    const generation = ++searchGenerationRef.current;
+    startTransition(() => {
+      if (searchGenerationRef.current === generation) setSearchQuery(next);
+    });
+  };
+  const clearSearchQuery = () => {
+    searchGenerationRef.current += 1;
+    setSearchQuery('');
+  };
   useEffect(() => {
     // Situar el foco de una vez en la barra de búsqueda al abrir la configuración
     if (!restorePickerOpen && !showRecDialog && !dialog) {
@@ -761,8 +676,10 @@ export default function SettingsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    // Reset on tab changes and when search opens or closes, never while the
+    // user is refining a query and reading the results list.
     if (settingsContentRef.current) settingsContentRef.current.scrollTop = 0;
-  }, [tab, searchQuery]);
+  }, [tab, searching]);
   useEffect(() => {
     setHighlightedSetting(null);
     if (!focusSetting) return;
@@ -1777,16 +1694,18 @@ export default function SettingsModal({
               <input
                 ref={searchInputRef}
                 type="search"
-                value={searchQuery}
                 placeholder={TRANSLATIONS[language].settings.searchSettings}
                 aria-label={TRANSLATIONS[language].settings.searchAllSettings}
-                onChange={event => setSearchQuery(event.target.value)}
+                onChange={event => {
+                  applySearchQuery(event.target.value);
+                }}
                 onContextMenu={inputMenu.onContextMenu}
                 onKeyDown={event => {
-                  if (event.key === 'Escape' && searchQuery) {
+                  if (event.key === 'Escape' && event.currentTarget.value) {
                     event.preventDefault();
                     event.stopPropagation();
-                    setSearchQuery('');
+                    event.currentTarget.value = '';
+                    clearSearchQuery();
                   }
                 }}
               />
@@ -1795,7 +1714,11 @@ export default function SettingsModal({
                   type="button"
                   className="settings-header-close"
                   aria-label={TRANSLATIONS[language].noteList.clearSearch}
-                  onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }}
+                  onClick={() => {
+                    if (searchInputRef.current) searchInputRef.current.value = '';
+                    clearSearchQuery();
+                    searchInputRef.current?.focus();
+                  }}
                 ><X size={12} /></button>
               )}
             </div>
@@ -1809,7 +1732,11 @@ export default function SettingsModal({
                     type="button"
                     className={`settings-nav-btn${!searching && tab === item.id ? ' active' : ''}`}
                     aria-current={!searching && tab === item.id ? 'page' : undefined}
-                    onClick={() => { setSearchQuery(''); setTab(item.id); }}
+                    onClick={() => {
+                      if (searchInputRef.current) searchInputRef.current.value = '';
+                      clearSearchQuery();
+                      setTab(item.id);
+                    }}
                   >
                     {item.icon}
                     {item.label}
@@ -1841,11 +1768,15 @@ export default function SettingsModal({
               <p className="settings-tab-description">{tabDescriptions[tab]}</p>
             </div>
           )}
-          <SettingsSearch query={searchQuery} optionContent={SettingsOptionCopy} emptyMessage={TRANSLATIONS[language].settings.noMatchingSettingsFound}>
+          <SettingsSearch
+            query={searchQuery}
+            emptyMessage={TRANSLATIONS[language].settings.noMatchingSettingsFound}
+            formatResultsCount={count => fill(TRANSLATIONS[language].settings.searchResultsSummary, { count: String(count) })}
+          >
 
           {/* ── GENERAL ── */}
           {(searching || tab === 'general') && (
-            <SettingsSearchGroup label={getTabLabel('general')}>
+            <SettingsSearchGroup id="general" label={getTabLabel('general')}>
             <div className="settings-card settings-general-card">
                 <SettingsHeading icon={<SlidersHorizontal />}>
                   {TRANSLATIONS[language].settings.groupLanguageName}
@@ -2207,7 +2138,7 @@ export default function SettingsModal({
 
           {/* ── APPEARANCE ── */}
           {(searching || tab === 'appearance') && (
-            <SettingsSearchGroup label={getTabLabel('appearance')}>
+            <SettingsSearchGroup id="appearance" label={getTabLabel('appearance')}>
             <div className="settings-card settings-theme-card">
                 <h3 className="settings-theme-heading">{TRANSLATIONS[language].settings.themeSection}</h3>
                 <p className="settings-accent-description">{TRANSLATIONS[language].settings.themeSectionDescription}</p>
@@ -2659,7 +2590,7 @@ export default function SettingsModal({
 
           {/* ── NOTAS FLOTANTES / FLOATING NOTES ── */}
           {(searching || tab === 'floating') && (
-            <SettingsSearchGroup label={getTabLabel('floating')}>
+            <SettingsSearchGroup id="floating" label={getTabLabel('floating')}>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {/* Card 1: Comportamiento / Behavior */}
                 <div className="settings-card settings-floating-card">
@@ -2943,7 +2874,7 @@ export default function SettingsModal({
 
           {/* ── TECLAS DE BLOQUEO / LOCK KEYS ── */}
           {(searching || tab === 'lockKeys') && (
-            <SettingsSearchGroup label={getTabLabel('lockKeys')}>
+            <SettingsSearchGroup id="lockKeys" label={getTabLabel('lockKeys')}>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {/* Card: auto-unlock Caps Lock */}
                 <div
@@ -3334,7 +3265,7 @@ export default function SettingsModal({
 
           {/* ── SECURITY ── */}
           {(searching || tab === 'security') && (
-            <SettingsSearchGroup label={getTabLabel('security')}>
+            <SettingsSearchGroup id="security" label={getTabLabel('security')}>
             <div className="settings-card">
               <SettingsHeading icon={<LockKeyhole />}>
                 {TRANSLATIONS[language].lockScreen.placeholderPassword}
@@ -3602,7 +3533,7 @@ export default function SettingsModal({
 
           {/* ── ESTADÍSTICAS / STATISTICS ── */}
           {(searching || tab === 'stats') && (
-            <SettingsSearchGroup label={getTabLabel('stats')}>
+            <SettingsSearchGroup id="stats" label={getTabLabel('stats')}>
             <div className="settings-card">
               <SettingsHeading icon={<BarChart3 />}>
                 {TRANSLATIONS[language].settings.usageStatistics}
@@ -3700,7 +3631,7 @@ export default function SettingsModal({
 
           {/* ── RESPALDO Y DATOS / BACKUP & DATA ── */}
           {(searching || tab === 'maintenance') && (
-            <SettingsSearchGroup label={getTabLabel('maintenance')}>
+            <SettingsSearchGroup id="maintenance" label={getTabLabel('maintenance')}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {/* Card 1: Copias de seguridad (Exportar / Importar) */}
               <div className="settings-card">

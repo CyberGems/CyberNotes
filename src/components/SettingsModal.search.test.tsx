@@ -486,6 +486,64 @@ describe('settings search', () => {
     expect(setSetting).not.toHaveBeenCalled();
   });
 
+  it('combines terms that match different rows of the same card', async () => {
+    await render();
+    await search('minimapa contador');
+    const text = content().textContent ?? '';
+    expect(text).toContain('Minimapa');
+    expect(text).toContain('Contador de palabras');
+    expect(text).not.toContain('Ancho de pestañas');
+    expect(content().querySelectorAll('section[aria-label="Apariencia"]')).toHaveLength(1);
+  });
+
+  it('finds settings by accessible labels, tooltips, switch names and select options', async () => {
+    await render();
+    await search('ambar');
+    expect(content().querySelector('button[aria-label="Ámbar"]')).not.toBeNull();
+    expect(content().textContent).toContain('Color de acento del tema');
+    await search('limpiar atajo');
+    expect(content().querySelector('button[aria-label="Limpiar atajo"]')).not.toBeNull();
+    await search('cerrar a la bandeja');
+    expect(content().textContent).toContain('Cerrar a la bandeja de sistema');
+    expect(content().textContent).not.toContain('Minimizar a la bandeja de sistema');
+    await search('cada dia');
+    expect(content().textContent).toContain('Frecuencia');
+    expect(content().textContent).not.toContain('Respaldo programado');
+  });
+
+  it('does not mount the IPC-backed cards while searching other settings', async () => {
+    await render();
+    vi.mocked(window.cyberNotesAPI.listDictionaryWords).mockClear();
+    vi.mocked(window.cyberNotesAPI.listAccessLog).mockClear();
+    await search('idioma');
+    expect(content().textContent).toContain('Idioma de la interfaz');
+    expect(content().querySelector('section[aria-label="Apariencia"]')).toBeNull();
+    expect(window.cyberNotesAPI.listDictionaryWords).not.toHaveBeenCalled();
+    expect(window.cyberNotesAPI.listAccessLog).not.toHaveBeenCalled();
+    await search('corrector');
+    expect(window.cyberNotesAPI.listDictionaryWords).toHaveBeenCalledTimes(1);
+    expect(window.cyberNotesAPI.listAccessLog).not.toHaveBeenCalled();
+  });
+
+  it('announces the result count in a live region and keeps section headings at h2', async () => {
+    await render();
+    await search('barra');
+    const live = content().querySelector('[aria-live="polite"]');
+    expect(live?.textContent).toMatch(/^Ajustes encontrados: \d+$/);
+    expect(content().querySelector('section[aria-label="Apariencia"] > h2')?.textContent).toBe('Apariencia');
+  });
+
+  it('keeps the result scroll position while refining the query and returns to the top when clearing', async () => {
+    await render();
+    await search('barra');
+    const scroller = content();
+    scroller.scrollTop = 120;
+    await search('barra imagen');
+    expect(scroller.scrollTop).toBe(120);
+    await search('');
+    expect(scroller.scrollTop).toBe(0);
+  });
+
   it('shows an empty result and clears with Escape while keeping settings open', async () => {
     await render();
     await search('zz-no-such-setting');

@@ -560,6 +560,7 @@
     "searchSettings": "Search settings…",
     "searchAllSettings": "Search all settings",
     "noMatchingSettingsFound": "No matching settings found.",
+    "searchResultsSummary": "Settings found: {count}",
     "selectYourPreferredLanguageForTheApplicationUI": "Select your preferred language for the application UI",
     "greetingName": "Greeting name",
     "usedToPersonalizeCyberNotesGreetings": "Used to personalize CyberNotes greetings",

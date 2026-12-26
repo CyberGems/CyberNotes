@@ -560,6 +560,7 @@
     "searchSettings": "Einstellungen durchsuchen…",
     "searchAllSettings": "Alle Einstellungen durchsuchen",
     "noMatchingSettingsFound": "Keine passenden Einstellungen gefunden.",
+    "searchResultsSummary": "Gefundene Einstellungen: {count}",
     "selectYourPreferredLanguageForTheApplicationUI": "Wähle deine bevorzugte Sprache für die Oberfläche der Anwendung",
     "greetingName": "Name für Begrüßung",
     "usedToPersonalizeCyberNotesGreetings": "Wird verwendet, um die Begrüßungen von CyberNotes zu personalisieren",
