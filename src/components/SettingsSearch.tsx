@@ -6,7 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { SettingsOptionCopy, SettingsSwitchRow } from './SettingsPrimitives';
+import { SettingsOptionCopy, SettingsRow, SettingsSliderRow, SettingsSwitchRow } from './SettingsPrimitives';
 
 export function normalizeSettingsSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
@@ -34,6 +34,8 @@ type SearchableProps = {
   label?: unknown;
   name?: unknown;
   help?: unknown;
+  note?: unknown;
+  valueText?: unknown;
   options?: unknown;
   className?: string;
 };
@@ -49,7 +51,7 @@ function ownText(node: ReactElement<SearchableProps>): string {
     const value = props[key];
     if (typeof value === 'string' && value) parts.push(value);
   }
-  for (const key of ['label', 'name', 'help'] as const) {
+  for (const key of ['label', 'name', 'help', 'note', 'valueText'] as const) {
     const value = props[key];
     if (typeof value === 'string' || typeof value === 'number') parts.push(String(value));
   }
@@ -74,7 +76,7 @@ export function textOf(node: ReactNode): string {
 type RowNode = { node: ReactElement; text: string };
 
 function isRowElement(node: ReactElement<SearchableProps>): boolean {
-  if (node.type === SettingsSwitchRow) return true;
+  if (node.type === SettingsSwitchRow || node.type === SettingsRow || node.type === SettingsSliderRow) return true;
   const classes = typeof node.props.className === 'string' ? node.props.className.split(/\s+/) : [];
   if (classes.includes('settings-option-row') || classes.includes('settings-switch-row')) return true;
   return Children.toArray(node.props.children).some(child => isValidElement(child) && child.type === SettingsOptionCopy);

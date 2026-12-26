@@ -1,6 +1,6 @@
 import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo, Fragment, startTransition, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
+import { ThemeId, type UsageStats } from '../types';
 import { THEMES, isColorfulTheme, getThemeVars, ACCENTS, type AccentId } from '../themes';
 import { EditorFontId, EDITOR_FONTS, DEFAULT_EDITOR_FONT } from '../fonts';
 import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
@@ -29,8 +29,9 @@ import Tooltip from './Tooltip';
 import CustomSelect from './CustomSelect';
 import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
-import { findShortcutConflict } from '../shortcuts';
-import { SettingsHeading, SettingsOptionCopy, SettingsSwitchRow } from './SettingsPrimitives';
+import { SettingsHeading, SettingsOptionCopy, SettingsRow, SettingsSliderRow, SettingsSwitchRow } from './SettingsPrimitives';
+import { AccessLogCard, DictionaryWordsManager, UsageTiles } from './SettingsCards';
+import { useHotkeyCapture } from '../hooks/useHotkeyCapture';
 import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
 
 interface Props {
@@ -110,6 +111,12 @@ export type Tab = typeof SETTINGS_TABS[number];
 const DEFAULT_TOGGLE_HOTKEY = 'Alt+Shift+N';
 const DEFAULT_STICKY_TOGGLE_HOTKEY = 'Alt+Shift+F';
 
+/** Inactivity steps for the Caps Lock auto-unlock, from 5 s to 24 h. */
+const CAPS_LOCK_STEPS: readonly number[] = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+/** Relative units read the same in every language. */
+const CAPS_LOCK_LABELS: readonly string[] = ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
+const CAPS_LOCK_DEFAULT_INDEX = 6;
+
 const DISMISSIBLE_CONFIRMATION_KEYS = [
   'confirm_move_note_to_trash_dismissed',
   'confirm_leave_note_dismissed',
@@ -121,468 +128,6 @@ function formatBackupSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${bytes} B`;
-}
-
-function UsageTiles({ stats, language }: { stats: UsageStats; language: Language }) {
-  const locale = intlLocale(language);
-  const fmt = (n: number) => new Intl.NumberFormat(locale).format(n);
-  const fmt1 = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
-  const tiles = [
-    {
-      icon: <Layers size={14} />, value: fmt(stats.createdTotal),
-      label: TRANSLATIONS[language].sidebar.recentCreated,
-      tip: TRANSLATIONS[language].settings.notesCreatedSinceCountingStarted,
-    },
-    {
-      icon: <Type size={14} />, value: fmt(stats.totals.words),
-      label: TRANSLATIONS[language].settings.words,
-      tip: TRANSLATIONS[language].settings.wordsAcrossAllNotes,
-    },
-    {
-      icon: <Folder size={14} />, value: fmt(stats.totals.folders),
-      label: TRANSLATIONS[language].sidebar.folders,
-      tip: TRANSLATIONS[language].settings.createdFolders,
-    },
-    {
-      icon: <StickyNote size={14} />, value: fmt(stats.stickiesTotal),
-      label: TRANSLATIONS[language].settings.floating,
-      tip: TRANSLATIONS[language].settings.floatingNotesCreated,
-    },
-    {
-      icon: <Image size={14} />, value: fmt(stats.totals.images),
-      label: TRANSLATIONS[language].settings.images,
-      tip: TRANSLATIONS[language].settings.imagesInYourNotes,
-    },
-    {
-      icon: <Flame size={14} />, value: fmt(stats.currentStreak),
-      label: TRANSLATIONS[language].settings.streakDays,
-      sub: fill(TRANSLATIONS[language].settings.bestValue1, { value1: fmt(stats.longestStreak) }),
-      tip: TRANSLATIONS[language].settings.consecutiveDaysOpeningTheApp,
-    },
-    {
-      icon: <KeyRound size={14} />, value: fmt(stats.totalUnlocks),
-      label: TRANSLATIONS[language].settings.unlocks,
-      tip: TRANSLATIONS[language].settings.timesYouUnlockedTheApp,
-    },
-    {
-      icon: <Sigma size={14} />, value: fmt1(stats.avgWords),
-      label: TRANSLATIONS[language].settings.average,
-      tip: TRANSLATIONS[language].settings.averageWordsPerNote,
-    },
-    {
-      icon: <FilePlus2 size={14} />, value: fmt(stats.newWeek),
-      label: TRANSLATIONS[language].settings.new7Days,
-      tip: TRANSLATIONS[language].settings.notesCreatedInTheLast7Days,
-    },
-  ];
-  const firstOpen = stats.firstOpen ? new Date(`${stats.firstOpen}T12:00:00`) : null;
-  const firstOpenText = firstOpen && !Number.isNaN(firstOpen.getTime())
-    ? firstOpen.toLocaleDateString(intlLocale(language), { day: 'numeric', month: 'short', year: 'numeric' })
-    : '—';
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="settings-usage-grid">
-        {tiles.map((tile) => (
-          <Tooltip key={tile.label} placement="top" label={tile.tip}>
-            <div
-              style={{
-                background: 'var(--bg-app)', border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)', padding: '10px 8px',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-              }}
-            >
-              <span style={{ color: 'var(--accent-light)', display: 'inline-flex', opacity: 0.9 }}>
-                {tile.icon}
-              </span>
-              <span style={{ fontSize: 19, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                {tile.value}
-              </span>
-              <span className="settings-micro" style={{ textAlign: 'center' }}>
-                {tile.label}
-              </span>
-              {tile.sub && (
-                <span className="settings-micro" style={{ opacity: 0.8 }}>
-                  {tile.sub}
-                </span>
-              )}
-            </div>
-          </Tooltip>
-        ))}
-      </div>
-      <div className="settings-note" style={{ textAlign: 'center' }}>
-        {TRANSLATIONS[language].settings.inUseSince} {firstOpenText}
-        {' · '}
-        {fill(TRANSLATIONS[language].settings.value1ActiveDaysValue2Opens, { value1: fmt(stats.activeDays), value2: fmt(stats.totalOpens) })}
-      </div>
-    </div>
-  );
-}
-
-/** Gestor del diccionario personal del corrector (palabras agregadas). */
-function DictionaryWordsManager({ language }: { language: Language }) {
-  const [words, setWords] = useState<string[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [query, setQuery] = useState('');
-  const [newWord, setNewWord] = useState('');
-  const inputMenu = useInputContextMenu(language);
-
-  const load = useCallback(() => {
-    window.cyberNotesAPI
-      ?.listDictionaryWords?.()
-      .then((res) => {
-        if (res?.ok) {
-          setWords([...(res.words || [])].sort((a, b) => a.localeCompare(b)));
-          setLoadError(false);
-        } else {
-          setLoadError(true);
-        }
-      })
-      .catch(() => setLoadError(true));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const filtered = useMemo(() => {
-    if (!words) return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return words;
-    return words.filter((w) => w.toLowerCase().includes(q));
-  }, [words, query]);
-
-  const handleRemove = useCallback((word: string) => {
-    window.cyberNotesAPI
-      ?.removeDictionaryWord?.(word)
-      .then((res) => {
-        if (res?.ok) setWords((prev) => (prev ? prev.filter((w) => w !== word) : prev));
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleAdd = useCallback(() => {
-    const clean = newWord.trim().slice(0, 100);
-    if (!clean) return;
-    window.cyberNotesAPI
-      ?.addToDictionary?.(clean)
-      .then(() => {
-        setNewWord('');
-        load();
-      })
-      .catch(() => {});
-  }, [newWord, load]);
-
-  if (!window.cyberNotesAPI?.listDictionaryWords) return null;
-
-  const count = words?.length ?? 0;
-
-  return (
-    <div className="settings-card">
-      <SettingsHeading icon={<BookOpen />}>
-        {TRANSLATIONS[language].editor.spellChecker}
-      </SettingsHeading>
-      <p className="settings-card-desc">
-        {TRANSLATIONS[language].editor.spellCheckerDescription}
-      </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span className="settings-row-help">
-          {TRANSLATIONS[language].settings.wordsYouAddedViaAddToDictionaryThe}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <input
-            className="input"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onContextMenu={inputMenu.onContextMenu}
-            placeholder={TRANSLATIONS[language].settings.searchWords}
-            aria-label={TRANSLATIONS[language].settings.searchWords2}
-            style={{ flex: 1, fontSize: 12, background: 'var(--bg-app)' }}
-          />
-          <span className="settings-note" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-            {fill(TRANSLATIONS[language].settings.countWords, { count: count })}
-          </span>
-        </div>
-        <div style={{
-          display: 'flex', flexDirection: 'column', gap: 2,
-          maxHeight: 180, overflowY: 'auto',
-          background: 'var(--bg-app)',
-          border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)',
-          padding: words && words.length > 0 ? 4 : 0,
-        }}>
-          {words === null && !loadError && (
-            <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {TRANSLATIONS[language].editor.loading}
-            </div>
-          )}
-          {loadError && (
-            <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--danger)', textAlign: 'center' }}>
-              {TRANSLATIONS[language].settings.couldNotReadTheDictionary}
-            </div>
-          )}
-          {words !== null && count === 0 && !loadError && (
-            <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {TRANSLATIONS[language].settings.noWordsAddedYet}
-            </div>
-          )}
-          {filtered.map((word) => (
-            <div
-              key={word}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                padding: '5px 6px 5px 10px', fontSize: 12,
-                borderRadius: 4, color: 'var(--text-primary)',
-              }}
-            >
-              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {word}
-              </span>
-              <Tooltip
-                placement="left"
-                label={fill(TRANSLATIONS[language].settings.removeWordFromDictionary, { word: word })}
-              >
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => handleRemove(word)}
-                  aria-label={fill(TRANSLATIONS[language].settings.removeWordFromDictionary2, { word: word })}
-                  style={{ padding: 4, color: 'var(--text-muted)' }}
-                >
-                  <X size={13} />
-                </button>
-              </Tooltip>
-            </div>
-          ))}
-          {words !== null && count > 0 && filtered.length === 0 && (
-            <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-              {TRANSLATIONS[language].settings.noResults}
-            </div>
-          )}
-        </div>
-        <div className="settings-row-actions" style={{ display: 'flex', gap: 8 }}>
-          <input
-            className="input"
-            value={newWord}
-            onChange={(e) => setNewWord(e.target.value)}
-            onContextMenu={inputMenu.onContextMenu}
-            onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
-            placeholder={TRANSLATIONS[language].settings.newWord}
-            aria-label={TRANSLATIONS[language].settings.newWord2}
-            maxLength={100}
-            style={{ flex: 1, fontSize: 12, background: 'var(--bg-app)' }}
-          />
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={handleAdd}
-            disabled={!newWord.trim()}
-            style={{ gap: 4, fontSize: 12, padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-          >
-            <Plus size={14} />
-            {TRANSLATIONS[language].settings.add}
-          </button>
-        </div>
-      </div>
-      {inputMenu.menu}
-    </div>
-  );
-}
-
-/** Registro de accesos: últimos desbloqueos, intentos y cambios de clave. */
-function AccessLogCard({ language }: { language: Language }) {
-  const [events, setEvents] = useState<AccessLogEvent[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [logEnabled, setLogEnabled] = useState(true);
-
-  const load = useCallback(() => {
-    window.cyberNotesAPI
-      ?.listAccessLog?.()
-      .then((res) => {
-        if (res?.ok) {
-          setEvents(res.events || []);
-          setLoadError(false);
-        } else {
-          setLoadError(true);
-        }
-      })
-      .catch(() => setLoadError(true));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    window.cyberNotesAPI
-      ?.getSetting?.('access_log_enabled')
-      .then((v) => setLogEnabled(v !== 'false'))
-      .catch(() => {});
-  }, []);
-
-  const handleToggleLog = useCallback(() => {
-    const next = !logEnabled;
-    setLogEnabled(next);
-    void window.cyberNotesAPI
-      ?.setSetting?.('access_log_enabled', next ? 'true' : 'false')
-      .catch(() => {});
-  }, [logEnabled]);
-
-  const handleClear = useCallback(() => {
-    window.cyberNotesAPI
-      ?.clearAccessLog?.()
-      .then((res) => {
-        if (res?.ok) {
-          setEvents([]);
-          setLoadError(false);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  if (!window.cyberNotesAPI?.listAccessLog) return null;
-
-  const labelOf = (event: string, detail: string): string => {
-    const isPin = detail === 'pin';
-    switch (event) {
-      case 'unlock_ok':
-        return TRANSLATIONS[language].settings.unlocked;
-      case 'unlock_fail':
-        return TRANSLATIONS[language].settings.failedAttempt;
-      case 'auto_lock':
-        return TRANSLATIONS[language].settings.autoLock;
-      case 'password_changed':
-        return isPin
-          ? (TRANSLATIONS[language].settings.pINUpdated)
-          : (TRANSLATIONS[language].settings.passwordUpdated);
-      case 'password_removed':
-        return TRANSLATIONS[language].settings.protectionRemoved;
-      default:
-        return event;
-    }
-  };
-
-  const dotOf = (event: string): string => {
-    switch (event) {
-      case 'unlock_ok':
-        return 'var(--success)';
-      case 'unlock_fail':
-        return 'var(--danger)';
-      case 'auto_lock':
-        return 'var(--warning, #f59e0b)';
-      default:
-        return 'var(--accent-light)';
-    }
-  };
-
-  const formatWhen = (iso: string): string => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString(intlLocale(language), {
-      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-    });
-  };
-
-  const count = events?.length ?? 0;
-
-  return (
-    <div className="settings-card">
-      <SettingsHeading icon={<Eye />}>
-        {TRANSLATIONS[language].settings.accessLog}
-      </SettingsHeading>
-      <p className="settings-card-desc">
-        {TRANSLATIONS[language].settings.recentUnlocksFailedAttemptsAutoLocksAndCredential}
-      </p>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={logEnabled}
-        onClick={handleToggleLog}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
-          padding: '6px 2px', marginBottom: 8, fontSize: 12, fontWeight: 600,
-          background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left',
-          color: 'var(--text-primary)',
-        }}
-      >
-        <span>{TRANSLATIONS[language].settings.recordAccess}</span>
-        <span className={`custom-switch ${logEnabled ? 'active' : ''}`} aria-hidden="true" />
-      </button>
-      {!logEnabled && (
-        <div style={{ fontSize: 11, color: 'var(--warning, #f59e0b)', lineHeight: 1.5, margin: '-4px 0 0' }}>
-          {TRANSLATIONS[language].settings.logPausedNewEventsAreNotRecorded}
-        </div>
-      )}
-      <div style={{
-        display: 'flex', flexDirection: 'column', gap: 2,
-        maxHeight: 180, overflowY: 'auto',
-        background: 'var(--bg-app)',
-        border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)',
-        padding: events && events.length > 0 ? 4 : 0,
-        opacity: logEnabled ? 1 : 0.45,
-      }}>
-        {events === null && !loadError && (
-          <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-            {TRANSLATIONS[language].editor.loading}
-          </div>
-        )}
-        {loadError && (
-          <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--danger)', textAlign: 'center' }}>
-            {TRANSLATIONS[language].settings.couldNotReadTheLog}
-          </div>
-        )}
-        {events !== null && count === 0 && !loadError && (
-          <div style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
-            {TRANSLATIONS[language].settings.noEventsYet}
-          </div>
-        )}
-        {(events || []).map((entry) => (
-          <div
-            key={entry.id}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              padding: '5px 6px 5px 10px', fontSize: 12,
-              borderRadius: 4, color: 'var(--text-primary)',
-            }}
-          >
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: dotOf(entry.event), flexShrink: 0 }} />
-            <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {labelOf(entry.event, entry.detail)}
-            </span>
-            <span className="settings-micro" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              {formatWhen(entry.created_at)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <span className="settings-note" style={{ flex: 1, fontVariantNumeric: 'tabular-nums' }}>
-          {fill(TRANSLATIONS[language].settings.countEvents, { count: count })}
-        </span>
-        <Tooltip label={TRANSLATIONS[language].settings.reload} placement="top">
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={load}
-            aria-label={TRANSLATIONS[language].settings.reload}
-            style={{ padding: 6 }}
-          >
-            <RotateCcw size={13} />
-          </button>
-        </Tooltip>
-        <Tooltip label={TRANSLATIONS[language].settings.clearLog} placement="top">
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={handleClear}
-            disabled={count === 0}
-            aria-label={TRANSLATIONS[language].settings.clearLog}
-            style={{ padding: 6, opacity: count === 0 ? 0.4 : 1 }}
-          >
-            <Trash2 size={13} />
-          </button>
-        </Tooltip>
-      </div>
-    </div>
-  );
 }
 
 export default function SettingsModal({
@@ -738,15 +283,40 @@ export default function SettingsModal({
   const [autoBackupLast, setAutoBackupLast] = useState<string | null>(null);
   const [backupFolder, setBackupFolder] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
-  const [isCapturingHotkey, setIsCapturingHotkey] = useState(false);
-  const [hotkeyError, setHotkeyError] = useState<string | null>(null);
-  const [hotkeyPreview, setHotkeyPreview] = useState<string | null>(null);
-  const hotkeyInputRef = useRef<HTMLInputElement>(null);
   const [stickyToggleHotkey, setStickyToggleHotkey] = useState(DEFAULT_STICKY_TOGGLE_HOTKEY);
-  const [isCapturingStickyHotkey, setIsCapturingStickyHotkey] = useState(false);
-  const [stickyHotkeyError, setStickyHotkeyError] = useState<string | null>(null);
-  const [stickyHotkeyPreview, setStickyHotkeyPreview] = useState<string | null>(null);
-  const stickyHotkeyInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSetHotkey = async (val: string) => {
+    setToggleHotkey(val);
+    await window.cyberNotesAPI.setSetting('toggle_hotkey', val.trim() || 'disabled');
+    await window.cyberNotesAPI.setSetting('toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
+  };
+
+  const handleSetStickyHotkey = async (val: string) => {
+    setStickyToggleHotkey(val);
+    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey', val.trim() || 'disabled');
+    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
+  };
+
+  const mainHotkey = useHotkeyCapture({
+    language,
+    value: toggleHotkey,
+    defaultValue: DEFAULT_TOGGLE_HOTKEY,
+    onChange: handleSetHotkey,
+    otherHotkey: stickyToggleHotkey,
+    otherHotkeyMessage: TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForFloatingNotes,
+    target: 'toggleWindow',
+  });
+
+  const floatingHotkey = useHotkeyCapture({
+    language,
+    value: stickyToggleHotkey,
+    defaultValue: DEFAULT_STICKY_TOGGLE_HOTKEY,
+    onChange: handleSetStickyHotkey,
+    otherHotkey: toggleHotkey,
+    otherHotkeyMessage: TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForTheMain,
+    target: 'toggleSticky',
+  });
+
   const [hasSavedChanges, setHasSavedChanges] = useState(false);
   // Bumped on every completed settings write so the nav-footer hairline
   // replays its green pulse per save action (suite standard).
@@ -758,6 +328,9 @@ export default function SettingsModal({
     if (savePulseTimer.current) clearTimeout(savePulseTimer.current);
     savePulseTimer.current = setTimeout(() => setSavePulse(0), 1600);
   };
+  useEffect(() => () => {
+    if (savePulseTimer.current) clearTimeout(savePulseTimer.current);
+  }, []);
   const [loaded, setLoaded] = useState(false);
   const initialSnapshotRef = useRef<string | null>(null);
 
@@ -1126,6 +699,14 @@ export default function SettingsModal({
         stickyDefaultZoom: sStickyZoom ? Number(sStickyZoom) : 1,
         stickyDefaultSize: sStickySize || 'standard',
         stickyToggleHotkey: currentStickyHk,
+        showSuitePromo: suiteVal !== 'false',
+        usageStatsOn: usageVal !== 'false',
+        autoBackupEnabled: backupSettings.auto_backup_enabled !== 'false',
+        autoBackupHours: backupSettings.auto_backup_hours || '24',
+        autoBackupKeep: backupSettings.auto_backup_keep || String(DEFAULT_AUTO_BACKUP_KEEP),
+        backupFolder: backupSettings.backup_folder || '',
+        dismissedConfirmationCount: DISMISSIBLE_CONFIRMATION_KEYS
+          .filter((key) => dismissedConfirmations[key] === 'true').length,
       });
       setLoaded(true);
     };
@@ -1147,9 +728,20 @@ export default function SettingsModal({
       stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
       stickyDefaultSize,
       stickyToggleHotkey,
+      showSuitePromo,
+      usageStatsOn,
+      autoBackupEnabled,
+      autoBackupHours,
+      autoBackupKeep,
+      backupFolder,
+      dismissedConfirmationCount,
     });
+    // The pill only reports a real difference from the loaded settings and
+    // goes away when every change is reverted.
     if (currentSnapshot !== initialSnapshotRef.current) {
       markSaved();
+    } else {
+      setHasSavedChanges(false);
     }
   }, [
     loaded,
@@ -1162,23 +754,14 @@ export default function SettingsModal({
     stickyDefaultColor, stickyDefaultOpacity, stickyDefaultPinned, stickyDefaultZoom,
     stickyDefaultSize,
     stickyToggleHotkey,
+    showSuitePromo,
+    usageStatsOn,
+    autoBackupEnabled,
+    autoBackupHours,
+    autoBackupKeep,
+    backupFolder,
+    dismissedConfirmationCount,
   ]);
-
-  useEffect(() => {
-    if (!isCapturingHotkey && !isCapturingStickyHotkey) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (isCapturingHotkey && hotkeyInputRef.current && !hotkeyInputRef.current.contains(e.target as Node)) {
-        setIsCapturingHotkey(false);
-        setHotkeyPreview(null);
-      }
-      if (isCapturingStickyHotkey && stickyHotkeyInputRef.current && !stickyHotkeyInputRef.current.contains(e.target as Node)) {
-        setIsCapturingStickyHotkey(false);
-        setStickyHotkeyPreview(null);
-      }
-    };
-    window.addEventListener('mousedown', handleClickOutside);
-    return () => window.removeEventListener('mousedown', handleClickOutside);
-  }, [isCapturingHotkey, isCapturingStickyHotkey]);
 
   // A prior key listener can trigger a render in the same event. Keep this
   // listener installed while still calling the latest parent close callback.
@@ -1186,7 +769,7 @@ export default function SettingsModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (dialog || restorePickerOpen || showRecDialog) return;
-      if (isCapturingHotkey || isCapturingStickyHotkey) return;
+      if (mainHotkey.capturing || floatingHotkey.capturing) return;
 
       // Only Escape closes the panel. Enter belongs to the focused control:
       // buttons activate natively and fields keep their own handlers.
@@ -1196,7 +779,7 @@ export default function SettingsModal({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isCapturingHotkey, isCapturingStickyHotkey, dialog, restorePickerOpen, showRecDialog]);
+  }, [mainHotkey.capturing, floatingHotkey.capturing, dialog, restorePickerOpen, showRecDialog]);
 
   const navItems: { id: Tab; label: string; icon: ReactNode; separator?: boolean }[] = [
     { id: 'general', label: TRANSLATIONS[language].settings.tabs.general, icon: <SlidersHorizontal size={13} /> },
@@ -1233,203 +816,6 @@ export default function SettingsModal({
   const handleToggleAutoStart = async (val: boolean) => {
     setAutoStart(val);
     await window.cyberNotesAPI.setAutoStart(val);
-  };
-
-  const handleSetHotkey = async (val: string) => {
-    setHotkeyError(null);
-    setHotkeyPreview(null);
-    setToggleHotkey(val);
-    await window.cyberNotesAPI.setSetting('toggle_hotkey', val.trim() || 'disabled');
-    await window.cyberNotesAPI.setSetting('toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
-  };
-
-  const handleClearHotkey = async () => {
-    setHotkeyError(null);
-    setHotkeyPreview(null);
-    setToggleHotkey('');
-    setIsCapturingHotkey(false);
-    await window.cyberNotesAPI.setSetting('toggle_hotkey', 'disabled');
-    await window.cyberNotesAPI.setSetting('toggle_hotkey_enabled', 'false');
-  };
-
-  const handleRestoreHotkey = async () => {
-    setIsCapturingHotkey(false);
-    await handleSetHotkey(DEFAULT_TOGGLE_HOTKEY);
-  };
-
-  /** Texto en vivo de los modificadores retenidos durante la captura. */
-  const formatHeldHotkeyPreview = (e: React.KeyboardEvent<HTMLInputElement>): string | null => {
-    const mods: string[] = [];
-    if (e.ctrlKey) mods.push('Ctrl');
-    if (e.altKey) mods.push('Alt');
-    if (e.shiftKey) mods.push('Shift');
-    if (e.metaKey) mods.push('Meta');
-    if (mods.length === 0) return null;
-    return `${mods.join(' + ')} + …`;
-  };
-
-  const handleHotkeyKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isCapturingHotkey) return;
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (e.key === 'Escape') {
-      setHotkeyError(null);
-      setHotkeyPreview(null);
-      setIsCapturingHotkey(false);
-      return;
-    }
-
-    if (e.key === 'Backspace' || e.key === 'Delete') {
-      handleClearHotkey();
-      return;
-    }
-
-    const modKeys = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
-    if (modKeys.includes(e.key)) {
-      setHotkeyPreview(formatHeldHotkeyPreview(e));
-      return;
-    }
-
-    const mods: string[] = [];
-    if (e.ctrlKey) mods.push('Ctrl');
-    if (e.altKey) mods.push('Alt');
-    if (e.shiftKey) mods.push('Shift');
-    if (e.metaKey) mods.push('Meta');
-
-    let key = e.key;
-    if (key.length === 1) key = key.toUpperCase();
-    else if (key.startsWith('Arrow')) key = key.replace('Arrow', '');
-    else if (key === ' ') key = 'Space';
-
-    // Un atajo global sin Ctrl/Alt/Win secuestra teclas de todas las apps.
-    // Shift solo se acepta con teclas no imprimibles (F1-F12, flechas, etc.).
-    const hasStrongModifier = e.ctrlKey || e.altKey || e.metaKey;
-    const isNonPrintable = /^(F\d{1,2}|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Tab|Enter|Space)$/.test(key);
-    if (!hasStrongModifier && !isNonPrintable) {
-      setHotkeyError(TRANSLATIONS[language].settings.addCtrlAltOrWinShiftAloneIs);
-      return;
-    }
-
-    const parts = mods.concat(key);
-    const acc = parts.join('+');
-    if (stickyToggleHotkey && acc.toLowerCase() === stickyToggleHotkey.toLowerCase()) {
-      setHotkeyError(TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForFloatingNotes);
-      return;
-    }
-
-    const conflict = findShortcutConflict(acc, 'toggleWindow', {
-      toggleWindow: toggleHotkey,
-      toggleSticky: stickyToggleHotkey,
-    });
-    if (conflict) {
-      const items = TRANSLATIONS[language].shortcuts.items as Record<string, string>;
-      setHotkeyError(fill(TRANSLATIONS[language].settings.thisShortcutConflictsWithLabel, {
-        label: items[conflict.entry.id] ?? conflict.entry.id,
-        chord: conflict.chord,
-      }));
-      return;
-    }
-
-    handleSetHotkey(acc);
-    setIsCapturingHotkey(false);
-  };
-
-  const handleHotkeyKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isCapturingHotkey) return;
-    setHotkeyPreview(formatHeldHotkeyPreview(e));
-  };
-
-  const handleSetStickyHotkey = async (val: string) => {
-    setStickyHotkeyError(null);
-    setStickyHotkeyPreview(null);
-    setStickyToggleHotkey(val);
-    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey', val.trim() || 'disabled');
-    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey_enabled', val.trim() ? 'true' : 'false');
-  };
-
-  const handleClearStickyHotkey = async () => {
-    setStickyHotkeyError(null);
-    setStickyHotkeyPreview(null);
-    setStickyToggleHotkey('');
-    setIsCapturingStickyHotkey(false);
-    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey', 'disabled');
-    await window.cyberNotesAPI.setSetting('sticky_toggle_hotkey_enabled', 'false');
-  };
-
-  const handleRestoreStickyHotkey = async () => {
-    setIsCapturingStickyHotkey(false);
-    await handleSetStickyHotkey(DEFAULT_STICKY_TOGGLE_HOTKEY);
-  };
-
-  const handleStickyHotkeyKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isCapturingStickyHotkey) return;
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (e.key === 'Escape') {
-      setStickyHotkeyError(null);
-      setStickyHotkeyPreview(null);
-      setIsCapturingStickyHotkey(false);
-      return;
-    }
-
-    if (e.key === 'Backspace' || e.key === 'Delete') {
-      handleClearStickyHotkey();
-      return;
-    }
-
-    const modKeys = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
-    if (modKeys.includes(e.key)) {
-      setStickyHotkeyPreview(formatHeldHotkeyPreview(e));
-      return;
-    }
-
-    const mods: string[] = [];
-    if (e.ctrlKey) mods.push('Ctrl');
-    if (e.altKey) mods.push('Alt');
-    if (e.shiftKey) mods.push('Shift');
-    if (e.metaKey) mods.push('Meta');
-
-    let key = e.key;
-    if (key.length === 1) key = key.toUpperCase();
-    else if (key.startsWith('Arrow')) key = key.replace('Arrow', '');
-    else if (key === ' ') key = 'Space';
-
-    const hasStrongModifier = e.ctrlKey || e.altKey || e.metaKey;
-    const isNonPrintable = /^(F\d{1,2}|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Tab|Enter|Space)$/.test(key);
-    if (!hasStrongModifier && !isNonPrintable) {
-      setStickyHotkeyError(TRANSLATIONS[language].settings.addCtrlAltOrWinShiftAloneIs);
-      return;
-    }
-
-    const parts = mods.concat(key);
-    const acc = parts.join('+');
-    if (toggleHotkey && acc.toLowerCase() === toggleHotkey.toLowerCase()) {
-      setStickyHotkeyError(TRANSLATIONS[language].settings.thisShortcutIsAlreadyUsedForTheMain);
-      return;
-    }
-
-    const conflict = findShortcutConflict(acc, 'toggleSticky', {
-      toggleWindow: toggleHotkey,
-      toggleSticky: stickyToggleHotkey,
-    });
-    if (conflict) {
-      const items = TRANSLATIONS[language].shortcuts.items as Record<string, string>;
-      setStickyHotkeyError(fill(TRANSLATIONS[language].settings.thisShortcutConflictsWithLabel, {
-        label: items[conflict.entry.id] ?? conflict.entry.id,
-        chord: conflict.chord,
-      }));
-      return;
-    }
-
-    handleSetStickyHotkey(acc);
-    setIsCapturingStickyHotkey(false);
-  };
-
-  const handleStickyHotkeyKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isCapturingStickyHotkey) return;
-    setStickyHotkeyPreview(formatHeldHotkeyPreview(e));
   };
 
   const handleSetPassword = async () => {
@@ -1654,6 +1040,10 @@ export default function SettingsModal({
     }
   };
 
+  const capsLockStepIndex = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
+  const capsLockSliderIndex = capsLockStepIndex !== -1 ? capsLockStepIndex : CAPS_LOCK_DEFAULT_INDEX;
+  const capsLockTimeoutLabel = CAPS_LOCK_LABELS[capsLockSliderIndex];
+
   return (
     <>
     <div className="panel-overlay" onClick={onClose}>
@@ -1748,12 +1138,32 @@ export default function SettingsModal({
               {savePulse > 0 && (
                 <span key={savePulse} className="config-save-separator-pulse" aria-hidden="true" />
               )}
-              {hasSavedChanges && (
-                <div className="config-autosave-pill" aria-live="polite">
-                  <span className="config-autosave-dot" aria-hidden="true" />
-                  <span>{TRANSLATIONS[language].editor.saved}</span>
-                </div>
-              )}
+              <div className="config-autosave-pill" role="status" aria-live="polite">
+                {hasSavedChanges && (
+                  <>
+                    <span className="config-autosave-dot" aria-hidden="true" />
+                    <span>{TRANSLATIONS[language].editor.saved}</span>
+                  </>
+                )}
+              </div>
+              <Tooltip label={TRANSLATIONS[language].about.title} placement="top">
+                <button
+                  type="button"
+                  className="settings-nav-brand"
+                  onClick={() => {
+                    onClose();
+                    onOpenAbout?.();
+                  }}
+                  aria-label={TRANSLATIONS[language].about.title}
+                >
+                  <BrandIcon size={14} className="config-brand-icon" />
+                  <span className="config-brand-line">
+                    <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.82 }}>Cyber</span>
+                    <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
+                    {appVersion && <span className="config-brand-version">v{appVersion}</span>}
+                  </span>
+                </button>
+              </Tooltip>
               <button type="button" className="settings-nav-close" onClick={onClose}>
                 <span>{TRANSLATIONS[language].lockScreen.close}</span>
                 <EscHint />
@@ -2021,50 +1431,35 @@ export default function SettingsModal({
                         {TRANSLATIONS[language].settings.globalWindowShortcut}
                       </span>
                       <span className="settings-note">
-                        {hotkeyError ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideCyberNotesClickTo)}
+                        {mainHotkey.error ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideCyberNotesClickTo)}
                       </span>
                     </SettingsOptionCopy>
                     <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                       <input
-                        ref={hotkeyInputRef}
+                        ref={mainHotkey.inputRef}
                         type="text"
                         readOnly
-                        value={isCapturingHotkey ? (hotkeyPreview ?? '') : (toggleHotkey || '')}
+                        className="settings-hotkey-input"
+                        data-capturing={mainHotkey.capturing ? 'true' : undefined}
+                        value={mainHotkey.inputValue}
                         placeholder={
-                          isCapturingHotkey
+                          mainHotkey.capturing
                             ? (TRANSLATIONS[language].settings.pressKeys)
                             : (toggleHotkey ? toggleHotkey : (TRANSLATIONS[language].settings.disabled))
                         }
-                        onClick={() => { setHotkeyError(null); setHotkeyPreview(null); setIsCapturingHotkey(true); }}
-                        onKeyDown={handleHotkeyKeyDown}
-                        onKeyUp={handleHotkeyKeyUp}
-                        style={{
-                          background: 'var(--bg-app)',
-                          color: toggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)',
-                          border: isCapturingHotkey ? '1px solid var(--accent)' : '1px solid var(--border)',
-                          padding: '6px 10px',
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          minWidth: 120,
-                          maxWidth: 160,
-                          borderRadius: 'var(--radius-sm)',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          letterSpacing: '0.04em',
-                          outline: 'none',
-                          boxShadow: isCapturingHotkey ? '0 0 12px var(--accent-glow)' : 'none',
-                          transition: 'all 0.15s ease',
-                        }}
+                        onClick={mainHotkey.startCapture}
+                        onKeyDown={mainHotkey.handleKeyDown}
+                        onKeyUp={mainHotkey.handleKeyUp}
+                        style={{ color: toggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)' }}
                       />
                       <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_TOGGLE_HOTKEY})`} placement="top">
-                        <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleRestoreHotkey}
+                        <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={mainHotkey.restore}
                           aria-label={TRANSLATIONS[language].settings.restoreDefaultShortcut}>
                           <RotateCcw size={14} aria-hidden="true" />
                         </button>
                       </Tooltip>
                       <Tooltip label={TRANSLATIONS[language].settings.clearShortcut} placement="top">
-                        <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleClearHotkey}
+                        <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={mainHotkey.clear}
                           aria-label={TRANSLATIONS[language].settings.clearShortcut}>
                           <BrushCleaning size={14} aria-hidden="true" />
                         </button>
@@ -2140,7 +1535,9 @@ export default function SettingsModal({
           {(searching || tab === 'appearance') && (
             <SettingsSearchGroup id="appearance" label={getTabLabel('appearance')}>
             <div className="settings-card settings-theme-card">
-                <h3 className="settings-theme-heading">{TRANSLATIONS[language].settings.themeSection}</h3>
+                <SettingsHeading icon={<Palette />}>
+                  {TRANSLATIONS[language].settings.themeSection}
+                </SettingsHeading>
                 <p className="settings-accent-description">{TRANSLATIONS[language].settings.themeSectionDescription}</p>
                 <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
                   {THEMES.map((theme) => {
@@ -2201,22 +1598,18 @@ export default function SettingsModal({
                 pointerEvents: isColorfulTheme(currentTheme) ? 'auto' : 'none',
                 transition: 'opacity var(--transition)',
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span className="settings-row-name">{TRANSLATIONS[language].settings.intensity2}</span>
-                  <span style={{ fontSize: 13, color: 'var(--accent-light)', fontWeight: 700, background: 'var(--accent-dim)', padding: '2px 8px', borderRadius: 4 }}>
-                    {colorIntensity}%
-                  </span>
-                </div>
-                <input 
-                  type="range" className="cfg-range" min="0" max="100" step="5" 
+                <SettingsSliderRow
+                  label={TRANSLATIONS[language].settings.intensity2}
+                  valueText={`${colorIntensity}%`}
                   value={colorIntensity}
-                  onChange={(e) => onIntensityChange(parseInt(e.target.value))}
-                  style={{ width: '100%', accentColor: 'var(--accent)' }}
+                  min={0}
+                  max={100}
+                  step={5}
+                  onChange={onIntensityChange}
+                  ariaLabel={TRANSLATIONS[language].settings.intensity2}
+                  minLabel={TRANSLATIONS[language].settings.intensitySoft}
+                  maxLabel={TRANSLATIONS[language].settings.vibrant}
                 />
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                  <span>{TRANSLATIONS[language].settings.intensitySoft}</span>
-                  <span>{TRANSLATIONS[language].settings.vibrant}</span>
-                </div>
                 {!isColorfulTheme(currentTheme) && (
                   <div className="settings-note" style={{ marginTop: 8, fontStyle: 'italic' }}>
                     {fill(TRANSLATIONS[language].settings.notApplicableFor, {
@@ -2273,30 +1666,27 @@ export default function SettingsModal({
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{TRANSLATIONS[language].settings.glassBlurEffect}</span>
-                        <span style={{ color: 'var(--accent-light)' }}>{glassBlur}px</span>
-                      </div>
-                      <input 
-                        type="range" className="cfg-range" min="0" max="40" step="1" 
-                        value={glassBlur} onChange={(e) => onBlurChange(parseInt(e.target.value))}
-                        style={{ width: '100%', accentColor: 'var(--accent)' }}
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                        <span style={{ color: 'var(--text-primary)' }}>{TRANSLATIONS[language].settings.opacityOverlay}</span>
-                        <span style={{ color: 'var(--accent-light)' }}>{Math.round(bgOpacity * 100)}%</span>
-                      </div>
-                      <input 
-                        type="range" className="cfg-range" min="0" max="0.95" step="0.05" 
-                        value={bgOpacity} onChange={(e) => onOpacityChange(parseFloat(e.target.value))}
-                        style={{ width: '100%', accentColor: 'var(--accent)' }}
-                      />
-                    </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <SettingsSliderRow
+                      label={TRANSLATIONS[language].settings.glassBlurEffect}
+                      valueText={`${glassBlur}px`}
+                      value={glassBlur}
+                      min={0}
+                      max={40}
+                      step={1}
+                      onChange={onBlurChange}
+                      ariaLabel={TRANSLATIONS[language].settings.glassBlurEffect}
+                    />
+                    <SettingsSliderRow
+                      label={TRANSLATIONS[language].settings.opacityOverlay}
+                      valueText={`${Math.round(bgOpacity * 100)}%`}
+                      value={bgOpacity}
+                      min={0}
+                      max={0.95}
+                      step={0.05}
+                      onChange={onOpacityChange}
+                      ariaLabel={TRANSLATIONS[language].settings.opacityOverlay}
+                    />
                   </div>
                 </div>
             </div>
@@ -2647,50 +2037,35 @@ export default function SettingsModal({
                           {TRANSLATIONS[language].settings.globalFloatingNotesShortcut}
                         </span>
                         <span className="settings-note">
-                          {stickyHotkeyError ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideAllActiveFloating)}
+                          {floatingHotkey.error ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideAllActiveFloating)}
                         </span>
                       </SettingsOptionCopy>
                       <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                         <input
-                          ref={stickyHotkeyInputRef}
+                          ref={floatingHotkey.inputRef}
                           type="text"
                           readOnly
-                          value={isCapturingStickyHotkey ? (stickyHotkeyPreview ?? '') : (stickyToggleHotkey || '')}
+                          className="settings-hotkey-input"
+                          data-capturing={floatingHotkey.capturing ? 'true' : undefined}
+                          value={floatingHotkey.inputValue}
                           placeholder={
-                            isCapturingStickyHotkey
+                            floatingHotkey.capturing
                               ? (TRANSLATIONS[language].settings.pressKeys)
                               : (stickyToggleHotkey ? stickyToggleHotkey : (TRANSLATIONS[language].settings.disabled))
                           }
-                          onClick={() => { setStickyHotkeyError(null); setStickyHotkeyPreview(null); setIsCapturingStickyHotkey(true); }}
-                          onKeyDown={handleStickyHotkeyKeyDown}
-                          onKeyUp={handleStickyHotkeyKeyUp}
-                          style={{
-                            background: 'var(--bg-app)',
-                            color: stickyToggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)',
-                            border: isCapturingStickyHotkey ? '1px solid var(--accent)' : '1px solid var(--border)',
-                            padding: '6px 10px',
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 11.5,
-                            fontWeight: 600,
-                            minWidth: 120,
-                            maxWidth: 160,
-                            borderRadius: 'var(--radius-sm)',
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            letterSpacing: '0.04em',
-                            outline: 'none',
-                            boxShadow: isCapturingStickyHotkey ? '0 0 12px var(--accent-glow)' : 'none',
-                            transition: 'all 0.15s ease',
-                          }}
+                          onClick={floatingHotkey.startCapture}
+                          onKeyDown={floatingHotkey.handleKeyDown}
+                          onKeyUp={floatingHotkey.handleKeyUp}
+                          style={{ color: stickyToggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)' }}
                         />
                         <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_STICKY_TOGGLE_HOTKEY})`} placement="top">
-                          <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleRestoreStickyHotkey}
+                          <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={floatingHotkey.restore}
                             aria-label={TRANSLATIONS[language].settings.restoreDefaultShortcut}>
                             <RotateCcw size={14} aria-hidden="true" />
                           </button>
                         </Tooltip>
                         <Tooltip label={TRANSLATIONS[language].settings.clearShortcut} placement="top">
-                          <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={handleClearStickyHotkey}
+                          <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={floatingHotkey.clear}
                             aria-label={TRANSLATIONS[language].settings.clearShortcut}>
                             <BrushCleaning size={14} aria-hidden="true" />
                           </button>
@@ -2899,43 +2274,18 @@ export default function SettingsModal({
                     />
 
                     {autoUnlockCapsLock && (
-                      <div className="settings-option-row">
-                        <SettingsOptionCopy icon={<Clock3 />}>
-                          <span className="settings-row-name">
-                            {TRANSLATIONS[language].settings.inactivityTimeout}
-                          </span>
-                        </SettingsOptionCopy>
-                        <div className="settings-lock-keys-timeout">
-                          <input
-                            type="range"
-                            className="cfg-range"
-                            min="0"
-                            max="16"
-                            step="1"
-                            value={(() => {
-                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                              const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
-                              return idx !== -1 ? idx : 6;
-                            })()}
-                            onChange={(e) => {
-                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                              const idx = parseInt(e.target.value);
-                              onAutoUnlockCapsLockTimeoutChange(CAPS_LOCK_STEPS[idx]);
-                            }}
-                            aria-label={TRANSLATIONS[language].settings.inactivityTimeout}
-                            style={{ flex: '1 1 auto', minWidth: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
-                          />
-                          <span className="settings-lock-keys-timeout-value">
-                            {(() => {
-                              const CAPS_LOCK_STEPS = [5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
-                              // Relative units are the same in every language.
-                              const CAPS_LOCK_LABELS = ['5s', '10s', '15s', '30s', '45s', '1m', '2m', '5m', '10m', '15m', '30m', '1h', '2h', '3h', '6h', '12h', '24h'];
-                              const idx = CAPS_LOCK_STEPS.indexOf(autoUnlockCapsLockTimeout);
-                              return idx !== -1 ? CAPS_LOCK_LABELS[idx] : '2m';
-                            })()}
-                          </span>
-                        </div>
-                      </div>
+                      <SettingsSliderRow
+                        icon={<Clock3 />}
+                        label={TRANSLATIONS[language].settings.inactivityTimeout}
+                        valueText={capsLockTimeoutLabel}
+                        value={capsLockSliderIndex}
+                        min={0}
+                        max={CAPS_LOCK_STEPS.length - 1}
+                        step={1}
+                        onChange={(index) => onAutoUnlockCapsLockTimeoutChange(CAPS_LOCK_STEPS[index])}
+                        ariaLabel={TRANSLATIONS[language].settings.inactivityTimeout}
+                        className="settings-option-row"
+                      />
                     )}
                   </div>
                 </div>
@@ -3114,26 +2464,18 @@ export default function SettingsModal({
                           />
                         </div>
 
-                        <div className="settings-option-row">
-                          <SettingsOptionCopy icon={<Droplets />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastOpacity}
-                            </span>
-                          </SettingsOptionCopy>
-                          <div className="settings-lock-toast-slider">
-                            <input
-                              type="range"
-                              className="cfg-range"
-                              min={TOAST_OPACITY_MIN}
-                              max={TOAST_OPACITY_MAX}
-                              step={5}
-                              value={lockToast.opacity}
-                              aria-label={TRANSLATIONS[language].settings.lockToastOpacity}
-                              onChange={(e) => onLockToastChange?.({ opacity: parseToastOpacity(e.target.value) })}
-                            />
-                            <span>{lockToast.opacity}%</span>
-                          </div>
-                        </div>
+                        <SettingsSliderRow
+                          icon={<Droplets />}
+                          label={TRANSLATIONS[language].settings.lockToastOpacity}
+                          valueText={`${lockToast.opacity}%`}
+                          value={lockToast.opacity}
+                          min={TOAST_OPACITY_MIN}
+                          max={TOAST_OPACITY_MAX}
+                          step={5}
+                          onChange={(opacity) => onLockToastChange?.({ opacity: parseToastOpacity(opacity) })}
+                          ariaLabel={TRANSLATIONS[language].settings.lockToastOpacity}
+                          className="settings-option-row"
+                        />
 
                         <SettingsSwitchRow
                           icon={<Settings />}
@@ -3632,7 +2974,6 @@ export default function SettingsModal({
           {/* ── RESPALDO Y DATOS / BACKUP & DATA ── */}
           {(searching || tab === 'maintenance') && (
             <SettingsSearchGroup id="maintenance" label={getTabLabel('maintenance')}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
               {/* Card 1: Copias de seguridad (Exportar / Importar) */}
               <div className="settings-card">
                 <SettingsHeading icon={<Database />}>
@@ -3642,28 +2983,14 @@ export default function SettingsModal({
                   {TRANSLATIONS[language].settings.exportOrRestoreAllYourNotesFoldersAnd}
                 </p>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {/* Export Item */}
-                  <div className="settings-data-row" style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 16,
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border)',
-                  }}>
-                    <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.exportBackup2}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
-                      </span>
-                    </div>
+                <div className="settings-option-stack">
+                  <SettingsRow
+                    name={TRANSLATIONS[language].settings.exportBackup2}
+                    help={TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
+                  >
                     <button
-                      className="btn btn-ghost"
+                      type="button"
+                      className="btn btn-ghost settings-row-button"
                       onClick={async () => {
                         const ok = await window.cyberNotesAPI.exportData();
                         if (ok) await showDialog({
@@ -3672,35 +2999,19 @@ export default function SettingsModal({
                           message: TRANSLATIONS[language].settings.dataSuccessfullyExportedIncludingTheImages,
                         });
                       }}
-                      style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px', color: 'var(--warning)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
                     >
                       <Upload size={15} />
                       {TRANSLATIONS[language].settings.export}
                     </button>
-                  </div>
+                  </SettingsRow>
 
-                  {/* Import Item */}
-                  <div className="settings-data-row" style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 16,
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border)',
-                  }}>
-                    <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.importBackup2}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.mergeNotesAndFoldersFromAPreviousJSON}
-                      </span>
-                    </div>
+                  <SettingsRow
+                    name={TRANSLATIONS[language].settings.importBackup2}
+                    help={TRANSLATIONS[language].settings.mergeNotesAndFoldersFromAPreviousJSON}
+                  >
                     <button
-                      className="btn btn-ghost"
-                      style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px', color: 'var(--warning)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
+                      type="button"
+                      className="btn btn-ghost settings-row-button"
                       onClick={async () => {
                         const proceed = await showDialog({
                           variant: 'warning',
@@ -3723,7 +3034,7 @@ export default function SettingsModal({
                       <Download size={15} />
                       {TRANSLATIONS[language].settings.import}
                     </button>
-                  </div>
+                  </SettingsRow>
                 </div>
               </div>
 
@@ -3736,43 +3047,21 @@ export default function SettingsModal({
                   {TRANSLATIONS[language].settings.createsBackupsInTheBackupsFolderOnA}
                 </p>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div className="settings-option-stack">
                   <SettingsSwitchRow
                     icon={<Archive />}
                     name={TRANSLATIONS[language].settings.scheduledBackup}
                     help={TRANSLATIONS[language].settings.createCopiesAutomaticallyInTheBackground}
                     checked={autoBackupEnabled}
                     onToggle={(next) => handleToggleAutoBackup(next)}
-                    className="settings-switch-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      background: 'var(--bg-surface)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border)',
-                      cursor: 'pointer'
-                    }}
+                    className="settings-switch-row settings-data-row"
                   />
 
-                  <div className="settings-data-row" style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                  }}>
-                    <SettingsOptionCopy icon={<Clock3 />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.frequency}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.howOftenACopyIsCreated}
-                      </span>
-                    </SettingsOptionCopy>
+                  <SettingsRow
+                    icon={<Clock3 />}
+                    name={TRANSLATIONS[language].settings.frequency}
+                    help={TRANSLATIONS[language].settings.howOftenACopyIsCreated}
+                  >
                     <CustomSelect
                       ariaLabel={TRANSLATIONS[language].settings.backupFrequency}
                       value={autoBackupHours}
@@ -3786,25 +3075,13 @@ export default function SettingsModal({
                       disabled={!autoBackupEnabled}
                       className="settings-row-select"
                     />
-                  </div>
+                  </SettingsRow>
 
-                  <div className="settings-data-row" style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                  }}>
-                    <SettingsOptionCopy icon={<Database />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.copiesKept}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.oldestOnesAreDeletedAutomatically}
-                      </span>
-                    </SettingsOptionCopy>
+                  <SettingsRow
+                    icon={<Database />}
+                    name={TRANSLATIONS[language].settings.copiesKept}
+                    help={TRANSLATIONS[language].settings.oldestOnesAreDeletedAutomatically}
+                  >
                     <CustomSelect
                       ariaLabel={TRANSLATIONS[language].settings.copiesKept}
                       value={autoBackupKeep}
@@ -3818,32 +3095,19 @@ export default function SettingsModal({
                       disabled={!autoBackupEnabled}
                       className="settings-row-select"
                     />
-                  </div>
+                  </SettingsRow>
 
-                  <div className="settings-data-row" style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 16,
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border)',
-                  }}>
-                    <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.lastBackup}
-                      </span>
-                      <span className="settings-row-help">
-                        {formatBackupDate(autoBackupLast)}
-                      </span>
-                    </div>
-                    <div className="settings-row-actions" style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                  <SettingsRow
+                    icon={<History />}
+                    name={TRANSLATIONS[language].settings.lastBackup}
+                    help={formatBackupDate(autoBackupLast)}
+                  >
+                    <div className="settings-row-actions">
                       <button
-                      className="btn btn-ghost"
-                      onClick={handleBackupNow}
-                      disabled={backupBusy}
-                      style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', padding: '8px 14px', color: 'var(--warning)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
+                        type="button"
+                        className="btn btn-ghost settings-row-button"
+                        onClick={handleBackupNow}
+                        disabled={backupBusy}
                       >
                         <Upload size={15} />
                         {backupBusy
@@ -3851,74 +3115,55 @@ export default function SettingsModal({
                           : (TRANSLATIONS[language].settings.backUpNow)}
                       </button>
                       <button
-                      className="btn btn-ghost"
-                      onClick={handleOpenRestorePicker}
-                      disabled={restoreBusy || backupBusy}
-                      style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', padding: '8px 14px', color: 'var(--warning)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
+                        type="button"
+                        className="btn btn-ghost settings-row-button"
+                        onClick={handleOpenRestorePicker}
+                        disabled={restoreBusy || backupBusy}
                       >
-                        <History size={15} />
+                        <RotateCcw size={15} />
                         {restoreBusy
                           ? (TRANSLATIONS[language].settings.restoring)
                           : (TRANSLATIONS[language].settings.restore)}
                       </button>
                     </div>
-                  </div>
+                  </SettingsRow>
 
-                  <div style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ color: 'var(--accent)', opacity: 0.8 }}><FolderOpen size={18} /></div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.backupsFolder}
-                        </span>
-                        <span
-                          className="settings-note" style={{ lineHeight: 1.5 }}
-                        >
-                          {backupFolder
-                            ? backupFolder
-                            : (TRANSLATIONS[language].settings.defaultCyberNotesDataFolder)}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <SettingsRow
+                    icon={<FolderOpen />}
+                    name={TRANSLATIONS[language].settings.backupsFolder}
+                    note={backupFolder
+                      ? backupFolder
+                      : (TRANSLATIONS[language].settings.defaultCyberNotesDataFolder)}
+                    className="settings-data-row-stack"
+                  >
+                    <div className="settings-row-actions">
                       <button
                         type="button"
-                        className="btn btn-ghost"
+                        className="btn btn-ghost settings-row-button"
                         onClick={() => window.cyberNotesAPI.openBackupsFolder()}
-                        style={{ gap: 6, fontSize: 'calc(12px * var(--ui-scale))', padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
                       >
-                        <FolderOpen size={13} style={{ color: 'var(--accent)' }} />
+                        <FolderOpen size={15} />
                         {TRANSLATIONS[language].settings.openFolder}
                       </button>
                       <button
                         type="button"
-                        className="btn btn-ghost"
+                        className="btn btn-ghost settings-row-button"
                         onClick={handlePickBackupFolder}
-                        style={{ gap: 6, fontSize: 'calc(12px * var(--ui-scale))', padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
                       >
-                        <FolderOpen size={13} />
+                        <FolderOpen size={15} />
                         {TRANSLATIONS[language].settings.change}
                       </button>
                       {backupFolder && (
                         <button
                           type="button"
-                          className="btn btn-ghost"
+                          className="btn btn-ghost settings-row-button"
                           onClick={handleResetBackupFolder}
-                          style={{ gap: 6, fontSize: 'calc(12px * var(--ui-scale))', padding: '7px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-app)', color: 'var(--text-muted)' }}
                         >
                           {TRANSLATIONS[language].settings.useDefault}
                         </button>
                       )}
                     </div>
-                  </div>
+                  </SettingsRow>
                 </div>
               </div>
 
@@ -3931,32 +3176,20 @@ export default function SettingsModal({
                   {TRANSLATIONS[language].settings.cyberNotesStoresAllYourInformationLocallyOnYour}
                 </p>
 
-                <div className="settings-data-row" style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border)',
-                }}>
-                  <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.applicationDataFolder}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.directlyAccessSQLiteDatabaseFilesAndLocalImages}
-                    </span>
-                  </div>
-                  <button
-                    className="btn btn-ghost"
-                    onClick={() => window.cyberNotesAPI.openDataFolder()}
-                    style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
+                <div className="settings-option-stack">
+                  <SettingsRow
+                    name={TRANSLATIONS[language].settings.applicationDataFolder}
+                    help={TRANSLATIONS[language].settings.directlyAccessSQLiteDatabaseFilesAndLocalImages}
                   >
-                    <FolderOpen size={15} />
-                    {TRANSLATIONS[language].settings.openFolder}
-                  </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost settings-row-button"
+                      onClick={() => window.cyberNotesAPI.openDataFolder()}
+                    >
+                      <FolderOpen size={15} />
+                      {TRANSLATIONS[language].settings.openFolder}
+                    </button>
+                  </SettingsRow>
                 </div>
               </div>
 
@@ -3969,128 +3202,71 @@ export default function SettingsModal({
                   {TRANSLATIONS[language].settings.irreversibleActionsResetAppPreferencesOrPermanentlyDelete}
                 </p>
 
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}>
-                <div className="settings-data-row" style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border)',
-                }}>
-                  <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.resetToFactoryDefaults}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.themeInterfaceShortcutsAndPreferencesWillReturnTo}
-                    </span>
-                  </div>
-                  <button
-                    className="btn btn-danger"
-                    onClick={async () => {
-                      const proceed = await showDialog({
-                        variant: 'warning',
-                        confirm: true,
-                        title: TRANSLATIONS[language].settings.resetSettings,
-                        message: TRANSLATIONS[language].settings.areYouSureYouWantToResetAll,
-                      });
-                      if (!proceed) return;
-                      await window.cyberNotesAPI.resetSettings?.();
-                      window.location.reload();
-                    }}
-                    style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px' }}
+                <div className="settings-option-stack">
+                  <SettingsRow
+                    name={TRANSLATIONS[language].settings.resetToFactoryDefaults}
+                    help={TRANSLATIONS[language].settings.themeInterfaceShortcutsAndPreferencesWillReturnTo}
                   >
-                    <RotateCcw size={15} />
-                    {TRANSLATIONS[language].settings.reset}
-                  </button>
-                </div>
-
-                <div className="settings-data-row" style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-surface)',
-                  border: '1px solid color-mix(in srgb, var(--danger) 35%, var(--border))',
-                }}>
-                  <div className="settings-row-copy" style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.deleteAllData}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.deletesNotesFoldersStickyNotesImagesStatisticsAnd}
-                    </span>
-                  </div>
-                  <button
-                    className="btn btn-danger"
-                    onClick={async () => {
-                      const proceed = await showDialog({
-                        variant: 'warning',
-                        confirm: true,
-                        confirmLabel: TRANSLATIONS[language].settings.yesDeleteEverything,
-                        title: TRANSLATIONS[language].settings.deleteAllData,
-                        message: TRANSLATIONS[language].settings.areYouSureYouWantToPERMANENTLYDelete,
-                      });
-                      if (!proceed) return;
-                      const result = await window.cyberNotesAPI.wipeAllData?.();
-                      if (!result?.ok) {
-                        await showDialog({
+                    <button
+                      type="button"
+                      className="btn btn-danger settings-row-button"
+                      onClick={async () => {
+                        const proceed = await showDialog({
                           variant: 'warning',
-                          title: TRANSLATIONS[language].settings.deleteAllData,
-                          message: fill(TRANSLATIONS[language].settings.theDataCouldNotBeDeletedValue1, { value1: result?.error ? ` (${result.error})` : '' }),
+                          confirm: true,
+                          title: TRANSLATIONS[language].settings.resetSettings,
+                          message: TRANSLATIONS[language].settings.areYouSureYouWantToResetAll,
                         });
-                        return;
-                      }
-                      window.location.reload();
-                    }}
-                    style={{ gap: 8, fontSize: 'calc(12.5px * var(--ui-scale))', flexShrink: 0, padding: '8px 14px' }}
+                        if (!proceed) return;
+                        await window.cyberNotesAPI.resetSettings?.();
+                        window.location.reload();
+                      }}
+                    >
+                      <RotateCcw size={15} />
+                      {TRANSLATIONS[language].settings.reset}
+                    </button>
+                  </SettingsRow>
+
+                  <SettingsRow
+                    name={TRANSLATIONS[language].settings.deleteAllData}
+                    help={TRANSLATIONS[language].settings.deletesNotesFoldersStickyNotesImagesStatisticsAnd}
+                    className="settings-data-row-danger"
                   >
-                    <Trash2 size={15} />
-                    {TRANSLATIONS[language].settings.deleteAll}
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      className="btn btn-danger settings-row-button"
+                      onClick={async () => {
+                        const proceed = await showDialog({
+                          variant: 'warning',
+                          confirm: true,
+                          confirmLabel: TRANSLATIONS[language].settings.yesDeleteEverything,
+                          title: TRANSLATIONS[language].settings.deleteAllData,
+                          message: TRANSLATIONS[language].settings.areYouSureYouWantToPERMANENTLYDelete,
+                        });
+                        if (!proceed) return;
+                        const result = await window.cyberNotesAPI.wipeAllData?.();
+                        if (!result?.ok) {
+                          await showDialog({
+                            variant: 'warning',
+                            title: TRANSLATIONS[language].settings.deleteAllData,
+                            message: fill(TRANSLATIONS[language].settings.theDataCouldNotBeDeletedValue1, { value1: result?.error ? ` (${result.error})` : '' }),
+                          });
+                          return;
+                        }
+                        window.location.reload();
+                      }}
+                    >
+                      <Trash2 size={15} />
+                      {TRANSLATIONS[language].settings.deleteAll}
+                    </button>
+                  </SettingsRow>
                 </div>
               </div>
-            </div>
             </SettingsSearchGroup>
           )}
-
           </SettingsSearch>
           </div>
         </div>
-        <Tooltip
-          label={TRANSLATIONS[language].about.title}
-          placement="top"
-        >
-        <button
-          type="button"
-          className="config-brand-footer"
-          onClick={() => {
-            onClose();
-            onOpenAbout?.();
-          }}
-          aria-label={TRANSLATIONS[language].about.title}
-        >
-          <div className="config-brand-line">
-            <BrandIcon size={16} className="config-brand-icon" />
-            <span>
-              <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.82 }}>Cyber</span>
-              <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
-              {appVersion && <> <span className="config-brand-version">v{appVersion}</span></>}
-            </span>
-          </div>
-          <span className="config-brand-copyright">© 2026 CyberGems</span>
-        </button>
-        </Tooltip>
       </div>
     </div>
 
