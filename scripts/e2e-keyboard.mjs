@@ -276,13 +276,13 @@ async function exerciseKeyboardFlow(dataDir) {
       const match = document.body.innerText.match(/\b(\d+) notes\b/);
       return match ? Number.parseInt(match[1], 10) : -1;
     });
-    const waitFolderCount = count => page.waitForFunction(
+    const waitFolderCount = (count, timeout = 15_000) => page.waitForFunction(
       expected => {
         const match = document.body.innerText.match(/\b(\d+) notes\b/);
         return match !== null && Number.parseInt(match[1], 10) === expected;
       },
       count,
-      { timeout: 15_000 },
+      { timeout },
     );
     // Opening a note refocuses the editor on a short timer, which can win
     // the race against a single container focus. Re-focus and re-press a
@@ -304,13 +304,31 @@ async function exerciseKeyboardFlow(dataDir) {
       }
       throw new Error(`${key} never selected ${expectedId}`);
     };
+    // Opening a note updates the list order, so a row can move between
+    // mousedown and mouseup and drop the click. Click again until the title
+    // input shows the note that was asked for.
+    const openNoteByClick = async (id, expectedTitle) => {
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        await item(id).click();
+        try {
+          await page.waitForFunction(
+            expected => document.querySelector('.title-input')?.value === expected,
+            expectedTitle,
+            { timeout: 3_000 },
+          );
+          return;
+        } catch {
+          console.log(`[keyboard-e2e] click did not open ${id} on attempt ${attempt}; retrying`);
+        }
+      }
+      throw new Error(`Clicking the note never opened ${id}`);
+    };
     let expectedCount = 3;
 
     // --- List navigation: arrows/Home/End move selection and open notes ---
     await item('kb-alpha').waitFor({ state: 'visible', timeout: 15_000 });
     await waitFolderCount(3);
-    await item('kb-alpha').click();
-    await page.locator('.title-input').waitFor({ state: 'visible', timeout: 15_000 });
+    await openNoteByClick('kb-alpha', 'Keyboard Alpha');
     await pressListKeyUntilSelected('ArrowDown', 'kb-beta');
     // Arrows move selection only; Enter opens the selected note.
     await page.keyboard.press('Enter');
@@ -322,8 +340,7 @@ async function exerciseKeyboardFlow(dataDir) {
     console.log('[keyboard-e2e] list arrows moved selection; Enter opened the note');
 
     // --- Editor: bold via Ctrl+B after Ctrl+A, undo via Ctrl+Z ---
-    await item('kb-alpha').click();
-    await page.locator('.title-input').waitFor({ state: 'visible', timeout: 15_000 });
+    await openNoteByClick('kb-alpha', 'Keyboard Alpha');
     await page.locator('.ProseMirror p').first().click();
     await page.waitForFunction(() => Boolean(document.activeElement?.closest?.('.ProseMirror')));
     await delay(300);
@@ -363,14 +380,35 @@ async function exerciseKeyboardFlow(dataDir) {
     await page.waitForFunction(() =>
       document.querySelector('[data-notelist-container] .note-item[aria-selected="true"]')?.textContent?.includes('New note'));
     console.log('[keyboard-e2e] Ctrl+N created a note and selected it');
-    await item('kb-alpha').click();
-    // Ctrl+D only duplicates outside editable fields; hand focus back to
-    // the listbox (opening the note moved it into the editor/title).
-    await page.evaluate(() => document.querySelector('[data-notelist-container]')?.focus());
-    await page.keyboard.press('Control+d');
-    expectedCount += 1;
-    await waitFolderCount(expectedCount);
-    console.log('[keyboard-e2e] Ctrl+D duplicated the selected note');
+    await openNoteByClick('kb-alpha', 'Keyboard Alpha');
+    // Ctrl+D only duplicates outside editable fields; hand focus back to the
+    // listbox (opening the note moved it into the editor/title). The editor
+    // refocuses itself on short timers (up to 600ms) after a note opens, so
+    // wait for those to settle and retry the focus until Ctrl+D lands on the
+    // listbox instead of a text field.
+    await delay(700);
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const focusedList = await page.evaluate(() => {
+        const list = document.querySelector('[data-notelist-container]');
+        list?.focus();
+        return document.activeElement === list;
+      });
+      if (!focusedList) {
+        await delay(200);
+        continue;
+      }
+      await page.keyboard.press('Control+d');
+      try {
+        await waitFolderCount(expectedCount + 1, 3_000);
+        expectedCount += 1;
+        console.log('[keyboard-e2e] Ctrl+D duplicated the selected note');
+        break;
+      } catch {
+        console.log(`[keyboard-e2e] Ctrl+D did not duplicate on attempt ${attempt}; retrying`);
+        if (attempt === 3) throw new Error('Ctrl+D never duplicated the selected note');
+        await delay(700);
+      }
+    }
 
     // --- Alt+Delete: Escape cancels the confirm, Enter confirms ---
     const trashConfirm = page.getByText('Move this note to the trash?');
