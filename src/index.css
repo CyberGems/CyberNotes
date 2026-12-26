@@ -3478,43 +3478,6 @@ button.settings-switch-row {
   max-width: 420px;
 }
 
-.settings-general-stack {
-  gap: 14px !important;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy),
-.settings-general-stack>*:has(> label > .settings-option-copy) {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 16px !important;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy)>.settings-option-copy,
-.settings-general-stack>*:has(> label > .settings-option-copy)>label>.settings-option-copy {
-  width: 100%;
-  flex: 0 0 auto;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy)>.custom-switch,
-.settings-general-stack>*:has(> label > .settings-option-copy)>label>.custom-switch {
-  align-self: flex-end;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy)> :not(.settings-option-copy) {
-  align-self: flex-start;
-  max-width: 100%;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy)>.settings-option-select,
-.settings-general-stack>*:has(> .settings-option-copy)>.cfg-select-shell.settings-option-select {
-  align-self: stretch;
-}
-
-.settings-general-stack .settings-option-copy>div:last-child {
-  gap: 5px !important;
-}
-
 .settings-option-row:has(> .custom-switch) {
   flex-direction: row;
   align-items: center;
@@ -3527,44 +3490,6 @@ button.settings-switch-row {
 
 .settings-option-row:has(> .custom-switch)>.custom-switch {
   align-self: center;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy):has(> .custom-switch) {
-  flex-direction: row;
-  align-items: center;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy):has(> .custom-switch)>.settings-option-copy {
-  width: auto;
-  flex: 1 1 auto;
-}
-
-.settings-general-stack>*:has(> .settings-option-copy):has(> .custom-switch)>.custom-switch {
-  align-self: center;
-}
-
-/* Fila inline dentro de una card compuesta (p. ej. Bloq Mayús): el copy
-   cede el espacio y el switch queda dentro, centrado verticalmente.
-   Gana a las reglas de apilado de arriba por especificidad. */
-.settings-general-stack label.settings-inline-row.settings-inline-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  cursor: pointer;
-}
-
-.settings-general-stack label.settings-inline-row.settings-inline-row>.settings-option-copy {
-  width: auto;
-  flex: 1 1 0%;
-  min-width: 0;
-}
-
-.settings-general-stack label.settings-inline-row.settings-inline-row>.custom-switch {
-  align-self: center;
-  flex-shrink: 0;
 }
 
 .settings-caps-lock-details {
@@ -3781,6 +3706,21 @@ button.settings-switch-row.settings-data-row {
   max-width: 100%;
 }
 
+.settings-row-input {
+  width: 180px;
+  flex: 0 1 180px;
+  max-width: 100%;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  background: var(--bg-app);
+  padding: 7px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .settings-row-actions {
   display: flex;
   align-items: center;
@@ -3792,6 +3732,7 @@ button.settings-switch-row.settings-data-row {
 
 /* Neutral action buttons inside rows; only destructive actions use danger. */
 .settings-row-button {
+  align-self: flex-start;
   gap: 8px;
   flex-shrink: 0;
   padding: 8px 14px;
@@ -3820,6 +3761,35 @@ button.settings-switch-row.settings-data-row {
 
 .settings-row-button.btn-danger svg {
   color: inherit;
+}
+
+.settings-row-button.is-confirmed {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--success) 30%, transparent);
+}
+
+.settings-row-button.is-confirmed svg {
+  color: inherit;
+}
+
+.settings-error-note,
+.settings-status-note {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.settings-error-note,
+.settings-status-note.is-error {
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+
+.settings-status-note {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
 }
 
 /* Sliders: label and value share a line, the range spans the full row. */
@@ -3893,12 +3863,7 @@ button.settings-switch-row.settings-data-row {
 @container settings-body (min-width: 460px) {
 
   .settings-option-row:has(> select),
-  .settings-option-row:has(> .cfg-select-shell),
-  .settings-general-stack>*:has(> .settings-option-copy):has(> select),
-  .settings-general-stack>*:has(> .settings-option-copy):has(> .cfg-select-shell),
-  .settings-general-stack>*:has(> .settings-option-copy):has(> input),
-  .settings-general-stack>div:has(> .settings-option-copy),
-  .settings-general-stack>*:has(> .settings-option-copy):has(> button) {
+  .settings-option-row:has(> .cfg-select-shell) {
     display: grid !important;
     grid-template-columns: minmax(220px, 1fr) minmax(150px, 260px);
     align-items: center;
@@ -3985,11 +3950,16 @@ button.settings-switch-row.settings-data-row {
 }
 
 .settings-hotkey-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   min-width: 0;
   max-width: 100%;
 }
 
 .settings-hotkey-input {
+  color: var(--accent-light);
   background: var(--bg-app);
   border: 1px solid var(--border);
   padding: 6px 10px;
@@ -4004,6 +3974,10 @@ button.settings-switch-row.settings-data-row {
   letter-spacing: 0.04em;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-hotkey-input[data-empty] {
+  color: var(--text-muted);
 }
 
 .settings-hotkey-input[data-capturing] {

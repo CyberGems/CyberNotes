@@ -1110,4 +1110,54 @@ describe('settings search', () => {
     expect(props.onAutoUnlockCapsLockTimeoutChange).toHaveBeenCalledWith(120);
   });
 
+  it('uses the shared data row layout in General, Stats and Security', async () => {
+    for (const tab of ['general', 'stats', 'security'] as const) {
+      await act(async () => root.render(null));
+      props.initialTab = tab;
+      await render();
+      const rows = [...content().querySelectorAll<HTMLElement>('.settings-data-row')];
+      expect(rows.length, tab).toBeGreaterThan(0);
+      for (const row of rows) expect(row.getAttribute('style'), tab).toBeNull();
+      if (tab === 'general') {
+        expect(content().querySelector('.settings-data-row .settings-row-input')).not.toBeNull();
+      }
+      if (tab === 'security') {
+        expect(content().textContent).toContain('Tiempo de inactividad');
+        expect(content().querySelector('.settings-data-row .settings-row-select')).not.toBeNull();
+      }
+    }
+  });
+
+  it('waits for the update notifications write before reporting saved', async () => {
+    props.initialTab = 'general';
+    let confirm!: (value: boolean) => void;
+    setSetting.mockImplementation((name: string) =>
+      name === 'auto_check_updates'
+        ? new Promise<boolean>(resolve => { confirm = resolve; })
+        : Promise.resolve(true));
+    await render();
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    const control = content().querySelector<HTMLButtonElement>('button[aria-labelledby="notes-update-notifications-title"]')!;
+    await act(async () => { control.click(); });
+    expect(setSetting).toHaveBeenCalledWith('auto_check_updates', 'false');
+    expect(pill.textContent).toBe('');
+    await act(async () => {
+      confirm(true);
+      publishSetting({ key: 'auto_check_updates', value: 'false' });
+    });
+    expect(pill.textContent?.trim()).toBe('Guardado');
+  });
+
+  it('keeps the saved status hidden when the update notifications write is rejected', async () => {
+    props.initialTab = 'general';
+    setSetting.mockResolvedValueOnce(false);
+    await render();
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    const control = content().querySelector<HTMLButtonElement>('button[aria-labelledby="notes-update-notifications-title"]')!;
+    await act(async () => { control.click(); });
+    expect(setSetting).toHaveBeenCalledWith('auto_check_updates', 'false');
+    expect(pill.textContent).toBe('');
+    expect(control.getAttribute('aria-checked')).toBe('true');
+  });
+
 });

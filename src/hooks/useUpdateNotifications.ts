@@ -19,9 +19,10 @@ export function useUpdateNotifications() {
     return () => { active = false; off(); };
   }, []);
 
-  const change = (next: boolean) => {
-    void window.cyberNotesAPI.setSetting(SETTING_KEY, String(next)).catch(console.error);
-  };
+  const change = (next: boolean): Promise<boolean> =>
+    window.cyberNotesAPI.setSetting(SETTING_KEY, String(next))
+      .then(saved => saved !== false)
+      .catch(error => { console.error(error); return false; });
 
   return [enabled, change] as const;
 }

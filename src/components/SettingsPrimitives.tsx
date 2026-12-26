@@ -172,6 +172,9 @@ export function SettingsSwitchRow({
   onToggle,
   className = 'settings-option-row',
   style,
+  disabled,
+  labelId: labelIdProp,
+  helpId: helpIdProp,
 }: {
   icon: ReactNode;
   name: ReactNode;
@@ -180,10 +183,13 @@ export function SettingsSwitchRow({
   onToggle: (next: boolean) => void;
   className?: string;
   style?: CSSProperties;
+  disabled?: boolean;
+  labelId?: string;
+  helpId?: string;
 }) {
   const id = useId();
-  const labelId = `${id}-label`;
-  const helpId = `${id}-help`;
+  const labelId = labelIdProp ?? `${id}-label`;
+  const helpId = helpIdProp ?? `${id}-help`;
   return (
     <button
       type="button"
@@ -191,6 +197,7 @@ export function SettingsSwitchRow({
       aria-checked={checked}
       aria-labelledby={labelId}
       aria-describedby={help ? helpId : undefined}
+      disabled={disabled}
       className={className}
       style={style}
       onClick={() => onToggle(!checked)}

@@ -3,7 +3,6 @@ import { TRANSLATIONS, type Language } from '../languages';
 import type { UsageStats } from '../types';
 import Tooltip from './Tooltip';
 import { SettingsHeading, SettingsSwitchRow } from './SettingsPrimitives';
-import { SettingsSearchGroup } from './SettingsSearch';
 import { UsageTiles } from './SettingsCards';
 
 export interface SettingsStatsTabProps {
@@ -41,75 +40,60 @@ export function SettingsStatsTab({
             </span>
           </Tooltip>
         </SettingsHeading>
-        <SettingsSwitchRow
-          icon={<BarChart3 />}
-          name={TRANSLATIONS[language].settings.countStatistics}
-          help={TRANSLATIONS[language].settings.opensAndActiveDays}
-          checked={usageStatsOn}
-          onToggle={(next) => handleToggleUsageStats(next)}
-          className="settings-switch-row"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 16px',
-            background: 'var(--bg-surface)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border)',
-            cursor: 'pointer',
-            marginBottom: 10,
-          }}
-        />
+        <div className="settings-option-stack">
+          <SettingsSwitchRow
+            icon={<BarChart3 />}
+            name={TRANSLATIONS[language].settings.countStatistics}
+            help={TRANSLATIONS[language].settings.opensAndActiveDays}
+            checked={usageStatsOn}
+            onToggle={(next) => handleToggleUsageStats(next)}
+            className="settings-switch-row settings-data-row"
+          />
 
-        {usageStatsOn && (
-          !usageStats ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'stretch' }}>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={handleLoadUsageStats}
-                disabled={usageLoading}
-                style={{ gap: 6, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)' }}
-              >
-                <BarChart3 size={14} />
-                {usageLoading
-                  ? (TRANSLATIONS[language].settings.calculating)
-                  : (TRANSLATIONS[language].settings.showStatistics)}
-              </button>
-              {usageError && (
-                <div style={{
-                  padding: '8px 12px', borderRadius: 'var(--radius-sm)',
-                  background: 'var(--danger-dim)', color: 'var(--danger)', fontSize: 12,
-                }}>
-                  {TRANSLATIONS[language].settings.couldNotCalculate}
-                </div>
-              )}
-            </div>
-          ) : (
-            <>
-              <UsageTiles stats={usageStats} language={language} />
-              <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+          {usageStatsOn && (
+            !usageStats ? (
+              <div className="settings-option-stack">
                 <button
                   type="button"
-                  className="btn btn-ghost"
-                  onClick={handleHideUsageStats}
-                  style={{ gap: 6, fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
+                  className="btn btn-ghost settings-row-button"
+                  onClick={handleLoadUsageStats}
+                  disabled={usageLoading}
                 >
-                  {TRANSLATIONS[language].editor.hide}
+                  <BarChart3 size={14} />
+                  {usageLoading
+                    ? (TRANSLATIONS[language].settings.calculating)
+                    : (TRANSLATIONS[language].settings.showStatistics)}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={handleResetUsageStats}
-                  style={{ gap: 6, fontSize: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface)', padding: '6px 12px' }}
-                >
-                  <RotateCcw size={14} />
-                  {TRANSLATIONS[language].settings.resetStatistics}
-                </button>
+                {usageError && (
+                  <div className="settings-error-note" role="alert">
+                    {TRANSLATIONS[language].settings.couldNotCalculate}
+                  </div>
+                )}
               </div>
-            </>
-          )
-        )}
+            ) : (
+              <>
+                <UsageTiles stats={usageStats} language={language} />
+                <div className="settings-row-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost settings-row-button"
+                    onClick={handleHideUsageStats}
+                  >
+                    {TRANSLATIONS[language].editor.hide}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost settings-row-button"
+                    onClick={handleResetUsageStats}
+                  >
+                    <RotateCcw size={14} />
+                    {TRANSLATIONS[language].settings.resetStatistics}
+                  </button>
+                </div>
+              </>
+            )
+          )}
+        </div>
 
         {!usageStatsOn && (
           <p className="settings-note" style={{ lineHeight: 1.5, margin: 0 }}>
