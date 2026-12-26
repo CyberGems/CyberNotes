@@ -1073,17 +1073,17 @@ async function verifyLockToast(dataDir) {
     const soundCard = page.locator('[data-setting-id="lock-keys-sound"]');
     await soundCard.waitFor({ state: 'visible', timeout: 10_000 });
     assert(
-      await soundCard.locator('.settings-option-row').count() === 3,
+      await soundCard.locator('.settings-data-row').count() === 3,
       'Expected the sound card to show its toggle plus preset and scope rows',
     );
-    await soundCard.locator('button.settings-option-row').first().click();
-    await soundCard.locator('.settings-option-row').nth(1).waitFor({ state: 'detached', timeout: 5_000 });
+    await soundCard.locator('button.settings-switch-row').first().click();
+    await soundCard.locator('.settings-data-row').nth(1).waitFor({ state: 'detached', timeout: 5_000 });
     assert(
-      await soundCard.locator('.settings-option-row').count() === 1,
+      await soundCard.locator('.settings-data-row').count() === 1,
       'Expected the sound controls to hide when the sound is disabled',
     );
-    await soundCard.locator('button.settings-option-row').first().click();
-    await soundCard.locator('.settings-option-row').nth(2).waitFor({ state: 'visible', timeout: 5_000 });
+    await soundCard.locator('button.settings-switch-row').first().click();
+    await soundCard.locator('.settings-data-row').nth(2).waitFor({ state: 'visible', timeout: 5_000 });
     assert(
       await page.evaluate(() => window.cyberNotesAPI.getSetting('caps_lock_sound_enabled')) === 'true',
       'Expected re-enabling the sound to persist',
@@ -1408,7 +1408,7 @@ async function verifyTabMarquee(dataDir) {
     const appearanceNav = page.locator('.settings-nav-btn', { hasText: 'Appearance' });
     await appearanceNav.waitFor({ state: 'visible', timeout: 10_000 });
     await appearanceNav.click();
-    const marqueeRow = page.locator('button.settings-option-row', { hasText: 'Tab title scroll' });
+    const marqueeRow = page.locator('button.settings-switch-row', { hasText: 'Tab title scroll' });
     await marqueeRow.waitFor({ state: 'visible', timeout: 10_000 });
     await marqueeRow.click();
     await page.keyboard.press('Escape');

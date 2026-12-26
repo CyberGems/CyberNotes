@@ -3,7 +3,6 @@ import { TRANSLATIONS, fill, type Language } from '../languages';
 import type { DialogOptions } from './ConfirmDialog';
 import CustomSelect from './CustomSelect';
 import { SettingsHeading, SettingsRow, SettingsSwitchRow } from './SettingsPrimitives';
-import { SettingsSearchGroup } from './SettingsSearch';
 import { formatBackupDate } from './settingsFormat';
 
 export interface SettingsMaintenanceTabProps {

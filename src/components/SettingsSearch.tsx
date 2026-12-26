@@ -78,7 +78,7 @@ type RowNode = { node: ReactElement; text: string };
 function isRowElement(node: ReactElement<SearchableProps>): boolean {
   if (node.type === SettingsSwitchRow || node.type === SettingsRow || node.type === SettingsSliderRow) return true;
   const classes = typeof node.props.className === 'string' ? node.props.className.split(/\s+/) : [];
-  if (classes.includes('settings-option-row') || classes.includes('settings-switch-row')) return true;
+  if (classes.includes('settings-data-row') || classes.includes('settings-switch-row')) return true;
   return Children.toArray(node.props.children).some(child => isValidElement(child) && child.type === SettingsOptionCopy);
 }
 
