@@ -7,6 +7,7 @@ import { DEFAULT_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS } from '../../shared/toast';
 import SettingsModal from './SettingsModal';
 import { getThemeVars } from '../themes';
+import type { ThemeId } from '../types';
 import Tooltip from './Tooltip';
 
 const audio = vi.hoisted(() => ({ playSynthSound: vi.fn() }));
@@ -1004,6 +1005,74 @@ describe('settings search', () => {
     expect(pill.textContent?.trim()).toBe('Guardado');
     await act(async () => toggle.click());
     expect(pill.textContent).toBe('');
+  });
+
+  it('does not report saved until the settings write confirms', async () => {
+    props.initialTab = 'general';
+    let confirm!: (value: boolean) => void;
+    setSetting.mockImplementationOnce(() => new Promise<boolean>(resolve => { confirm = resolve; }));
+    await render();
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(setSetting).toHaveBeenCalledWith('close_to_tray', 'true');
+    expect(pill.textContent).toBe('');
+    await act(async () => { confirm(true); });
+    expect(pill.textContent?.trim()).toBe('Guardado');
+  });
+
+  it('keeps the saved status hidden when the settings write is rejected', async () => {
+    props.initialTab = 'general';
+    setSetting.mockResolvedValueOnce(false);
+    await render();
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    await act(async () => { toggle.click(); });
+    expect(setSetting).toHaveBeenCalledWith('close_to_tray', 'true');
+    expect(pill.textContent).toBe('');
+  });
+
+  it('stays hidden when a change is reverted before its write confirms', async () => {
+    props.initialTab = 'general';
+    const pending: Array<(value: boolean) => void> = [];
+    setSetting.mockImplementation(() => new Promise<boolean>(resolve => { pending.push(resolve); }));
+    await render();
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    await act(async () => { toggle.click(); });
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    await act(async () => { pending.forEach(resolve => resolve(true)); });
+    expect(pill.textContent).toBe('');
+  });
+
+  it('waits for parent callbacks and stays hidden when the callback fails', async () => {
+    let settle!: (value: boolean) => void;
+    const onThemeChange = vi.fn((_theme: ThemeId) => new Promise<boolean>(resolve => { settle = resolve; }));
+    const themeProps = { ...props, initialTab: 'appearance' as const, onThemeChange };
+    function Parent() {
+      const [theme, setTheme] = useState<ThemeId>(themeProps.currentTheme);
+      return (
+        <SettingsModal
+          {...themeProps}
+          currentTheme={theme}
+          onThemeChange={(next) => { setTheme(next); return onThemeChange(next); }}
+        />
+      );
+    }
+    await act(async () => root.render(<Parent />));
+    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
+    const themeCard = (index: number) => container.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')[index];
+    await act(async () => { themeCard(2).click(); });
+    expect(onThemeChange).toHaveBeenCalledWith('light');
+    expect(themeCard(2).getAttribute('aria-checked')).toBe('true');
+    expect(pill.textContent).toBe('');
+    await act(async () => { settle(false); });
+    expect(pill.textContent).toBe('');
+    await act(async () => { themeCard(2).click(); });
+    await act(async () => { settle(true); });
+    expect(pill.textContent?.trim()).toBe('Guardado');
   });
 
   it('labels every slider and shows its value with the shared slider markup', async () => {

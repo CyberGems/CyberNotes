@@ -115,17 +115,17 @@ interface Props {
   language: Language;
   displayName?: string | null;
   onDisplayNameChange?: (name: string) => void | Promise<void>;
-  onLanguageChange: (l: Language) => void;
+  onLanguageChange: (l: Language) => void | Promise<void>;
   accent?: AccentId;
-  onAccentChange?: (accent: AccentId) => void;
+  onAccentChange?: (accent: AccentId) => void | Promise<void>;
   currentTheme: ThemeId;
-  onThemeChange: (t: ThemeId) => void;
+  onThemeChange: (t: ThemeId) => void | Promise<void>;
   colorIntensity: number;
-  onIntensityChange: (v: number) => void;
+  onIntensityChange: (v: number) => void | Promise<void>;
   onLock: () => void;
   onRegisterLockPreparation?: (handler: () => Promise<void>) => () => void;
   autoLockMinutes: number;
-  onAutoLockChange: (v: number) => void;
+  onAutoLockChange: (v: number) => void | Promise<void>;
   hasPassword?: boolean;
 }
 
@@ -1914,14 +1914,14 @@ export default function MainApp({
     window.cyberNotesAPI.setSetting('ui_scale', scale.toString());
   };
 
-  const handleBgImageChange = (url: string | null) => {
+  const handleBgImageChange = async (url: string | null) => {
     setBgImage(url);
-    window.cyberNotesAPI.setSetting('bg_image', url || '');
+    return window.cyberNotesAPI.setSetting('bg_image', url || '');
   };
 
-  const handleBlurChange = (val: number) => {
+  const handleBlurChange = async (val: number) => {
     setGlassBlur(val);
-    window.cyberNotesAPI.setSetting('glass_blur', val.toString());
+    return window.cyberNotesAPI.setSetting('glass_blur', val.toString());
   };
 
   const handleOpacityChange = async (v: number) => {
@@ -1930,7 +1930,7 @@ export default function MainApp({
   };
 
   const handleAutoLockChange = async (v: number) => {
-    onAutoLockChange(v);
+    await onAutoLockChange(v);
   };
 
   const handleRememberLastNoteChange = async (v: boolean) => {
@@ -2076,19 +2076,20 @@ export default function MainApp({
     await window.cyberNotesAPI.setSetting('caps_lock_sound_scope', val);
   };
 
-  const handleLockToastChange = (patch: Partial<LockToastSettings>) => {
+  const handleLockToastChange = async (patch: Partial<LockToastSettings>): Promise<boolean> => {
     const next = { ...lockToast, ...patch };
     setLockToast(next);
     const fields = Object.keys(patch) as (keyof LockToastSettings)[];
-    const saves = fields.map(field =>
+    const results = await Promise.all(fields.map(field =>
       window.cyberNotesAPI
         .setSetting(LOCK_TOAST_SETTING_KEYS[field], serializeLockToastSetting(field, next[field]))
-        .catch(() => {}),
-    );
+        .catch(() => false),
+    ));
     if ('monitor' in patch) {
       // Preview once the new monitor is persisted so the toast lands on it.
-      void Promise.all(saves).then(() => window.cyberNotesAPI?.previewLockToastPosition?.());
+      window.cyberNotesAPI?.previewLockToastPosition?.();
     }
+    return results.every(result => result !== false);
   };
 
   const startDragSidebar = (e: React.MouseEvent) => {

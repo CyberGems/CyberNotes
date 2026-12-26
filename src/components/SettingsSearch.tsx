@@ -115,10 +115,25 @@ function collectCard(card: ReactElement<SearchableProps>): { context: string; ro
 
 type IndexedCard = { element: ReactElement<SearchableProps>; key: string };
 
+type CardsComponent = ((props: SearchableProps) => ReactNode) & { settingsCards?: boolean };
+
+/** Tab components return their cards as a fragment and are marked with
+ *  `settingsCards`; expanding them lets search index every card on its own. */
+function expandCardsComponent(node: ReactElement<SearchableProps>): ReactNode | null {
+  const type = node.type as unknown as CardsComponent;
+  if (typeof type !== 'function' || !type.settingsCards) return null;
+  return type(node.props);
+}
+
 function cardsIn(children: ReactNode, prefix: string, counter: { n: number }): IndexedCard[] {
   const out: IndexedCard[] = [];
   Children.forEach(children, child => {
     if (!isValidElement<SearchableProps>(child)) return;
+    const expanded = expandCardsComponent(child);
+    if (expanded !== null) {
+      out.push(...cardsIn(expanded, prefix, counter));
+      return;
+    }
     const isCard = child.type === SettingsSearchItem || child.props.className?.split(' ').includes('settings-card');
     if (isCard) {
       const key = child.key != null ? String(child.key) : `${prefix}-card-${counter.n}`;

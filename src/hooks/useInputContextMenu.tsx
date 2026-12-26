@@ -173,3 +173,5 @@ export function useInputContextMenu(language: Language) {
 
   return { onContextMenu, menu: menu_el };
 }
+
+export type InputContextMenu = ReturnType<typeof useInputContextMenu>;

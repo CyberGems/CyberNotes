@@ -4,6 +4,10 @@ import { findShortcutConflict } from '../shortcuts';
 
 export type GlobalHotkeyTarget = 'toggleWindow' | 'toggleSticky';
 
+/** Atajo global por defecto (misma fuente que electron/main.ts). */
+export const DEFAULT_TOGGLE_HOTKEY = 'Alt+Shift+N';
+export const DEFAULT_STICKY_TOGGLE_HOTKEY = 'Alt+Shift+F';
+
 interface HotkeyCaptureOptions {
   language: Language;
   /** Saved shortcut, empty string when the shortcut is disabled. */
@@ -175,3 +179,5 @@ export function useHotkeyCapture({
     handleKeyUp,
   };
 }
+
+export type HotkeyCapture = ReturnType<typeof useHotkeyCapture>;
