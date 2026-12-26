@@ -383,32 +383,18 @@ async function exerciseKeyboardFlow(dataDir) {
     await openNoteByClick('kb-alpha', 'Keyboard Alpha');
     // Ctrl+D only duplicates outside editable fields; hand focus back to the
     // listbox (opening the note moved it into the editor/title). The editor
-    // refocuses itself on short timers (up to 600ms) after a note opens, so
-    // wait for those to settle and retry the focus until Ctrl+D lands on the
-    // listbox instead of a text field.
-    await delay(700);
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
-      const focusedList = await page.evaluate(() => {
-        const list = document.querySelector('[data-notelist-container]');
-        list?.focus();
-        return document.activeElement === list;
-      });
-      if (!focusedList) {
-        await delay(200);
-        continue;
-      }
-      await page.keyboard.press('Control+d');
-      try {
-        await waitFolderCount(expectedCount + 1, 3_000);
-        expectedCount += 1;
-        console.log('[keyboard-e2e] Ctrl+D duplicated the selected note');
-        break;
-      } catch {
-        console.log(`[keyboard-e2e] Ctrl+D did not duplicate on attempt ${attempt}; retrying`);
-        if (attempt === 3) throw new Error('Ctrl+D never duplicated the selected note');
-        await delay(700);
-      }
-    }
+    // leaves focus alone while the note list holds it, so no settling wait is
+    // needed here.
+    const focusedList = await page.evaluate(() => {
+      const list = document.querySelector('[data-notelist-container]');
+      list?.focus();
+      return document.activeElement === list;
+    });
+    assert(focusedList, 'could not focus the note list for Ctrl+D');
+    await page.keyboard.press('Control+d');
+    expectedCount += 1;
+    await waitFolderCount(expectedCount);
+    console.log('[keyboard-e2e] Ctrl+D duplicated the selected note');
 
     // --- Alt+Delete: Escape cancels the confirm, Enter confirms ---
     const trashConfirm = page.getByText('Move this note to the trash?');

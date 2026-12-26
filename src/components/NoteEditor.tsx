@@ -2207,11 +2207,12 @@ function getCaretNeighborFontSize(editor: Editor): number | null {
   return null;
 }
 
-// La lista de notas se queda con el foco mientras se recorre con flechas, Inicio o Fin:
-// el editor no debe robarlo hasta que Enter o un clic abran la nota para editar.
-function isNoteListKeyboardNavFocused(): boolean {
+// La lista de notas se queda con el foco mientras se recorre con flechas, Inicio o Fin,
+// y también cuando se enfoca directamente: el editor no debe robarlo hasta que Enter
+// o un clic abran la nota para editar.
+function isNoteListFocused(): boolean {
   const ae = document.activeElement as HTMLElement | null;
-  return Boolean(ae?.closest?.('[data-notelist-container][data-keyboard-nav="true"]'));
+  return Boolean(ae?.closest?.('[data-notelist-container]'));
 }
 
 function tabDropEdge(e: ReactDragEvent<HTMLElement>): 'before' | 'after' {
@@ -4828,7 +4829,7 @@ export default function NoteEditor({
       const ae = document.activeElement as HTMLElement | null;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
       if (ae?.closest?.('[role="dialog"], .modal, .modal-backdrop')) return;
-      if (isNoteListKeyboardNavFocused()) return;
+      if (isNoteListFocused()) return;
 
       const dom = editor.view.dom;
       if (!dom || !dom.isConnected) {
@@ -4870,7 +4871,7 @@ export default function NoteEditor({
       const ae = document.activeElement as HTMLElement | null;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
       if (document.querySelector('.modal-backdrop, .modal, [role="dialog"]')) return;
-      if (isNoteListKeyboardNavFocused()) return;
+      if (isNoteListFocused()) return;
       if (focusTitleNoteId && focusTitleNoteId === note?.id) return;
       const dom = editor.view.dom;
       if (dom && dom.isConnected) {
@@ -4959,7 +4960,7 @@ export default function NoteEditor({
             titleInputRef.current.setSelectionRange(len, len);
           }
         }, 50);
-      } else if (!typingElsewhere && !isNoteListKeyboardNavFocused()) {
+      } else if (!typingElsewhere && !isNoteListFocused()) {
         // Sin robo de scroll: el contenido es nuevo y el scroller se resetea
         // síncrono pre-paint; view.focus() enfoca sin scrollIntoView.
         scrollContainerRef.current?.scrollTo(0, 0);
