@@ -376,4 +376,22 @@ describe('choosing an empty editor', () => {
     await act(async () => folder!.click());
     expect(editor().getText()).toContain('unsaved');
   });
+
+  it('keeps focus in the note list while navigating with arrows and moves it to the editor on Enter', async () => {
+    await render();
+    await act(async () => card('first').click());
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    const order = [...list().querySelectorAll<HTMLElement>('.note-item')].map(item => item.dataset.noteId!);
+    const start = order.indexOf('first');
+    const next = order[start + 1] ?? order[start - 1];
+    await act(async () => {
+      list().focus();
+      list().dispatchEvent(new KeyboardEvent('keydown', { key: start + 1 < order.length ? 'ArrowDown' : 'ArrowUp', bubbles: true, cancelable: true }));
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(editor().getText()).toBe(`${next} body`);
+    expect(document.activeElement).toBe(list());
+    await act(async () => list().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(host.querySelector('.ProseMirror'));
+  });
 });
