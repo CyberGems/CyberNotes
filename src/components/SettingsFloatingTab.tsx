@@ -99,13 +99,14 @@ export function SettingsFloatingTab({
                     {floatingHotkey.error ?? (TRANSLATIONS[language].settings.globalShortcutToShowHideAllActiveFloating)}
                   </span>
                 </SettingsOptionCopy>
-                <div className="settings-hotkey-controls" style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <div className="settings-hotkey-controls">
                   <input
                     ref={floatingHotkey.inputRef}
                     type="text"
                     readOnly
                     className="settings-hotkey-input"
                     data-capturing={floatingHotkey.capturing ? 'true' : undefined}
+                    data-empty={stickyToggleHotkey ? undefined : 'true'}
                     value={floatingHotkey.inputValue}
                     placeholder={
                       floatingHotkey.capturing
@@ -115,7 +116,6 @@ export function SettingsFloatingTab({
                     onClick={floatingHotkey.startCapture}
                     onKeyDown={floatingHotkey.handleKeyDown}
                     onKeyUp={floatingHotkey.handleKeyUp}
-                    style={{ color: stickyToggleHotkey ? 'var(--accent-light)' : 'var(--text-muted)' }}
                   />
                   <Tooltip label={`${TRANSLATIONS[language].settings.restoreDefaultShortcut} (${DEFAULT_STICKY_TOGGLE_HOTKEY})`} placement="top">
                     <button type="button" className="btn btn-ghost settings-hotkey-button" onClick={floatingHotkey.restore}

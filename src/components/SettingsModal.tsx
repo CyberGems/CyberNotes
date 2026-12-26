@@ -359,6 +359,9 @@ export default function SettingsModal({
     });
   };
 
+  const handleChangeUpdateNotifications = (next: boolean) =>
+    persist(() => changeUpdateNotifications(next));
+
   const [loaded, setLoaded] = useState(false);
   const initialSnapshotRef = useRef<string | null>(null);
 
@@ -665,6 +668,7 @@ export default function SettingsModal({
       setShowSuitePromo(suiteVal !== 'false');
       const usageVal = await window.cyberNotesAPI.getSetting('usage_stats_enabled');
       setUsageStatsOn(usageVal !== 'false');
+      const initialAutoUpdates = await window.cyberNotesAPI.getSetting('auto_check_updates');
       const usageExpandedVal = await window.cyberNotesAPI.getSetting('usage_stats_expanded');
       if (usageExpandedVal === 'true') setUsageExpanded(true);
       const isAutoStart = await window.cyberNotesAPI.getAutoStart();
@@ -735,6 +739,7 @@ export default function SettingsModal({
         stickyDefaultSize: sStickySize || 'standard',
         stickyToggleHotkey: currentStickyHk,
         showSuitePromo: suiteVal !== 'false',
+        updateNotifications: initialAutoUpdates !== 'false',
         usageStatsOn: usageVal !== 'false',
         autoBackupEnabled: backupSettings.auto_backup_enabled !== 'false',
         autoBackupHours: backupSettings.auto_backup_hours || '24',
@@ -762,6 +767,7 @@ export default function SettingsModal({
     stickyDefaultSize,
     stickyToggleHotkey,
     showSuitePromo,
+    updateNotifications,
     usageStatsOn,
     autoBackupEnabled,
     autoBackupHours,
@@ -1229,7 +1235,7 @@ export default function SettingsModal({
                 autoStart={autoStart}
                 handleToggleAutoStart={handleToggleAutoStart}
                 updateNotifications={updateNotifications}
-                changeUpdateNotifications={changeUpdateNotifications}
+                changeUpdateNotifications={handleChangeUpdateNotifications}
                 dismissedConfirmationCount={dismissedConfirmationCount}
                 handleRestoreDismissedConfirmations={handleRestoreDismissedConfirmations}
                 restoreNoticesFeedback={restoreNoticesFeedback}

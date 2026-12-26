@@ -3,8 +3,8 @@ import { TRANSLATIONS, type Language } from '../languages';
 import type { InputContextMenu } from '../hooks/useInputContextMenu';
 import CustomSelect from './CustomSelect';
 import Tooltip from './Tooltip';
-import { SettingsHeading } from './SettingsPrimitives';
-import { SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
+import { SettingsHeading, SettingsRow } from './SettingsPrimitives';
+import { SettingsSearchItem } from './SettingsSearch';
 import { AccessLogCard } from './SettingsCards';
 
 export interface SettingsSecurityTabProps {
@@ -137,13 +137,7 @@ export function SettingsSecurityTab({
           />
 
           {pwdMessage && (
-            <div role={pwdError ? 'alert' : 'status'} style={{
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-sm)',
-              background: pwdError ? 'var(--danger-dim)' : 'rgba(var(--success-rgb, 34, 197, 94), 0.12)',
-              color: pwdError ? 'var(--danger)' : 'var(--success)',
-              fontSize: 12,
-            }}>
+            <div role={pwdError ? 'alert' : 'status'} className={`settings-status-note${pwdError ? ' is-error' : ''}`}>
               {pwdMessage}
             </div>
           )}
@@ -264,13 +258,7 @@ export function SettingsSecurityTab({
           </button>
 
           {recMessage && (
-            <div role={recError ? 'alert' : 'status'} style={{
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-sm)',
-              background: recError ? 'var(--danger-dim)' : 'rgba(var(--success-rgb, 34, 197, 94), 0.12)',
-              color: recError ? 'var(--danger)' : 'var(--success)',
-              fontSize: 12,
-            }}>
+            <div role={recError ? 'alert' : 'status'} className={`settings-status-note${recError ? ' is-error' : ''}`}>
               {recMessage}
             </div>
           )}
@@ -282,36 +270,38 @@ export function SettingsSecurityTab({
       </SettingsSearchItem>
 
       <div className="settings-card">
-          <SettingsHeading icon={<ShieldCheck />}>
-            {TRANSLATIONS[language].security.autoLockTitle}
-          </SettingsHeading>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ color: 'var(--accent)', opacity: 0.8 }}><Shield size={18} /></div>
-              <CustomSelect
-                value={autoLockMinutes}
-                onChange={(val) => onAutoLockChange(parseInt(val, 10))}
-                options={[
-                  { value: '0', label: TRANSLATIONS[language].security.autoLockOptions.never },
-                  { value: '1', label: TRANSLATIONS[language].security.autoLockOptions.m1 },
-                  { value: '5', label: TRANSLATIONS[language].security.autoLockOptions.m5 },
-                  { value: '15', label: TRANSLATIONS[language].security.autoLockOptions.m15 },
-                  { value: '30', label: TRANSLATIONS[language].security.autoLockOptions.m30 },
-                  { value: '60', label: TRANSLATIONS[language].security.autoLockOptions.h1 },
-                  { value: '120', label: TRANSLATIONS[language].security.autoLockOptions.h2 },
-                  { value: '240', label: TRANSLATIONS[language].security.autoLockOptions.h4 },
-                  { value: '480', label: TRANSLATIONS[language].security.autoLockOptions.h8 },
-                  { value: '720', label: TRANSLATIONS[language].security.autoLockOptions.h12 },
-                  { value: '1440', label: TRANSLATIONS[language].security.autoLockOptions.h24 },
-                ]}
-                ariaLabel={TRANSLATIONS[language].security.autoLockTitle}
-                shellStyle={{ flex: 1 }}
-              />
-            </div>
-            <p className="settings-note" style={{ margin: 0 }}>
-              {TRANSLATIONS[language].settings.theApplicationWillLockAutomaticallyIfNoMouse}
-            </p>
-          </div>
+        <SettingsHeading icon={<ShieldCheck />}>
+          {TRANSLATIONS[language].security.autoLockTitle}
+        </SettingsHeading>
+        <div className="settings-option-stack">
+          <SettingsRow
+            icon={<Shield />}
+            name={TRANSLATIONS[language].settings.inactivityTimeout}
+          >
+            <CustomSelect
+              value={autoLockMinutes}
+              onChange={(val) => onAutoLockChange(parseInt(val, 10))}
+              options={[
+                { value: '0', label: TRANSLATIONS[language].security.autoLockOptions.never },
+                { value: '1', label: TRANSLATIONS[language].security.autoLockOptions.m1 },
+                { value: '5', label: TRANSLATIONS[language].security.autoLockOptions.m5 },
+                { value: '15', label: TRANSLATIONS[language].security.autoLockOptions.m15 },
+                { value: '30', label: TRANSLATIONS[language].security.autoLockOptions.m30 },
+                { value: '60', label: TRANSLATIONS[language].security.autoLockOptions.h1 },
+                { value: '120', label: TRANSLATIONS[language].security.autoLockOptions.h2 },
+                { value: '240', label: TRANSLATIONS[language].security.autoLockOptions.h4 },
+                { value: '480', label: TRANSLATIONS[language].security.autoLockOptions.h8 },
+                { value: '720', label: TRANSLATIONS[language].security.autoLockOptions.h12 },
+                { value: '1440', label: TRANSLATIONS[language].security.autoLockOptions.h24 },
+              ]}
+              ariaLabel={TRANSLATIONS[language].security.autoLockTitle}
+              className="settings-row-select"
+            />
+          </SettingsRow>
+          <p className="settings-note">
+            {TRANSLATIONS[language].settings.theApplicationWillLockAutomaticallyIfNoMouse}
+          </p>
+        </div>
       </div>
     </>
   );
