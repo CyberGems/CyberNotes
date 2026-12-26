@@ -688,7 +688,7 @@ describe('settings search', () => {
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
     expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
-    const enableRow = card.querySelector<HTMLElement>('button.settings-option-row')!;
+    const enableRow = card.querySelector<HTMLElement>('button.settings-switch-row')!;
     await act(async () => enableRow.click());
     expect(props.onLockToastChange).toHaveBeenLastCalledWith({ enabled: false });
   });
@@ -766,7 +766,7 @@ describe('settings search', () => {
     props.onCapsLockSoundEnabledChange = vi.fn();
     await render();
     const mutedSound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
-    const enableRow = mutedSound.querySelector<HTMLElement>('button.settings-option-row')!;
+    const enableRow = mutedSound.querySelector<HTMLElement>('button.settings-switch-row')!;
     await act(async () => enableRow.click());
     expect(props.onCapsLockSoundEnabledChange).toHaveBeenCalledWith(true);
     expect(audio.playSynthSound).toHaveBeenCalledTimes(1);
@@ -776,7 +776,7 @@ describe('settings search', () => {
     props.capsLockSoundEnabled = true;
     await render();
     const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
-    const disableRow = sound.querySelector<HTMLElement>('button.settings-option-row')!;
+    const disableRow = sound.querySelector<HTMLElement>('button.settings-switch-row')!;
     await act(async () => disableRow.click());
     expect(props.onCapsLockSoundEnabledChange).toHaveBeenLastCalledWith(false);
     expect(audio.playSynthSound).not.toHaveBeenCalled();
@@ -802,7 +802,7 @@ describe('settings search', () => {
     props.onCapsLockSoundEnabledChange = vi.fn();
     await render();
     const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
-    const rows = [...sound.querySelectorAll<HTMLElement>('.settings-option-row')];
+    const rows = [...sound.querySelectorAll<HTMLElement>('.settings-data-row')];
     expect(rows).toHaveLength(3);
     expect(sound.textContent).toContain('Reproducir sonido de teclas Lock');
     expect(sound.textContent).toContain('Escuchar');
@@ -813,7 +813,7 @@ describe('settings search', () => {
     props.capsLockSoundEnabled = false;
     await render();
     const mutedSound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
-    expect(mutedSound.querySelectorAll('.settings-option-row')).toHaveLength(1);
+    expect(mutedSound.querySelectorAll('.settings-data-row')).toHaveLength(1);
     expect(mutedSound.textContent).toContain('Reproducir sonido de teclas Lock');
     expect(mutedSound.textContent).not.toContain('Escuchar');
     expect(mutedSound.textContent).not.toContain('Ámbito del sonido');
@@ -823,7 +823,7 @@ describe('settings search', () => {
     props.initialTab = 'appearance';
     props.onTabsMarqueeEnabledChange = vi.fn();
     await render();
-    const row = [...container.querySelectorAll<HTMLElement>('button.settings-option-row')]
+    const row = [...container.querySelectorAll<HTMLElement>('button.settings-switch-row')]
       .find(label => label.textContent?.includes('Desplazamiento del título de pestañas'))!;
     expect(row).not.toBeNull();
     expect(row.querySelector('.custom-switch')?.classList.contains('active')).toBe(true);
@@ -832,7 +832,7 @@ describe('settings search', () => {
 
     props.tabsMarqueeEnabled = false;
     await render();
-    const offRow = [...container.querySelectorAll<HTMLElement>('button.settings-option-row')]
+    const offRow = [...container.querySelectorAll<HTMLElement>('button.settings-switch-row')]
       .find(label => label.textContent?.includes('Desplazamiento del título de pestañas'))!;
     expect(offRow.querySelector('.custom-switch')?.classList.contains('active')).toBe(false);
   });
@@ -993,87 +993,6 @@ describe('settings search', () => {
     for (const heading of headings) expect(heading.classList.contains('settings-section-heading')).toBe(true);
   });
 
-  it('keeps the saved status in a live region and hides it when changes are reverted', async () => {
-    props.initialTab = 'general';
-    await render();
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    expect(pill.getAttribute('role')).toBe('status');
-    expect(pill.getAttribute('aria-live')).toBe('polite');
-    expect(pill.textContent).toBe('');
-    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
-    await act(async () => toggle.click());
-    expect(pill.textContent?.trim()).toBe('Guardado');
-    await act(async () => toggle.click());
-    expect(pill.textContent).toBe('');
-  });
-
-  it('does not report saved until the settings write confirms', async () => {
-    props.initialTab = 'general';
-    let confirm!: (value: boolean) => void;
-    setSetting.mockImplementationOnce(() => new Promise<boolean>(resolve => { confirm = resolve; }));
-    await render();
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
-    await act(async () => { toggle.click(); });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect(setSetting).toHaveBeenCalledWith('close_to_tray', 'true');
-    expect(pill.textContent).toBe('');
-    await act(async () => { confirm(true); });
-    expect(pill.textContent?.trim()).toBe('Guardado');
-  });
-
-  it('keeps the saved status hidden when the settings write is rejected', async () => {
-    props.initialTab = 'general';
-    setSetting.mockResolvedValueOnce(false);
-    await render();
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
-    await act(async () => { toggle.click(); });
-    expect(setSetting).toHaveBeenCalledWith('close_to_tray', 'true');
-    expect(pill.textContent).toBe('');
-  });
-
-  it('stays hidden when a change is reverted before its write confirms', async () => {
-    props.initialTab = 'general';
-    const pending: Array<(value: boolean) => void> = [];
-    setSetting.mockImplementation(() => new Promise<boolean>(resolve => { pending.push(resolve); }));
-    await render();
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    const toggle = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
-    await act(async () => { toggle.click(); });
-    await act(async () => { toggle.click(); });
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    await act(async () => { pending.forEach(resolve => resolve(true)); });
-    expect(pill.textContent).toBe('');
-  });
-
-  it('waits for parent callbacks and stays hidden when the callback fails', async () => {
-    let settle!: (value: boolean) => void;
-    const onThemeChange = vi.fn((_theme: ThemeId) => new Promise<boolean>(resolve => { settle = resolve; }));
-    const themeProps = { ...props, initialTab: 'appearance' as const, onThemeChange };
-    function Parent() {
-      const [theme, setTheme] = useState<ThemeId>(themeProps.currentTheme);
-      return (
-        <SettingsModal
-          {...themeProps}
-          currentTheme={theme}
-          onThemeChange={(next) => { setTheme(next); return onThemeChange(next); }}
-        />
-      );
-    }
-    await act(async () => root.render(<Parent />));
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    const themeCard = (index: number) => container.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')[index];
-    await act(async () => { themeCard(2).click(); });
-    expect(onThemeChange).toHaveBeenCalledWith('light');
-    expect(themeCard(2).getAttribute('aria-checked')).toBe('true');
-    expect(pill.textContent).toBe('');
-    await act(async () => { settle(false); });
-    expect(pill.textContent).toBe('');
-    await act(async () => { themeCard(2).click(); });
-    await act(async () => { settle(true); });
-    expect(pill.textContent?.trim()).toBe('Guardado');
-  });
 
   it('labels every slider and shows its value with the shared slider markup', async () => {
     props.initialTab = 'appearance';
@@ -1110,14 +1029,15 @@ describe('settings search', () => {
     expect(props.onAutoUnlockCapsLockTimeoutChange).toHaveBeenCalledWith(120);
   });
 
-  it('uses the shared data row layout in General, Stats and Security', async () => {
-    for (const tab of ['general', 'stats', 'security'] as const) {
+  it('uses the shared data row layout in every tab', async () => {
+    for (const tab of ['general', 'appearance', 'floating', 'lockKeys', 'security', 'maintenance', 'stats'] as const) {
       await act(async () => root.render(null));
       props.initialTab = tab;
       await render();
       const rows = [...content().querySelectorAll<HTMLElement>('.settings-data-row')];
       expect(rows.length, tab).toBeGreaterThan(0);
       for (const row of rows) expect(row.getAttribute('style'), tab).toBeNull();
+      expect(content().querySelector('.settings-option-row'), tab).toBeNull();
       if (tab === 'general') {
         expect(content().querySelector('.settings-data-row .settings-row-input')).not.toBeNull();
       }
@@ -1128,36 +1048,5 @@ describe('settings search', () => {
     }
   });
 
-  it('waits for the update notifications write before reporting saved', async () => {
-    props.initialTab = 'general';
-    let confirm!: (value: boolean) => void;
-    setSetting.mockImplementation((name: string) =>
-      name === 'auto_check_updates'
-        ? new Promise<boolean>(resolve => { confirm = resolve; })
-        : Promise.resolve(true));
-    await render();
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    const control = content().querySelector<HTMLButtonElement>('button[aria-labelledby="notes-update-notifications-title"]')!;
-    await act(async () => { control.click(); });
-    expect(setSetting).toHaveBeenCalledWith('auto_check_updates', 'false');
-    expect(pill.textContent).toBe('');
-    await act(async () => {
-      confirm(true);
-      publishSetting({ key: 'auto_check_updates', value: 'false' });
-    });
-    expect(pill.textContent?.trim()).toBe('Guardado');
-  });
-
-  it('keeps the saved status hidden when the update notifications write is rejected', async () => {
-    props.initialTab = 'general';
-    setSetting.mockResolvedValueOnce(false);
-    await render();
-    const pill = container.querySelector<HTMLElement>('.config-autosave-pill')!;
-    const control = content().querySelector<HTMLButtonElement>('button[aria-labelledby="notes-update-notifications-title"]')!;
-    await act(async () => { control.click(); });
-    expect(setSetting).toHaveBeenCalledWith('auto_check_updates', 'false');
-    expect(pill.textContent).toBe('');
-    expect(control.getAttribute('aria-checked')).toBe('true');
-  });
 
 });

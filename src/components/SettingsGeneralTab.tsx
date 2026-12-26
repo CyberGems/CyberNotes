@@ -6,7 +6,7 @@ import type { InputContextMenu } from '../hooks/useInputContextMenu';
 import CustomSelect from './CustomSelect';
 import Tooltip from './Tooltip';
 import { SettingsHeading, SettingsRow, SettingsSwitchRow } from './SettingsPrimitives';
-import { SettingsSearchGroup, SettingsSearchItem } from './SettingsSearch';
+import { SettingsSearchItem } from './SettingsSearch';
 import { DictionaryWordsManager } from './SettingsCards';
 
 type UpdateNotificationsChange = (value: boolean) => void | boolean | Promise<void | boolean | undefined>;

@@ -170,7 +170,7 @@ export function SettingsSwitchRow({
   help,
   checked,
   onToggle,
-  className = 'settings-option-row',
+  className = 'settings-switch-row settings-data-row',
   style,
   disabled,
   labelId: labelIdProp,

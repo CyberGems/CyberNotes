@@ -503,12 +503,6 @@ body:has(.sticky-note-window),
   outline: 1px solid var(--accent);
 }
 
-.settings-toolbar-switch {
-  width: 100%;
-  font-family: inherit;
-  text-align: left;
-}
-
 /* Rail del sidebar en ventanas angostas: 60px de iconos. */
 .sidebar-rail {
   width: 60px !important;
@@ -3432,70 +3426,60 @@ html.tab-dragging * {
   gap: 14px;
 }
 
-.settings-option-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-
-.settings-option-row:has(.settings-option-copy) {
-  cursor: pointer;
-}
-
 /* Toggle rows are real <button role="switch"> elements; neutralise the UA
    button look so they render exactly like the surrounding rows. */
-button.settings-switch-row,
-button.settings-option-row {
+button.settings-switch-row {
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-button.settings-switch-row {
   width: 100%;
   background: transparent;
   border: 0;
   appearance: none;
 }
 
-.settings-option-row>.settings-option-copy {
-  width: 100%;
-  flex: 0 0 auto;
+.settings-intensity-body {
+  transition: opacity var(--transition);
 }
 
-.settings-option-row>.custom-switch {
-  align-self: flex-end;
+.settings-intensity-body.is-muted {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
-.settings-option-select {
-  width: 100% !important;
-  max-width: 420px;
+.settings-intensity-note {
+  margin-top: 8px;
+  font-style: italic;
 }
 
-.settings-option-row:has(> .custom-switch) {
-  flex-direction: row;
+.settings-bg-row {
+  display: flex;
+  gap: 12px;
   align-items: center;
+  margin-bottom: 14px;
 }
 
-.settings-option-row:has(> .custom-switch)>.settings-option-copy {
-  width: auto;
-  flex: 1 1 auto;
+.settings-bg-thumb {
+  width: 80px;
+  height: 50px;
+  border-radius: 8px;
+  background: var(--bg-surface) center / cover no-repeat;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
-.settings-option-row:has(> .custom-switch)>.custom-switch {
-  align-self: center;
+.settings-bg-actions {
+  flex: 1;
 }
 
-.settings-caps-lock-details {
-  min-width: 0;
-  background: transparent !important;
-  box-shadow: none;
+.settings-bg-change {
+  flex: 1;
+  font-size: 12px;
+}
+
+.settings-bg-remove {
+  padding: 8px 12px;
 }
 
 /* Lock keys toast settings card */
@@ -3701,8 +3685,8 @@ button.settings-switch-row.settings-data-row {
 
 .settings-data-row>select.settings-row-select,
 .settings-data-row>.cfg-select-shell.settings-row-select {
-  width: 180px;
-  flex: 0 1 180px;
+  width: 220px;
+  flex: 0 1 220px;
   max-width: 100%;
 }
 
@@ -3850,36 +3834,134 @@ button.settings-switch-row.settings-data-row {
   min-width: 0;
 }
 
+.settings-font-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .settings-font-option {
-  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  box-shadow: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: all var(--transition);
 }
 
-.settings-font-option>.settings-font-name {
-  flex-basis: 150px !important;
-  white-space: normal !important;
-  overflow: visible !important;
+.settings-font-option.is-active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 
-@container settings-body (min-width: 460px) {
+.settings-font-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--text-muted);
+}
 
-  .settings-option-row:has(> select),
-  .settings-option-row:has(> .cfg-select-shell) {
-    display: grid !important;
-    grid-template-columns: minmax(220px, 1fr) minmax(150px, 260px);
-    align-items: center;
-  }
+.settings-font-option.is-active .settings-font-dot {
+  background: var(--accent-light);
+  border: none;
+  box-shadow: 0 0 6px var(--accent-glow);
+}
 
-  .settings-option-row>.settings-option-copy {
-    width: auto;
-  }
+.settings-font-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 
-  .settings-option-row>.settings-option-select,
-  .settings-option-row>.cfg-select-shell.settings-option-select {
-    width: 100% !important;
-  }
+.settings-font-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.settings-font-option.is-active .settings-font-badge {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.settings-font-status {
+  flex-shrink: 0;
+}
+
+.settings-font-preview {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--inset-bg, rgba(0, 0, 0, 0.25));
+}
+
+.settings-font-sample {
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.settings-font-description {
+  line-height: 1.4;
+  margin-top: 6px;
+}
+
+.settings-sticky-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.settings-anchor-target {
+  font-size: 11px;
+  color: var(--accent-light);
+  line-height: 1.5;
+}
+
+.settings-data-row>.cfg-select-shell.settings-row-select-wide {
+  width: 260px;
+  flex-basis: 260px;
+}
+
+.settings-sound-preview {
+  gap: 4px;
+  font-size: 12px;
+  padding: 6px 10px;
 }
 
 @container settings-body (max-width: 459px) {
+  .settings-font-option {
+    flex-wrap: wrap;
+  }
+
+  .settings-font-option>.settings-font-name {
+    flex-basis: 150px;
+    white-space: normal;
+    overflow: visible;
+  }
+
 
   .settings-data-row>select.settings-row-select,
   .settings-data-row>.cfg-select-shell.settings-row-select {
