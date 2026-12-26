@@ -989,14 +989,7 @@ export default function NoteList({
     });
   }, [navigableNotes, setSelectedIds]);
   const isNoteSelected = (id: string) => selectedIds.size ? selectedIds.has(id) : selectedNoteId === id;
-  const markListKeyboardNav = (on: boolean) => {
-    const el = listRef.current;
-    if (!el) return;
-    if (on) el.dataset.keyboardNav = 'true';
-    else delete el.dataset.keyboardNav;
-  };
   const handleNoteClick = (event: React.MouseEvent, note: Note) => {
-    markListKeyboardNav(false);
     if (event.shiftKey) {
       const anchor = selectionAnchorRef.current ?? selectedNoteId ?? note.id;
       const start = navigableNotes.findIndex(item => item.id === anchor);
@@ -1203,6 +1196,9 @@ export default function NoteList({
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
       return;
     }
+    // Con la confirmación de borrado abierta, las teclas del modal no deben
+    // actuar sobre la lista (Esc cerraba el diálogo y además deseleccionaba).
+    if (notesToDelete || showEmptyTrashConfirm) return;
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
       e.preventDefault();
@@ -1218,7 +1214,6 @@ export default function NoteList({
       return;
     }
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) clearSelection();
-    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) markListKeyboardNav(true);
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -1258,7 +1253,6 @@ export default function NoteList({
       }
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      markListKeyboardNav(false);
       const editorEl = document.querySelector('.ProseMirror') as HTMLElement | null;
       if (editorEl) {
         editorEl.focus();
