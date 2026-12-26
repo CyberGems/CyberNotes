@@ -10,7 +10,7 @@ import NoteList from './NoteList';
 import { LEGACY_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS, LOCK_TOAST_SETTING_KEYS, parseLockToastSetting, parseLockToastSettings, serializeLockToastSetting, type LockToastSettings } from '../../shared/toast';
 import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarItemId } from './NoteEditor';
-import SettingsModal, { type Tab as SettingsTab } from './SettingsModal';
+import SettingsModal, { SETTINGS_TABS, type Tab as SettingsTab } from './SettingsModal';
 import AboutModal from './AboutModal';
 import ShortcutsModal from './ShortcutsModal';
 import ConfirmDialog from './ConfirmDialog';
@@ -29,6 +29,9 @@ const SIDEBAR_RAIL_BREAKPOINT = 1100;
 // Fase 2 responsive: bajo este ancho lógico, una sola columna (lista O
 // editor) en lugar de comprimir las tres.
 const SINGLE_COLUMN_BREAKPOINT = 850;
+
+const isSettingsTab = (value: string | undefined): value is SettingsTab =>
+  value !== undefined && (SETTINGS_TABS as readonly string[]).includes(value);
 
 function neighborAfterClosing(ids: string[], activeId: string, closing: ReadonlySet<string>): string | null {
   const index = ids.indexOf(activeId);
@@ -458,7 +461,7 @@ export default function MainApp({
     });
 
     const unregisterOpenSettings = window.cyberNotesAPI.onOpenSettings((tab?: string, focus?: string) => {
-      if (tab === 'general' || tab === 'appearance' || tab === 'lockKeys' || tab === 'security' || tab === 'maintenance') {
+      if (isSettingsTab(tab)) {
         setSettingsTab(tab);
       }
       setSettingsFocus(typeof focus === 'string' && /^[a-z0-9-]{1,64}$/.test(focus) ? focus : null);

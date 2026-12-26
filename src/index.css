@@ -3462,6 +3462,23 @@ html.tab-dragging * {
   cursor: pointer;
 }
 
+/* Toggle rows are real <button role="switch"> elements; neutralise the UA
+   button look so they render exactly like the surrounding rows. */
+button.settings-switch-row,
+button.settings-option-row {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.settings-switch-row {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  appearance: none;
+}
+
 .settings-option-row>.settings-option-copy {
   width: 100%;
   flex: 0 0 auto;
@@ -3820,7 +3837,7 @@ html.tab-dragging * {
   .settings-general-stack>div:has(> .settings-option-copy),
   .settings-general-stack>*:has(> .settings-option-copy):has(> button) {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(150px, 200px);
+    grid-template-columns: minmax(220px, 1fr) minmax(150px, 260px);
     align-items: center;
   }
 

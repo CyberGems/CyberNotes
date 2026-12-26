@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent, useRef, useCallback, useMemo, Fragment, type ReactNode } from 'react';
+import { useState, useEffect, useEffectEvent, useId, useRef, useCallback, useMemo, Fragment, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ThemeId, type UsageStats, type AccessLogEvent } from '../types';
 import { THEMES, isColorfulTheme, getThemeVars, ACCENTS, type AccentId } from '../themes';
@@ -102,7 +102,8 @@ interface Props {
   focusSetting?: string | null;
 }
 
-export type Tab = 'general' | 'appearance' | 'floating' | 'lockKeys' | 'security' | 'maintenance' | 'stats';
+export const SETTINGS_TABS = ['general', 'appearance', 'floating', 'lockKeys', 'security', 'maintenance', 'stats'] as const;
+export type Tab = typeof SETTINGS_TABS[number];
 
 /** Atajo global por defecto (misma fuente que electron/main.ts). */
 const DEFAULT_TOGGLE_HOTKEY = 'Alt+Shift+N';
@@ -175,6 +176,48 @@ function SettingsOptionCopy({
         {children}
       </div>
     </div>
+  );
+}
+
+/** Row that toggles a boolean setting. A real switch button so keyboard, screen
+ *  readers and tests all see the same state; the visual pill stays inside. */
+function SettingsSwitchRow({
+  icon,
+  name,
+  help,
+  checked,
+  onToggle,
+  className = 'settings-option-row',
+  style,
+}: {
+  icon: ReactNode;
+  name: ReactNode;
+  help?: ReactNode;
+  checked: boolean;
+  onToggle: (next: boolean) => void;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const helpId = `${id}-help`;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-labelledby={labelId}
+      aria-describedby={help ? helpId : undefined}
+      className={className}
+      style={style}
+      onClick={() => onToggle(!checked)}
+    >
+      <SettingsOptionCopy icon={icon}>
+        <span id={labelId} className="settings-row-name">{name}</span>
+        {help != null && <span id={helpId} className="settings-row-help">{help}</span>}
+      </SettingsOptionCopy>
+      <span className={`custom-switch${checked ? ' active' : ''}`} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -548,6 +591,8 @@ function AccessLogCard({ language }: { language: Language }) {
       </p>
       <button
         type="button"
+        role="switch"
+        aria-checked={logEnabled}
         onClick={handleToggleLog}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
@@ -557,7 +602,7 @@ function AccessLogCard({ language }: { language: Language }) {
         }}
       >
         <span>{TRANSLATIONS[language].settings.recordAccess}</span>
-        <span className={`custom-switch ${logEnabled ? 'active' : ''}`} />
+        <span className={`custom-switch ${logEnabled ? 'active' : ''}`} aria-hidden="true" />
       </button>
       {!logEnabled && (
         <div style={{ fontSize: 11, color: 'var(--warning, #f59e0b)', lineHeight: 1.5, margin: '-4px 0 0' }}>
@@ -1226,24 +1271,9 @@ export default function SettingsModal({
       if (dialog || restorePickerOpen || showRecDialog) return;
       if (isCapturingHotkey || isCapturingStickyHotkey) return;
 
+      // Only Escape closes the panel. Enter belongs to the focused control:
+      // buttons activate natively and fields keep their own handlers.
       if (e.key === 'Escape') {
-        closeFromKey();
-        return;
-      }
-
-      if (e.key === 'Enter') {
-        const target = e.target as HTMLElement | null;
-        const isTextInput = target && (
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable
-        );
-        if (isTextInput) return;
-
-        if (target?.closest('button')) return;
-
-        e.preventDefault();
         closeFromKey();
       }
     };
@@ -1778,6 +1808,7 @@ export default function SettingsModal({
                   <button
                     type="button"
                     className={`settings-nav-btn${!searching && tab === item.id ? ' active' : ''}`}
+                    aria-current={!searching && tab === item.id ? 'page' : undefined}
                     onClick={() => { setSearchQuery(''); setTab(item.id); }}
                   >
                     {item.icon}
@@ -1837,7 +1868,6 @@ export default function SettingsModal({
                       </span>
                     </SettingsOptionCopy>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
-                      <Languages size={15} style={{ color: 'var(--accent)', opacity: 0.8 }} />
                       <CustomSelect
                         value={language}
                         onChange={(val) => onLanguageChange(val as Language)}
@@ -1896,47 +1926,53 @@ export default function SettingsModal({
                   {TRANSLATIONS[language].settings.groupWindowTrayStartup}
                 </SettingsHeading>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <label style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    cursor: 'pointer'
-                  }} onClick={() => handleToggleTray(!closeToTray)}>
-                    <SettingsOptionCopy icon={<Archive />}>
-                      <span className="settings-row-name">{TRANSLATIONS[language].settings.closeToSystemTray}</span>
-                      <span className="settings-row-help">{TRANSLATIONS[language].settings.pressingXKeepsTheAppActiveInThe}</span>
-                    </SettingsOptionCopy>
-                    <div className={`custom-switch ${closeToTray ? 'active' : ''}`} />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Archive />}
+                    name={TRANSLATIONS[language].settings.closeToSystemTray}
+                    help={TRANSLATIONS[language].settings.pressingXKeepsTheAppActiveInThe}
+                    checked={closeToTray}
+                    onToggle={(next) => handleToggleTray(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      cursor: 'pointer'
+                    }}
+                  />
 
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    cursor: 'pointer'
-                  }} onClick={() => handleToggleMinimizeToTray(!minimizeToTray)}>
-                    <SettingsOptionCopy icon={<Minus />}>
-                      <span className="settings-row-name">{TRANSLATIONS[language].settings.minimizeToSystemTray}</span>
-                      <span className="settings-row-help">{TRANSLATIONS[language].settings.minimizingHidesTheAppFromTheTaskbar}</span>
-                    </SettingsOptionCopy>
-                    <div className={`custom-switch ${minimizeToTray ? 'active' : ''}`} />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Minus />}
+                    name={TRANSLATIONS[language].settings.minimizeToSystemTray}
+                    help={TRANSLATIONS[language].settings.minimizingHidesTheAppFromTheTaskbar}
+                    checked={minimizeToTray}
+                    onToggle={(next) => handleToggleMinimizeToTray(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      cursor: 'pointer'
+                    }}
+                  />
 
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    cursor: 'pointer'
-                  }} onClick={() => handleToggleSuitePromo(!showSuitePromo)}>
-                    <SettingsOptionCopy icon={<Sparkles />}>
-                      <span className="settings-row-name">{TRANSLATIONS[language].settings.suiteRecommendations}</span>
-                      <span className="settings-row-help">{TRANSLATIONS[language].settings.aboutStripAndTrayMenuEntry}</span>
-                    </SettingsOptionCopy>
-                    <div className={`custom-switch ${showSuitePromo ? 'active' : ''}`} />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Sparkles />}
+                    name={TRANSLATIONS[language].settings.suiteRecommendations}
+                    help={TRANSLATIONS[language].settings.aboutStripAndTrayMenuEntry}
+                    checked={showSuitePromo}
+                    onToggle={(next) => handleToggleSuitePromo(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      cursor: 'pointer'
+                    }}
+                  />
 
                   {(closeToTray || minimizeToTray) && (
                     <button
@@ -1955,19 +1991,21 @@ export default function SettingsModal({
                     </button>
                   )}
 
-                  <label style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    cursor: 'pointer'
-                  }} onClick={() => handleToggleAutoStart(!autoStart)}>
-                    <SettingsOptionCopy icon={<Power />}>
-                      <span className="settings-row-name">{TRANSLATIONS[language].settings.startWithWindows}</span>
-                      <span className="settings-row-help">{TRANSLATIONS[language].settings.theAppStartsMinimizedToTrayOnSystem}</span>
-                    </SettingsOptionCopy>
-                    <div className={`custom-switch ${autoStart ? 'active' : ''}`} />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Power />}
+                    name={TRANSLATIONS[language].settings.startWithWindows}
+                    help={TRANSLATIONS[language].settings.theAppStartsMinimizedToTrayOnSystem}
+                    checked={autoStart}
+                    onToggle={(next) => handleToggleAutoStart(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      cursor: 'pointer'
+                    }}
+                  />
 
                   </div>
                 </div>
@@ -2110,35 +2148,37 @@ export default function SettingsModal({
                   {TRANSLATIONS[language].settings.groupSessionEditing}
                 </SettingsHeading>
                 <div className="settings-general-stack" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <label style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    cursor: 'pointer'
-                  }} onClick={() => onRememberLastNoteChange(!rememberLastNote)}>
-                    <SettingsOptionCopy icon={<Rows3 />}>
-                      <span className="settings-row-name">{TRANSLATIONS[language].settings.restoreLatestTabsSession}</span>
-                      <span className="settings-row-help">{TRANSLATIONS[language].settings.theAppReopensWithAllYourTabsAnd}</span>
-                    </SettingsOptionCopy>
-                    <div className={`custom-switch ${rememberLastNote ? 'active' : ''}`} />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Rows3 />}
+                    name={TRANSLATIONS[language].settings.restoreLatestTabsSession}
+                    help={TRANSLATIONS[language].settings.theAppReopensWithAllYourTabsAnd}
+                    checked={rememberLastNote}
+                    onToggle={(next) => onRememberLastNoteChange(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      cursor: 'pointer'
+                    }}
+                  />
 
-                  <label style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    cursor: 'pointer'
-                  }} onClick={() => onAutosaveEnabledChange(!autosaveEnabled)}>
-                    <SettingsOptionCopy icon={<Save />}>
-                      <span className="settings-row-name">{TRANSLATIONS[language].settings.autosave}</span>
-                      <span className="settings-row-help">{TRANSLATIONS[language].settings.saveChangesAutomaticallyAsYouTypeIfDisabled}</span>
-                    </SettingsOptionCopy>
-                    <div 
-                      className={`custom-switch ${autosaveEnabled ? 'active' : ''}`}
-                    />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Save />}
+                    name={TRANSLATIONS[language].settings.autosave}
+                    help={TRANSLATIONS[language].settings.saveChangesAutomaticallyAsYouTypeIfDisabled}
+                    checked={autosaveEnabled}
+                    onToggle={(next) => onAutosaveEnabledChange(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      cursor: 'pointer'
+                    }}
+                  />
 
                 </div>
             </div>
@@ -2287,13 +2327,17 @@ export default function SettingsModal({
                         {TRANSLATIONS[language].settings.changeImage2}
                       </button>
                       {bgImage && (
-                        <button 
-                          className="btn btn-danger" 
-                          style={{ padding: '8px 12px' }}
-                          onClick={() => onBgImageChange(null)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        <Tooltip label={TRANSLATIONS[language].settings.removeBackgroundImage} placement="top">
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            style={{ padding: '8px 12px' }}
+                            aria-label={TRANSLATIONS[language].settings.removeBackgroundImage}
+                            onClick={() => onBgImageChange(null)}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                          </button>
+                        </Tooltip>
                       )}
                     </div>
                   </div>
@@ -2355,89 +2399,68 @@ export default function SettingsModal({
                   />
                 </div>
 
-                <label className="settings-option-row" onClick={() => onTabsMarqueeEnabledChange?.(!tabsMarqueeEnabled)}>
-                  <SettingsOptionCopy icon={<Rows3 />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.tabTitleMarquee}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.scrollLongTabTitlesOnHover}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${tabsMarqueeEnabled ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<Rows3 />}
+                  name={TRANSLATIONS[language].settings.tabTitleMarquee}
+                  help={TRANSLATIONS[language].settings.scrollLongTabTitlesOnHover}
+                  checked={tabsMarqueeEnabled}
+                  onToggle={(next) => onTabsMarqueeEnabledChange?.(next)}
+                  className="settings-option-row"
+                />
 
-                <label className="settings-option-row" onClick={() => onShowLineCounterChange(!showLineCounter)}>
-                  <SettingsOptionCopy icon={<Rows3 />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.showLineCounter2}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.displayCurrentLineAndColumnInTheEditor}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showLineCounter ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<Rows3 />}
+                  name={TRANSLATIONS[language].settings.showLineCounter2}
+                  help={TRANSLATIONS[language].settings.displayCurrentLineAndColumnInTheEditor}
+                  checked={showLineCounter}
+                  onToggle={(next) => onShowLineCounterChange(next)}
+                  className="settings-option-row"
+                />
 
-                <label className="settings-option-row" onClick={() => onShowLineGutterChange(!showLineGutter)}>
-                  <SettingsOptionCopy icon={<Hash />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.lineNumbersGutter}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showLineNumbersOnTheLeftSideOf}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showLineGutter ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<Hash />}
+                  name={TRANSLATIONS[language].settings.lineNumbersGutter}
+                  help={TRANSLATIONS[language].settings.showLineNumbersOnTheLeftSideOf}
+                  checked={showLineGutter}
+                  onToggle={(next) => onShowLineGutterChange(next)}
+                  className="settings-option-row"
+                />
 
-                <label className="settings-option-row" onClick={() => onShowWrapGuidesChange(!showWrapGuides)}>
-                  <SettingsOptionCopy icon={<WrapText />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.wrappedLineGuides}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.markWrappedContinuationRowsInTheGutter}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showWrapGuides ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<WrapText />}
+                  name={TRANSLATIONS[language].settings.wrappedLineGuides}
+                  help={TRANSLATIONS[language].settings.markWrappedContinuationRowsInTheGutter}
+                  checked={showWrapGuides}
+                  onToggle={(next) => onShowWrapGuidesChange(next)}
+                  className="settings-option-row"
+                />
 
-                <label className="settings-option-row" onClick={() => onShowMinimapChange(!showMinimap)}>
-                  <SettingsOptionCopy icon={<Map />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.minimap}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showADocumentMinimapForQuickNavigation}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showMinimap ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<Map />}
+                  name={TRANSLATIONS[language].settings.minimap}
+                  help={TRANSLATIONS[language].settings.showADocumentMinimapForQuickNavigation}
+                  checked={showMinimap}
+                  onToggle={(next) => onShowMinimapChange(next)}
+                  className="settings-option-row"
+                />
 
-                <label className="settings-option-row" onClick={() => onShowWordCounterChange(!showWordCounter)}>
-                  <SettingsOptionCopy icon={<Hash />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.wordCounter}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showWordsCharactersAndReadingTimeInThe}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showWordCounter ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<Hash />}
+                  name={TRANSLATIONS[language].settings.wordCounter}
+                  help={TRANSLATIONS[language].settings.showWordsCharactersAndReadingTimeInThe}
+                  checked={showWordCounter}
+                  onToggle={(next) => onShowWordCounterChange(next)}
+                  className="settings-option-row"
+                />
 
-                <label className="settings-option-row" onClick={() => onShowKeyboardIndicatorsChange(!showKeyboardIndicators)}>
-                  <SettingsOptionCopy icon={<Keyboard />}>
-                    <span className="settings-row-name">
-                      {TRANSLATIONS[language].settings.keyboardIndicators}
-                    </span>
-                    <span className="settings-row-help">
-                      {TRANSLATIONS[language].settings.showCAPSNUMAndINSInTheEditor}
-                    </span>
-                  </SettingsOptionCopy>
-                  <div className={`custom-switch ${showKeyboardIndicators ? 'active' : ''}`} />
-                </label>
+                <SettingsSwitchRow
+                  icon={<Keyboard />}
+                  name={TRANSLATIONS[language].settings.keyboardIndicators}
+                  help={TRANSLATIONS[language].settings.showCAPSNUMAndINSInTheEditor}
+                  checked={showKeyboardIndicators}
+                  onToggle={(next) => onShowKeyboardIndicatorsChange(next)}
+                  className="settings-option-row"
+                />
 
                 <button type="button" role="switch" aria-checked={showFloatingToolbar} className="settings-option-row settings-toolbar-switch" onClick={() => onShowFloatingToolbarChange(!showFloatingToolbar)}>
                   <SettingsOptionCopy icon={<Sparkles />}>
@@ -2528,7 +2551,7 @@ export default function SettingsModal({
                 return (
                   <>
                     <div role="radiogroup" aria-label={TRANSLATIONS[language].settings.editorTypography} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {EDITOR_FONTS.map(font => {
+                      {EDITOR_FONTS.map((font, index) => {
                         const isCurrent = (editorFont || DEFAULT_EDITOR_FONT) === font.id;
                         const fontName = (TRANSLATIONS[language].settings.fontNames as Record<string,string>)[font.id] || font.name;
                         const categoryLabel = (TRANSLATIONS[language].settings.fontCategories as Record<string,string>)[font.id] || '';
@@ -2540,7 +2563,16 @@ export default function SettingsModal({
                             role="radio"
                             className="settings-font-option"
                             aria-checked={isCurrent}
+                            tabIndex={isCurrent ? 0 : -1}
                             onClick={() => onEditorFontChange?.(font.id)}
+                            onKeyDown={event => {
+                              const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+                              if (!direction && event.key !== 'Home' && event.key !== 'End') return;
+                              event.preventDefault();
+                              const next = event.key === 'Home' ? 0 : event.key === 'End' ? EDITOR_FONTS.length - 1 : (index + direction + EDITOR_FONTS.length) % EDITOR_FONTS.length;
+                              onEditorFontChange?.(EDITOR_FONTS[next].id);
+                              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+                            }}
                             style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -2628,7 +2660,7 @@ export default function SettingsModal({
           {/* ── NOTAS FLOTANTES / FLOATING NOTES ── */}
           {(searching || tab === 'floating') && (
             <SettingsSearchGroup label={getTabLabel('floating')}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {/* Card 1: Comportamiento / Behavior */}
                 <div className="settings-card settings-floating-card">
                   <SettingsHeading icon={<StickyNote />}>
@@ -2638,29 +2670,23 @@ export default function SettingsModal({
                     {TRANSLATIONS[language].settings.floatingNotesBehaviorDescription}
                   </p>
                   <div className="settings-option-stack">
-                    <label className="settings-option-row" onClick={() => handleToggleStickyRestore(!stickyRestoreOnStartup)}>
-                      <SettingsOptionCopy icon={<History />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyRestoreOnStartup}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.reopensActiveDesktopFloatingNotesWhenCyberNotesStarts}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${stickyRestoreOnStartup ? 'active' : ''}`} />
-                    </label>
+                    <SettingsSwitchRow
+                      icon={<History />}
+                      name={TRANSLATIONS[language].settings.stickyRestoreOnStartup}
+                      help={TRANSLATIONS[language].settings.reopensActiveDesktopFloatingNotesWhenCyberNotesStarts}
+                      checked={stickyRestoreOnStartup}
+                      onToggle={(next) => handleToggleStickyRestore(next)}
+                      className="settings-option-row"
+                    />
 
-                    <label className="settings-option-row" onClick={() => handleToggleStickySkipTaskbar(!stickySkipTaskbar)}>
-                      <SettingsOptionCopy icon={<LayoutGrid />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickySkipTaskbar}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.stickySkipTaskbarDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${stickySkipTaskbar ? 'active' : ''}`} />
-                    </label>
+                    <SettingsSwitchRow
+                      icon={<LayoutGrid />}
+                      name={TRANSLATIONS[language].settings.stickySkipTaskbar}
+                      help={TRANSLATIONS[language].settings.stickySkipTaskbarDesc}
+                      checked={stickySkipTaskbar}
+                      onToggle={(next) => handleToggleStickySkipTaskbar(next)}
+                      className="settings-option-row"
+                    />
 
                     <div className="settings-option-row">
                       <SettingsOptionCopy icon={<ShieldCheck />}>
@@ -2748,7 +2774,7 @@ export default function SettingsModal({
                   <SettingsHeading icon={<Sparkles />}>
                     {TRANSLATIONS[language].settings.defaultsForNewNotes}
                   </SettingsHeading>
-                  <p className="setting-desc" style={{ marginBottom: 16 }}>
+                  <p className="settings-card-desc">
                     {TRANSLATIONS[language].settings.configureTheInitialAppearanceAndBehaviorForNewly}
                   </p>
                   <div className="settings-option-stack">
@@ -2853,17 +2879,14 @@ export default function SettingsModal({
                     </div>
 
                     {/* Always on top by default */}
-                    <label className="settings-option-row" onClick={() => handleToggleStickyDefaultPinned(!stickyDefaultPinned)}>
-                      <SettingsOptionCopy icon={<Pin />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.stickyDefaultPinned}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.stickyDefaultPinnedDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${stickyDefaultPinned ? 'active' : ''}`} />
-                    </label>
+                    <SettingsSwitchRow
+                      icon={<Pin />}
+                      name={TRANSLATIONS[language].settings.stickyDefaultPinned}
+                      help={TRANSLATIONS[language].settings.stickyDefaultPinnedDesc}
+                      checked={stickyDefaultPinned}
+                      onToggle={(next) => handleToggleStickyDefaultPinned(next)}
+                      className="settings-option-row"
+                    />
 
                     {/* Default Zoom */}
                     <div className="settings-option-row">
@@ -2921,7 +2944,7 @@ export default function SettingsModal({
           {/* ── TECLAS DE BLOQUEO / LOCK KEYS ── */}
           {(searching || tab === 'lockKeys') && (
             <SettingsSearchGroup label={getTabLabel('lockKeys')}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {/* Card: auto-unlock Caps Lock */}
                 <div
                   className={`settings-card settings-lock-keys-card${highlightedSetting === 'auto-unlock-caps-lock' ? ' settings-target-highlight' : ''}`}
@@ -2934,21 +2957,15 @@ export default function SettingsModal({
                     {TRANSLATIONS[language].settings.lockKeysAutoUnlockDescription}
                   </p>
                   <div className="settings-option-stack">
-                    <label
+                    <SettingsSwitchRow
+                      icon={<Keyboard />}
+                      name={TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}
+                      help={TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}
+                      checked={autoUnlockCapsLock}
+                      onToggle={(next) => onAutoUnlockCapsLockChange(next)}
                       className="settings-option-row"
                       style={{ cursor: 'pointer' }}
-                      onClick={() => onAutoUnlockCapsLockChange(!autoUnlockCapsLock)}
-                    >
-                      <SettingsOptionCopy icon={<Keyboard />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.autoUnlockCapsLockOnInactivity}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.physicallyTurnsOffCapsLockAfterAConfigurable}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${autoUnlockCapsLock ? 'active' : ''}`} />
-                    </label>
+                    />
 
                     {autoUnlockCapsLock && (
                       <div className="settings-option-row">
@@ -3058,21 +3075,15 @@ export default function SettingsModal({
                     {TRANSLATIONS[language].settings.lockToastDescription}
                   </p>
                   <div className="settings-option-stack">
-                    <label
+                    <SettingsSwitchRow
+                      icon={<Bell />}
+                      name={TRANSLATIONS[language].settings.lockToastEnabled}
+                      help={TRANSLATIONS[language].settings.lockToastEnabledDesc}
+                      checked={lockToast.enabled}
+                      onToggle={(next) => onLockToastChange?.({ enabled: next })}
                       className="settings-option-row"
                       style={{ cursor: 'pointer' }}
-                      onClick={() => onLockToastChange?.({ enabled: !lockToast.enabled })}
-                    >
-                      <SettingsOptionCopy icon={<Bell />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.lockToastEnabled}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.lockToastEnabledDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${lockToast.enabled ? 'active' : ''}`} />
-                    </label>
+                    />
 
                     {lockToast.enabled && (
                       <>
@@ -3193,53 +3204,35 @@ export default function SettingsModal({
                           </div>
                         </div>
 
-                        <label
+                        <SettingsSwitchRow
+                          icon={<Settings />}
+                          name={TRANSLATIONS[language].settings.lockToastShowSettingsButton}
+                          help={TRANSLATIONS[language].settings.lockToastShowSettingsButtonDesc}
+                          checked={lockToast.showSettingsButton}
+                          onToggle={(next) => onLockToastChange?.({ showSettingsButton: next })}
                           className="settings-option-row"
                           style={{ cursor: 'pointer' }}
-                          onClick={() => onLockToastChange?.({ showSettingsButton: !lockToast.showSettingsButton })}
-                        >
-                          <SettingsOptionCopy icon={<Settings />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastShowSettingsButton}
-                            </span>
-                            <span className="settings-row-help">
-                              {TRANSLATIONS[language].settings.lockToastShowSettingsButtonDesc}
-                            </span>
-                          </SettingsOptionCopy>
-                          <div className={`custom-switch ${lockToast.showSettingsButton ? 'active' : ''}`} />
-                        </label>
+                        />
 
-                        <label
+                        <SettingsSwitchRow
+                          icon={<Sparkles />}
+                          name={TRANSLATIONS[language].settings.lockToastAnimations}
+                          help={TRANSLATIONS[language].settings.lockToastAnimationsDesc}
+                          checked={lockToast.animations}
+                          onToggle={(next) => onLockToastChange?.({ animations: next })}
                           className="settings-option-row"
                           style={{ cursor: 'pointer' }}
-                          onClick={() => onLockToastChange?.({ animations: !lockToast.animations })}
-                        >
-                          <SettingsOptionCopy icon={<Sparkles />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastAnimations}
-                            </span>
-                            <span className="settings-row-help">
-                              {TRANSLATIONS[language].settings.lockToastAnimationsDesc}
-                            </span>
-                          </SettingsOptionCopy>
-                          <div className={`custom-switch ${lockToast.animations ? 'active' : ''}`} />
-                        </label>
+                        />
 
-                        <label
+                        <SettingsSwitchRow
+                          icon={<Monitor />}
+                          name={TRANSLATIONS[language].settings.lockToastHideFullscreen}
+                          help={TRANSLATIONS[language].settings.lockToastHideFullscreenDesc}
+                          checked={lockToast.hideFullscreen}
+                          onToggle={(next) => onLockToastChange?.({ hideFullscreen: next })}
                           className="settings-option-row"
                           style={{ cursor: 'pointer' }}
-                          onClick={() => onLockToastChange?.({ hideFullscreen: !lockToast.hideFullscreen })}
-                        >
-                          <SettingsOptionCopy icon={<Monitor />}>
-                            <span className="settings-row-name">
-                              {TRANSLATIONS[language].settings.lockToastHideFullscreen}
-                            </span>
-                            <span className="settings-row-help">
-                              {TRANSLATIONS[language].settings.lockToastHideFullscreenDesc}
-                            </span>
-                          </SettingsOptionCopy>
-                          <div className={`custom-switch ${lockToast.hideFullscreen ? 'active' : ''}`} />
-                        </label>
+                        />
                       </>
                     )}
 
@@ -3270,26 +3263,18 @@ export default function SettingsModal({
                     {TRANSLATIONS[language].settings.lockKeysSoundDescription}
                   </p>
                   <div className="settings-option-stack">
-                    <label
-                      className="settings-option-row"
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => {
-                        const next = !capsLockSoundEnabled;
+                    <SettingsSwitchRow
+                      icon={<Volume2 />}
+                      name={TRANSLATIONS[language].settings.lockKeysSoundEnabled}
+                      help={TRANSLATIONS[language].settings.lockKeysSoundEnabledDesc}
+                      checked={capsLockSoundEnabled}
+                      onToggle={(next) => {
                         onCapsLockSoundEnabledChange?.(next);
                         // Confirmation sound so turning the switch on is audible right away.
                         if (next) playSynthSound(soundPreset);
                       }}
-                    >
-                      <SettingsOptionCopy icon={<Volume2 />}>
-                        <span className="settings-row-name">
-                          {TRANSLATIONS[language].settings.lockKeysSoundEnabled}
-                        </span>
-                        <span className="settings-row-help">
-                          {TRANSLATIONS[language].settings.lockKeysSoundEnabledDesc}
-                        </span>
-                      </SettingsOptionCopy>
-                      <div className={`custom-switch ${capsLockSoundEnabled ? 'active' : ''}`} />
-                    </label>
+                      style={{ cursor: 'pointer' }}
+                    />
                     {capsLockSoundEnabled && (
                       <>
                         <div className="settings-option-row">
@@ -3383,6 +3368,9 @@ export default function SettingsModal({
                       placeholder={storedMethod === 'pin'
                         ? (TRANSLATIONS[language].settings.currentPIN)
                         : (TRANSLATIONS[language].settings.currentPassword)}
+                      aria-label={storedMethod === 'pin'
+                        ? (TRANSLATIONS[language].settings.currentPIN)
+                        : (TRANSLATIONS[language].settings.currentPassword)}
                       className="input"
                       style={{ paddingRight: 36 }}
                       onContextMenu={inputMenu.onContextMenu}
@@ -3391,10 +3379,12 @@ export default function SettingsModal({
                       type="button"
                       className="btn-icon"
                       onClick={() => setShowPwd(!showPwd)}
+                      aria-label={showPwd
+                        ? TRANSLATIONS[language].lockScreen.hidePassword
+                        : TRANSLATIONS[language].lockScreen.showPassword}
                       style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
-                      tabIndex={-1}
                     >
-                      {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
+                      {showPwd ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
                     </button>
                   </div>
                 )}
@@ -3405,6 +3395,9 @@ export default function SettingsModal({
                   onChange={e => setNewPwd(authMethod === 'pin' ? e.target.value.replace(/\D/g, '').slice(0, 8) : e.target.value)}
                   inputMode={authMethod === 'pin' ? 'numeric' : undefined}
                   placeholder={authMethod === 'pin'
+                    ? (TRANSLATIONS[language].lockScreen.newPIN4To8Digits)
+                    : (TRANSLATIONS[language].lockScreen.recoveryNewPassword)}
+                  aria-label={authMethod === 'pin'
                     ? (TRANSLATIONS[language].lockScreen.newPIN4To8Digits)
                     : (TRANSLATIONS[language].lockScreen.recoveryNewPassword)}
                   className="input"
@@ -3419,13 +3412,16 @@ export default function SettingsModal({
                   placeholder={authMethod === 'pin'
                     ? (TRANSLATIONS[language].lockScreen.confirmPIN)
                     : (TRANSLATIONS[language].lockScreen.recoveryConfirmPassword)}
+                  aria-label={authMethod === 'pin'
+                    ? (TRANSLATIONS[language].lockScreen.confirmPIN)
+                    : (TRANSLATIONS[language].lockScreen.recoveryConfirmPassword)}
                   className="input"
                   onKeyDown={e => { if (e.key === 'Enter') handleSetPassword(); }}
                   onContextMenu={inputMenu.onContextMenu}
                 />
 
                 {pwdMessage && (
-                  <div style={{
+                  <div role={pwdError ? 'alert' : 'status'} style={{
                     padding: '8px 12px',
                     borderRadius: 'var(--radius-sm)',
                     background: pwdError ? 'var(--danger-dim)' : 'rgba(var(--success-rgb, 34, 197, 94), 0.12)',
@@ -3552,7 +3548,7 @@ export default function SettingsModal({
                 </button>
 
                 {recMessage && (
-                  <div style={{
+                  <div role={recError ? 'alert' : 'status'} style={{
                     padding: '8px 12px',
                     borderRadius: 'var(--radius-sm)',
                     background: recError ? 'var(--danger-dim)' : 'rgba(var(--success-rgb, 34, 197, 94), 0.12)',
@@ -3623,23 +3619,25 @@ export default function SettingsModal({
                   </span>
                 </Tooltip>
               </SettingsHeading>
-              <label style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 16px',
-                background: 'var(--bg-surface)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border)',
-                cursor: 'pointer',
-                marginBottom: 10,
-              }} onClick={() => handleToggleUsageStats(!usageStatsOn)}>
-                <SettingsOptionCopy icon={<BarChart3 />}>
-                  <span className="settings-row-name">{TRANSLATIONS[language].settings.countStatistics}</span>
-                  <span className="settings-row-help">{TRANSLATIONS[language].settings.opensAndActiveDays}</span>
-                </SettingsOptionCopy>
-                <div className={`custom-switch ${usageStatsOn ? 'active' : ''}`} />
-              </label>
+              <SettingsSwitchRow
+                icon={<BarChart3 />}
+                name={TRANSLATIONS[language].settings.countStatistics}
+                help={TRANSLATIONS[language].settings.opensAndActiveDays}
+                checked={usageStatsOn}
+                onToggle={(next) => handleToggleUsageStats(next)}
+                className="settings-switch-row"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 16px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border)',
+                  cursor: 'pointer',
+                  marginBottom: 10,
+                }}
+              />
 
               {usageStatsOn && (
                 !usageStats ? (
@@ -3703,12 +3701,13 @@ export default function SettingsModal({
           {/* ── RESPALDO Y DATOS / BACKUP & DATA ── */}
           {(searching || tab === 'maintenance') && (
             <SettingsSearchGroup label={getTabLabel('maintenance')}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>              {/* Card 1: Copias de seguridad (Exportar / Importar) */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {/* Card 1: Copias de seguridad (Exportar / Importar) */}
               <div className="settings-card">
                 <SettingsHeading icon={<Database />}>
                   {TRANSLATIONS[language].settings.manualBackup}
                 </SettingsHeading>
-                <p className="setting-desc" style={{ marginBottom: 16 }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.exportOrRestoreAllYourNotesFoldersAnd}
                 </p>
 
@@ -3802,31 +3801,29 @@ export default function SettingsModal({
                 <SettingsHeading icon={<Archive />}>
                   {TRANSLATIONS[language].settings.automaticBackups}
                 </SettingsHeading>
-                <p className="setting-desc" style={{ marginBottom: 16 }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.createsBackupsInTheBackupsFolderOnA}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 16px',
-                    background: 'var(--bg-surface)',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                    cursor: 'pointer'
-                  }} onClick={() => handleToggleAutoBackup(!autoBackupEnabled)}>
-                    <SettingsOptionCopy icon={<Archive />}>
-                      <span className="settings-row-name">
-                        {TRANSLATIONS[language].settings.scheduledBackup}
-                      </span>
-                      <span className="settings-row-help">
-                        {TRANSLATIONS[language].settings.createCopiesAutomaticallyInTheBackground}
-                      </span>
-                    </SettingsOptionCopy>
-                    <div className={`custom-switch ${autoBackupEnabled ? 'active' : ''}`} />
-                  </label>
+                  <SettingsSwitchRow
+                    icon={<Archive />}
+                    name={TRANSLATIONS[language].settings.scheduledBackup}
+                    help={TRANSLATIONS[language].settings.createCopiesAutomaticallyInTheBackground}
+                    checked={autoBackupEnabled}
+                    onToggle={(next) => handleToggleAutoBackup(next)}
+                    className="settings-switch-row"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      background: 'var(--bg-surface)',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--border)',
+                      cursor: 'pointer'
+                    }}
+                  />
 
                   <div className="settings-data-row" style={{
                     display: 'flex',
@@ -3999,7 +3996,7 @@ export default function SettingsModal({
                 <SettingsHeading icon={<HardDrive />}>
                   {TRANSLATIONS[language].settings.localStorage}
                 </SettingsHeading>
-                <p className="setting-desc" style={{ marginBottom: 16 }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.cyberNotesStoresAllYourInformationLocallyOnYour}
                 </p>
 
@@ -4037,7 +4034,7 @@ export default function SettingsModal({
                 <SettingsHeading icon={<RotateCcw />} tone="danger">
                   {TRANSLATIONS[language].settings.dangerZone}
                 </SettingsHeading>
-                <p className="setting-desc" style={{ marginBottom: 16 }}>
+                <p className="settings-card-desc">
                   {TRANSLATIONS[language].settings.irreversibleActionsResetAppPreferencesOrPermanentlyDelete}
                 </p>
 
