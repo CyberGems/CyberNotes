@@ -8,8 +8,9 @@ import type { Note } from '../types';
 
 vi.mock('./TitleBar', () => ({ default: () => null }));
 vi.mock('./SettingsModal', () => ({
-  default: (props: { onClose: () => void }) => (
-    <div role="dialog" aria-modal="true">
+  SETTINGS_TABS: ['general', 'appearance', 'floating', 'lockKeys', 'security', 'maintenance', 'stats'],
+  default: (props: { onClose: () => void; initialTab?: string }) => (
+    <div role="dialog" aria-modal="true" data-tab={props.initialTab}>
       <button type="button" className="mock-settings-close" onClick={props.onClose}>close</button>
     </div>
   ),
@@ -116,5 +117,23 @@ describe('settings opened from outside the window', () => {
     expect(host.querySelector('[role="dialog"][aria-modal="true"]')).toBeNull();
     expect(document.activeElement).toBe(editorDom);
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
+  it('opens Settings on the floating and stats tabs and ignores unknown tab ids', async () => {
+    const noop = () => {};
+    await act(async () => root.render(<MainApp language="es" onLanguageChange={noop} currentTheme="cyber-dark" onThemeChange={noop}
+      colorIntensity={1} onIntensityChange={noop} onLock={noop} autoLockMinutes={0} onAutoLockChange={noop} />));
+    for (const tab of ['floating', 'stats'] as const) {
+      await act(async () => {
+        openSettings?.(tab);
+        await vi.advanceTimersByTimeAsync(20);
+      });
+      expect(host.querySelector('[role="dialog"]')?.getAttribute('data-tab')).toBe(tab);
+    }
+    await act(async () => {
+      openSettings?.('not-a-tab');
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(host.querySelector('[role="dialog"]')?.getAttribute('data-tab')).toBe('stats');
   });
 });

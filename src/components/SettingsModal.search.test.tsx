@@ -99,6 +99,65 @@ describe('settings search', () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
+  it('exposes every toggle in every tab as an accessible switch button', async () => {
+    for (const tab of ['general', 'appearance', 'floating', 'lockKeys', 'security', 'maintenance', 'stats'] as const) {
+      props.initialTab = tab;
+      await render();
+      const pills = [...content().querySelectorAll<HTMLElement>('.custom-switch')];
+      expect(pills.length, tab).toBeGreaterThan(0);
+      for (const pill of pills) {
+        const host = pill.closest('button');
+        expect(host, tab).not.toBeNull();
+        expect(host!.getAttribute('role')).toBe('switch');
+        expect(host!.getAttribute('aria-checked')).toMatch(/^(true|false)$/);
+        const labelledBy = host!.getAttribute('aria-labelledby');
+        const name = labelledBy
+          ? document.getElementById(labelledBy)?.textContent?.trim()
+          : host!.textContent?.trim();
+        expect(name, tab).toBeTruthy();
+      }
+    }
+  });
+
+  it('toggles a switch button and updates its aria-checked state', async () => {
+    props.initialTab = 'general';
+    await render();
+    const control = content().querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    expect(control.getAttribute('aria-checked')).toBe('false');
+    await act(async () => control.click());
+    expect(control.getAttribute('aria-checked')).toBe('true');
+    expect(setSetting).toHaveBeenCalledWith('close_to_tray', 'true');
+  });
+
+  it('does not close when Enter is pressed outside a control', async () => {
+    await render();
+    const title = container.querySelector<HTMLElement>('.settings-tab-title')!;
+    title.tabIndex = -1;
+    title.focus();
+    await act(async () => {
+      title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('labels password fields and the visibility button, and names the background removal', async () => {
+    vi.mocked(window.cyberNotesAPI.hasPassword).mockResolvedValue(true);
+    props.initialTab = 'security';
+    await render();
+    const current = container.querySelector<HTMLInputElement>('input[placeholder="Contraseña actual"]')!;
+    expect(current.getAttribute('aria-label')).toBe('Contraseña actual');
+    const eye = container.querySelector<HTMLButtonElement>('button[aria-label="Mostrar contraseña"]')!;
+    expect(eye.tabIndex).toBe(0);
+    await act(async () => eye.click());
+    expect(container.querySelector('button[aria-label="Ocultar contraseña"]')).not.toBeNull();
+    expect(current.getAttribute('type')).toBe('text');
+
+    props.initialTab = 'appearance';
+    props.bgImage = 'cybernotes-bg://custom';
+    await render();
+    expect(container.querySelector('button[aria-label="Quitar imagen de fondo"]')).not.toBeNull();
+  });
+
   it('selects accents including Cyan first and Silver last, staying enabled in Gray', async () => {
     props.initialTab = 'appearance'; props.onAccentChange = vi.fn(); props.accent = 'green';
     await render();
@@ -186,7 +245,7 @@ describe('settings search', () => {
     expect(setSetting).toHaveBeenLastCalledWith('auto_backup_hours', '168');
     await act(async () => { kept.value = '7'; kept.dispatchEvent(new Event('change', { bubbles: true })); });
     expect(setSetting).toHaveBeenLastCalledWith('auto_backup_keep', '7');
-    const scheduled = [...container.querySelectorAll('label')].find(label => label.textContent?.includes(language === 'es' ? 'Respaldo programado' : 'Scheduled backup'))!;
+    const scheduled = [...container.querySelectorAll<HTMLButtonElement>('button[role="switch"]')].find(button => button.textContent?.includes(language === 'es' ? 'Respaldo programado' : 'Scheduled backup'))!;
     await act(async () => scheduled.click()); expect(frequency.disabled).toBe(true); expect(kept.disabled).toBe(true);
     expect(setSetting).toHaveBeenLastCalledWith('auto_backup_enabled', 'false');
     await act(async () => scheduled.click()); expect(frequency.disabled).toBe(false); expect(kept.disabled).toBe(false);
@@ -570,7 +629,7 @@ describe('settings search', () => {
     const preview = card.querySelector<HTMLButtonElement>('.settings-lock-toast-preview')!;
     await act(async () => preview.click());
     expect(window.cyberNotesAPI.previewLockKeyToast).toHaveBeenCalledWith();
-    const enableRow = card.querySelector<HTMLElement>('label.settings-option-row')!;
+    const enableRow = card.querySelector<HTMLElement>('button.settings-option-row')!;
     await act(async () => enableRow.click());
     expect(props.onLockToastChange).toHaveBeenLastCalledWith({ enabled: false });
   });
@@ -648,7 +707,7 @@ describe('settings search', () => {
     props.onCapsLockSoundEnabledChange = vi.fn();
     await render();
     const mutedSound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
-    const enableRow = mutedSound.querySelector<HTMLElement>('label.settings-option-row')!;
+    const enableRow = mutedSound.querySelector<HTMLElement>('button.settings-option-row')!;
     await act(async () => enableRow.click());
     expect(props.onCapsLockSoundEnabledChange).toHaveBeenCalledWith(true);
     expect(audio.playSynthSound).toHaveBeenCalledTimes(1);
@@ -658,7 +717,7 @@ describe('settings search', () => {
     props.capsLockSoundEnabled = true;
     await render();
     const sound = container.querySelector<HTMLElement>('[data-setting-id="lock-keys-sound"]')!;
-    const disableRow = sound.querySelector<HTMLElement>('label.settings-option-row')!;
+    const disableRow = sound.querySelector<HTMLElement>('button.settings-option-row')!;
     await act(async () => disableRow.click());
     expect(props.onCapsLockSoundEnabledChange).toHaveBeenLastCalledWith(false);
     expect(audio.playSynthSound).not.toHaveBeenCalled();
@@ -705,7 +764,7 @@ describe('settings search', () => {
     props.initialTab = 'appearance';
     props.onTabsMarqueeEnabledChange = vi.fn();
     await render();
-    const row = [...container.querySelectorAll<HTMLElement>('label.settings-option-row')]
+    const row = [...container.querySelectorAll<HTMLElement>('button.settings-option-row')]
       .find(label => label.textContent?.includes('Desplazamiento del título de pestañas'))!;
     expect(row).not.toBeNull();
     expect(row.querySelector('.custom-switch')?.classList.contains('active')).toBe(true);
@@ -714,7 +773,7 @@ describe('settings search', () => {
 
     props.tabsMarqueeEnabled = false;
     await render();
-    const offRow = [...container.querySelectorAll<HTMLElement>('label.settings-option-row')]
+    const offRow = [...container.querySelectorAll<HTMLElement>('button.settings-option-row')]
       .find(label => label.textContent?.includes('Desplazamiento del título de pestañas'))!;
     expect(offRow.querySelector('.custom-switch')?.classList.contains('active')).toBe(false);
   });
