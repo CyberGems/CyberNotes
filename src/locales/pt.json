@@ -560,6 +560,7 @@
     "searchSettings": "Pesquisar configurações…",
     "searchAllSettings": "Pesquisar em todas as configurações",
     "noMatchingSettingsFound": "Nenhuma configuração encontrada.",
+    "searchResultsSummary": "Configurações encontradas: {count}",
     "selectYourPreferredLanguageForTheApplicationUI": "Selecione seu idioma preferido para a interface do aplicativo",
     "greetingName": "Nome para saudações",
     "usedToPersonalizeCyberNotesGreetings": "Usado para personalizar as saudações do CyberNotes",
