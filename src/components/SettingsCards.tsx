@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { UsageStats, AccessLogEvent } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
-import { Layers, Type, Folder, StickyNote, Image, Flame, KeyRound, Sigma, FilePlus2, BookOpen, X, Plus, Eye, RotateCcw, Trash2 } from 'lucide-react';
+import { FileText, Type, StickyNote, CalendarDays, Flame, KeyRound, BookOpen, X, Plus, Eye, RotateCcw, Trash2 } from 'lucide-react';
 import Tooltip from './Tooltip';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { SettingsHeading } from './SettingsPrimitives';
@@ -9,22 +9,16 @@ import { SettingsHeading } from './SettingsPrimitives';
 export function UsageTiles({ stats, language }: { stats: UsageStats; language: Language }) {
   const locale = intlLocale(language);
   const fmt = (n: number) => new Intl.NumberFormat(locale).format(n);
-  const fmt1 = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
   const tiles = [
     {
-      icon: <Layers size={14} />, value: fmt(stats.createdTotal),
-      label: TRANSLATIONS[language].sidebar.recentCreated,
+      icon: <FileText size={14} />, value: fmt(stats.createdTotal),
+      label: TRANSLATIONS[language].settings.notesCreatedTotal,
       tip: TRANSLATIONS[language].settings.notesCreatedSinceCountingStarted,
     },
     {
-      icon: <Type size={14} />, value: fmt(stats.totals.words),
+      icon: <Type size={14} />, value: fmt(stats.wordsWrittenTotal),
       label: TRANSLATIONS[language].settings.words,
-      tip: TRANSLATIONS[language].settings.wordsAcrossAllNotes,
-    },
-    {
-      icon: <Folder size={14} />, value: fmt(stats.totals.folders),
-      label: TRANSLATIONS[language].sidebar.folders,
-      tip: TRANSLATIONS[language].settings.createdFolders,
+      tip: TRANSLATIONS[language].settings.wordsWrittenSinceCountingStarted,
     },
     {
       icon: <StickyNote size={14} />, value: fmt(stats.stickiesTotal),
@@ -32,15 +26,11 @@ export function UsageTiles({ stats, language }: { stats: UsageStats; language: L
       tip: TRANSLATIONS[language].settings.floatingNotesCreated,
     },
     {
-      icon: <Image size={14} />, value: fmt(stats.totals.images),
-      label: TRANSLATIONS[language].settings.images,
-      tip: TRANSLATIONS[language].settings.imagesInYourNotes,
-    },
-    {
-      icon: <Flame size={14} />, value: fmt(stats.currentStreak),
-      label: TRANSLATIONS[language].settings.streakDays,
-      sub: fill(TRANSLATIONS[language].settings.bestValue1, { value1: fmt(stats.longestStreak) }),
-      tip: TRANSLATIONS[language].settings.consecutiveDaysOpeningTheApp,
+      icon: <CalendarDays size={14} />, value: fmt(stats.activeDays),
+      label: TRANSLATIONS[language].settings.activeDays,
+      tip: fill(TRANSLATIONS[language].settings.value1ActiveDaysValue2Opens, {
+        value1: fmt(stats.activeDays), value2: fmt(stats.totalOpens),
+      }),
     },
     {
       icon: <KeyRound size={14} />, value: fmt(stats.totalUnlocks),
@@ -48,54 +38,44 @@ export function UsageTiles({ stats, language }: { stats: UsageStats; language: L
       tip: TRANSLATIONS[language].settings.timesYouUnlockedTheApp,
     },
     {
-      icon: <Sigma size={14} />, value: fmt1(stats.avgWords),
-      label: TRANSLATIONS[language].settings.average,
-      tip: TRANSLATIONS[language].settings.averageWordsPerNote,
-    },
-    {
-      icon: <FilePlus2 size={14} />, value: fmt(stats.newWeek),
-      label: TRANSLATIONS[language].settings.new7Days,
-      tip: TRANSLATIONS[language].settings.notesCreatedInTheLast7Days,
+      icon: <Flame size={14} />, value: fmt(stats.currentStreak),
+      label: TRANSLATIONS[language].settings.streakDays,
+      sub: fill(TRANSLATIONS[language].settings.bestValue1, { value1: fmt(stats.longestStreak) }),
+      tip: TRANSLATIONS[language].settings.consecutiveDaysOpeningTheApp,
     },
   ];
   const firstOpen = stats.firstOpen ? new Date(`${stats.firstOpen}T12:00:00`) : null;
   const firstOpenText = firstOpen && !Number.isNaN(firstOpen.getTime())
-    ? firstOpen.toLocaleDateString(intlLocale(language), { day: 'numeric', month: 'short', year: 'numeric' })
+    ? firstOpen.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
     : '—';
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="settings-usage-block">
+      <div className="settings-usage-since">
+        <span className="settings-usage-since-icon" aria-hidden="true"><CalendarDays size={18} /></span>
+        <div className="settings-usage-since-copy">
+          <span className="settings-usage-since-label">{TRANSLATIONS[language].settings.inUseSince}</span>
+          <span className="settings-usage-since-date">{firstOpenText}</span>
+          <span className="settings-usage-since-detail">
+            {fill(TRANSLATIONS[language].settings.value1Opens, { value1: fmt(stats.totalOpens) })}
+          </span>
+        </div>
+      </div>
       <div className="settings-usage-grid">
         {tiles.map((tile) => (
           <Tooltip key={tile.label} placement="top" label={tile.tip}>
             <div
-              style={{
-                background: 'var(--bg-app)', border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)', padding: '10px 8px',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-              }}
+              className="settings-usage-tile"
+              tabIndex={0}
+              role="group"
+              aria-label={`${tile.label}: ${tile.value}. ${tile.tip}`}
             >
-              <span style={{ color: 'var(--accent-light)', display: 'inline-flex', opacity: 0.9 }}>
-                {tile.icon}
-              </span>
-              <span style={{ fontSize: 19, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                {tile.value}
-              </span>
-              <span className="settings-micro" style={{ textAlign: 'center' }}>
-                {tile.label}
-              </span>
-              {tile.sub && (
-                <span className="settings-micro" style={{ opacity: 0.8 }}>
-                  {tile.sub}
-                </span>
-              )}
+              <span className="settings-usage-tile-icon" aria-hidden="true">{tile.icon}</span>
+              <span className="settings-usage-tile-value">{tile.value}</span>
+              <span className="settings-micro settings-usage-tile-label">{tile.label}</span>
+              {tile.sub && <span className="settings-micro settings-usage-tile-sub">{tile.sub}</span>}
             </div>
           </Tooltip>
         ))}
-      </div>
-      <div className="settings-note" style={{ textAlign: 'center' }}>
-        {TRANSLATIONS[language].settings.inUseSince} {firstOpenText}
-        {' · '}
-        {fill(TRANSLATIONS[language].settings.value1ActiveDaysValue2Opens, { value1: fmt(stats.activeDays), value2: fmt(stats.totalOpens) })}
       </div>
     </div>
   );

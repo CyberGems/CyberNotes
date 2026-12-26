@@ -3824,6 +3824,60 @@ button.settings-switch-row.settings-data-row {
   background: color-mix(in srgb, var(--text-muted) 32%, var(--border));
 }
 
+.settings-usage-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-usage-since {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-app));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: var(--radius-md);
+}
+
+.settings-usage-since-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-light);
+  flex-shrink: 0;
+}
+
+.settings-usage-since-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-usage-since-label {
+  font-size: calc(10px * var(--ui-scale));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.settings-usage-since-date {
+  font-size: calc(18px * var(--ui-scale));
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.settings-usage-since-detail,
+.settings-usage-tile-sub {
+  font-size: calc(10px * var(--ui-scale));
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
 .settings-usage-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3832,6 +3886,63 @@ button.settings-switch-row.settings-data-row {
 
 .settings-usage-grid>* {
   min-width: 0;
+}
+
+.settings-usage-tile {
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.settings-usage-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.settings-usage-tile-icon {
+  color: var(--accent-light);
+  display: inline-flex;
+  opacity: 0.9;
+}
+
+.settings-usage-tile-value {
+  font-size: calc(19px * var(--ui-scale));
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.settings-usage-tile-label {
+  text-align: center;
+}
+
+.settings-info-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: help;
+  vertical-align: 1px;
+}
+
+.settings-info-button:hover,
+.settings-info-button:focus-visible {
+  color: var(--accent-light);
+}
+
+.settings-note-block {
+  margin: 0;
+  line-height: 1.5;
 }
 
 .settings-font-options {

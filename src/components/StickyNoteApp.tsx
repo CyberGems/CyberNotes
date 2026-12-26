@@ -888,16 +888,7 @@ export default function StickyNoteApp({ noteId }: Props) {
   };
 
   const handleCreateStickyNote = async () => {
-    const newId = await window.cyberNotesAPI.createAndOpenStickyNote();
-    if (!newId) return;
-    try {
-      const notesCreated = await window.cyberNotesAPI.getSetting('notes_created_total');
-      await window.cyberNotesAPI.setSetting('notes_created_total', String(((notesCreated ? parseInt(notesCreated, 10) : 0) || 0) + 1));
-      const stickiesCreated = await window.cyberNotesAPI.getSetting('stickies_created_total');
-      await window.cyberNotesAPI.setSetting('stickies_created_total', String(((stickiesCreated ? parseInt(stickiesCreated, 10) : 0) || 0) + 1));
-    } catch {
-      /* nunca romper la creación por estadísticas */
-    }
+    await window.cyberNotesAPI.createAndOpenStickyNote();
   };
 
   const handleStickyContextAction = async (action: StickyContextAction) => {

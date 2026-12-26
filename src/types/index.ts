@@ -2,6 +2,7 @@
 
 import type { Language } from '../languages';
 
+/** All-time cumulative counters (independent of which notes still exist). */
 export interface UsageStats {
   firstOpen: string | null;
   totalOpens: number;
@@ -11,15 +12,7 @@ export interface UsageStats {
   totalUnlocks: number;
   createdTotal: number;
   stickiesTotal: number;
-  avgWords: number;
-  newWeek: number;
-  totals: {
-    notes: number;
-    words: number;
-    folders: number;
-    favorites: number;
-    images: number;
-  };
+  wordsWrittenTotal: number;
 }
 
 export interface NoteRevisionMeta {

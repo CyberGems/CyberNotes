@@ -37,6 +37,8 @@ describe('settings search', () => {
       getVersions: vi.fn().mockResolvedValue({ app: '1.17.0' }), getAutoStart: vi.fn().mockResolvedValue(false),
       listDictionaryWords: vi.fn().mockResolvedValue({ ok: true, words: [] }),
       listAccessLog: vi.fn().mockResolvedValue({ ok: true, events: [] }), setSetting,
+      getUsageStats: vi.fn().mockResolvedValue({ ok: true, stats: null }),
+      purgeUsageStats: vi.fn().mockResolvedValue({ ok: true }),
       previewLockKeyToast: vi.fn().mockResolvedValue(true),
       onLockToastPreviewStep: vi.fn((listener: (step: { key: string; active: boolean }) => void) => {
         previewStepListener = listener;
@@ -481,7 +483,7 @@ describe('settings search', () => {
     expect(content().textContent).toContain('Código de recuperación');
     expect(content().textContent).not.toContain('Tema visual');
     await search('estadisticas');
-    expect(content().textContent).toContain('Estadísticas de uso');
+    expect(content().textContent).toContain('Registro acumulativo');
     await search('ortografico');
     expect(content().textContent).toContain('Corrector ortográfico');
     expect(setSetting).not.toHaveBeenCalled();
