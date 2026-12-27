@@ -1,8 +1,7 @@
-import { BarChart3, Info, RotateCcw } from 'lucide-react';
+import { BarChart3, RotateCcw } from 'lucide-react';
 import { TRANSLATIONS, type Language } from '../languages';
 import type { UsageStats } from '../types';
-import Tooltip from './Tooltip';
-import { SettingsHeading, SettingsSwitchRow } from './SettingsPrimitives';
+import { SettingsSwitchRow } from './SettingsPrimitives';
 import { UsageTiles } from './SettingsCards';
 
 export interface SettingsStatsTabProps {
@@ -21,25 +20,12 @@ export function SettingsStatsTab({
   language, usageStatsOn, handleToggleUsageStats, usageStats, usageLoading, usageError,
   handleLoadUsageStats, handleResetUsageStats,
 }: SettingsStatsTabProps) {
-  const privacyTip = TRANSLATIONS[language].settings.yourStatsNeverLeaveThisAppNoAccounts;
   return (
     <div className="settings-card">
-      <SettingsHeading icon={<BarChart3 />}>
-        {TRANSLATIONS[language].settings.cumulativeRecord}
-        <Tooltip label={privacyTip} placement="top">
-          <button
-            type="button"
-            className="settings-info-button"
-            aria-label={privacyTip}
-          >
-            <Info size={13} />
-          </button>
-        </Tooltip>
-      </SettingsHeading>
       <div className="settings-option-stack">
         <SettingsSwitchRow
           icon={<BarChart3 />}
-          name={TRANSLATIONS[language].settings.trackActivity}
+          name={TRANSLATIONS[language].settings.cumulativeRecord}
           help={TRANSLATIONS[language].settings.trackActivityDescription}
           checked={usageStatsOn}
           onToggle={(next) => handleToggleUsageStats(next)}

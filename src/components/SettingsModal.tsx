@@ -24,6 +24,7 @@ import { SettingsSecurityTab } from './SettingsSecurityTab';
 import { SettingsStatsTab } from './SettingsStatsTab';
 import { SettingsMaintenanceTab } from './SettingsMaintenanceTab';
 import { formatBackupDate, formatBackupSize } from './settingsFormat';
+import { formatDisplayName } from './WelcomeGreeting';
 
 /** Parent callbacks may confirm their write by resolving (or returning a boolean). */
 type PersistResult = void | boolean | Promise<void | boolean>;
@@ -406,7 +407,7 @@ export default function SettingsModal({
       const proceed = await showDialog({
         variant: 'warning',
         confirm: true,
-        title: TRANSLATIONS[language].settings.trackActivity,
+        title: TRANSLATIONS[language].settings.cumulativeRecord,
         message: TRANSLATIONS[language].settings.disableStatsConfirm,
         confirmLabel: TRANSLATIONS[language].settings.disableAction,
       });
@@ -837,6 +838,13 @@ export default function SettingsModal({
 
   const getTabLabel = (tabId: Tab) => navItems.find((item) => item.id === tabId)?.label ?? '';
 
+  const getTabTitle = (tabId: Tab) => {
+    if (tabId !== 'stats') return getTabLabel(tabId);
+    const name = formatDisplayName(displayName);
+    const strings = TRANSLATIONS[language].settings;
+    return name ? fill(strings.statsTitleForUser, { name }) : strings.statsTitleAnonymous;
+  };
+
   const tabDescriptions: Record<Tab, string> = {
     general: TRANSLATIONS[language].settings.tabGeneralDescription,
     appearance: TRANSLATIONS[language].settings.tabAppearanceDescription,
@@ -1226,7 +1234,7 @@ export default function SettingsModal({
           <div className="settings-content" ref={settingsContentRef}>
           {!searching && (
             <div className="settings-tab-intro">
-              <h2 className="settings-tab-title">{getTabLabel(tab)}</h2>
+              <h2 className="settings-tab-title">{getTabTitle(tab)}</h2>
               <p className="settings-tab-description">{tabDescriptions[tab]}</p>
             </div>
           )}
