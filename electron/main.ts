@@ -836,6 +836,21 @@ function recordUnlock(): void {
 const USAGE_TOTAL_KEYS = [
   'unlock_count', 'notes_created_total', 'stickies_created_total', 'words_written_total',
 ] as const;
+const FIRST_OPEN_KEY = 'usage_first_open';
+
+/** Persist the first open date apart from the purgeable counters so a statistics
+ *  reset never turns "In use since" into a dash. Existing profiles inherit the
+ *  earliest recorded usage day. */
+function ensureFirstOpen(): void {
+  try {
+    if (!db || queryGet('SELECT value FROM settings WHERE key = ?', [FIRST_OPEN_KEY])) return;
+    const row = queryGet('SELECT MIN(day) AS day FROM usage_days') as { day: string | null } | undefined;
+    const day = row?.day && /^\d{4}-\d{2}-\d{2}$/.test(row.day) ? row.day : localDayString(new Date());
+    runQuery('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', [FIRST_OPEN_KEY, day]);
+  } catch {
+    /* statistics must never break startup */
+  }
+}
 
 /** Atomic increment of a cumulative counter (single SQL UPDATE, no read-modify-write race). */
 function incrementUsageCounter(key: string, delta = 1): void {
@@ -946,8 +961,13 @@ function computeUsageStats() {
     return row ? Math.max(0, Number(row.value) || 0) : 0;
   };
 
+  const firstOpenRow = queryGet('SELECT value FROM settings WHERE key = ?', [FIRST_OPEN_KEY]);
+  const storedFirstOpen = typeof firstOpenRow?.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(firstOpenRow.value)
+    ? firstOpenRow.value
+    : null;
+
   return {
-    firstOpen: days.length > 0 ? days[0] : null,
+    firstOpen: storedFirstOpen ?? (days.length > 0 ? days[0] : null),
     totalOpens,
     activeDays: days.length,
     currentStreak,
@@ -5022,6 +5042,7 @@ type ExportPayload = {
   notes: any[];
   usage_days: any[];
   usage_totals?: Record<string, number>;
+  first_open?: string;
   images: Record<string, string>;
   settings?: { bg_image?: string };
   version: number;
@@ -5058,7 +5079,12 @@ function buildExportPayload(): ExportPayload {
     if (row) usageTotals[key] = Math.max(0, Number(row.value) || 0);
   }
 
-  const payload: ExportPayload = { folders, notes, usage_days: usageDays, usage_totals: usageTotals, images, version: 2 };
+  const firstOpenRow = queryGet('SELECT value FROM settings WHERE key = ?', [FIRST_OPEN_KEY]);
+  const firstOpen = typeof firstOpenRow?.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(firstOpenRow.value)
+    ? firstOpenRow.value
+    : undefined;
+
+  const payload: ExportPayload = { folders, notes, usage_days: usageDays, usage_totals: usageTotals, first_open: firstOpen, images, version: 2 };
   const bgRow = queryGet("SELECT value FROM settings WHERE key = 'bg_image'");
   if (bgRow && typeof bgRow.value === 'string' && bgRow.value) {
     payload.settings = { bg_image: portablizeImageRefs(bgRow.value) };
@@ -5186,6 +5212,17 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
           ops.push({
             sql: 'INSERT OR REPLACE INTO usage_days (day, opens) VALUES (?, ?)',
             params: [u.day, opens],
+          });
+        }
+      }
+      const importedFirstOpen = (data as any)?.first_open;
+      if (typeof importedFirstOpen === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(importedFirstOpen)
+          && !Number.isNaN(new Date(`${importedFirstOpen}T12:00:00`).getTime())) {
+        const current = queryGet('SELECT value FROM settings WHERE key = ?', [FIRST_OPEN_KEY]);
+        if (mode === 'replace' || !current?.value || importedFirstOpen < String(current.value)) {
+          ops.push({
+            sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+            params: [FIRST_OPEN_KEY, importedFirstOpen],
           });
         }
       }
@@ -5466,6 +5503,7 @@ if (!gotTheLock) {
     await initDatabase();
     registerImageProtocol();
     ensureWordsWrittenBaseline();
+    ensureFirstOpen();
     recordAppOpen();
     // Diccionarios del corrector según preferencia guardada (bilingüe por
     // defecto). Requiere la BD iniciada (lee spellcheck_* de settings), por

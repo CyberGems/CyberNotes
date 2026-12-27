@@ -3863,6 +3863,11 @@ button.settings-switch-row.settings-data-row {
   color: var(--text-muted);
 }
 
+.settings-usage-since-label .settings-info-button {
+  margin-left: 5px;
+  color: var(--text-muted);
+}
+
 .settings-usage-since-date {
   font-size: calc(18px * var(--ui-scale));
   font-weight: 800;

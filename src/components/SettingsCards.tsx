@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { UsageStats, AccessLogEvent } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
-import { FileText, Type, StickyNote, CalendarDays, Flame, KeyRound, BookOpen, X, Plus, Eye, RotateCcw, Trash2 } from 'lucide-react';
+import { FileText, Type, StickyNote, CalendarDays, Flame, KeyRound, BookOpen, X, Plus, Eye, RotateCcw, Trash2, Info } from 'lucide-react';
 import Tooltip from './Tooltip';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { SettingsHeading } from './SettingsPrimitives';
@@ -53,7 +53,23 @@ export function UsageTiles({ stats, language }: { stats: UsageStats; language: L
       <div className="settings-usage-since">
         <span className="settings-usage-since-icon" aria-hidden="true"><CalendarDays size={18} /></span>
         <div className="settings-usage-since-copy">
-          <span className="settings-usage-since-label">{TRANSLATIONS[language].settings.inUseSince}</span>
+          <span className="settings-usage-since-label">
+            {TRANSLATIONS[language].settings.inUseSince}
+            <Tooltip
+              label={TRANSLATIONS[language].settings.inUseSinceTooltip}
+              placement="top"
+              wrap
+              maxWidth={260}
+            >
+              <button
+                type="button"
+                className="settings-info-button"
+                aria-label={TRANSLATIONS[language].settings.inUseSinceTooltip}
+              >
+                <Info size={12} />
+              </button>
+            </Tooltip>
+          </span>
           <span className="settings-usage-since-date">{firstOpenText}</span>
           <span className="settings-usage-since-detail">
             {fill(TRANSLATIONS[language].settings.value1Opens, { value1: fmt(stats.totalOpens) })}

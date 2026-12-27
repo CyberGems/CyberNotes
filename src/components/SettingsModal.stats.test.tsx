@@ -125,8 +125,12 @@ describe('cumulative statistics tab', () => {
       expect(tile.getAttribute('tabindex')).toBe('0');
       expect(tile.getAttribute('aria-label')).toBeTruthy();
     }
-    expect(content().querySelector('.settings-info-button')?.getAttribute('aria-label'))
-      .toBe(TRANSLATIONS.es.settings.yourStatsNeverLeaveThisAppNoAccounts);
+    // The privacy statement appears once (in the tab description), not duplicated in a tooltip.
+    expect(content().querySelector('.settings-tab-description')?.textContent)
+      .toBe(TRANSLATIONS.es.settings.tabStatsDescription);
+    expect(content().textContent?.split(TRANSLATIONS.es.settings.tabStatsDescription).length - 1).toBe(1);
+    expect(content().querySelector('.settings-usage-since-label .settings-info-button')?.getAttribute('aria-label'))
+      .toBe(TRANSLATIONS.es.settings.inUseSinceTooltip);
 
     // Inventory snapshots are gone.
     for (const label of ['Carpetas', 'Imágenes', 'Promedio', 'Nuevas (7 días)']) {
@@ -138,14 +142,33 @@ describe('cumulative statistics tab', () => {
     expect(resetButton()).toBeDefined();
   });
 
-  it('does not repeat Statistics in the tab header and card heading', async () => {
+  it('merges the card heading into the toggle row without "track activity" or repeated titles', async () => {
     await render();
-    expect(content().querySelector('.settings-tab-title')?.textContent).toBe('Estadísticas');
+    expect(content().querySelector('.settings-tab-title')?.textContent).toBe('Tus estadísticas');
     expect(content().querySelector('.settings-tab-description')?.textContent).not.toContain('Estadísticas');
     const card = content().querySelector('.settings-card')!;
-    expect(card.querySelector('h3')?.textContent).toContain('Registro acumulativo');
-    expect(card.querySelector('h3')?.textContent).not.toContain('Estadísticas');
-    expect(card.querySelector('.settings-row-name')?.textContent).toBe('Registrar actividad');
+    expect(card.querySelector('h3')).toBeNull();
+    expect(card.querySelector('.settings-row-name')?.textContent).toBe('Registro acumulativo');
+    expect(card.querySelector('.settings-row-help')?.textContent)
+      .toBe(TRANSLATIONS.es.settings.trackActivityDescription);
+    expect(content().textContent).not.toContain('Registrar actividad');
+    expect(content().textContent).not.toContain('Track activity');
+  });
+
+  it('shows the user display name in the statistics header when configured', async () => {
+    props.displayName = 'Carlos';
+    await render();
+    expect(content().querySelector('.settings-tab-title')?.textContent)
+      .toBe(TRANSLATIONS.es.settings.statsTitleForUser.replace('{name}', 'Carlos'));
+    expect(container.querySelector('.settings-nav-btn.active')?.textContent)
+      .toContain(TRANSLATIONS.es.settings.statistics);
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    props.language = 'en';
+    await render();
+    expect(content().querySelector('.settings-tab-title')?.textContent)
+      .toBe(TRANSLATIONS.en.settings.statsTitleForUser.replace('{name}', 'Carlos'));
   });
 
   it('confirms before purging and only purges after the preference write succeeds', async () => {
