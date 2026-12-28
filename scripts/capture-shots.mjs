@@ -82,6 +82,84 @@ async function openSettingsAppearance(page) {
   await page.locator('.settings-theme-option').first().waitFor({ state: 'visible' });
 }
 
+/**
+ * Refuses to publish the Settings General capture unless the drawer is open on
+ * the General tab, in the requested language, with its real title, search
+ * field, language choice and general cards visible (SUITE-CAPTURES "Verify
+ * before saving").
+ */
+async function assertSettingsGeneralScene(page, lang, locale) {
+  const state = await page.evaluate(() => {
+    const panel = document.querySelector('.settings-panel[role="dialog"]');
+    if (!panel) return { ok: false, why: 'the settings panel is not open' };
+    const active = panel.querySelector('.settings-nav-btn.active');
+    const select = panel.querySelector('.settings-general-card .cfg-select-trigger');
+    const search = panel.querySelector('.settings-search input');
+    const rect = panel.getBoundingClientRect();
+    return {
+      ok: true,
+      ariaLabel: panel.getAttribute('aria-label') || '',
+      header: panel.querySelector('.settings-header-title')?.textContent?.trim() || '',
+      activeLabel: active?.textContent?.trim() || '',
+      activeCurrent: active?.getAttribute('aria-current') || '',
+      title: panel.querySelector('.settings-tab-title')?.textContent?.trim() || '',
+      description: panel.querySelector('.settings-tab-description')?.textContent?.trim() || '',
+      searchPlaceholder: search?.getAttribute('placeholder') || '',
+      searchValue: search?.value || '',
+      selectedLanguage: select?.querySelector('.cfg-select-label-text')?.textContent?.trim() || '',
+      selectAriaLabel: select?.getAttribute('aria-label') || '',
+      selectExpanded: select?.getAttribute('aria-expanded') || '',
+      greetingPlaceholder: panel.querySelector('.settings-row-input')?.getAttribute('placeholder') || '',
+      navCount: panel.querySelectorAll('.settings-nav-btn').length,
+      cards: panel.querySelectorAll('.settings-general-card').length,
+      panelWidth: rect.width,
+      panelLeft: rect.left,
+      viewportWidth: window.innerWidth,
+      overlay: !!document.querySelector('.onboarding-overlay'),
+      tooltips: document.querySelectorAll('[role="tooltip"]').length,
+      openMenu: !!document.querySelector('.cfg-select-menu'),
+      savedPill: panel.querySelector('.config-autosave-pill')?.textContent?.trim() || '',
+      version: panel.querySelector('.config-brand-version')?.textContent?.trim() || '',
+    };
+  });
+  if (!state.ok) throw new Error(`Capture assertion failed: ${state.why}.`);
+  const problems = [];
+  const labels = {
+    title: locale.settings.settings,
+    general: locale.settings.tabs.general,
+    description: locale.settings.tabGeneralDescription,
+    search: locale.settings.searchSettings,
+    language: locale.settings.languageSelect,
+    greeting: locale.settings.yourName,
+  };
+  if (state.ariaLabel !== labels.title) problems.push(`dialog label ${JSON.stringify(state.ariaLabel)}`);
+  if (state.header !== labels.title) problems.push(`header ${JSON.stringify(state.header)}`);
+  if (state.activeLabel !== labels.general || state.activeCurrent !== 'page') {
+    problems.push(`active tab ${JSON.stringify(state.activeLabel)}/${JSON.stringify(state.activeCurrent)}`);
+  }
+  if (state.title !== labels.general) problems.push(`page title ${JSON.stringify(state.title)}`);
+  if (state.description !== labels.description) problems.push(`page description ${JSON.stringify(state.description)}`);
+  if (state.searchPlaceholder !== labels.search) problems.push(`search placeholder ${JSON.stringify(state.searchPlaceholder)}`);
+  if (state.searchValue !== '') problems.push(`search value ${JSON.stringify(state.searchValue)}`);
+  if (state.selectedLanguage !== LANG_LABELS[lang]) problems.push(`selected language ${JSON.stringify(state.selectedLanguage)}`);
+  if (state.selectAriaLabel !== `${labels.language}: ${LANG_LABELS[lang]}`) {
+    problems.push(`language aria label ${JSON.stringify(state.selectAriaLabel)}`);
+  }
+  if (state.selectExpanded !== 'false') problems.push(`language menu expanded ${JSON.stringify(state.selectExpanded)}`);
+  if (state.greetingPlaceholder !== labels.greeting) problems.push(`greeting placeholder ${JSON.stringify(state.greetingPlaceholder)}`);
+  if (state.navCount !== 7) problems.push(`${state.navCount} settings tabs instead of 7`);
+  if (state.cards < 4) problems.push(`${state.cards} General cards instead of at least 4`);
+  if (!(state.panelWidth >= 600) || !(state.panelLeft > 0) || state.panelLeft + state.panelWidth > state.viewportWidth + 1) {
+    problems.push(`panel geometry ${state.panelLeft}+${state.panelWidth}/${state.viewportWidth}`);
+  }
+  if (state.overlay) problems.push('the onboarding overlay is still visible');
+  if (state.tooltips > 0) problems.push(`${state.tooltips} tooltips are open`);
+  if (state.openMenu) problems.push('a select menu is open');
+  if (state.savedPill !== '') problems.push(`saved pill is not empty: ${JSON.stringify(state.savedPill)}`);
+  if (!state.version) problems.push('the settings footer has no version');
+  if (problems.length) throw new Error(`Capture assertion failed: ${problems.join('; ')}.`);
+}
+
 async function captureLang(lang, opts, outDir, manifest) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `cybernotes-shots-${lang}-`));
   let app;
@@ -127,10 +205,31 @@ async function captureLang(lang, opts, outDir, manifest) {
     await welcomeRow.click();
     await page.waitForTimeout(450);
 
-    // 2. Capture main workspace for every requested theme.
+    // 2. Capture the Settings General tab and the workspace for every requested theme.
+    const locale = JSON.parse(
+      fs.readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'locales', `${lang}.json`), 'utf8'),
+    );
     for (const theme of opts.themes) {
       const themeIndex = THEMES.indexOf(theme);
-      await openSettingsAppearance(page);
+      if (theme === opts.themes[0]) {
+        await page.keyboard.press('Control+,');
+        const settingsPanel = page.locator('.settings-panel[role="dialog"]');
+        await settingsPanel.waitFor({ state: 'visible', timeout: 8000 });
+        await page.mouse.move(12, 12);
+        await page.waitForTimeout(300);
+        await assertSettingsGeneralScene(page, lang, locale);
+        await capture(
+          page,
+          outDir,
+          `settings-general-${lang}-${theme}.png`,
+          { lang, theme, view: 'settings-general' },
+          manifest,
+        );
+        await page.locator('.settings-nav-btn').nth(1).click();
+        await page.locator('.settings-theme-option').first().waitFor({ state: 'visible' });
+      } else {
+        await openSettingsAppearance(page);
+      }
       await page.locator('.settings-theme-option').nth(themeIndex).click();
       await page.waitForTimeout(250);
 
