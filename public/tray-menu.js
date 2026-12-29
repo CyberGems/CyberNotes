@@ -317,6 +317,12 @@ function renderHead() {
     ver.textContent = 'v' + version;
     title.appendChild(ver);
   }
+  if (currentState.dev) {
+    const devChip = document.createElement('span');
+    devChip.className = 'head-dev';
+    devChip.textContent = 'Dev';
+    title.appendChild(devChip);
+  }
   headEl.appendChild(title);
 }
 
