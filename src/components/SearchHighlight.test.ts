@@ -14,6 +14,7 @@ import characterMapModal from './CharacterMapModal.tsx?raw';
 import emojiPickerModal from './EmojiPickerModal.tsx?raw';
 import shortcutsModal from './ShortcutsModal.tsx?raw';
 import noteEditor from './NoteEditor.tsx?raw';
+import lockScreen from './LockScreen.tsx?raw';
 
 // Vitest stubs CSS imports, even with ?raw, and the Electron renderer plugin
 // aliases `node:fs`; the builtin module reaches the real stylesheet instead.
@@ -22,7 +23,7 @@ const nodeFs = (process as unknown as {
 }).getBuiltinModule('node:fs');
 const css = nodeFs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 
-const surfaces: Array<{ name: string; source: string; fields: number; clear: RegExp | null }> = [
+const surfaces: Array<{ name: string; source: string; fields: number; icons?: number; clear: RegExp | null }> = [
   {
     name: 'Sidebar (expanded search + rail popover)',
     source: sidebar,
@@ -65,6 +66,13 @@ const surfaces: Array<{ name: string; source: string; fields: number; clear: Reg
     fields: 1,
     clear: null,
   },
+  {
+    name: 'LockScreen (unlock and recovery fields)',
+    source: lockScreen,
+    fields: 4,
+    icons: 0,
+    clear: null,
+  },
 ];
 
 function count(haystack: string, needle: RegExp): number {
@@ -95,11 +103,19 @@ describe('search field highlight pattern', () => {
     expect(css).not.toContain('.shortcuts-search:focus-within');
   });
 
-  it.each(surfaces)('wires every search field in $name to the shared pattern', ({ source, fields, clear }) => {
+  it.each(surfaces)('wires every search field in $name to the shared pattern', ({ source, fields, icons, clear }) => {
     expect(count(source, /className="search-field[^"]*"/g)).toBe(fields);
-    expect(count(source, /className="search-icon"/g)).toBe(fields);
-    expect(count(source, /className="search-underline"/g)).toBe(fields);
+    expect(count(source, /className="search-icon"/g)).toBe(icons ?? fields);
+    expect(count(source, /className="search-underline[^"]*"/g)).toBe(fields);
     if (clear) expect(source).toMatch(clear);
+  });
+
+  it('keeps the lock screen on the shared field rules instead of local glow or underline copies', () => {
+    expect(lockScreen).toContain('className="search-field search-field--input lock-field"');
+    expect(lockScreen).toContain('className="search-underline lock-underline"');
+    expect(lockScreen).not.toContain('.lock-field:hover');
+    expect(lockScreen).not.toContain('.lock-field:focus-within');
+    expect(lockScreen).not.toContain('.lock-underline {');
   });
 
   it('keeps the surface class names and the main search identifiers that tests and shortcuts rely on', () => {
