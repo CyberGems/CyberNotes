@@ -7003,22 +7003,22 @@ export default function NoteEditor({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <input
-                ref={findInputRef}
-                value={findQuery}
-                onChange={(e) => { setFindQuery(e.target.value); setFindIndex(0); }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { e.preventDefault(); stepFindMatch(e.shiftKey ? -1 : 1); }
-                  else if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
-                }}
-                placeholder={TRANSLATIONS[language].editor.findInNote}
-                aria-label={TRANSLATIONS[language].editor.findInNote2}
-                onContextMenu={findInputMenu.onContextMenu}
-                style={{
-                  width: 150, background: 'transparent', border: 'none', outline: 'none',
-                  color: 'var(--text-primary)', fontSize: 12, paddingLeft: 4,
-                }}
-              />
+              <div className="search-field note-find-field">
+                <Search size={13} className="search-icon" aria-hidden="true" />
+                <input
+                  ref={findInputRef}
+                  value={findQuery}
+                  onChange={(e) => { setFindQuery(e.target.value); setFindIndex(0); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); stepFindMatch(e.shiftKey ? -1 : 1); }
+                    else if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
+                  }}
+                  placeholder={TRANSLATIONS[language].editor.findInNote}
+                  aria-label={TRANSLATIONS[language].editor.findInNote2}
+                  onContextMenu={findInputMenu.onContextMenu}
+                />
+                <span className="search-underline" aria-hidden="true" />
+              </div>
               <span style={{
                 fontSize: 10, fontWeight: 700, color: findCount > 0 ? 'var(--text-muted)' : 'var(--danger)',
                 fontVariantNumeric: 'tabular-nums', minWidth: 44, textAlign: 'center', whiteSpace: 'nowrap',

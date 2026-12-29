@@ -403,8 +403,8 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
 
         <div className="modal-body character-map-body picker-body">
           <div className="picker-search-row">
-            <div className="character-map-search" role="search">
-              <Search size={16} aria-hidden="true" />
+            <div className="search-field character-map-search" role="search">
+              <Search size={16} className="search-icon" aria-hidden="true" />
               <input
                 ref={searchRef}
                 value={query}
@@ -416,7 +416,8 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
                 autoComplete="off"
                 spellCheck={false}
               />
-              {query && <button type="button" className="character-map-clear-search" onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={TRANSLATIONS[language].characterMap.clearSearch}>×</button>}
+              {query && <button type="button" className="character-map-clear-search" onMouseDown={event => event.preventDefault()} onClick={() => { setQuery(''); setActiveIndex(0); }} aria-label={TRANSLATIONS[language].characterMap.clearSearch}>×</button>}
+              <span className="search-underline" aria-hidden="true" />
             </div>
             <PickerModeButton language={language} active={multiSelect} count={batchEntries.length} onToggle={() => setMultiSelect(value => !value)} />
             {searchMenu.menu}

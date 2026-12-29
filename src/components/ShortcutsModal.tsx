@@ -310,8 +310,8 @@ export default function ShortcutsModal({ language, onClose }: Props) {
         </div>
 
         <div className="shortcuts-body">
-          <div className="shortcuts-search" role="search">
-            <Search size={15} aria-hidden="true" />
+          <div className="search-field shortcuts-search" role="search">
+            <Search size={15} className="search-icon" aria-hidden="true" />
             <input
               autoFocus
               value={query}
@@ -323,10 +323,11 @@ export default function ShortcutsModal({ language, onClose }: Props) {
               spellCheck={false}
             />
             {query && (
-              <button type="button" className="shortcuts-clear" onClick={() => changeQuery('')} aria-label={copy.close}>
+              <button type="button" className="shortcuts-clear" onMouseDown={event => event.preventDefault()} onClick={() => changeQuery('')} aria-label={copy.close}>
                 <X size={13} />
               </button>
             )}
+            <span className="search-underline" aria-hidden="true" />
           </div>
 
           <div className="shortcuts-filters" role="group" aria-label={copy.filtersLabel}>
