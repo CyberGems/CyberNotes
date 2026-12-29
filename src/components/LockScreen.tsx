@@ -270,60 +270,27 @@ export default function LockScreen({
           border-color: rgba(255, 255, 255, 0.55);
           box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
         }
-        /* Credential fields carry the suite field highlight: the border fades,
-           the surface lifts a step and the accent is drawn by the 2px
-           underline that opens from the centre. */
+        /* Credential fields share the suite search-field highlight (see
+           .search-field in index.css); .lock-field only keeps the row layout
+           and the input reset that beats the generic .input:focus ring. */
         .lock-field {
-          position: relative;
           display: flex;
           align-items: center;
           width: 100%;
-          border: 1px solid var(--border);
           border-radius: var(--radius-sm);
-          background: var(--bg-input);
-          transition: border-color 0.3s ease-out, background-color 0.3s ease-out, box-shadow 0.3s ease-out;
-        }
-        .lock-field:hover {
-          border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-          background: color-mix(in srgb, var(--accent) 4%, var(--bg-input));
-        }
-        .lock-field:focus-within {
-          border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-          background: color-mix(in srgb, var(--accent) 6%, var(--bg-input));
-          box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent);
         }
         .lock-screen-card .lock-field .input,
         .lock-screen-card .lock-field .input:focus {
           border: 0;
           background: transparent;
           box-shadow: none;
-          caret-color: var(--accent);
+          outline: none;
         }
-        .lock-field .input::placeholder { color: var(--text-muted); }
-        .lock-underline {
-          pointer-events: none;
-          position: absolute;
-          left: 8px;
-          right: 8px;
-          bottom: -1px;
-          height: 2px;
-          border-radius: 999px;
-          background: linear-gradient(90deg, transparent, var(--accent) 14%, var(--accent) 86%, transparent);
-          box-shadow: 0 2px 12px -2px var(--accent-glow);
-          opacity: 0;
-          transform: scaleX(0);
-          transition: opacity 0.3s ease-out, transform 0.3s ease-out;
-        }
-        .lock-field:focus-within .lock-underline { opacity: 1; transform: scaleX(1); }
         @media (prefers-reduced-motion: reduce) {
           .lock-screen-card,
           .lock-screen-halo,
           .lock-screen-icon {
             animation: none;
-          }
-          .lock-field,
-          .lock-underline {
-            transition: none;
           }
         }
       `}</style>
@@ -513,7 +480,7 @@ export default function LockScreen({
                 {t.lockScreen.recoveryHintLabel}: {recHint}
               </p>
             )}
-            <div className="lock-field">
+            <div className="search-field search-field--input lock-field">
               <input
                 value={recCode}
                 onChange={e => setRecCode(e.target.value)}
@@ -526,9 +493,9 @@ export default function LockScreen({
                 style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', textAlign: 'center', userSelect: 'text', WebkitUserSelect: 'text' }}
                 onContextMenu={inputMenu.onContextMenu}
               />
-              <span className="lock-underline" aria-hidden="true" />
+              <span className="search-underline lock-underline" aria-hidden="true" />
             </div>
-            <div className="lock-field">
+            <div className="search-field search-field--input lock-field">
               <input
                 type={recShow ? 'text' : 'password'}
                 value={recNew}
@@ -542,9 +509,9 @@ export default function LockScreen({
                 style={authMethod === 'pin' ? { textAlign: 'center' } : undefined}
                 onContextMenu={inputMenu.onContextMenu}
               />
-              <span className="lock-underline" aria-hidden="true" />
+              <span className="search-underline lock-underline" aria-hidden="true" />
             </div>
-            <div className="lock-field">
+            <div className="search-field search-field--input lock-field">
               <input
                 type={recShow ? 'text' : 'password'}
                 value={recConfirm}
@@ -557,7 +524,7 @@ export default function LockScreen({
                 className="input"
                 onContextMenu={inputMenu.onContextMenu}
               />
-              <span className="lock-underline" aria-hidden="true" />
+              <span className="search-underline lock-underline" aria-hidden="true" />
             </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', alignSelf: 'flex-start' }}>
               <input
@@ -625,7 +592,7 @@ export default function LockScreen({
               <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, textAlign: 'center' }}>
                 {t.lockScreen.enterPassword}
               </p>
-              <div className="lock-field">
+              <div className="search-field search-field--input lock-field">
                 <input
                   ref={inputRef}
                   type={showPassword ? 'text' : 'password'}
@@ -669,7 +636,7 @@ export default function LockScreen({
                       : <Eye size={16} color="var(--text-muted)" />}
                   </button>
                 </Tooltip>
-                <span className="lock-underline" aria-hidden="true" />
+                <span className="search-underline lock-underline" aria-hidden="true" />
               </div>
             </>
           )}
