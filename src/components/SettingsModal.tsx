@@ -1139,8 +1139,8 @@ export default function SettingsModal({
         </div>
         <div className="settings-layout">
           <aside className="settings-nav">
-            <div className="settings-search">
-              <Search size={13} aria-hidden="true" />
+            <div className="search-field settings-search">
+              <Search size={13} className="search-icon" aria-hidden="true" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -1163,6 +1163,7 @@ export default function SettingsModal({
                 <button
                   type="button"
                   className="settings-header-close"
+                  onMouseDown={event => event.preventDefault()}
                   aria-label={TRANSLATIONS[language].noteList.clearSearch}
                   onClick={() => {
                     if (searchInputRef.current) searchInputRef.current.value = '';
@@ -1171,6 +1172,7 @@ export default function SettingsModal({
                   }}
                 ><X size={12} /></button>
               )}
+              <span className="search-underline" aria-hidden="true" />
             </div>
             <div className="settings-nav-items">
               {navItems.map(item => (
