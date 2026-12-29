@@ -86,7 +86,10 @@ if (!fs.existsSync(iconPath)) {
 }
 
 // Tray icon path — ICO kept for fallback, but crisp rendering uses PNG resized to tray DPI (see getTrayIcon)
-let trayIconPath = path.join(isDev ? path.join(__dirname, '..', 'public') : path.join(app.getAppPath(), 'dist'), 'icon.ico');
+let trayIconPath = path.join(
+  isDev ? path.join(__dirname, '..', 'public') : path.join(app.getAppPath(), 'dist'),
+  isDev ? 'icon-dev.ico' : 'icon.ico'
+);
 if (!fs.existsSync(trayIconPath)) {
   trayIconPath = iconPath;
 }
@@ -94,7 +97,7 @@ if (!fs.existsSync(trayIconPath)) {
 function getTrayIcon(): string | Electron.NativeImage {
   try {
     const pngPath = isDev
-      ? path.join(__dirname, '..', 'public', 'icon.png')
+      ? path.join(__dirname, '..', 'public', 'icon-dev.png')
       : path.join(app.getAppPath(), 'dist', 'icon.png');
     if (fs.existsSync(pngPath)) {
       let scale = 1;
@@ -1935,6 +1938,7 @@ function buildTrayMenuState() {
 
   return {
     version: app.getVersion(),
+    dev: isDev,
     head: 'CyberNotes v' + app.getVersion(),
     theme: appearance.theme,
     themeVars: appearance.vars,
