@@ -3,10 +3,11 @@ import { createPortal } from 'react-dom';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
 import { motion, AnimatePresence } from 'motion/react';
-import { useEditor, useEditorState, EditorContent, Editor, BubbleMenu, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
+import { useEditor, useEditorState, EditorContent, Editor, BubbleMenu, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import { NodeSelection, TextSelection, type Selection } from '@tiptap/pm/state';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { Instance as TippyInstance } from 'tippy.js';
-import { Node as TiptapNode } from '@tiptap/core';
+import { Node as TiptapNode, type CommandProps } from '@tiptap/core';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -39,7 +40,6 @@ import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 import { getLastPointerPosition, getLastPointerTarget } from '../utils/pointerState';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
-import VersionHistoryModal from './VersionHistoryModal';
 import CustomSelect from './CustomSelect';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import {
@@ -55,9 +55,10 @@ import {
   } from 'lucide-react';
 import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import { CopyableBlockquote, CopyableCodeBlock } from './CopyableBlocks';
-import CharacterMapModal from './CharacterMapModal';
 
 const EmojiPickerModal = lazy(() => import('./EmojiPickerModal'));
+const VersionHistoryModal = lazy(() => import('./VersionHistoryModal'));
+const CharacterMapModal = lazy(() => import('./CharacterMapModal'));
 
 export interface NoteExportActions {
   markdown: () => void;
@@ -298,12 +299,12 @@ export interface FindRange {
  * Coincidencias literales (insensible a mayúsculas) recorriendo nodos de
  * texto. Sin regex: los caracteres especiales se buscan tal cual.
  */
-export function findRanges(doc: any, query: string): FindRange[] {
+export function findRanges(doc: ProseMirrorNode, query: string): FindRange[] {
   const q = (query || '').trim().toLowerCase();
   if (!q || !doc?.descendants) return [];
   const out: FindRange[] = [];
   try {
-    doc.descendants((node: any, pos: number) => {
+    doc.descendants((node, pos) => {
       if (!node.isText || !node.text) return;
       const text = node.text.toLowerCase();
       let idx = 0;
@@ -319,7 +320,7 @@ export function findRanges(doc: any, query: string): FindRange[] {
 }
 
 /** Decorations del buscador: todas tenues, la actual acentuada. */
-function buildFindDecos(doc: any, query: string, current: number): DecorationSet {
+function buildFindDecos(doc: ProseMirrorNode, query: string, current: number): DecorationSet {
   const ranges = findRanges(doc, query);
   if (ranges.length === 0) return DecorationSet.empty;
   const norm = ((current % ranges.length) + ranges.length) % ranges.length;
@@ -394,7 +395,7 @@ export function planWrapGuides(rows: VisualRow[]): WrapGuidePlan {
 }
 
 interface LogicalLineUnit {
-  node: any;
+  node: ProseMirrorNode;
   pos: number;
   segmentIndex?: number;
   segmentStart?: number;
@@ -410,12 +411,12 @@ const logicalLineIndicesCache = new WeakMap<object, WeakMap<object, Map<number, 
  * resultado se guarda por documento inmutable para no recorrerlo al mover el
  * cursor o repintar el gutter durante el scroll.
  */
-function collectLogicalLineUnits(doc: any): LogicalLineUnit[] {
+function collectLogicalLineUnits(doc: ProseMirrorNode): LogicalLineUnit[] {
   const cached = logicalLineUnitsCache.get(doc);
   if (cached) return cached;
 
   const lines: LogicalLineUnit[] = [];
-  const visit = (node: any, pos: number) => {
+  const visit = (node: ProseMirrorNode, pos: number) => {
     const tableRole = node.type?.spec?.tableRole;
     if (tableRole === 'row' || node.type?.name === 'tableRow') {
       lines.push({ node, pos });
@@ -432,7 +433,7 @@ function collectLogicalLineUnits(doc: any): LogicalLineUnit[] {
         segmentStart = segmentEnd;
       };
 
-      node.forEach((child: any, offset: number) => {
+      node.forEach((child, offset) => {
         if (child.isText) {
           const text = child.text || '';
           for (let i = 0; i < text.length; i++) {
@@ -460,10 +461,10 @@ function collectLogicalLineUnits(doc: any): LogicalLineUnit[] {
       lines.push({ node, pos });
       return;
     }
-    node.forEach?.((child: any, offset: number) => visit(child, pos + 1 + offset));
+    node.forEach((child, offset) => visit(child, pos + 1 + offset));
   };
 
-  doc.forEach((child: any, offset: number) => visit(child, offset));
+  doc.forEach((child, offset) => visit(child, offset));
   const byNode = new WeakMap<object, Map<number, number[]>>();
   lines.forEach((line, index) => {
     let byPosition = byNode.get(line.node);
@@ -610,7 +611,7 @@ export const VIDEO_PROVIDER_LABEL: Record<VideoProvider, string> = {
   dailymotion: 'Dailymotion',
 };
 
-function VideoEmbedView(props: any) {
+function VideoEmbedView(props: NodeViewProps) {
   const [playing, setPlaying] = useState(false);
   const [imgGone, setImgGone] = useState(false);
   const src = (props.node?.attrs?.src as string) || '';
@@ -709,7 +710,7 @@ export const VideoEmbed = TiptapNode.create({
     return {
       setVideoEmbed:
         (attrs: { src: string; provider: string; href: string; thumb?: string }) =>
-        ({ chain }: any) =>
+        ({ chain }: CommandProps) =>
           chain()
             .insertContent({ type: 'videoEmbed', attrs })
             .run(),
@@ -2575,7 +2576,7 @@ export default function NoteEditor({
   const dismissedTablePositionRef = useRef<number | null>(null);
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
-  const editorRef = useRef<any>(null); // inicializado con null; editor se declara más abajo
+  const editorRef = useRef<Editor | null>(null); // inicializado con null; editor se declara más abajo
   const hideTextToolbarForContextMenu = useCallback(() => {
     const ed = editorRef.current;
     if (ed && !ed.isDestroyed) dismissedTextSelectionRef.current = ed.state.selection;
@@ -3605,7 +3606,7 @@ export default function NoteEditor({
     // Escuchar el menú contextual desde Electron
     let unregisterContext: (() => void) | undefined;
     if (window.cyberNotesAPI && window.cyberNotesAPI.onContextMenuData) {
-      unregisterContext = window.cyberNotesAPI.onContextMenuData((data: any) => {
+      unregisterContext = window.cyberNotesAPI.onContextMenuData((data) => {
         // Usamos las coordenadas reales del ratón (capturadas globalmente)
         const mousePos = getLastPointerPosition({ x: data.x, y: data.y });
         
@@ -4335,7 +4336,7 @@ export default function NoteEditor({
     return () => onRegisterDraftFlush(null);
   }, [editor, onEditDraft, onRegisterDraftFlush, persistNote]);
 
-  const updateLineInfo = useCallback((editor: any) => {
+  const updateLineInfo = useCallback((editor: Editor) => {
     const doc = editor.state.doc;
     const logicalLines = collectLogicalLineUnits(doc);
     if (logicalLines.length === 0) {
@@ -4367,10 +4368,9 @@ export default function NoteEditor({
       }
     }
 
-    if (currentLineIndex < 0) {
-      if (selection.node) {
-        currentLineIndex = logicalLines.findIndex(line => line.node === selection.node);
-      }
+    if (currentLineIndex < 0 && selection instanceof NodeSelection) {
+      const selectedNode = selection.node;
+      currentLineIndex = logicalLines.findIndex(line => line.node === selectedNode);
     }
     if (currentLineIndex < 0) {
       currentLineIndex = logicalLines.findIndex(line =>
@@ -4392,7 +4392,7 @@ export default function NoteEditor({
     if (editor) updateLineInfo(editor);
   }, [editor, showLineCounter, updateLineInfo]);
 
-  const updateTextMetrics = useCallback((editor: any) => {
+  const updateTextMetrics = useCallback((editor: Editor) => {
     const text = editor.getText();
     const chars = text.length;
     const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
@@ -4844,7 +4844,9 @@ export default function NoteEditor({
           sel.anchorNode !== targetPos.node ||
           sel.anchorOffset !== targetPos.offset
         ) {
-          const anyView = editor.view as any;
+          const anyView = editor.view as Editor['view'] & {
+            domObserver?: { stop?: () => void; setCurSelection?: () => void; start?: () => void };
+          };
           anyView.domObserver?.stop?.();
           sel.collapse(targetPos.node, targetPos.offset);
           anyView.domObserver?.setCurSelection?.();
@@ -4879,6 +4881,10 @@ export default function NoteEditor({
         }
         return;
       }
+
+      // If the user already placed focus and a selection in the editor, the
+      // delayed retries must not overwrite it.
+      if (document.activeElement === dom) return;
 
       // Si se acaba de crear una nota, respetar el foco del título
       if (focusTitleNoteId && focusTitleNoteId === focusTargetNoteId) return;
@@ -6309,20 +6315,24 @@ export default function NoteEditor({
     >
       {showSlowLoader && noteLoader}
       {showHistory && note && (
-        <VersionHistoryModal
-          note={note}
-          language={language}
-          onClose={() => setShowHistory(false)}
-          onRestore={handleRestoreRevision}
-        />
+        <Suspense fallback={null}>
+          <VersionHistoryModal
+            note={note}
+            language={language}
+            onClose={() => setShowHistory(false)}
+            onRestore={handleRestoreRevision}
+          />
+        </Suspense>
       )}
       {characterMapOpen && editor && (
-        <CharacterMapModal
-          editor={editor}
-          language={language}
-          uiScale={uiScale}
-          onClose={() => setCharacterMapOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <CharacterMapModal
+            editor={editor}
+            language={language}
+            uiScale={uiScale}
+            onClose={() => setCharacterMapOpen(false)}
+          />
+        </Suspense>
       )}
       {emojiPickerOpen && editor && (
         <Suspense fallback={(

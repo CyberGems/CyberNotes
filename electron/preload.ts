@@ -1,4 +1,5 @@
 import type { Language } from '../src/languages';
+import type { ContextMenuData } from '../src/types';
 import { contextBridge, ipcRenderer } from 'electron';
 
 // ─── CyberNotes API Bridge ─────────────────────────────────────────────────
@@ -37,8 +38,8 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   toggleCapsLock: () => ipcRenderer.invoke('toggle-caps-lock'),
   toggleNumLock: () => ipcRenderer.invoke('toggle-num-lock'),
   toggleInsertLock: () => ipcRenderer.invoke('toggle-insert-lock'),
-  onContextMenuData: (callback: (data: any) => void) => {
-    const listener = (_e: any, data: any) => callback(data);
+  onContextMenuData: (callback: (data: ContextMenuData) => void) => {
+    const listener = (_e: Electron.IpcRendererEvent, data: ContextMenuData) => callback(data);
     ipcRenderer.on('context-menu-data', listener);
     return () => ipcRenderer.removeListener('context-menu-data', listener);
   },

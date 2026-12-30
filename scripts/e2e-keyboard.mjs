@@ -384,7 +384,7 @@ async function main() {
 main().then(
   () => { process.exitCode = 0; },
   error => {
-    console.error(`FAIL: ${error.message}`);
+    console.error(`FAIL: ${error.stack || error.message}`);
     process.exitCode = 1;
   },
 );
