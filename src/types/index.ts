@@ -188,7 +188,13 @@ declare global {
       exportNotePdf: (title: string, html: string) => Promise<boolean>;
       printDocument: (title: string, html: string) => Promise<boolean>;
       // Updates / About
-      checkForUpdates: () => Promise<{ ok: boolean; available?: boolean; version?: string; error?: string }>;
+      checkForUpdates: () => Promise<{
+        ok: boolean;
+        available?: boolean;
+        version?: string;
+        state?: 'available' | 'downloading' | 'downloaded' | 'installing';
+        error?: string;
+      }>;
       getUpdateStatus: () => Promise<UpdateStatus | null>;
       downloadUpdate: (version: string) => Promise<void>;
       cancelUpdateDownload: (version: string) => Promise<void>;

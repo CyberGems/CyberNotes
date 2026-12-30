@@ -28,7 +28,7 @@ type AppVersions = {
   osType: string;
 };
 
-type CheckStatus = 'idle' | 'checking' | 'available' | 'not-available' | 'error';
+type CheckStatus = 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'installing' | 'not-available' | 'error';
 
 interface Props {
   language: Language;
@@ -84,8 +84,12 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
         console.warn('[Updater] Could not check for updates:', result.error);
         setStatus('error');
       } else if (result.available && result.version) {
-        setStatus('available');
-        onUpdateAvailable?.(result.version);
+        if (result.state && result.state !== 'available') {
+          setStatus(result.state);
+        } else {
+          setStatus('available');
+          onUpdateAvailable?.(result.version);
+        }
       } else {
         setStatus('not-available');
       }
@@ -429,6 +433,9 @@ function UpdateStatusLine({ status, t, appVersion }: {
   const messages = {
     checking: { text: t.statuses.checking, color: 'var(--text-secondary)' },
     available: { text: t.statuses.available, color: 'var(--accent)' },
+    downloading: { text: t.statuses.downloading, color: 'var(--accent)' },
+    downloaded: { text: t.statuses.downloaded, color: 'var(--success)' },
+    installing: { text: t.statuses.installing, color: 'var(--accent)' },
     error: { text: t.statuses.error, color: 'var(--text-secondary)' },
   };
 

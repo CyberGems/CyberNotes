@@ -876,6 +876,9 @@
       "checking": "Verificando atualizações…",
       "latest": "Você está na versão mais recente.",
       "available": "Uma atualização está disponível.",
+      "downloading": "Baixando atualização…",
+      "downloaded": "Atualização pronta para instalar.",
+      "installing": "Instalando atualização…",
       "error": "Não foi possível verificar atualizações."
     },
     "upToDateHeadline": "O CyberNotes está atualizado",
