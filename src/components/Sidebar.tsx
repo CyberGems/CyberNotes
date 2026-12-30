@@ -507,7 +507,9 @@ export default function Sidebar({
   };
 
   const handleFolderKeyDown = (e: React.KeyboardEvent<Element>, folder: Folder) => {
-    if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return;
+    const isContextMenuKey = e.key === 'ContextMenu';
+    const isShiftF10 = e.shiftKey && e.key === 'F10';
+    if (!isContextMenuKey && !isShiftF10) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();

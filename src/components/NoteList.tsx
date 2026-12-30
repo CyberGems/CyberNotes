@@ -1202,6 +1202,20 @@ export default function NoteList({
     // actuar sobre la lista (Esc cerraba el diálogo y además deseleccionaba).
     if (notesToDelete || showEmptyTrashConfirm) return;
 
+    const openSelectedNoteContextMenu = () => {
+      const currentNote = sortedNotes.find(n => n.id === selectedNoteId);
+      if (!currentNote) return;
+      if (!selectedIds.has(currentNote.id)) clearSelection();
+      const row = listRef.current?.querySelector<HTMLElement>(`[data-note-id="${currentNote.id}"]`);
+      const rect = row?.getBoundingClientRect();
+      setContextMenu({
+        x: rect ? rect.left + 8 : 12,
+        y: rect ? rect.bottom + 4 : 12,
+        note: currentNote,
+      });
+      setTimeout(() => contextMenuRef.current?.querySelector<HTMLButtonElement>('button')?.focus(), 0);
+    };
+
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
       e.preventDefault();
       e.stopPropagation();
@@ -1259,20 +1273,14 @@ export default function NoteList({
       if (editorEl) {
         editorEl.focus();
       }
-    } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-      const currentNote = sortedNotes.find(n => n.id === selectedNoteId);
-      if (!currentNote) return;
+    } else if (e.key === 'ContextMenu') {
       e.preventDefault();
       e.stopPropagation();
-      if (!selectedIds.has(currentNote.id)) clearSelection();
-      const row = listRef.current?.querySelector<HTMLElement>(`[data-note-id="${currentNote.id}"]`);
-      const rect = row?.getBoundingClientRect();
-      setContextMenu({
-        x: rect ? rect.left + 8 : 12,
-        y: rect ? rect.bottom + 4 : 12,
-        note: currentNote,
-      });
-      setTimeout(() => contextMenuRef.current?.querySelector<HTMLButtonElement>('button')?.focus(), 0);
+      openSelectedNoteContextMenu();
+    } else if (e.shiftKey && e.key === 'F10') {
+      e.preventDefault();
+      e.stopPropagation();
+      openSelectedNoteContextMenu();
     } else if (e.key === 'Delete') {
       if (selectedIds.size) {
         e.preventDefault();
