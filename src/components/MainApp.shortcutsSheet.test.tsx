@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MainApp from './MainApp';
+import './ShortcutsModal';
 import { toNoteMeta } from '../utils/notes';
 import type { Note } from '../types';
 
@@ -113,10 +114,14 @@ describe('shortcuts sheet wiring', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     const shortcutsDialog = () => host.querySelector('[role="dialog"][aria-label="Atajos de teclado"]');
     const aboutDialog = () => host.querySelector('[role="dialog"][aria-label="about-mock"]');
+    const settleLazy = async () => {
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); await vi.advanceTimersByTimeAsync(0); });
+    };
 
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', ctrlKey: true }));
     });
+    await settleLazy();
     expect(shortcutsDialog()).not.toBeNull();
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', ctrlKey: true }));
@@ -125,6 +130,7 @@ describe('shortcuts sheet wiring', () => {
     expect(shortcutsDialog()).toBeNull();
 
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-shortcuts"]')!.click(); });
+    await settleLazy();
     expect(shortcutsDialog()).not.toBeNull();
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -133,8 +139,10 @@ describe('shortcuts sheet wiring', () => {
     expect(shortcutsDialog()).toBeNull();
 
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-about"]')!.click(); });
+    await settleLazy();
     expect(aboutDialog()).not.toBeNull();
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="about-shortcuts"]')!.click(); });
+    await settleLazy();
     expect(aboutDialog()).toBeNull();
     expect(shortcutsDialog()).not.toBeNull();
     await act(async () => {
@@ -152,10 +160,15 @@ describe('shortcuts sheet wiring', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     const settingsDialog = () => host.querySelector('[role="dialog"][aria-label="settings-mock"]');
     const shortcutsDialog = () => host.querySelector('[role="dialog"][aria-label="Atajos de teclado"]');
+    const settleLazy = async () => {
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); await vi.advanceTimersByTimeAsync(0); });
+    };
 
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-settings"]')!.click(); });
+    await settleLazy();
     expect(settingsDialog()).not.toBeNull();
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="settings-shortcuts"]')!.click(); });
+    await settleLazy();
     expect(settingsDialog()).toBeNull();
     expect(shortcutsDialog()).not.toBeNull();
     await act(async () => {
@@ -173,11 +186,16 @@ describe('shortcuts sheet wiring', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     const settingsDialog = () => host.querySelector('[role="dialog"][aria-label="settings-mock"]');
     const shortcutsDialog = () => host.querySelector('[role="dialog"][aria-label="Atajos de teclado"]');
+    const settleLazy = async () => {
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); await vi.advanceTimersByTimeAsync(0); });
+    };
 
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="open-settings"]')!.click(); });
+    await settleLazy();
     expect(settingsDialog()).not.toBeNull();
     expect(openShortcutsFromTray).toBeTypeOf('function');
     await act(async () => { openShortcutsFromTray!(); });
+    await settleLazy();
     expect(settingsDialog()).toBeNull();
     expect(shortcutsDialog()).not.toBeNull();
     await act(async () => {

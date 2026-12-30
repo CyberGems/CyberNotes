@@ -44,6 +44,14 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
         trayPinTip: path.resolve(__dirname, 'tray-pin-tip.html'),
       },
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('/@tiptap/') || id.includes('/prosemirror-')) return 'tiptap';
+          if (id.includes('/motion/') || id.includes('/framer-motion/')) return 'motion';
+          return undefined;
+        },
+      },
     },
   },
   plugins: [

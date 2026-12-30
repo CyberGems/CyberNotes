@@ -1,5 +1,5 @@
 import type { AccentId } from '../themes';
-import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { Folder, Note, NoteDraft, ThemeId } from '../types';
 import { Language, TRANSLATIONS, fill, intlLocale } from '../languages';
 import { EditorFontId, applyEditorFont, DEFAULT_EDITOR_FONT } from '../fonts';
@@ -10,9 +10,10 @@ import NoteList from './NoteList';
 import { LEGACY_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS, LOCK_TOAST_SETTING_KEYS, parseLockToastSetting, parseLockToastSettings, serializeLockToastSetting, type LockToastSettings } from '../../shared/toast';
 import NoteEditor, { type NoteExportActions, type NoteActionHandlers, isToolbarItemId } from './NoteEditor';
-import SettingsModal, { SETTINGS_TABS, type Tab as SettingsTab } from './SettingsModal';
-import AboutModal from './AboutModal';
-import ShortcutsModal from './ShortcutsModal';
+import { SETTINGS_TABS, type SettingsTab } from '../utils/settingsTabs';
+const SettingsModal = lazy(() => import('./SettingsModal'));
+const AboutModal = lazy(() => import('./AboutModal'));
+const ShortcutsModal = lazy(() => import('./ShortcutsModal'));
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { AlertTriangle, Download, Power, X } from 'lucide-react';
@@ -450,7 +451,7 @@ export default function MainApp({
     });
 
     // Escuchar el menú contextual desde Electron de forma global
-    const unregisterContext = window.cyberNotesAPI.onContextMenuData((data: any) => {
+    const unregisterContext = window.cyberNotesAPI.onContextMenuData((data) => {
       const mousePos = getLastPointerPosition({ x: data.x, y: data.y });
       let safeY = mousePos.y;
       if (safeY + 300 > window.innerHeight) safeY = window.innerHeight - 300;
@@ -2500,6 +2501,7 @@ export default function MainApp({
       </div>
 
       {showSettings && (
+        <Suspense fallback={null}>
         <SettingsModal
           initialTab={settingsTab}
           focusSetting={settingsFocus}
@@ -2576,9 +2578,11 @@ export default function MainApp({
           hiddenToolbarIds={hiddenToolbarIds}
           onHiddenToolbarIdsChange={handleHiddenToolbarIdsChange}
         />
+        </Suspense>
       )}
 
       {showAbout && (
+        <Suspense fallback={null}>
         <AboutModal
           language={language}
           onClose={() => {
@@ -2589,10 +2593,13 @@ export default function MainApp({
           onUpdateAvailable={openUpdateNotice}
           onOpenShortcuts={() => openShortcuts('about')}
         />
+        </Suspense>
       )}
 
       {showShortcuts && (
-        <ShortcutsModal language={language} onClose={closeShortcuts} />
+        <Suspense fallback={null}>
+          <ShortcutsModal language={language} onClose={closeShortcuts} />
+        </Suspense>
       )}
 
       {showUnsavedExitDialog && (

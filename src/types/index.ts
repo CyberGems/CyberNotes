@@ -59,6 +59,15 @@ export interface NoteDraft {
   updated_at: string;
 }
 
+export interface ContextMenuData {
+  x: number;
+  y: number;
+  suggestions: string[];
+  misspelledWord: string;
+  linkURL: string;
+  imageSrc: string | null;
+}
+
 export type ThemeId = 'cyber-dark' | 'graphite' | 'light';
 
 export interface Theme {
@@ -218,7 +227,7 @@ declare global {
       saveImageBinary: (data: ArrayBuffer | Uint8Array, mime: string) => Promise<string | null>;
       // Events
       onStatusBarUrl: (callback: (url: string) => void) => () => void;
-      onContextMenuData: (callback: (data: any) => void) => () => void;
+      onContextMenuData: (callback: (data: ContextMenuData) => void) => () => void;
       onSettingChanged: (callback: (data: { key: string, value: string }) => void) => () => void;
       onLockKeyChanged: (callback: (change: { key: 'caps' | 'num' | 'scroll' | 'insert'; active: boolean }) => void) => () => void;
       onOpenSettings: (callback: (tab?: string, focus?: string) => void) => () => void;

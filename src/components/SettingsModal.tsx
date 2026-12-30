@@ -23,6 +23,9 @@ import { SettingsLockKeysTab } from './SettingsLockKeysTab';
 import { SettingsSecurityTab } from './SettingsSecurityTab';
 import { SettingsStatsTab } from './SettingsStatsTab';
 import { SettingsMaintenanceTab } from './SettingsMaintenanceTab';
+import { SETTINGS_TABS, type SettingsTab as Tab } from '../utils/settingsTabs';
+export { SETTINGS_TABS };
+export type { Tab };
 import { formatBackupDate, formatBackupSize } from './settingsFormat';
 import { formatDisplayName } from './WelcomeGreeting';
 
@@ -98,9 +101,6 @@ interface Props {
   initialTab?: Tab;
   focusSetting?: string | null;
 }
-
-export const SETTINGS_TABS = ['general', 'appearance', 'floating', 'lockKeys', 'security', 'maintenance', 'stats'] as const;
-export type Tab = typeof SETTINGS_TABS[number];
 
 const DISMISSIBLE_CONFIRMATION_KEYS = [
   'confirm_move_note_to_trash_dismissed',
