@@ -13,7 +13,12 @@ const STARTUP_CHECK_MS = 8000;
 const PERIODIC_CHECK_MS = 6 * 60 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 20000;
 
-type CheckResult = { ok: true; available: boolean; version?: string } | { ok: false; error: string };
+type CheckResult = {
+  ok: true;
+  available: boolean;
+  version?: string;
+  state?: 'available' | 'downloading' | 'downloaded' | 'installing';
+} | { ok: false; error: string };
 
 let autoCheckEnabled = false;
 let periodicTimer: ReturnType<typeof setInterval> | undefined;
@@ -81,7 +86,7 @@ function broadcast(status: UpdateStatus): void {
 
 function checkForUpdates(): Promise<CheckResult> {
   if (currentStatus && currentStatus.state !== 'available') {
-    return Promise.resolve({ ok: true, available: true, version: currentStatus.version });
+    return Promise.resolve({ ok: true, available: true, version: currentStatus.version, state: currentStatus.state });
   }
   if (activeCheck) return activeCheck;
 

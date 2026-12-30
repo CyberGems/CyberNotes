@@ -876,6 +876,9 @@
       "checking": "Suche nach Updates…",
       "latest": "Du hast die neueste Version.",
       "available": "Ein Update ist verfügbar.",
+      "downloading": "Update wird heruntergeladen…",
+      "downloaded": "Update bereit zur Installation.",
+      "installing": "Update wird installiert…",
       "error": "Suche nach Updates nicht möglich."
     },
     "upToDateHeadline": "CyberNotes ist aktuell",

@@ -29,7 +29,9 @@ import { LockKeyWatcher } from './lockKeyWatcher';
 import { computeToastBounds, formatToastDisplayLabel, isLockKeyId, isPointInsideToastCard, isToastActive, LOCK_KEY_IDS, parseBooleanSetting, parseLockToastSettings, parseToastAnchor, parseToastDurationMs, parseToastMonitor, parseToastOpacity, parseToastEnabled, parseToastKeys, resolveToastAnchor, serializeToastAnchorMap, serializeToastKeys, TOAST_DURATION_PERSISTENT_MS, TOAST_WINDOW_HEIGHT, TOAST_WINDOW_WIDTH, type LockKeyChange, type LockKeyId, type RectLike, type ToastMonitor } from '../shared/toast';
 import { applyWindowsSnapFallback } from './windowGestures';
 import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './authThrottle';
-import { foldSearchText, matchesNoteSearch } from './noteSearch';
+import { foldSearchText } from './noteSearch';
+import { runPagedNoteSearch } from './noteSearchRunner';
+import { writeJsonChunks } from './exportJson';
 import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, fromPortableImageRefs, hasLegacyImageUrls, normalizeImportedImageValue, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
 import { formatDiagnosticReport } from '../shared/diagnostics';
 import { toImageBuffer, normalizeNoteTimestamps, parseFolderInput, parseStickyConfigInput } from './ipcValidation';
@@ -583,6 +585,7 @@ async function initDatabase() {
   const Database = require('better-sqlite3');
   const isNewProfile = !fs.existsSync(dbPath);
   db = new Database(dbPath);
+  db.pragma('foreign_keys = ON');
   db.pragma('journal_mode = WAL');
   // NORMAL en WAL: durable ante caída de la app; el único riesgo de pérdida
   // es un corte de luz en el preciso instante de un checkpoint (aceptable,
@@ -591,13 +594,13 @@ async function initDatabase() {
   db.pragma('busy_timeout = 3000');
   db.pragma('cache_size = -8000');
   try {
-    // Fast startup corruption check; a broken database is logged instead of
+    // Full startup integrity check; a broken database is logged instead of
     // surfacing later as cryptic query failures.
-    const check = db.pragma('quick_check') as Array<Record<string, string>>;
+    const check = db.pragma('integrity_check') as Array<Record<string, string>>;
     const result = check?.[0] ? Object.values(check[0])[0] : 'ok';
-    if (result !== 'ok') writeLog('error', `[db] quick_check: ${JSON.stringify(check).slice(0, 1000)}`);
+    if (result !== 'ok') writeLog('error', `[db] integrity_check: ${JSON.stringify(check).slice(0, 1000)}`);
   } catch (err) {
-    writeLog('warn', `[db] quick_check failed to run: ${err instanceof Error ? err.message : String(err)}`);
+    writeLog('warn', `[db] integrity_check failed to run: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // Crear tablas si no existen
@@ -630,7 +633,7 @@ async function initDatabase() {
     );
 
     CREATE TABLE IF NOT EXISTS note_drafts (
-      note_id         TEXT PRIMARY KEY,
+      note_id         TEXT PRIMARY KEY REFERENCES notes(id) ON DELETE CASCADE,
       title           TEXT NOT NULL,
       content         TEXT NOT NULL,
       base_updated_at TEXT NOT NULL,
@@ -638,7 +641,7 @@ async function initDatabase() {
     );
 
     CREATE TABLE IF NOT EXISTS sticky_notes (
-      note_id     TEXT PRIMARY KEY,
+      note_id     TEXT PRIMARY KEY REFERENCES notes(id) ON DELETE CASCADE,
       x           INTEGER,
       y           INTEGER,
       width       INTEGER DEFAULT 320,
@@ -656,7 +659,7 @@ async function initDatabase() {
 
     CREATE TABLE IF NOT EXISTS note_revisions (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
-      note_id    TEXT NOT NULL,
+      note_id    TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
       title      TEXT NOT NULL DEFAULT '',
       content    TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
@@ -690,6 +693,21 @@ async function initDatabase() {
   ensureColumn('sticky_notes', 'opacity', "REAL DEFAULT 1");
   ensureColumn('sticky_notes', 'zoom', 'REAL DEFAULT 1.0');
   ensureColumn('sticky_notes', 'is_open', "INTEGER DEFAULT 1");
+  // Older profiles predate the foreign keys declared above; remove rows that
+  // can no longer belong to any note so foreign_key_check stays clean.
+  runQueryBatch([
+    { sql: 'DELETE FROM note_drafts WHERE note_id NOT IN (SELECT id FROM notes)' },
+    { sql: 'DELETE FROM sticky_notes WHERE note_id NOT IN (SELECT id FROM notes)' },
+    { sql: 'DELETE FROM note_revisions WHERE note_id NOT IN (SELECT id FROM notes)' },
+  ]);
+  try {
+    const fkIssues = db.pragma('foreign_key_check');
+    if (Array.isArray(fkIssues) && fkIssues.length > 0) {
+      writeLog('warn', `[db] foreign_key_check: ${JSON.stringify(fkIssues).slice(0, 1000)}`);
+    }
+  } catch (err) {
+    writeLog('warn', `[db] foreign_key_check failed to run: ${err instanceof Error ? err.message : String(err)}`);
+  }
   purgeOldTrash();
 
   // Rellenar miniaturas de notas existentes (una sola vez / solo filas vacías)
@@ -1097,7 +1115,7 @@ function startIdleLockWatcher(): void {
 // Copia cybernotes.db a userData/backups cada N horas y conserva las M
 // mas recientes. Activado por defecto: un backup que no existe no protege.
 let autoBackupTimer: ReturnType<typeof setInterval> | null = null;
-let autoBackupRunning = false;
+let autoBackupInFlight: Promise<{ ok: boolean; file?: string }> | null = null;
 
 function getAutoBackupConfig(): { enabled: boolean; hours: number; keep: number } {
   const enabledRow = queryGet('SELECT value FROM settings WHERE key = ?', ['auto_backup_enabled']);
@@ -1110,14 +1128,22 @@ function getAutoBackupConfig(): { enabled: boolean; hours: number; keep: number 
   };
 }
 
-async function runAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Promise<{ ok: boolean; file?: string }> {
-  if (autoBackupRunning) return { ok: false };
+function runAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Promise<{ ok: boolean; file?: string }> {
+  if (autoBackupInFlight) return autoBackupInFlight;
+  const run = performAutoBackup(reason).finally(() => {
+    if (autoBackupInFlight === run) autoBackupInFlight = null;
+  });
+  autoBackupInFlight = run;
+  return run;
+}
+
+async function performAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Promise<{ ok: boolean; file?: string }> {
   if (!db) return { ok: false };
-  autoBackupRunning = true;
   // Respaldo unificado: un archivo JSON v2 autocontenido (notas, carpetas,
   // uso e imágenes embebidas). Mismo formato que el export manual: portable
   // entre equipos y restaurable desde Ajustes.
   let dest: string | null = null;
+  let tmpDest: string | null = null;
   try {
     const backupsDir = getBackupsDir();
     fs.mkdirSync(backupsDir, { recursive: true });
@@ -1131,9 +1157,11 @@ async function runAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Promise
     }
     if (!dest) throw new Error('no usable backup file name');
     // Escritura en dos pasos: nunca dejar un .json a medias tras un fallo.
-    const tmpDest = path.join(backupsDir, `.${path.basename(dest)}.part`);
-    fs.writeFileSync(tmpDest, JSON.stringify(buildExportPayload(), null, 2));
-    fs.renameSync(tmpDest, dest);
+    tmpDest = path.join(backupsDir, `.${path.basename(dest)}.part`);
+    const payload = await buildExportPayload();
+    await writeExportJsonFile(tmpDest, payload);
+    await fs.promises.rename(tmpDest, dest);
+    tmpDest = null;
 
     const keep = getAutoBackupConfig().keep;
     const entries = fs.readdirSync(backupsDir);
@@ -1160,13 +1188,14 @@ async function runAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Promise
     return { ok: true, file: entryName };
   } catch (err) {
     // No dejar respaldos a medio formar (disco lleno, carpeta perdida, etc.).
+    if (tmpDest) {
+      try { fs.rmSync(tmpDest, { force: true }); } catch { /* ignore */ }
+    }
     if (dest) {
       try { fs.rmSync(dest, { force: true }); } catch { /* ignore */ }
     }
     writeLog('error', `Auto backup (${reason}) failed: ${err instanceof Error ? err.message : String(err)}`);
     return { ok: false };
-  } finally {
-    autoBackupRunning = false;
   }
 }
 
@@ -4802,16 +4831,17 @@ ipcMain.handle('notes:getTrash', () => {
   return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`);
 });
 
-ipcMain.handle('notes:searchTrash', (_e: any, query: string) => {
+ipcMain.handle('notes:searchTrash', async (_e: any, query: string) => {
   const text = typeof query === 'string' ? query : '';
   const folded = foldSearchText(text);
   const includeContent = text.trim().length >= 2;
   const rows = queryAll(
-    `SELECT ${NOTE_META_COLS}, content FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`
+    `SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`
   );
-  return rows
-    .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
-    .map(({ content: _content, ...meta }: any) => meta);
+  return runPagedNoteSearch(rows, folded, includeContent, (ids) => {
+    const placeholders = ids.map(() => '?').join(',');
+    return queryAll(`SELECT id, content FROM notes WHERE id IN (${placeholders})`, ids);
+  });
 });
 
 ipcMain.handle('notes:getTrashCount', () => {
@@ -4921,17 +4951,18 @@ ipcMain.handle('sticky:toggleAll', (_e: any, show?: boolean) => toggleAllStickyN
 ipcMain.handle('sticky:createAndOpen', (event) => createAndOpenStickyNote(event.sender === mainWindow?.webContents));
 ipcMain.handle('sticky:reveal', (_e: any, noteId: string) => revealStickyNote(noteId));
 
-ipcMain.handle('notes:search', (_e: any, query: string) => {
+ipcMain.handle('notes:search', async (_e: any, query: string) => {
   const text = typeof query === 'string' ? query : '';
   const folded = foldSearchText(text);
   // title + preview always; content solo si la query tiene ≥2 chars.
   const includeContent = text.trim().length >= 2;
   const rows = queryAll(
-    `SELECT ${NOTE_META_COLS}, content FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`
+    `SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`
   );
-  return rows
-    .filter((row: any) => matchesNoteSearch(row, folded, includeContent))
-    .map(({ content: _content, ...meta }: any) => meta);
+  return runPagedNoteSearch(rows, folded, includeContent, (ids) => {
+    const placeholders = ids.map(() => '?').join(',');
+    return queryAll(`SELECT id, content FROM notes WHERE id IN (${placeholders})`, ids);
+  });
 });
 
 // -- Images --
@@ -5100,24 +5131,16 @@ type ExportPayload = {
   version: number;
 };
 
-function buildExportPayload(): ExportPayload {
+async function buildExportPayload(): Promise<ExportPayload> {
   const folders = queryAll('SELECT * FROM folders');
   const notes = queryAll('SELECT * FROM notes');
   const usageDays = queryAll('SELECT day, opens FROM usage_days ORDER BY day ASC');
 
   const images: Record<string, string> = {};
-  const root = path.resolve(imagesPath);
+  const neededImages = new Set<string>();
   const portablizeImageRefs = (text: string): string => {
     if (typeof text !== 'string' || !text) return text;
-    return toPortableImageRefs(toImageSchemeUrls(text), (name) => {
-      try {
-        const filePath = path.resolve(root, name);
-        if (path.dirname(filePath) !== root) return;
-        images[name] = fs.readFileSync(filePath).toString('base64');
-      } catch {
-        /* imagen ausente: se conserva la referencia portable */
-      }
-    });
+    return toPortableImageRefs(toImageSchemeUrls(text), (name) => { neededImages.add(name); });
   };
   for (const n of notes) {
     n.content = portablizeImageRefs(n.content);
@@ -5136,12 +5159,35 @@ function buildExportPayload(): ExportPayload {
     ? firstOpenRow.value
     : undefined;
 
-  const payload: ExportPayload = { folders, notes, usage_days: usageDays, usage_totals: usageTotals, first_open: firstOpen, images, version: 2 };
   const bgRow = queryGet("SELECT value FROM settings WHERE key = 'bg_image'");
-  if (bgRow && typeof bgRow.value === 'string' && bgRow.value) {
-    payload.settings = { bg_image: portablizeImageRefs(bgRow.value) };
+  const bgImage = bgRow && typeof bgRow.value === 'string' && bgRow.value
+    ? portablizeImageRefs(bgRow.value)
+    : undefined;
+
+  const root = path.resolve(imagesPath);
+  for (const name of neededImages) {
+    try {
+      const filePath = path.resolve(root, name);
+      if (path.dirname(filePath) !== root) continue;
+      const buffer = await fs.promises.readFile(filePath);
+      images[name] = buffer.toString('base64');
+    } catch {
+      /* imagen ausente: se conserva la referencia portable */
+    }
   }
+
+  const payload: ExportPayload = { folders, notes, usage_days: usageDays, usage_totals: usageTotals, first_open: firstOpen, images, version: 2 };
+  if (bgImage) payload.settings = { bg_image: bgImage };
   return payload;
+}
+
+async function writeExportJsonFile(filePath: string, payload: ExportPayload): Promise<void> {
+  const handle = await fs.promises.open(filePath, 'w');
+  try {
+    await writeJsonChunks((chunk) => handle.writeFile(chunk, 'utf8'), payload);
+  } finally {
+    await handle.close();
+  }
 }
 
 /** Decodifica el mapa "images" a archivos reales en imagesPath: nombre -> URL de la app. */
@@ -5187,6 +5233,7 @@ function normalizeImportedBgImage(value: unknown, imageUrls: Map<string, string>
  * salvo el fondo bg_image cuando el respaldo lo incluye.
  */
 function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean; error?: string } {
+  let preservedForReplace = false;
   try {
     if (!data || !Array.isArray(data.folders) || !Array.isArray(data.notes)) return { ok: false, error: 'invalid backup file' };
     if (data.folders.length + data.notes.length > IMPORT_MAX_ROWS) return { ok: false, error: 'backup too large' };
@@ -5201,6 +5248,14 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
 
     const ops: Array<{ sql: string; params?: any[] }> = [];
     if (mode === 'replace') {
+      // Deleting notes cascades into drafts, sticky state and revisions on new
+      // profiles. Preserve sticky state and version history for notes that
+      // remain in the backup while still pruning orphaned rows.
+      runQuery('DROP TABLE IF EXISTS temp._preserved_sticky_notes');
+      runQuery('DROP TABLE IF EXISTS temp._preserved_note_revisions');
+      runQuery('CREATE TEMP TABLE _preserved_sticky_notes AS SELECT * FROM sticky_notes');
+      runQuery('CREATE TEMP TABLE _preserved_note_revisions AS SELECT id, note_id, title, content, created_at FROM note_revisions');
+      preservedForReplace = true;
       ops.push(
         { sql: 'DELETE FROM notes' },
         { sql: 'DELETE FROM folders' },
@@ -5297,6 +5352,27 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
     }
     runQueryBatch(ops);
 
+    if (preservedForReplace) {
+      runQuery(
+        `INSERT OR IGNORE INTO sticky_notes
+           (note_id, x, y, width, height, pinned_top, color, opacity, is_open, zoom)
+         SELECT note_id, x, y, width, height, pinned_top, color, opacity, is_open, zoom
+         FROM temp._preserved_sticky_notes
+         WHERE note_id IN (SELECT id FROM notes)`
+      );
+      runQuery(
+        `INSERT OR IGNORE INTO note_revisions (id, note_id, title, content, created_at)
+         SELECT id, note_id, title, content, created_at
+         FROM temp._preserved_note_revisions
+         WHERE note_id IN (SELECT id FROM notes)`
+      );
+      runQuery('DELETE FROM sticky_notes WHERE note_id NOT IN (SELECT id FROM notes)');
+      runQuery('DELETE FROM note_revisions WHERE note_id NOT IN (SELECT id FROM notes)');
+      runQuery('DROP TABLE IF EXISTS temp._preserved_sticky_notes');
+      runQuery('DROP TABLE IF EXISTS temp._preserved_note_revisions');
+      preservedForReplace = false;
+    }
+
     if (mode === 'replace') {
       // La carpeta de imágenes debe quedar como en el respaldo: fuera las
       // sobrantes que ya nada referencia (quedaron huérfanas).
@@ -5317,6 +5393,12 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
     }
     return { ok: true };
   } catch (err) {
+    if (preservedForReplace) {
+      try {
+        runQuery('DROP TABLE IF EXISTS temp._preserved_sticky_notes');
+        runQuery('DROP TABLE IF EXISTS temp._preserved_note_revisions');
+      } catch { /* ignore cleanup errors */ }
+    }
     return { ok: false, error: String((err as Error)?.message || err) };
   }
 }
@@ -5329,8 +5411,15 @@ ipcMain.handle('data:export', async () => {
   });
   if (result.canceled || !result.filePath) return false;
 
-  fs.writeFileSync(result.filePath, JSON.stringify(buildExportPayload(), null, 2));
-  return true;
+  try {
+    const payload = await buildExportPayload();
+    await writeExportJsonFile(result.filePath, payload);
+    return true;
+  } catch (err) {
+    try { fs.rmSync(result.filePath, { force: true }); } catch { /* ignore */ }
+    console.error('Export error:', err);
+    return false;
+  }
 });
 
 ipcMain.handle('data:import', async () => {
