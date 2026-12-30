@@ -135,7 +135,7 @@ export function SettingsAppearanceTab({
             onChange={onIntensityChange}
             ariaLabel={TRANSLATIONS[language].settings.intensity2}
             minLabel={TRANSLATIONS[language].settings.intensitySoft}
-            maxLabel={TRANSLATIONS[language].settings.vibrant}
+            maxLabel={TRANSLATIONS[language].settings.intensityMax}
           />
         </div>
       </div>

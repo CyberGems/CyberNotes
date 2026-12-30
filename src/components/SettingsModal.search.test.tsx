@@ -1009,7 +1009,7 @@ describe('settings search', () => {
     expect(sliders.map(input => input.getAttribute('aria-valuetext'))).toEqual(['60%', '12px', '40%']);
     const values = [...content().querySelectorAll('.settings-slider-value')].map(node => node.textContent);
     expect(values).toEqual(['60%', '12px', '40%']);
-    expect(content().querySelector('.settings-slider-scale')?.textContent).toBe('SuaveIntenso');
+    expect(content().querySelector('.settings-slider-scale')?.textContent).toBe('SuaveOriginal');
   });
 
   it('edits the Caps Lock inactivity step from a single ordered scale', async () => {

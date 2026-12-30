@@ -2,14 +2,14 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { Sparkles, Minus, Maximize2, X } from 'lucide-react';
 import { Language, TRANSLATIONS, LANGUAGE_OPTIONS } from '../languages';
 import type { ThemeId } from '../types';
-import { getThemeVars, THEMES, type AccentId } from '../themes';
+import { getThemeVars, THEMES, DEFAULT_COLOR_INTENSITY, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import BrandIcon from './BrandIcon';
 
-export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = 50, accent = 'cyan', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
+export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = DEFAULT_COLOR_INTENSITY, accent = 'cyan', onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; onClosePreview?: () => void }) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [name, setName] = useState('');
