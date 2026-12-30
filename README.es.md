@@ -347,8 +347,12 @@ npm run build:electron
 | `npm run build` | Compila TypeScript y construye el paquete de producción |
 | `npm run build:electron` | Build completo: TypeScript → Vite → instalador electron-builder |
 | `npm run preview` | Vista previa local del build de producción |
-| `npm run lint` | Comprobación de tipos de TypeScript sin emitir archivos |
+| `npm run typecheck` | Comprobación de tipos de TypeScript sin emitir archivos (`npm run lint` es un alias) |
 | `npm test` | Ejecuta los tests unitarios con Vitest |
+| `npm run test:e2e` | Construye y lanza la suite de extremo a extremo de escritorio |
+| `npm run test:keyboard` | Construye y ejecuta el flujo de extremo a extremo de teclado |
+| `npm run lint:hooks` | Ejecuta las reglas de hooks de React sobre `src` y `electron` |
+| `npm run lint:compiler` | Informa de los hallazgos de React Compiler sin bloquear el build |
 | `npm run i18n:check` | Verifica cada catálogo: claves ausentes, huérfanas o sin traducir (`--list-unread` lista claves que ningún código lee) |
 | `npm run shots` | Captura las capturas con Playwright (`--out`, `--langs`, `--themes`) |
 | `npm run demo` | Graba el vídeo y el GIF de demostración (`--out`, `--lang`, `--theme`, `--fps`, `--width`) |
@@ -368,6 +372,8 @@ Los artefactos quedan en `release/`:
 ### 🌍 Ayuda a traducir
 
 ¿Encontraste una redacción mejor o un error en una traducción? Abre un pull request contra el catálogo de un idioma en este repositorio. Cambia solo el valor traducido, usa un pull request por idioma y ejecuta la verificación de localización antes de enviarlo. Consulta la [guía de traducciones](https://cybergems.org/es/translations/) o la [ruta del catálogo y el comando](https://github.com/CyberGems/CyberNotes/wiki/Languages-and-Localization-es).
+
+Las traducciones al alemán, francés, italiano y portugués son comunitarias y aún no tienen revisor nativo registrado; considera su redacción provisional hasta que un hablante la revise.
 
 ---
 

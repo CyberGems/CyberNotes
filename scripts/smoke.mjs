@@ -1,231 +1,56 @@
 import { execFileSync } from 'node:child_process';
 // Minimal deterministic smoke check for CyberNotes.
-// Verifies that the repo still has its entry points and the core domain vocabulary.
+// Verifies the concrete wiring that unit tests cannot see across files:
+// workflow hardening, tray Help surfaces, renderer isolation and the
+// repository hygiene rules.
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Release workflow hardening (SUITE-SECURITY.md section 6): pinned actions,
-// build provenance, SBOM and reusable-workflow pins must stay in place.
+// Release/workflow hardening (SUITE-SECURITY.md section 6): pinned actions,
+// build provenance, SBOM, npm ci and tests before packaging.
 execFileSync(process.execPath, ['scripts/check-release-workflow.mjs'], { stdio: 'inherit' });
 
-const APP = path.basename(process.cwd());
-const CHECKS = {
-  "CyberClock": {
-    "files": [
-      "src-tauri/tauri.conf.json",
-      "src"
-    ],
-    "keywords": [
-      "clock",
-      "timer",
-      "calendar"
-    ]
-  },
-  "CyberFeeds": {
-    "files": [
-      "package.json",
-      "src"
-    ],
-    "keywords": [
-      "rss",
-      "feed",
-      "youtube"
-    ]
-  },
-  "CyberFiles": {
-    "files": [
-      "src-tauri/tauri.conf.json",
-      "src"
-    ],
-    "keywords": [
-      "dual",
-      "pane",
-      "file"
-    ]
-  },
-  "CyberGo": {
-    "files": [
-      "package.json",
-      "src"
-    ],
-    "keywords": [
-      "reminder",
-      "agenda",
-      "task"
-    ]
-  },
-  "CyberLauncher": {
-    "files": [
-      "package.json",
-      "src"
-    ],
-    "keywords": [
-      "hotkey",
-      "launcher",
-      "terminal"
-    ]
-  },
-  "CyberManager": {
-    "files": [
-      "Directory.Build.props",
-      "src"
-    ],
-    "keywords": [
-      "process",
-      "task manager",
-      "compact"
-    ]
-  },
-  "CyberNotes": {
-    "files": [
-      "package.json",
-      "src"
-    ],
-    "keywords": [
-      "note",
-      "folder",
-      "floating"
-    ]
-  },
-  "CyberPaste": {
-    "files": [
-      "src-tauri/tauri.conf.json",
-      "frontend"
-    ],
-    "keywords": [
-      "clipboard",
-      "history",
-      "local"
-    ],
-    "walk": [
-      "frontend",
-      "src-tauri",
-      "scripts"
-    ]
-  },
-  "CyberSnap": {
-    "files": [
-      "Directory.Build.props",
-      "tests/CyberSnap.ResultTabs.Smoke"
-    ],
-    "keywords": [
-      "capture",
-      "annotation",
-      "ocr"
-    ]
-  },
-  "CyberTray": {
-    "files": [
-      "package.json",
-      "src"
-    ],
-    "keywords": [
-      "hotspot",
-      "tray",
-      "shortcut"
-    ]
-  },
-  "CyberViewer": {
-    "files": [
-      "package.json",
-      "main.js"
-    ],
-    "keywords": [
-      "viewer",
-      "video",
-      "audio"
-    ],
-    "walk": [
-      "."
-    ]
-  },
-  "CyberWall": {
-    "files": [
-      "Directory.Build.props",
-      "src"
-    ],
-    "keywords": [
-      "firewall",
-      "mode",
-      "connection"
-    ]
+if (!fs.existsSync('LICENSE')) {
+  console.error('SMOKE FAIL CyberNotes: missing LICENSE');
+  process.exit(1);
+}
+try {
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  if (!pkg.scripts?.build && !pkg.scripts?.dev && !pkg.scripts?.start) {
+    console.error('SMOKE FAIL CyberNotes: package.json has no build/dev/start script');
+    process.exit(1);
   }
-};
-const cfg = CHECKS[APP];
-if (!cfg) {
-  console.error(`No smoke config for ${APP}`);
+} catch (err) {
+  console.error(`SMOKE FAIL CyberNotes: invalid package.json: ${err.message}`);
   process.exit(1);
 }
 
-const problems = [];
-for (const rel of cfg.files) {
-  if (!fs.existsSync(path.resolve(rel))) problems.push(`missing: ${rel}`);
-}
-
-const skip = new Set(['node_modules', 'dist', 'target', 'bin', 'obj', '.git', 'artifacts']);
-const exts = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.cs', '.rs', '.json', '.html', '.css']);
-const chunks = [];
-function walk(dir, depth = 0) {
-  if (depth > 8 || !fs.existsSync(dir)) return;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (skip.has(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, depth + 1);
-    else if (exts.has(path.extname(entry.name))) {
-      try { chunks.push(fs.readFileSync(full, 'utf8')); } catch {}
-    }
-  }
-}
-for (const dir of cfg.walk ?? ['src', 'tests', 'src-tauri']) walk(dir);
-const corpus = chunks.join('\n').toLowerCase();
-
-for (const kw of cfg.keywords) {
-  if (!corpus.includes(kw.toLowerCase())) problems.push(`missing keyword: ${kw}`);
-}
-
-if (fs.existsSync('package.json')) {
-  try {
-    const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-    if (!pkg.scripts?.build && !pkg.scripts?.dev && !pkg.scripts?.start) problems.push('package.json has no build/dev/start script');
-  } catch (err) {
-    problems.push(`invalid package.json: ${err.message}`);
-  }
-}
-
-if (fs.existsSync('src-tauri/Cargo.toml')) {
-  const cargo = fs.readFileSync('src-tauri/Cargo.toml', 'utf8');
-  if (!cargo.includes('[package]')) problems.push('src-tauri/Cargo.toml has no [package] section');
-}
-
-if (!fs.existsSync('LICENSE')) problems.push('missing: LICENSE');
-
 // A file that is both ignored and tracked is always a mistake: the ignore rule
-// says it is generated, and git keeps shipping it anyway. Tracking generated
-// output was undone twice elsewhere in this suite, so ask git for the whole
+// says it is generated, and git keeps shipping it anyway. Ask git for the whole
 // class instead of naming one folder.
 const trackedIgnored = execFileSync('git', ['ls-files', '-ci', '--exclude-standard'], {
   encoding: 'utf8',
 })
   .split(/\r?\n/)
   .filter(Boolean);
-for (const file of trackedIgnored) {
-  problems.push(`file is ignored but still tracked: ${file} (run git rm -r --cached ${file})`);
-}
-
-if (problems.length) {
-  console.error(`SMOKE FAIL ${APP}`);
-  for (const problem of problems) console.error(` - ${problem}`);
+if (trackedIgnored.length) {
+  console.error('SMOKE FAIL CyberNotes: files are ignored but still tracked:');
+  for (const file of trackedIgnored) console.error(` - ${file} (run git rm -r --cached ${file})`);
   process.exit(1);
 }
-console.log(`SMOKE PASS ${APP} (${cfg.files.length} paths, ${cfg.keywords.length} keywords)`);
 
-execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
-
-// Exercise appearance settings and the palette shared by startup and tray windows.
-execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'src/themes.test.ts', 'src/utils/startupTheme.test.ts', 'src/utils/trayMenu.test.ts', 'src/components/SettingsModal.search.test.tsx', 'src/keyboardInventory.test.ts', 'electron/trayPinTip.test.ts'], { stdio: 'inherit' });
-
-// Cover the overlay countdown, dismissal lifecycle, transform cascade and hit-test geometry.
-execFileSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'shared/toast.test.ts', 'shared/toastCss.test.ts', 'src/components/LockKeyToastOverlay.test.ts'], { stdio: 'inherit' });
+// Keyboard focus rings must not be suppressed globally without a replacement.
+// The one allowed `outline: none !important` is on minimap images, which are
+// not focusable; any plain rule suppresses :focus-visible.
+const cssSource = fs.readFileSync('src/index.css', 'utf8');
+if (/^\s*outline:\s*(?:none|0)\s*;/m.test(cssSource)) {
+  console.error('SMOKE FAIL CyberNotes: src/index.css suppresses focus outlines without a focus-visible replacement');
+  process.exit(1);
+}
+if (!/<html\s+lang="[a-z]{2}"/i.test(fs.readFileSync('index.html', 'utf8'))) {
+  console.error('SMOKE FAIL CyberNotes: index.html has no lang attribute');
+  process.exit(1);
+}
 
 // Tray Help owns a Keyboard shortcuts item that restores the window and asks
 // the renderer to open the dedicated shortcuts sheet. The main-process event,
@@ -300,6 +125,7 @@ if (trayPinSmoke.length) {
 }
 console.log('SMOKE PASS tray pin tip standalone window, one-time auto show and dismissal persistence');
 
+execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['scripts/check-tray-help.mjs'], { stdio: 'inherit' });
 
 // Renderer isolation: every BrowserWindow with a preload must set sandbox:
@@ -307,8 +133,7 @@ execFileSync(process.execPath, ['scripts/check-tray-help.mjs'], { stdio: 'inheri
 // compliance, and a `sandbox: false` here would let a compromised renderer
 // read Node from the preload. The print windows are exempt: they load only
 // data: URLs and have no preload, so their sandbox flag is the whole lockdown.
-const mainSource = fs.readFileSync(path.join(process.cwd(), 'electron/main.ts'), 'utf8');
-const windowBodies = [...mainSource.matchAll(/new BrowserWindow\(\{([\s\S]*?)\}\)/g)].map((m) => m[1]);
+const windowBodies = [...electronMainSource.matchAll(/new BrowserWindow\(\{([\s\S]*?)\}\)/g)].map((m) => m[1]);
 if (windowBodies.length === 0) {
   console.error('SMOKE FAIL renderer isolation: no BrowserWindow factories found in electron/main.ts');
   process.exit(1);

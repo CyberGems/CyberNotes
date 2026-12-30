@@ -64,6 +64,15 @@ describe('inlineLanguageTableProblems', () => {
     expect(found[0].missing).toEqual(['de', 'fr', 'it', 'pt']);
   });
 
+  it('reports lower-case const maps too', () => {
+    const source = `const githubStarLabels = {\n  idle: { es: 'Dar una estrella', en: 'Star on GitHub' },\n};\n`;
+    const found = problems(source);
+    expect(found).toHaveLength(1);
+    expect(found[0].name).toBe('githubStarLabels');
+    expect(found[0].entry).toBe('idle');
+    expect(found[0].missing).toEqual(['de', 'fr', 'it', 'pt']);
+  });
+
   it('reads a nested table through its braces, not its depth', () => {
     expect(problems(`const TABLE = {\n  x: { short: { ${SIX} } },\n};\n`)).toEqual([]);
     const partial = `const TABLE = {\n  x: { short: { en: 'A', es: 'B' } },\n};\n`;

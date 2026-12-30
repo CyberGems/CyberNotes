@@ -114,6 +114,8 @@ export class LockKeyWatcher {
   private readonly platform: NodeJS.Platform;
   private readonly onChange: (changes: LockKeyChange[], state: LockKeyState) => void;
   private readonly onFullscreenChange: (fullscreen: boolean) => void;
+  private wanted = false;
+  private restartTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: {
     spawnFn?: SpawnLike;
@@ -135,6 +137,11 @@ export class LockKeyWatcher {
 
   /** Idempotent; no-op outside Windows or without a spawn function. */
   start(): void {
+    this.wanted = true;
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
     if (this.platform !== 'win32' || this.isRunning() || !this.spawnFn) return;
     try {
       const child = this.spawnFn(
@@ -153,10 +160,16 @@ export class LockKeyWatcher {
       child.on('error', () => this.handleGone(child));
     } catch {
       this.child = null;
+      this.scheduleRestart();
     }
   }
 
   stop(): void {
+    this.wanted = false;
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
     const child = this.child;
     this.child = null;
     this.lastState = null;
@@ -173,6 +186,19 @@ export class LockKeyWatcher {
     this.lastState = null;
     this.lastFullscreen = null;
     this.buffer = '';
+    this.scheduleRestart();
+  }
+
+  private scheduleRestart(): void {
+    if (!this.wanted || this.restartTimer || this.platform !== 'win32' || !this.spawnFn) return;
+    // PowerShell can die (crashed, killed by policy, session change). Without
+    // a respawn the lock-key sounds and toast stay silent until a setting is
+    // changed; retry shortly while the watcher is still wanted.
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = null;
+      if (this.wanted && !this.isRunning()) this.start();
+    }, 1500);
+    this.restartTimer.unref?.();
   }
 
   private onData(chunk: string): void {

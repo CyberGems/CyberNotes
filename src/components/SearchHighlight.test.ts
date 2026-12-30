@@ -87,7 +87,8 @@ describe('search field highlight pattern', () => {
     expect(css).toMatch(/\.search-field:hover\s*\{[^}]*border-color:\s*color-mix\(in srgb, var\(--search-accent\)/);
     expect(css).toMatch(/\.search-field:focus-within\s*\{[^}]*box-shadow:\s*inset 0 1px 0 color-mix\(in srgb, var\(--search-accent\)/);
     expect(css).toMatch(/\.search-field:focus-within \.search-icon\s*\{[^}]*color:\s*var\(--search-accent\);/);
-    expect(css).toMatch(/\.search-field input\s*\{[^}]*background-color:\s*transparent;[^}]*outline:\s*none;[^}]*caret-color:\s*var\(--search-accent\);/);
+    expect(css).toMatch(/\.search-field input\s*\{[^}]*background-color:\s*transparent;[^}]*caret-color:\s*var\(--search-accent\);/);
+    expect(css).not.toMatch(/\.search-field input\s*\{[^}]*outline:\s*none;/);
     expect(css).toMatch(/\.search-field input::-webkit-search-cancel-button/);
 
     expect(css).toMatch(/\.search-underline\s*\{[^}]*opacity:\s*0;[^}]*transform:\s*scaleX\(0\);[^}]*transition:\s*opacity 0\.3s ease-out, transform 0\.3s ease-out;/);

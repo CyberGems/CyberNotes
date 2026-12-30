@@ -16,6 +16,8 @@ export default function AppLoader({ language = 'en', isShield = false, message }
 
   return (
     <div
+      role="status"
+      aria-busy="true"
       style={{
         position: 'fixed',
         inset: 0,
@@ -55,8 +57,12 @@ export default function AppLoader({ language = 'en', isShield = false, message }
           filter: var(--loader-icon-filter, grayscale(0));
         }
         @media (prefers-reduced-motion: reduce) {
-          .app-loader-icon {
-            animation: none;
+          .app-loader-icon,
+          .app-loader-ring,
+          .app-loader-ring-secondary,
+          .app-loader-runner,
+          .app-loader-content {
+            animation: none !important;
           }
         }
       `}</style>
@@ -74,6 +80,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
       />
 
       <div
+        className="app-loader-content"
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -85,6 +92,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
         <div style={{ position: 'relative', width: 84, height: 84, minWidth: 84, minHeight: 84, flex: '0 0 84px', aspectRatio: '1 / 1', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
           {/* Glowing orbital ring */}
           <div
+            className="app-loader-ring"
             style={{
               position: 'absolute',
               inset: 0,
@@ -98,6 +106,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
 
           {/* Secondary faint counter-orbit ring */}
           <div
+            className="app-loader-ring-secondary"
             style={{
               position: 'absolute',
               inset: 6,
@@ -151,6 +160,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
           }}
         >
           <div
+            className="app-loader-runner"
             style={{
               position: 'absolute',
               top: 0,

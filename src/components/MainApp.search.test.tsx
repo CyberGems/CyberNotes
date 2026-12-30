@@ -88,6 +88,44 @@ describe('searching notes by title', () => {
     expect(ids).toEqual(['empty']);
   });
 
+  it('ignores a stale search response that resolves after a newer query', async () => {
+    const noop = () => {};
+    const pending = new Map<string, (rows: Note[]) => void>();
+    const searchNotes = vi.mocked(window.cyberNotesAPI.searchNotes);
+    searchNotes.mockImplementation((query: string) => new Promise<Note[]>(resolve => {
+      pending.set(query, resolve);
+    }));
+    await act(async () => root.render(<MainApp language="es" onLanguageChange={noop} currentTheme="cyber-dark" onThemeChange={noop}
+      colorIntensity={1} onIntensityChange={noop} onLock={noop} autoLockMinutes={0} onAutoLockChange={noop} />));
+    const input = host.querySelector<HTMLInputElement>('#cybernotes-search-input')!;
+    const typeQuery = async (value: string) => {
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        setter.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () => { await vi.advanceTimersByTimeAsync(260); });
+    };
+
+    await typeQuery('a');
+    expect(searchNotes).toHaveBeenCalledWith('a');
+    await typeQuery('ab');
+    expect(searchNotes).toHaveBeenCalledWith('ab');
+
+    // The newer query resolves first; the older response arrives afterwards.
+    await act(async () => {
+      pending.get('ab')!([toNoteMeta(saved.get('other')!)]);
+      await Promise.resolve();
+    });
+    await act(async () => {
+      pending.get('a')!([toNoteMeta(saved.get('empty')!)]);
+      await Promise.resolve();
+    });
+
+    const ids = [...host.querySelectorAll<HTMLElement>('[data-notelist-container] .note-item')].map(card => card.dataset.noteId);
+    expect(ids).toEqual(['other']);
+  });
+
   it('persists a title typed on an empty note and finds it by that name', async () => {
     const noop = () => {};
     await act(async () => root.render(<MainApp language="es" onLanguageChange={noop} currentTheme="cyber-dark" onThemeChange={noop}

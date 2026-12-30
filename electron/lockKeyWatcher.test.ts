@@ -141,6 +141,37 @@ describe('lock key watcher', () => {
     watcher.stop();
   });
 
+  it('restarts itself after an unexpected exit while still wanted', () => {
+    vi.useFakeTimers();
+    try {
+      const first = createFakeChild();
+      const second = createFakeChild();
+      const spawnFn = vi.fn()
+        .mockReturnValueOnce(first as any)
+        .mockReturnValueOnce(second as any);
+      const watcher = new LockKeyWatcher({ spawnFn, platform: 'win32' });
+
+      watcher.start();
+      expect(spawnFn).toHaveBeenCalledTimes(1);
+      first.emit('exit', 1, null);
+      expect(watcher.isRunning()).toBe(false);
+
+      vi.advanceTimersByTime(1499);
+      expect(spawnFn).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(spawnFn).toHaveBeenCalledTimes(2);
+      expect(watcher.isRunning()).toBe(true);
+
+      // stop() cancels a pending restart: a stopped watcher stays stopped.
+      second.emit('exit', 1, null);
+      watcher.stop();
+      vi.advanceTimersByTime(5000);
+      expect(spawnFn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is a no-op outside Windows', () => {
     const spawnFn = vi.fn();
     const watcher = new LockKeyWatcher({ spawnFn: spawnFn as any, platform: 'linux' });

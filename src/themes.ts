@@ -179,16 +179,17 @@ export const THEMES: ThemeColors[] = [
       '--minimap-viewport-opacity': '1',
       '--minimap-viewport-border': '#8a8a8a',
       '--status-color-share': '0%',
-      // Única excepción cromática del gris: un rojo apagado para que la
-      // acción destructiva se reconozca como tal sin romper la sobriedad.
+      // Excepciones cromáticas del gris: rojo apagado para acciones
+      // destructivas y verde/ámbar desaturados para éxito/aviso, sin romper
+      // la sobriedad del resto de la interfaz.
       '--danger': '#d97777',
       '--danger-dim': 'rgba(217,119,119,0.15)',
       '--danger-text': '#e5a3a3',
       '--danger-hover-text': '#ffffff',
       '--danger-fill-text': '#161616',
       '--danger-rgb': '217,119,119',
-      '--warning-rgb': '199,199,199',
-      '--success-rgb': '179,179,179',
+      '--warning-rgb': '194,162,107',
+      '--success-rgb': '127,174,142',
       '--pin-rgb': '190,190,190',
       '--floating-rgb': '190,190,190',
       '--loader-bg': 'radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, color-mix(in srgb, var(--bg-app) 96%, transparent) 55%, var(--loader-edge) 100%)',

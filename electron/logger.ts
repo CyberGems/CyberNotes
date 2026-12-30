@@ -56,10 +56,15 @@ export function initLogger(userDataPath: string): void {
   } catch {
     /* sin logs si no hay carpeta */
   }
+  // A logged fatal error must not leave the process running with corrupt
+  // state. Node's default is to exit on these events; keep that behavior after
+  // persisting the trace (installing a listener otherwise swallows it).
   process.on('uncaughtException', (err) => {
     writeLog('error', `uncaughtException: ${formatErr(err)}`);
+    process.exit(1);
   });
   process.on('unhandledRejection', (reason) => {
     writeLog('error', `unhandledRejection: ${formatErr(reason)}`);
+    process.exit(1);
   });
 }
