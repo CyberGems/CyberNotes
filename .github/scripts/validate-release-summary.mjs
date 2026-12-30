@@ -57,6 +57,7 @@ const rendered = template
   .replace(/\{\{INSTALLER_HASH\}\}/g, 'x'.repeat(64))
   .replace(/\{\{PORTABLE_HASH\}\}/g, 'x'.repeat(64))
   .replace(/<!--[\s\S]*?-->/g, '')
+  .replace(/\r\n/g, '\n')
   .trim();
 if (rendered.length > MAX_RENDERED_CHARS) {
   errors.push(
