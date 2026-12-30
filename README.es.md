@@ -81,12 +81,12 @@ La mayoría de las apps de notas piden una cuenta, una suscripción o tus datos 
 ## 🖼️ Capturas
 
 <p align="center">
-  <img src="./docs/screenshots/main-es.png" alt="Ventana principal de CyberNotes con carpetas de colores, lista de notas, barra de formato y nota de bienvenida abierta" />
+  <img src="./docs/screenshots/main-es.png" alt="Ventana principal de CyberNotes con seis carpetas de colores, lista de notas poblada, tres pestañas abiertas, barra de formato y nota de plan de lanzamiento" />
 </p>
 <p align="center"><em>Espacio de tres columnas con carpetas de colores, favoritas, barra de formato enriquecido y nota de bienvenida abierta.</em></p>
 
 <p align="center">
-  <img src="./docs/screenshots/floating-note-es.png" alt="Cuatro notas flotantes de CyberNotes en cian neón, amarillo cyber, púrpura medianoche y verde matrix sobre el espacio difuminado" />
+  <img src="./docs/screenshots/floating-note-es.png" alt="Cuatro notas flotantes de CyberNotes en cian neón, amarillo cyber, púrpura medianoche y verde matrix sobre un fondo de escritorio" />
 </p>
 <p align="center"><em>Las notas flotantes siempre visibles en colores personalizables mantienen listas, atajos, fragmentos de código y citas a la vista sobre cualquier ventana.</em></p>
 

@@ -36,6 +36,7 @@ const buildStrictCsp: Plugin = {
 };
 
 export default defineConfig({
+  root: path.resolve(__dirname),
   base: './',
   build: {
     rollupOptions: {
@@ -66,6 +67,7 @@ export default defineConfig({
     }),
   ],
   resolve: {
+    preserveSymlinks: true,
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
