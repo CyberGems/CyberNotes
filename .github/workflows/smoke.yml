@@ -25,6 +25,15 @@ jobs:
         run: npm run i18n:check
       - name: React hook rules
         run: npm run lint:hooks
+      - name: React Compiler ratchet
+        run: npm run lint:compiler:check
+      - name: Upload the React Compiler report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: react-compiler-report
+          path: lint-compiler-report.txt
+          if-no-files-found: ignore
       - run: node scripts/smoke.mjs
 
   unit:

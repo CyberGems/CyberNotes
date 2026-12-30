@@ -1,0 +1,11 @@
+{
+  "total": 192,
+  "rules": {
+    "react-hooks/refs": 102,
+    "react-hooks/preserve-manual-memoization": 42,
+    "react-hooks/set-state-in-effect": 27,
+    "react-hooks/immutability": 12,
+    "react-hooks/static-components": 7,
+    "react-hooks/purity": 2
+  }
+}
