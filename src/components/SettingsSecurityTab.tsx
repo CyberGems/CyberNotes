@@ -12,6 +12,8 @@ export interface SettingsSecurityTabProps {
   onClose: () => void;
   onLock: () => void;
   inputMenu: InputContextMenu;
+  encrypted: boolean;
+  toggleEncryption: () => Promise<void>;
   hasPassword: boolean;
   authMethod: 'password' | 'pin';
   setAuthMethod: (value: 'password' | 'pin') => void;
@@ -43,7 +45,7 @@ export interface SettingsSecurityTabProps {
 
 /** Security tab: lock password or PIN, recovery code, access log and auto-lock. */
 export function SettingsSecurityTab({
-  language, onClose, onLock, inputMenu, hasPassword, authMethod, setAuthMethod, showPwd, setShowPwd,
+  encrypted, toggleEncryption, language, onClose, onLock, inputMenu, hasPassword, authMethod, setAuthMethod, showPwd, setShowPwd,
   currentPwd, setCurrentPwd, storedMethod, newPwd, setNewPwd, confirmPwd, setConfirmPwd,
   pwdMessage, pwdError, pwdLoading, handleSetPassword, handleRemovePassword,
   recHas, recHint, setRecHint, recMessage, recError, recLoading,
@@ -56,14 +58,14 @@ export function SettingsSecurityTab({
           {TRANSLATIONS[language].lockScreen.placeholderPassword}
         </SettingsHeading>
         <p className="settings-card-desc">
-          {hasPassword
+          {encrypted ? TRANSLATIONS[language].security.enabled : hasPassword
             ? (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppEnter)
             : (TRANSLATIONS[language].settings.thePasswordProtectsAccessToTheAppSet)}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
-            <span>{TRANSLATIONS[language].settings.unlockMethod}</span>
+            {!encrypted && <><span>{TRANSLATIONS[language].settings.unlockMethod}</span>
             <CustomSelect
               value={authMethod}
               onChange={(val) => setAuthMethod(val === 'pin' ? 'pin' : 'password')}
@@ -72,7 +74,7 @@ export function SettingsSecurityTab({
                 { value: 'pin', label: TRANSLATIONS[language].settings.pIN4To8Digits },
               ]}
               ariaLabel={TRANSLATIONS[language].settings.unlockMethod}
-            />
+            /></>}
           </div>
           {hasPassword && (
             <div style={{ position: 'relative' }}>
@@ -156,7 +158,7 @@ export function SettingsSecurityTab({
                   ? (TRANSLATIONS[language].settings.savePIN)
                   : (TRANSLATIONS[language].security.savePassword))}
             </button>
-            {hasPassword && (
+            {hasPassword && !encrypted && (
               <Tooltip
                 label={TRANSLATIONS[language].settings.deletePassword}
                 placement="top"
@@ -173,6 +175,18 @@ export function SettingsSecurityTab({
               </Tooltip>
             )}
           </div>
+        </div>
+
+        <div className="settings-option-stack" style={{ marginTop: 14 }}>
+          <SettingsRow name={TRANSLATIONS[language].security.encryption}
+            help={encrypted ? TRANSLATIONS[language].security.encryptedHelp : TRANSLATIONS[language].security.setupHelp}>
+            <button type="button" className="btn btn-ghost settings-row-button"
+              disabled={!hasPassword || storedMethod === 'pin' || pwdLoading || recLoading}
+              onClick={toggleEncryption}>
+              <ShieldCheck size={15} />
+              {encrypted ? TRANSLATIONS[language].security.disableEncryption : TRANSLATIONS[language].security.enableEncryption}
+            </button>
+          </SettingsRow>
         </div>
 
         {hasPassword && (

@@ -88,7 +88,11 @@ function AppShell() {
     }
   }, []);
 
-  const handleUnlock = useCallback(() => {
+  const handleUnlock = useCallback(async () => {
+    if (await window.cyberNotesAPI.encryptionStatus()) {
+      window.location.reload();
+      return;
+    }
     lastActivityRef.current = Date.now();
     setPrivacyShield(false);
     setView('app');
@@ -135,9 +139,8 @@ function AppShell() {
 
         const hp = await window.cyberNotesAPI.hasPassword();
         setHasPassword(hp);
-        if (hp) {
+        if (hp && await window.cyberNotesAPI.isSessionLocked()) {
           setView('lock');
-          await window.cyberNotesAPI.setSessionLocked(true);
         } else {
           setView('app');
         }

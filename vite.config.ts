@@ -6,6 +6,7 @@ import electron from 'vite-plugin-electron/simple';
 // Native Node/Electron modules that must NOT be bundled
 const EXTERNAL_MODULES = [
   'better-sqlite3',
+  '@node-rs/argon2',
   'electron',
   'electron-updater',
   'path',
@@ -71,7 +72,8 @@ export default defineConfig({
       preload: {
         input: 'electron/preload.ts',
       },
-      renderer: {},
+      // Main-process tests must use Node built-ins, not renderer require shims.
+      renderer: process.env.VITEST ? undefined : {},
     }),
   ],
   resolve: {

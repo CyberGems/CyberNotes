@@ -13,6 +13,9 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "sqlcipher:build": "node scripts/build-sqlcipher.mjs",
+    "predev": "npm run sqlcipher:build",
+    "prebuild:electron": "npm run sqlcipher:build",
     "dev": "vite",
     "build": "tsc && vite build",
     "build:electron": "tsc && vite build && electron-builder",
@@ -86,12 +89,17 @@
     },
     "extraResources": [
       {
+        "from": "node_modules/.cybernotes-sqlcipher/runtime",
+        "to": "sqlcipher"
+      },
+      {
         "from": "electron/open-taskbar-settings.exe",
         "to": "open-taskbar-settings.exe"
       }
     ]
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
     "@tiptap/extension-blockquote": "2.27.3",
     "@tiptap/extension-bubble-menu": "2.27.3",
     "@tiptap/extension-code-block": "2.27.3",

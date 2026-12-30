@@ -104,7 +104,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 | No pierdas tus notas | Copias automáticas cada 6, 12 o 24 horas o semanales, en la carpeta que elijas |
 | Edición enriquecida sin bloat | Editor TipTap con atajos de markdown, imágenes y bloques de código |
 | Mantente organizado | Carpetas con iconos y colores, varias pestañas, notas flotantes, arrastrar y soltar |
-| Proteger notas sensibles | Contraseña maestra (bloqueo de acceso con hash bcrypt, notas almacenadas sin cifrar) con bloqueo automático y escudo de privacidad |
+| Proteger notas sensibles | Cifrado integral opcional, bloqueo automático y escudo de privacidad |
 | Trabajar eficientemente | Guardado automático, restauración de sesión, atajo global, bandeja del sistema |
 | Hazlo tuyo | 3 temas, 10 colores de acento, fondos personalizados, efectos de cristal, escalado de la interfaz |
 
@@ -136,7 +136,10 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Restauración de sesión**: recuerda las pestañas abiertas, la nota activa y las notas flotantes entre sesiones
 
 ### 🔐 Seguridad
-- **Contraseña maestra o PIN**: bloqueo de acceso con hash bcrypt y pantalla de bloqueo (las notas se almacenan sin cifrar en tu equipo)
+- **Contraseña maestra o PIN**. El bloqueo de pantalla básico deja los datos sin cifrar.
+- **Cifrado integral opcional**. En Ajustes → Seguridad, guarda una contraseña de al menos 12 caracteres (hasta 72 bytes en UTF-8). Escríbela como contraseña actual, elige Activar cifrado y guarda el nuevo código de recuperación por separado. El PIN no permite activar el cifrado.
+- **Recuperación**. Si pierdes ambas credenciales, perderás el acceso. Restablecer la contraseña sustituye el código. Para volver a guardar los datos sin cifrar, introduce tu contraseña y desactiva el cifrado. El bloqueo sigue activo. Genera después otro código de recuperación.
+- **Alcance**. SQLCipher protege la base de datos, incluidos borradores y revisiones. Los adjuntos y las nuevas copias usan AES-256-GCM. Quedan fuera las copias anteriores, los documentos exportados por separado, el portapapeles y el contenido visible con la sesión abierta. Conserva una copia verificada y espacio libre para una segunda copia durante la conversión.
 - **Recuperación sin conexión**: código de recuperación de un solo uso con pista y restablecimiento limitado por tasa desde la pantalla de bloqueo
 - **Bloqueo automático**: tiempo de inactividad configurable (1 minuto a 24 horas)
 - **Escudo de privacidad**: escudo de pantalla cuando la app está oculta o minimizada
@@ -168,9 +171,9 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 - **Las comprobaciones manuales siguen siendo manuales**: las comprobaciones bajo demanda solo comprueban; las descargas y los reinicios requieren tu confirmación
 - **Idioma de las notas de versión**: las notas de versión se escriben en inglés y español; la interfaz en español muestra las notas en español y el resto de idiomas muestra las notas en inglés
 - **Estadísticas de uso**: estadísticas locales opcionales con rachas, restablecimiento y purga
-- **Copias automáticas:** activadas por defecto, escriben un único archivo JSON autocontenido cada 6, 12 o 24 horas o cada semana, con notas, carpetas e imágenes incrustadas, conservan 1, 3, 5 o 7 copias en la carpeta que elijas, con copia manual y restauración desde Ajustes
-- **Exportación**: Markdown, HTML (con estilo) o copia de seguridad JSON completa
-- **Importación**: restaura desde una copia JSON (con copia de seguridad automática)
+- **Copias automáticas:** activadas por defecto, escriben un archivo autocontenido (JSON o .cnbak cifrado) cada 6, 12 o 24 horas o cada semana, con notas, carpetas e imágenes incrustadas, conservan 1, 3, 5 o 7 copias en la carpeta que elijas, con copia manual y restauración desde Ajustes
+- **Exportación**: Markdown, HTML (con estilo) o una copia de seguridad portátil
+- **Importación**: admite archivos JSON o .cnbak. Para importar una copia cifrada en otro PC, introduce su contraseña o código de recuperación original. Activa primero el cifrado en el destino si quieres guardar los datos importados cifrados. Las copias cifradas programadas esperan al desbloqueo.
 - **Interfaz en seis idiomas**: inglés, español, alemán, francés, italiano y portugués (Brasil) con cambio instantáneo
 
 ---
@@ -243,7 +246,7 @@ Consulta [¿Cómo se usa CyberNotes?](https://github.com/CyberGems/CyberNotes/wi
 - **Framework:** Electron 42 + React 19 + TypeScript
 - **Editor:** TipTap (ProseMirror)
 - **Almacenamiento:** better-sqlite3 (SQLite con WAL)
-- **Seguridad:** hash de contraseña con bcryptjs
+- **Seguridad:** bcryptjs para el bloqueo, Argon2id para las credenciales de cifrado, SQLCipher Community y OpenSSL
 - **Animaciones:** Motion (Framer Motion)
 - **Pruebas:** tests unitarios con Vitest (`npm test`)
 
@@ -320,7 +323,8 @@ Solo necesario si quieres modificar CyberNotes o compilarlo tú mismo; los usuar
 
 #### Requisitos previos
 
-- [Node.js](https://nodejs.org/) 22.12 o superior (se recomienda LTS; CI usa Node 22)
+- [Node.js](https://nodejs.org/) con soporte Zstandard, Python, Visual Studio Build Tools con C++ y Windows SDK en Windows x64
+- Ejecuta `npm run sqlcipher:build` para compilar y verificar el segundo módulo nativo. Los scripts de desarrollo y empaquetado lo ejecutan automáticamente. La primera compilación requiere acceso a npm, conda-forge y las cabeceras de Electron. Las licencias se incluyen en `resources/sqlcipher`.
 - npm (el repositorio incluye `package-lock.json`; usa `npm ci` para instalaciones reproducibles)
 
 #### Desarrollo

@@ -38,6 +38,7 @@ export default function LockScreen({
   const [view, setView] = useState<'login' | 'recover'>('login');
   const [recHasCode, setRecHasCode] = useState(false);
   const [recHint, setRecHint] = useState('');
+  const [encrypted, setEncrypted] = useState(false);
   const [recCode, setRecCode] = useState('');
   const [recNew, setRecNew] = useState('');
   const [recConfirm, setRecConfirm] = useState('');
@@ -46,6 +47,7 @@ export default function LockScreen({
   const [replaceCode, setReplaceCode] = useState<string | null>(null);
 
   useEffect(() => {
+    window.cyberNotesAPI.encryptionStatus?.().then(setEncrypted);
     window.cyberNotesAPI.hasPassword().then(setHasPassword);
     window.cyberNotesAPI.getSetting('auth_method').then(v => { if (v === 'pin') setAuthMethod('pin'); }).catch(() => {});
     window.cyberNotesAPI.hasRecoveryCode?.().then(setRecHasCode).catch(() => {});
@@ -90,6 +92,10 @@ export default function LockScreen({
     e.preventDefault();
     if (recCooldown > 0) return;
     if (!recCode.trim()) return;
+    if (encrypted && (recNew.trim().length < 12 || new TextEncoder().encode(recNew).length > 72)) {
+      setError(t.security.masterLength);
+      return;
+    }
     const isPin = authMethod === 'pin';
     if (isPin ? !/^\d{4,8}$/.test(recNew.trim()) : recNew.length < 4) {
       setError(isPin
@@ -457,7 +463,7 @@ export default function LockScreen({
             </p>
             <div
               className="settings-recovery-code"
-              style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', textAlign: 'center', userSelect: 'text', WebkitUserSelect: 'text' }}
+              style={{ overflowWrap: 'anywhere', whiteSpace: 'normal', fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', textAlign: 'center', userSelect: 'text', WebkitUserSelect: 'text' }}
             >
               {replaceCode}
             </div>
@@ -490,7 +496,7 @@ export default function LockScreen({
                 autoComplete="off"
                 spellCheck={false}
                 className="input"
-                style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', textAlign: 'center', userSelect: 'text', WebkitUserSelect: 'text' }}
+                style={{ overflowWrap: 'anywhere', whiteSpace: 'normal', fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', textAlign: 'center', userSelect: 'text', WebkitUserSelect: 'text' }}
                 onContextMenu={inputMenu.onContextMenu}
               />
               <span className="search-underline lock-underline" aria-hidden="true" />

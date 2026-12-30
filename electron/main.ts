@@ -1,3 +1,4 @@
+import { Vault, wrap, unwrap, imageBytes, encodeBackup, decodeBackup } from './vault';
 import { createGitHubStarAction } from './github-star';
 import { app, BrowserWindow, ipcMain, dialog, shell, Tray, session, screen, clipboard, nativeImage, net, globalShortcut, protocol } from 'electron';
 
@@ -157,6 +158,23 @@ if (process.env.CYBERNOTES_USER_DATA_DIR) {
 const userDataPath = app.getPath('userData');
 const dbPath = path.join(userDataPath, 'cybernotes.db');
 const imagesPath = path.join(userDataPath, 'images');
+const vault = new Vault(userDataPath, require('better-sqlite3'), path.join(
+  app.isPackaged ? path.join(process.resourcesPath, 'sqlcipher') : path.join(app.getAppPath(), 'node_modules/.cybernotes-sqlcipher/runtime'),
+  'better_sqlite3.node',
+));
+
+function readImage(file: string) {
+  const bytes = fs.readFileSync(file);
+  if (!vault.meta) return bytes;
+  if (!vault.key) throw Error('Locked');
+  return imageBytes(vault.key, path.basename(file), bytes, false);
+}
+
+function writeImage(file: string, bytes: Buffer) {
+  if (vault.meta && !vault.key) throw Error('Locked');
+  fs.writeFileSync(file, vault.key ? imageBytes(vault.key, path.basename(file), bytes, true) : bytes);
+}
+
 const DEFAULT_BACKUPS_DIR = path.join(userDataPath, 'backups');
 
 // ─── Imágenes adjuntas: esquema cybernotes-image ───────────────────────────
@@ -176,9 +194,16 @@ async function backupDatabaseBeforeImageMigration(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const dest = path.join(dir, `${MIGRATION_BACKUP_PREFIX}${stamp}.db`);
   try {
+    if (vault.meta) {
+      const checkpoint = db.pragma('wal_checkpoint(TRUNCATE)')[0];
+      if (checkpoint.busy) throw Error('Database busy');
+      fs.copyFileSync(dbPath, dest, fs.constants.COPYFILE_EXCL);
+      return;
+    }
     await db.backup(dest);
     return;
   } catch (err) {
+    if (vault.meta) throw err;
     writeLog('warn', `[images] db.backup() failed before image URL migration, copying the database file: ${err instanceof Error ? err.message : String(err)}`);
   }
   db.pragma('wal_checkpoint(TRUNCATE)');
@@ -273,7 +298,12 @@ function registerImageProtocol(): void {
       if (path.dirname(filePath) !== root || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
         return new Response('Not found', { status: 404 });
       }
-      const response = await net.fetch(pathToFileURL(filePath).toString());
+      const response = vault.meta
+        ? new Response(new Uint8Array(readImage(filePath)), { headers: {
+          'Content-Type': PRINT_IMAGE_MIME[path.extname(name).slice(1).toLowerCase()] || 'application/octet-stream',
+          'Cache-Control': 'no-store',
+        } })
+        : await net.fetch(pathToFileURL(filePath).toString());
       // If an SVG is opened directly as a document, this CSP sandbox stops
       // its scripts and remote loads; the nosniff header keeps the extension
       // from being reinterpreted.
@@ -539,7 +569,7 @@ function migrateBase64ImagesToFiles(): void {
     const hash = crypto.createHash('sha1').update(buf).digest('hex');
     const dest = path.join(imagesPath, `${hash}.${ext}`);
     if (!fs.existsSync(dest)) {
-      fs.writeFileSync(dest, buf);
+      writeImage(dest, buf);
       filesWritten++;
     }
     const url = `${IMAGE_SCHEME_PREFIX}${path.basename(dest)}`;
@@ -585,7 +615,8 @@ async function initDatabase() {
   // migraciones de columnas se ejecutan igual que antes.
   const Database = require('better-sqlite3');
   const isNewProfile = !fs.existsSync(dbPath);
-  db = new Database(dbPath);
+  const sealed = vault.meta && !vault.key;
+  db = sealed ? new Database(':memory:') : vault.key ? vault.open(vault.key) : new Database(dbPath);
   db.pragma('foreign_keys = ON');
   db.pragma('journal_mode = WAL');
   // NORMAL en WAL: durable ante caída de la app; el único riesgo de pérdida
@@ -676,6 +707,13 @@ async function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_access_log_created ON access_log (created_at DESC);
   `);
 
+  if (sealed && vault.meta) {
+    // Only appearance preferences are available before authentication.
+    for (const [key, value] of Object.entries({ language: vault.meta.language, theme: vault.meta.theme, auth_method: 'password' })) {
+      runQuery('INSERT INTO settings (key, value) VALUES (?, ?)', [key, value]);
+    }
+    return;
+  }
   // A missing preference in an existing profile means the legacy selection,
   // not consent to replace it with today's defaults.
   if (isNewProfile) {
@@ -1047,6 +1085,43 @@ function markLocked() {
     draftFlushUntil = Date.now() + 3000;
   }
   sessionLocked = true;
+  if (vault.key) {
+    const epoch = sessionEpoch;
+    setTimeout(() => {
+      if (sessionLocked && vault.key && sessionEpoch === epoch) void sealSession();
+    }, 3000);
+  }
+}
+
+async function sealSession() {
+  if (!vault.key) return;
+  for (const win of stickyWindows.values()) if (!win.isDestroyed()) win.destroy();
+  stickyWindows.clear();
+  stickyNotesHiddenByLock.clear();
+  startupStickiesPending = true;
+  stmtCache.clear();
+  db.close();
+  vault.forget();
+  await initDatabase();
+}
+
+async function openSession(key: Buffer) {
+  if (vault.key) { key.fill(0); return; }
+  stmtCache.clear();
+  db.close();
+  vault.key = key;
+  try {
+    await initDatabase();
+    applySpellSettings();
+    registerToggleHotkey();
+    startAutoBackupWatcher();
+  } catch (error) {
+    if (db?.open) db.close();
+    stmtCache.clear();
+    vault.forget();
+    await initDatabase();
+    throw error;
+  }
 }
 
 const handleUnlocked: typeof ipcMain.handle = (channel, handler) => {
@@ -1064,7 +1139,7 @@ let lastActivityAt = Date.now();
 let idleLockInterval: ReturnType<typeof setInterval> | null = null;
 
 function hasPasswordHash(): boolean {
-  return !!queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
+  return !!vault.meta || !!queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
 }
 
 function getAutoLockMs(): number {
@@ -1170,6 +1245,7 @@ function getAutoBackupConfig(): { enabled: boolean; hours: number; keep: number 
 }
 
 function runAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Promise<{ ok: boolean; file?: string }> {
+  if (vault.meta && !vault.key) return Promise.resolve({ ok: false });
   if (autoBackupInFlight) return autoBackupInFlight;
   const run = performAutoBackup(reason).finally(() => {
     if (autoBackupInFlight === run) autoBackupInFlight = null;
@@ -1188,10 +1264,11 @@ async function performAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Pro
   try {
     const backupsDir = getBackupsDir();
     fs.mkdirSync(backupsDir, { recursive: true });
-    const baseName = `${backupEntryName(new Date())}.json`;
+    const extension = vault.meta ? '.cnbak' : '.json';
+    const baseName = backupEntryName(new Date()) + extension;
     // Dos respaldos en el mismo segundo: sufijo -2, -3, ... en vez de fallar.
     for (let attempt = 1; attempt < 100; attempt++) {
-      const candidate = path.join(backupsDir, attempt === 1 ? baseName : `${backupEntryName(new Date())}-${attempt}.json`);
+      const candidate = path.join(backupsDir, attempt === 1 ? baseName : `${backupEntryName(new Date())}-${attempt}${extension}`);
       if (fs.existsSync(candidate)) continue;
       dest = candidate;
       break;
@@ -1206,7 +1283,7 @@ async function performAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Pro
 
     const keep = getAutoBackupConfig().keep;
     const entries = fs.readdirSync(backupsDir);
-    for (const old of selectBackupsToPrune(entries, keep)) {
+    for (const old of selectBackupsToPrune(entries.filter(name => name.endsWith('.cnbak') === !!vault.meta), keep)) {
       try {
         const oldPath = path.join(backupsDir, old);
         if (fs.statSync(oldPath).isDirectory()) {
@@ -1243,6 +1320,7 @@ async function performAutoBackup(reason: 'schedule' | 'startup' | 'manual'): Pro
 function startAutoBackupWatcher(): void {
   if (autoBackupTimer) clearInterval(autoBackupTimer);
   const check = (reason: 'schedule' | 'startup') => {
+    if (vault.meta && !vault.key) return;
     const cfg = getAutoBackupConfig();
     if (!cfg.enabled) return;
     const last = queryGet('SELECT value FROM settings WHERE key = ?', ['auto_backup_last'])?.value || null;
@@ -3687,7 +3765,7 @@ handleUnlocked('clipboard:writeImage', async (_e: any, url: string) => {
       if (!name) return false;
       const filePath = path.join(imagesPath, name);
       if (!fs.existsSync(filePath)) return false;
-      img = nativeImage.createFromPath(filePath);
+      img = nativeImage.createFromBuffer(readImage(filePath));
     } else if (url.startsWith('file:')) {
       let filePath: string;
       try {
@@ -3699,7 +3777,7 @@ handleUnlocked('clipboard:writeImage', async (_e: any, url: string) => {
       // can exfiltrate arbitrary paths could copy the database to the clipboard.
       if (!isInsideDirectory(filePath, imagesPath)) return false;
       if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return false;
-      img = nativeImage.createFromPath(filePath);
+      img = nativeImage.createFromBuffer(readImage(filePath));
     } else {
       // Solo http/https remotos: sin file:, sin protocolos exoticos, con tope de tamano.
       if (!isSafeExternalUrl(url)) return false;
@@ -3989,6 +4067,12 @@ const passwordThrottle = createAttemptThrottle(PASSWORD_THROTTLE);
 
 /** Compara el secreto actual sin tocar el contador de intentos: cada canal decide cuándo reiniciarlo. */
 async function passwordMatches(secret: unknown): Promise<boolean> {
+  if (vault.meta) {
+    const master = typeof secret === 'string' && unwrap(vault.meta, secret, 'password');
+    if (!master) return false;
+    master.fill(0);
+    return true;
+  }
   const row = queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
   if (!row) return true;
   const value = typeof secret === 'string' ? secret : '';
@@ -3997,7 +4081,7 @@ async function passwordMatches(secret: unknown): Promise<boolean> {
 
 ipcMain.handle('auth:hasPassword', () => {
   const row = queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash']);
-  return !!row;
+  return !!vault.meta || !!row;
 });
 
 ipcMain.handle('session:activity', () => {
@@ -4010,11 +4094,12 @@ ipcMain.handle('session:activity', () => {
   return true;
 });
 
-ipcMain.handle('session:set-locked', (event, locked: boolean) => {
+ipcMain.handle('session:set-locked', async (event, locked: boolean) => {
   if (event.sender !== mainWindow?.webContents || locked !== true || !hasPasswordHash()) return false;
   markLocked();
   draftFlushUntil = 0;
   lockStickyWindows();
+  await sealSession();
   updateTrayMenu();
   return true;
 });
@@ -4023,6 +4108,14 @@ ipcMain.handle('session:is-locked', () => sessionLocked);
 
 handleUnlocked('auth:setPassword', async (_e: any, password: string, method?: string, currentSecret?: string) => {
   const epoch = sessionEpoch;
+  if (vault.meta) {
+    if (!vault.key || method !== 'password' || !validMaster(password) || !currentSecret ||
+        !(await verifySecret(currentSecret)) || sessionLocked || epoch !== sessionEpoch) return false;
+    vault.update({ ...vault.meta, password: wrap(vault.key, password, 'password') });
+    sessionEpoch++;
+    recordAccessEvent('password_changed', 'password');
+    return true;
+  }
   // El PIN es solo una contraseña corta numérica por la misma puerta bcrypt.
   // Se valida aquí (el renderer no es de fiar) y se guarda el método junto al
   // hash para que nunca queden desincronizados.
@@ -4080,6 +4173,11 @@ ipcMain.handle('session:unlock', async (event, password: string) => {
   const epoch = sessionEpoch;
   if (event.sender !== mainWindow?.webContents || !sessionLocked || !hasPasswordHash()) return false;
   if (!(await verifySecret(password)) || !sessionLocked || epoch !== sessionEpoch) return false;
+  if (vault.meta) {
+    const master = unwrap(vault.meta, password, 'password');
+    if (!master) return false;
+    await openSession(master);
+  }
   lastActivityAt = Date.now();
   recordUnlock();
   recordAccessEvent('unlock_ok');
@@ -4091,6 +4189,7 @@ ipcMain.handle('auth:retryAfter', () => passwordThrottle.remaining());
 
 handleUnlocked('auth:removePassword', async (_e: any, currentSecret: string) => {
   const epoch = sessionEpoch;
+  if (vault.meta) return false;
   // Quitar el bloqueo cambia quién puede abrir la app: exige la contraseña
   // actual aquí, igual que auth:setPassword.
   if (queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash'])) {
@@ -4144,10 +4243,58 @@ handleUnlocked('security:clearAccessLog', () => {
 // limita los intentos tecleados en el equipo.
 const recoveryThrottle = createAttemptThrottle(RECOVERY_THROTTLE);
 
-handleUnlocked('auth:generateRecoveryCode', () => formatRecoveryCode(randomByteSource(crypto.randomBytes)));
+function validMaster(password: string) {
+  return typeof password === 'string' && password.trim().length >= 12 && Buffer.byteLength(password) <= 72;
+}
+
+let pendingRecovery = '';
+function newRecovery() {
+  return formatRecoveryCode(randomByteSource(crypto.randomBytes)) + '-' + formatRecoveryCode(randomByteSource(crypto.randomBytes));
+}
+handleUnlocked('auth:generateRecoveryCode', () => {
+  pendingRecovery = newRecovery();
+  return pendingRecovery;
+});
+
+ipcMain.handle('encryption:status', () => !!vault.meta);
+
+handleUnlocked('encryption:convert', async (event, enable: boolean, password: string, code?: string) => {
+  const epoch = sessionEpoch;
+  if (event.sender !== mainWindow?.webContents || typeof enable !== 'boolean' || enable === !!vault.meta ||
+      !validMaster(password) || !hasPasswordHash() || (enable && (!code || code !== pendingRecovery)) ||
+      queryGet("SELECT value FROM settings WHERE key='auth_method'")?.value === 'pin' ||
+      !(await verifySecret(password)) || sessionLocked || sessionEpoch !== epoch || autoBackupInFlight) return false;
+  const key = enable ? crypto.randomBytes(32) : null;
+  try {
+    const meta = key && {
+      version: 1 as const, password: wrap(key, password, 'password'), recovery: wrap(key, code!, 'recovery'),
+      language: activeLanguage(), theme: readAppearanceSettings().theme,
+    };
+    const hash = enable ? 'encrypted' : bcrypt.hashSync(password, 10);
+    db.pragma('wal_checkpoint(TRUNCATE)');
+    db.close();
+    stmtCache.clear();
+    try {
+      vault.convert(meta, key, hash);
+    } finally {
+      if (!!vault.meta === enable) {
+        vault.forget();
+        vault.key = key;
+      }
+      await initDatabase();
+    }
+    pendingRecovery = '';
+    sessionEpoch++;
+    return true;
+  } catch (error) {
+    if (key && key !== vault.key) key.fill(0);
+    writeLog('error', '[vault] conversion failed: ' + (error as Error).name);
+    return false;
+  }
+});
 
 ipcMain.handle('auth:hasRecoveryCode', () => {
-  return !!queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
+  return !!vault.meta || !!queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
 });
 
 handleUnlocked('auth:setRecoveryCode', async (_e: any, code: string, currentSecret: string) => {
@@ -4155,6 +4302,14 @@ handleUnlocked('auth:setRecoveryCode', async (_e: any, code: string, currentSecr
   if (!hasPasswordHash() || !currentSecret || !(await verifySecret(currentSecret))) return false;
   const clean = normalizeRecoveryCode(code);
   if (clean.length < 16) return false;
+  if (vault.meta) {
+    if (!vault.key || sessionLocked || epoch !== sessionEpoch || code !== pendingRecovery) return false;
+    vault.update({ ...vault.meta, recovery: wrap(vault.key, code, 'recovery') });
+    pendingRecovery = '';
+    recoveryThrottle.reset();
+    sessionEpoch++;
+    return true;
+  }
   const hash = await bcrypt.hash(clean, 10);
   if (sessionLocked || epoch !== sessionEpoch) return false;
   sessionEpoch++;
@@ -4168,7 +4323,9 @@ ipcMain.handle('auth:verifyRecoveryCode', async (_e: any, code: string) => {
   if (wait > 0) return { ok: false, retryAfterMs: wait };
   const row = queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
   const clean = normalizeRecoveryCode(code);
-  const ok = !!row && clean.length >= 16 && (await bcrypt.compare(clean, row.value));
+  const master = vault.meta && unwrap(vault.meta, clean, 'recovery');
+  const ok = vault.meta ? !!master : !!row && clean.length >= 16 && (await bcrypt.compare(clean, row.value));
+  master?.fill(0);
   if (ok) {
     recoveryThrottle.reset();
     return { ok: true, retryAfterMs: 0 };
@@ -4201,6 +4358,22 @@ ipcMain.handle('auth:resetPasswordWithRecoveryCode', async (
 
   const row = queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
   const clean = normalizeRecoveryCode(code);
+  if (vault.meta) {
+    if (mode !== 'password' || !validMaster(secret)) return { ok:false, error:'weak-secret' };
+    const master = unwrap(vault.meta, clean, 'recovery');
+    if (!master) return { ok:false, error:'invalid-code', retryAfterMs:recoveryThrottle.registerFailure() };
+    const nextCode = newRecovery();
+    const meta = { ...vault.meta, password: wrap(master, secret, 'password'), recovery: wrap(master, nextCode, 'recovery') };
+    await openSession(master);
+    vault.update(meta);
+    sessionEpoch++;
+    passwordThrottle.reset();
+    recoveryThrottle.reset();
+    lastActivityAt = Date.now();
+    handleSessionUnlocked();
+    recordAccessEvent('password_changed', 'recovery');
+    return { ok:true, recoveryCode:nextCode };
+  }
   if (!row || clean.length < 16 || !(await bcrypt.compare(clean, row.value))) {
     const pause = recoveryThrottle.registerFailure();
     recordAccessEvent('unlock_fail');
@@ -4424,6 +4597,7 @@ async function confirmDeletion(event: Electron.IpcMainInvokeEvent, wipe: boolean
 }
 
 handleUnlocked('data:wipe-all', async (event) => {
+  if (vault.meta) return { ok:false, error:TRANSLATIONS[activeLanguage()].security.disableFirst };
   if (!(await confirmDeletion(event, true))) return { ok: false, cancelled: true };
   sessionEpoch++;
   try {
@@ -5069,7 +5243,7 @@ handleUnlocked('images:selectAndSave', async () => {
   if (!stat.isFile() || stat.size <= 0 || stat.size > IMAGE_MAX_BYTES) return null;
   const filename = `${uuidv4()}${ext}`;
   const destPath = path.join(imagesPath, filename);
-  fs.copyFileSync(sourcePath, destPath);
+  writeImage(destPath, fs.readFileSync(sourcePath));
   return `${IMAGE_SCHEME_PREFIX}${filename}`;
 });
 
@@ -5089,7 +5263,7 @@ handleUnlocked('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
     if (!ext) return null;
     fs.mkdirSync(imagesPath, { recursive: true });
     const destPath = path.join(imagesPath, `${uuidv4()}.${ext}`);
-    fs.writeFileSync(destPath, buf);
+    writeImage(destPath, buf);
     return `${IMAGE_SCHEME_PREFIX}${path.basename(destPath)}`;
   } catch (err) {
     console.error('[CyberNotes] images:saveBinary failed:', err);
@@ -5119,7 +5293,7 @@ function inlineImagesForPrint(html: string): string {
     try {
       const filePath = path.resolve(root, name);
       if (path.dirname(filePath) !== root || !fs.existsSync(filePath)) return match;
-      return `data:${mime};base64,${fs.readFileSync(filePath).toString('base64')}`;
+      return `data:${mime};base64,${readImage(filePath).toString('base64')}`;
     } catch {
       return match;
     }
@@ -5246,9 +5420,10 @@ async function buildExportPayload(): Promise<ExportPayload> {
     try {
       const filePath = path.resolve(root, name);
       if (path.dirname(filePath) !== root) continue;
-      const buffer = await fs.promises.readFile(filePath);
+      const buffer = readImage(filePath);
       images[name] = buffer.toString('base64');
-    } catch {
+    } catch (error) {
+      if (vault.meta) throw error;
       /* imagen ausente: se conserva la referencia portable */
     }
   }
@@ -5259,6 +5434,13 @@ async function buildExportPayload(): Promise<ExportPayload> {
 }
 
 async function writeExportJsonFile(filePath: string, payload: ExportPayload): Promise<void> {
+  if (vault.meta) {
+    if (!vault.key) throw Error('Locked');
+    const encoded = encodeBackup(vault.meta, vault.key, payload);
+    if (encoded.length > IMPORT_FILE_MAX_BYTES) throw Error('Backup exceeds restore limit');
+    fs.writeFileSync(filePath, encoded, { flush: true });
+    return;
+  }
   const handle = await fs.promises.open(filePath, 'w');
   try {
     await writeJsonChunks((chunk) => handle.writeFile(chunk, 'utf8'), payload);
@@ -5284,7 +5466,7 @@ function materializeEmbeddedImages(data: any): Map<string, string> {
       if (buf.length === 0 || buf.length > 64 * 1024 * 1024 || !sniffImageExt(buf)) continue;
       const dest = path.join(imagesPath, name);
       try {
-        fs.writeFileSync(dest, buf);
+        writeImage(dest, buf);
       } catch {
         continue;
       }
@@ -5312,7 +5494,7 @@ function normalizeImportedBgImage(value: unknown, imageUrls: Map<string, string>
 function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean; error?: string } {
   let preservedForReplace = false;
   try {
-    if (!data || !Array.isArray(data.folders) || !Array.isArray(data.notes)) return { ok: false, error: 'invalid backup file' };
+    if (!data || !Array.isArray(data.folders) || !Array.isArray(data.notes)) return { ok: false, error: TRANSLATIONS[activeLanguage()].security.invalidBackup };
     if (data.folders.length + data.notes.length > IMPORT_MAX_ROWS) return { ok: false, error: 'backup too large' };
     if (!db) return { ok: false, error: 'database not ready' };
 
@@ -5483,8 +5665,8 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
 handleUnlocked('data:export', async () => {
   const result = await dialog.showSaveDialog(mainWindow!, {
     title: TRANSLATIONS[activeLanguage()].main.exportData,
-    defaultPath: 'cybernotes-export.json',
-    filters: [{ name: 'JSON', extensions: ['json'] }]
+    defaultPath: vault.meta ? 'cybernotes-export.cnbak' : 'cybernotes-export.json',
+    filters: vault.meta ? [{ name: 'CyberNotes', extensions: ['cnbak'] }] : [{ name: 'JSON', extensions: ['json'] }]
   });
   if (result.canceled || !result.filePath) return false;
 
@@ -5499,22 +5681,25 @@ handleUnlocked('data:export', async () => {
   }
 });
 
-handleUnlocked('data:import', async () => {
+handleUnlocked('data:import', async (_event, secret?: string) => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     title: TRANSLATIONS[activeLanguage()].main.importData,
-    filters: [{ name: 'JSON', extensions: ['json'] }],
+    filters: [{ name: 'CyberNotes', extensions: ['json','cnbak'] }],
     properties: ['openFile']
   });
-  if (result.canceled || !result.filePaths.length) return false;
+  if (result.canceled || !result.filePaths.length) return null;
 
   try {
     const stat = fs.statSync(result.filePaths[0]);
     if (!stat.isFile() || stat.size > IMPORT_FILE_MAX_BYTES) return false;
-    const data = JSON.parse(fs.readFileSync(result.filePaths[0], 'utf-8'));
+    if (sessionLocked) return false;
+    const data = decodeBackup(fs.readFileSync(result.filePaths[0]), vault.key, secret, /\.cnbak$/i.test(result.filePaths[0]));
 
     // Backup current DB (snapshot consistente con WAL)
     const backupPath = dbPath + '.backup-' + Date.now();
-    if (db) await db.backup(backupPath);
+    if (vault.meta) {
+      if (!(await runAutoBackup('manual')).ok || sessionLocked) return false;
+    } else if (db) await db.backup(backupPath);
 
     const applied = applyImportedData(data, 'merge');
     if (applied.ok) {
@@ -5623,7 +5808,7 @@ handleUnlocked('backup:pickFolder', async () => {
 // continuación podaría la fuente si retención = 1.
 const RESTORE_ENTRY_MAX_LENGTH = 120;
 
-handleUnlocked('backup:restore', async (_e: any, entryName: string) => {
+handleUnlocked('backup:restore', async (_e: any, entryName: string, secret?: string) => {
   let stagingDir: string | null = null;
   try {
     if (
@@ -5641,16 +5826,16 @@ handleUnlocked('backup:restore', async (_e: any, entryName: string) => {
     // Formato unificado v2 (archivo .json): reemplazo de datos con la BD
     // abierta. No hace falta reiniciar el proceso: el renderer recarga al
     // recibir ok. Ajustes, contraseña e historial de versiones se conservan.
-    if (entryStat.isFile() && entryName.endsWith('.json')) {
+    if (entryStat.isFile() && (entryName.endsWith('.json') || entryName.endsWith('.cnbak'))) {
       if (entryStat.size > IMPORT_FILE_MAX_BYTES) return { ok: false, error: 'backup file too large' };
       let data: any;
       try {
-        data = JSON.parse(fs.readFileSync(entryPath, 'utf-8'));
+        data = decodeBackup(fs.readFileSync(entryPath), vault.key, secret, entryName.endsWith('.cnbak'));
       } catch {
-        return { ok: false, error: 'invalid backup file' };
+        return { ok: false, error: TRANSLATIONS[activeLanguage()].security.invalidBackup };
       }
       const safety = await runAutoBackup('manual');
-      if (!safety.ok) return { ok: false, error: 'safety backup failed; nothing was changed' };
+      if (sessionLocked || !safety.ok) return { ok: false, error: 'safety backup failed; nothing was changed' };
       Array.from(stickyWindows.keys()).forEach(noteId => closeStickyNote(noteId));
       const applied = applyImportedData(data, 'replace');
       if (!applied.ok) return applied;
@@ -5658,6 +5843,7 @@ handleUnlocked('backup:restore', async (_e: any, entryName: string) => {
       return { ok: true };
     }
 
+    if (vault.meta) return { ok:false, error: 'legacy' };
     let backupDb: string | null = null;
     let backupImages: string | null = null;
     if (entryStat.isDirectory()) {
@@ -5742,7 +5928,8 @@ if (!gotTheLock) {
 
   app.whenReady().then(async () => {
     writeLog('info', `CyberNotes ${app.getVersion()} started (packaged: ${app.isPackaged})`);
-    await migrateLegacyDataFolder();
+    vault.recover();
+    if (!vault.meta) await migrateLegacyDataFolder();
     await initDatabase();
     registerImageProtocol();
     ensureWordsWrittenBaseline();
@@ -5823,6 +6010,7 @@ if (!gotTheLock) {
     destroyToastWindow();
     lockKeysWorker.dispose();
     // WAL ya persistió todo; cerrar limpio hace checkpoint final.
+    vault.forget();
     try { db?.close(); } catch { /* no bloquear la salida */ }
     db = null;
   });

@@ -45,6 +45,8 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Build and verify SQLCipher for Electron
+        run: npm run sqlcipher:build
       - name: Compile and Package Electron App
         # --publish never: packaging only. Artifact upload is handled below.
         # latest.yml + .blockmap are required by electron-updater.
@@ -52,6 +54,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Verify encryption in packaged Windows application
+        run: node scripts/e2e-vault.mjs
+        env:
+          CYBERNOTES_TEST_BINARY: release/win-unpacked/CyberNotes.exe
 
       - name: Upload Build Artifacts to Actions Run
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
