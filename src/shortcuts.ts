@@ -104,6 +104,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { id: 'changeCase', chord: 'Shift+F3' },
       { id: 'link', chord: 'Ctrl+K' },
       { id: 'table', chord: 'Ctrl+T' },
+      { id: 'reorderTabLeft', chord: 'Alt+Left' },
+      { id: 'reorderTabRight', chord: 'Alt+Right' },
     ],
   },
   {

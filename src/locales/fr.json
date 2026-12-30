@@ -795,7 +795,6 @@
     },
     "backupSavedAs": "Sauvegarde enregistrée sous {file}. Elle inclut les notes, les dossiers et les images.",
     "backupFallbackName": "sauvegarde",
-    "notApplicableFor": "Non applicable pour {theme}",
     "toolbarGroups": {
       "editing": "Édition",
       "text": "Texte",
@@ -1537,7 +1536,12 @@
     "dismiss": "Ignorer",
     "boundaryTitle": "Une erreur s'est produite",
     "boundaryMessage": "L'application a rencontré une erreur inattendue et ne peut pas continuer.",
-    "boundaryRetry": "Recharger l'application"
+    "boundaryRetry": "Recharger l'application",
+    "loadTitle": "Impossible de charger la bibliothèque",
+    "loadMessage": "Une erreur s'est produite lors du chargement des notes et des dossiers. Vos données sont en sécurité.",
+    "noteTitle": "Impossible de charger cette note",
+    "noteMessage": "Une erreur s'est produite à l'ouverture de la note. Réessayez.",
+    "retry": "Réessayer"
   },
   "shortcuts":   {
     "title": "Raccourcis clavier",
@@ -1613,6 +1617,8 @@
       "changeCase": "Changer la casse du texte",
       "link": "Insérer un lien",
       "table": "Insérer un tableau",
+      "reorderTabLeft": "Déplacer l'onglet ou l'élément du sélecteur vers la gauche (Alt+Left)",
+      "reorderTabRight": "Déplacer l'onglet ou l'élément du sélecteur vers la droite (Alt+Right)",
       "toggleWindow": "Afficher ou masquer CyberNotes",
       "toggleSticky": "Afficher ou masquer les notes flottantes"
     }

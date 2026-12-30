@@ -92,6 +92,78 @@ body,
   outline-offset: 2px;
 }
 
+.app-load-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg-modal));
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 38%, var(--border));
+  color: var(--danger-text);
+  font-size: 12px;
+}
+
+.app-load-banner-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.app-load-banner-text span {
+  color: var(--text-secondary);
+}
+
+.app-load-banner-retry {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* The startup pre-loader in index.html defines initSpin/initPulse/initRunner
+   for the first paint; the React loader reuses those keyframes instead of
+   shipping a second copy. */
+@keyframes appLoaderFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.app-loader-content {
+  animation: appLoaderFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-loader-icon {
+  animation: initPulse 2.6s ease-in-out infinite;
+  user-select: none;
+  pointer-events: none;
+  filter: var(--loader-icon-filter, grayscale(0));
+}
+
+.app-loader-ring {
+  animation: initSpin 1.8s linear infinite;
+}
+
+.app-loader-ring-secondary {
+  animation: initSpin 6s linear infinite reverse;
+}
+
+.app-loader-runner {
+  animation: initRunner 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loader-icon,
+  .app-loader-ring,
+  .app-loader-ring-secondary,
+  .app-loader-runner,
+  .app-loader-content {
+    animation: none !important;
+  }
+}
+
 /* Solo lector de pantalla: texto completo para valores compactos visuales. */
 .sr-only {
   position: absolute;
@@ -3537,16 +3609,6 @@ button.settings-switch-row {
 
 .settings-intensity-body {
   transition: opacity var(--transition);
-}
-
-.settings-intensity-body.is-muted {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
-.settings-intensity-note {
-  margin-top: 8px;
-  font-style: italic;
 }
 
 .settings-bg-row {

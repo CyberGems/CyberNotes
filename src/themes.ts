@@ -409,10 +409,6 @@ export function normalizeThemeId(value: unknown): ThemeId {
   return THEMES.some(theme => theme.id === value) ? value as ThemeId : DEFAULT_THEME;
 }
 
-export function isColorfulTheme(themeId: string): boolean {
-  return themeId === 'cyber-dark';
-}
-
 function hexToHsl(hex: string) {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;
@@ -456,9 +452,11 @@ function parseRgba(rgba: string) {
 }
 
 function scaleColor(value: string, multiplier: number): string {
+  if (multiplier === 1) return value;
   if (/^#[0-9a-fA-F]{6}$/.test(value)) {
     const hsl = hexToHsl(value);
-    const newS = hsl.s === 0 ? 0 : Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+    if (hsl.s === 0) return value;
+    const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
     return hslToHex(hsl.h, newS, hsl.l);
   }
   if (value.startsWith('rgba')) {
@@ -466,7 +464,8 @@ function scaleColor(value: string, multiplier: number): string {
     if (!p) return value;
     const hex = `#${p.r.toString(16).padStart(2, '0')}${p.g.toString(16).padStart(2, '0')}${p.b.toString(16).padStart(2, '0')}`;
     const hsl = hexToHsl(hex);
-    const newS = hsl.s === 0 ? 0 : Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
+    if (hsl.s === 0) return value;
+    const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
     const newHex = hslToHex(hsl.h, newS, hsl.l);
     return `rgba(${parseInt(newHex.slice(1, 3), 16)},${parseInt(newHex.slice(3, 5), 16)},${parseInt(newHex.slice(5, 7), 16)},${p.a})`;
   }
@@ -475,7 +474,20 @@ function scaleColor(value: string, multiplier: number): string {
 
 export function getPreviewColor(themeId: string, intensity: number = 50): string {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
-  return isColorfulTheme(theme.id) ? scaleColor(theme.preview, 0.35 + (intensity / 100) * 1.3) : theme.preview;
+  return scaleColor(theme.preview, 0.35 + (intensity / 100) * 1.3);
+}
+
+function relativeLuminance(hex: string): number {
+  const linear = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+    .map(value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+
+function darkenHex(hex: string, factor: number): string {
+  return '#' + [1, 3, 5]
+    .map(index => Math.round(parseInt(hex.slice(index, index + 2), 16) * factor))
+    .map(channel => Math.max(0, Math.min(255, channel)).toString(16).padStart(2, '0'))
+    .join('');
 }
 
 /** Keep the accent hue, darkening only as far as white button labels require. */
@@ -527,12 +539,25 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
     });
   }
   const mult = 0.35 + (intensity / 100) * 1.3;
+  const accentOnlyIntensity = theme.id !== 'cyber-dark';
+  const accentIntensityKey = /^--(?:accent|text-accent|border-focus|pulse-|minimap-viewport-border$|bg-active$|primary-fill)/;
   const vars = Object.fromEntries(Object.entries(palette).map(([key, value]) => [
     // These controls used fixed colors before themes were consolidated.
-    key, isColorfulTheme(theme.id) && !/^--(?:switch-|danger|loader-|preloader-|brand-)/.test(key) ? scaleColor(value, mult) : value,
+    key,
+    !/^--(?:switch-|danger|loader-|preloader-|brand-)/.test(key)
+      && (!accentOnlyIntensity || accentIntensityKey.test(key))
+      ? scaleColor(value, mult)
+      : value,
   ]));
-  vars['--primary-fill'] = withReadableWhiteText(vars['--accent']);
-  vars['--primary-fill-hover'] = withReadableWhiteText(vars['--accent-light']);
+  const fill = withReadableWhiteText(vars['--accent']);
+  const hover = withReadableWhiteText(vars['--accent-light']);
+  if (relativeLuminance(hover) > relativeLuminance(fill) + 0.001) {
+    vars['--primary-fill'] = fill;
+    vars['--primary-fill-hover'] = hover;
+  } else {
+    vars['--primary-fill'] = darkenHex(fill, 0.88);
+    vars['--primary-fill-hover'] = hover;
+  }
   return vars;
 }
 

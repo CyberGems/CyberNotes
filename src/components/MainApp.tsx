@@ -15,7 +15,7 @@ import AboutModal from './AboutModal';
 import ShortcutsModal from './ShortcutsModal';
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
-import { Download, Power, X } from 'lucide-react';
+import { AlertTriangle, Download, Power, X } from 'lucide-react';
 import Tooltip from './Tooltip';
 import { motion, AnimatePresence } from 'motion/react';
 import { toNoteMeta, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -24,6 +24,7 @@ import { tabSwitchStart, tabSwitchResolve } from '../utils/tabPerf';
 import UpdaterBanner, { type UpdateNoticeRequest } from './UpdaterBanner';
 import { FILTER_COLORS } from './FolderIcon';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
+import { getLastPointerPosition, recordPointerEvent } from '../utils/pointerState';
 
 const SIDEBAR_RAIL_BREAKPOINT = 1100;
 // Fase 2 responsive: bajo este ancho lógico, una sola columna (lista O
@@ -163,6 +164,8 @@ export default function MainApp({
   const [sessionReady, setSessionReady] = useState(false);
   /** True mientras se pide content a disco (cambio de nota sin cache). */
   const [noteLoading, setNoteLoading] = useState(true);
+  const [initialLoadError, setInitialLoadError] = useState(false);
+  const [noteLoadError, setNoteLoadError] = useState(false);
   const [openNoteIds, setOpenNoteIds] = useState<string[]>([]);
   const [closedTabHistory, setClosedTabHistory] = useState<string[]>([]);
   const [openStickyIds, setOpenStickyIds] = useState<string[]>([]);
@@ -300,6 +303,7 @@ export default function MainApp({
   const [triggerNewFolderSignal, setTriggerNewFolderSignal] = useState(0);
   const isLoadedRef = useRef(false);
   const settingsLoadedRef = useRef(false);
+  const retryInitialLoadRef = useRef<() => Promise<void>>(async () => {});
   const contentCacheRef = useRef<Record<string, string>>({});
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchRequestRef = useRef(0);
@@ -418,24 +422,36 @@ export default function MainApp({
   }, []);
 
   useEffect(() => {
-    const trackMouse = (e: MouseEvent) => {
-      (window as any).lastMousePos = { x: e.clientX, y: e.clientY };
-      (window as any).lastMouseDownEl = e.target;
-    };
+    const trackMouse = (e: MouseEvent) => recordPointerEvent(e);
     window.addEventListener('mousedown', trackMouse, true);
     window.addEventListener('contextmenu', trackMouse, true);
     
-    loadFolders();
-    loadAllNotes();
-    loadNotesRef.current(null);
-    loadSettingsRef.current();
+    const runInitialLoad = async () => {
+      setInitialLoadError(false);
+      setNoteLoadError(false);
+      settingsLoadedRef.current = false;
+      try {
+        await Promise.all([
+          loadFolders(),
+          loadAllNotes(),
+          loadNotesRef.current(null),
+          loadSettingsRef.current(),
+        ]);
+      } catch (err) {
+        console.error('[MainApp] Error loading initial data:', err);
+        settingsLoadedRef.current = false;
+        setInitialLoadError(true);
+      }
+    };
+    retryInitialLoadRef.current = runInitialLoad;
+    void runInitialLoad();
     window.cyberNotesAPI.getTrashCount().then(setTrashCount).catch((err) => {
       console.error('[MainApp] Error loading trash count:', err);
     });
 
     // Escuchar el menú contextual desde Electron de forma global
     const unregisterContext = window.cyberNotesAPI.onContextMenuData((data: any) => {
-      const mousePos = (window as any).lastMousePos || { x: data.x, y: data.y };
+      const mousePos = getLastPointerPosition({ x: data.x, y: data.y });
       let safeY = mousePos.y;
       if (safeY + 300 > window.innerHeight) safeY = window.innerHeight - 300;
       
@@ -851,6 +867,7 @@ export default function MainApp({
   loadSettingsRef.current = loadSettings;
 
   const loadFullNote = useCallback(async (id: string | null) => {
+    setNoteLoadError(false);
     if (!id) {
       setSelectedNote(null);
       setNoteLoading(false);
@@ -877,7 +894,10 @@ export default function MainApp({
       full = await window.cyberNotesAPI.getNoteById(id);
     } catch (err) {
       console.error('[MainApp] Error loading note:', err);
-      if (selectedNoteIdRef.current === id) setNoteLoading(false);
+      if (selectedNoteIdRef.current === id) {
+        setNoteLoading(false);
+        setNoteLoadError(true);
+      }
       return;
     }
     if (!full || selectedNoteIdRef.current !== id) {
@@ -2275,6 +2295,34 @@ export default function MainApp({
           onSelectNote: handleSelectNoteFromRecent,
         }}
       />
+
+      {(initialLoadError || noteLoadError) && (
+        <div className="app-load-banner" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <div className="app-load-banner-text">
+            <strong>
+              {initialLoadError
+                ? TRANSLATIONS[language].errors.loadTitle
+                : TRANSLATIONS[language].errors.noteTitle}
+            </strong>
+            <span>
+              {initialLoadError
+                ? TRANSLATIONS[language].errors.loadMessage
+                : TRANSLATIONS[language].errors.noteMessage}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary app-load-banner-retry"
+            onClick={() => {
+              if (initialLoadError) void retryInitialLoadRef.current();
+              else void loadFullNote(selectedNoteIdRef.current);
+            }}
+          >
+            {TRANSLATIONS[language].errors.retry}
+          </button>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         {/* Sidebar */}

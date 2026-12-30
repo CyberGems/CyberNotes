@@ -36,6 +36,7 @@ import { removeSelectedImage } from '../utils/editorImages';
 import { createMinimapMirror, getMinimapGeometry } from '../utils/minimap';
 import { layoutToolbar } from '../utils/balanceToolbar';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
+import { getLastPointerPosition, getLastPointerTarget } from '../utils/pointerState';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import VersionHistoryModal from './VersionHistoryModal';
@@ -3606,7 +3607,7 @@ export default function NoteEditor({
     if (window.cyberNotesAPI && window.cyberNotesAPI.onContextMenuData) {
       unregisterContext = window.cyberNotesAPI.onContextMenuData((data: any) => {
         // Usamos las coordenadas reales del ratón (capturadas globalmente)
-        const mousePos = (window as any).lastMousePos || { x: data.x, y: data.y };
+        const mousePos = getLastPointerPosition({ x: data.x, y: data.y });
         
         const timeDiff = Date.now() - lastContextMenuTimeRef.current;
         if (timeDiff > 200) {
@@ -3617,7 +3618,7 @@ export default function NoteEditor({
 
         // Clic derecho sobre un video: menú dedicado (editar/borrar) en vez
         // del contextual habitual, para no mezclar acciones de texto.
-        const downEl = (window as any).lastMouseDownEl as HTMLElement | null;
+        const downEl = getLastPointerTarget();
         const videoEl = downEl?.closest?.('.video-embed') as HTMLElement | null;
         if (videoEl && editorRef.current) {
           const videoPos = findVideoNodePos(editorRef.current, videoEl);
@@ -3753,8 +3754,10 @@ export default function NoteEditor({
     }
   }, [contextMenu]);
 
-  // Keep language synchronized on window for tiptap extensions
-  (window as any).__currentLanguage = language;
+  // Placeholder resolves through a ref so language switches update in place
+  // without recreating the editor or leaking a global window property.
+  const languageRef = useRef(language);
+  languageRef.current = language;
 
   const editor = useEditor({
     editable: !readOnly,
@@ -3787,7 +3790,7 @@ export default function NoteEditor({
         },
       }),
       Placeholder.configure({
-        placeholder: () => TRANSLATIONS[((window as any).__currentLanguage as Language) || 'es'].editor.placeholderBody,
+        placeholder: () => TRANSLATIONS[languageRef.current].editor.placeholderBody,
       }),
       Underline,
       Highlight.configure({ multicolor: false }),
@@ -4121,7 +4124,7 @@ export default function NoteEditor({
       // editor hacia una zona neutra (no el título, ni controles internos, ni navegación).
       // document.hasFocus() evita falsos positivos al cambiar de ventana (alt-tab).
       if (!autosaveEnabledRef.current && hasUnsavedChangesRef.current && document.hasFocus()) {
-        const target = (event?.relatedTarget as HTMLElement | null) || ((window as any).lastMouseDownEl as HTMLElement | null);
+        const target = (event?.relatedTarget as HTMLElement | null) || getLastPointerTarget();
         const goesToTitle = !!target && target === titleInputRef.current;
         const goesInsideEditor = !!target && !!editorRootRef.current?.contains(target);
         const goesToNav = !!target && !!target.closest?.('[data-leave-guard="nav"]');
@@ -5816,6 +5819,24 @@ export default function NoteEditor({
             className={`tab-strip ${tabsWidthMode === 'wide' ? 'tabs-wide' : ''} ${draggingTabId ? 'is-reordering' : ''}`}
             style={{ borderBottom: 'none', overscrollBehaviorX: 'none' }}
             onKeyDown={(e) => {
+              if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                const tabEl = (e.target as HTMLElement).closest<HTMLElement>('.editor-tab');
+                const currentId = tabEl?.dataset.noteId;
+                const currentIndex = currentId ? openNoteIds.indexOf(currentId) : -1;
+                const targetIndex = currentIndex + (e.key === 'ArrowLeft' ? -1 : 1);
+                if (currentId && onReorderTabs && currentIndex >= 0 && targetIndex >= 0 && targetIndex < openNoteIds.length) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const targetId = openNoteIds[targetIndex];
+                  onReorderTabs(currentId, targetId, e.key === 'ArrowLeft' ? 'before' : 'after');
+                  const strip = e.currentTarget;
+                  requestAnimationFrame(() => {
+                    strip.querySelector<HTMLButtonElement>(`[data-note-id="${CSS.escape(currentId)}"] .editor-tab-main`)?.focus();
+                  });
+                }
+                return;
+              }
+              if (e.altKey || e.ctrlKey || e.metaKey) return;
               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
               const mains = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('.editor-tab-main'));
               const current = mains.findIndex(b => b === document.activeElement);
@@ -6000,6 +6021,9 @@ export default function NoteEditor({
                   <button
                     type="button"
                     role="tab"
+                    id={`note-tab-${tabId}`}
+                    aria-controls="note-editor-tabpanel"
+                    aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                     className="editor-tab-main"
                     aria-selected={isActive}
                     tabIndex={isActive ? 0 : -1}
@@ -6264,7 +6288,7 @@ export default function NoteEditor({
 
   if (!note) {
     return (
-      <div ref={editorRootRef} className="glass-effect editor-glass" style={{
+      <div ref={editorRootRef} role="tabpanel" id="note-editor-tabpanel" className="glass-effect editor-glass" style={{
         flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0,
         background: 'var(--bg-editor)', position: 'relative', overflow: 'hidden',
       }}>
@@ -6277,6 +6301,9 @@ export default function NoteEditor({
   return (
     <div
       ref={editorRootRef}
+      role="tabpanel"
+      id="note-editor-tabpanel"
+      aria-labelledby={`note-tab-${note.id}`}
       className={`glass-effect editor-glass ${isFocused ? 'focused-immersive' : ''}`}
       style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg-editor)', overflow: 'hidden', position: 'relative' }}
     >
