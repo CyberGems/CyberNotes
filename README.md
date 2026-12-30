@@ -145,7 +145,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 ### 🎨 Customization
 - **3 Visual Themes**: CyberNotes (dark), Gray and Light
 - **10 Accent Colors**: In Settings → Appearance, choose one of ten round swatches (hover for its name): Cyan, Blue, Violet, Pink, Rose, Red, Coral, Amber, Green or Silver. Applies instantly to CyberNotes, Gray and Light; Silver keeps Gray monochrome. Legacy Indigo, Orange and Mint choices resolve to Violet, Amber and Green. The selection is saved across restarts.
-- **Color Intensity**: Adjustable 0–100% (applies to the CyberNotes theme)
+- **Color Intensity**: Adjustable 0–100% (applies to the accent palette in all three themes)
 - **Custom Background**: Set your own wallpaper image
 - **Glass Effects**: Configurable blur intensity (0–40px) and overlay opacity (0–95%)
 - **UI Scaling**: Adjust interface size to your preference
@@ -349,10 +349,12 @@ npm run build:electron
 | `npm run preview` | Preview the production build locally |
 | `npm run typecheck` | Run TypeScript type-checking without emitting files (`npm run lint` is an alias) |
 | `npm test` | Run unit tests with Vitest |
+| `npm run test:coverage` | Run unit tests and write the coverage report to `coverage/` |
 | `npm run test:e2e` | Build and launch the desktop end-to-end suite |
 | `npm run test:keyboard` | Build and run the keyboard end-to-end flow |
 | `npm run lint:hooks` | Run the React hook rules on `src` and `electron` |
 | `npm run lint:compiler` | Report React Compiler findings without gating the build |
+| `npm run lint:compiler:check` | Fail when React Compiler findings exceed the committed baseline |
 | `npm run i18n:check` | Check every shipped locale for missing, orphaned or untranslated keys (`--list-unread` lists keys no source reads) |
 | `npm run shots` | Capture screenshots with Playwright (`--out`, `--langs`, `--themes`) |
 | `npm run demo` | Record the demo video and GIF (`--out`, `--lang`, `--theme`, `--fps`, `--width`) |

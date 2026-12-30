@@ -11,5 +11,12 @@ export default mergeConfig(viteConfig, {
     // the 5s default, and a timeout mid-mount cascaded into null-editor
     // failures in the next tests. Headroom, not a retry, keeps them honest.
     testTimeout: 20000,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'json-summary', 'html'],
+      reportsDirectory: 'coverage',
+      include: ['src/**/*.{ts,tsx}', 'electron/**/*.ts', 'shared/**/*.ts'],
+      exclude: ['**/*.test.*', '**/*.d.ts'],
+    },
   },
 });

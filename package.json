@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "npm run typecheck",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && node scripts/e2e-desktop.mjs",
     "test:keyboard": "npm run build && node scripts/e2e-keyboard.mjs",
     "test:menu": "node scripts/test-more-menu.cjs",
@@ -29,7 +30,12 @@
     "shots": "node scripts/capture-shots.mjs",
     "demo": "node scripts/record-demo.mjs",
     "lint:hooks": "eslint src electron --max-warnings 0",
-    "lint:compiler": "node scripts/lint-compiler.mjs src electron"
+    "lint:compiler": "node scripts/lint-compiler.mjs src electron",
+    "lint:compiler:check": "node scripts/lint-compiler.mjs src electron --check --report lint-compiler-report.txt",
+    "measure:bundle": "node scripts/measure-bundle.mjs",
+    "emoji:names": "node scripts/build-emoji-names.mjs",
+    "tray:help:check": "node scripts/check-tray-help.mjs",
+    "icon:dev-tray": "python scripts/make-dev-tray-icon.py"
   },
   "build": {
     "artifactBuildStarted": "./scripts/fix-nsis-process-close.mjs",
@@ -120,6 +126,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.4.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "electron": "42.11.18",
     "electron-builder": "^26.18.0",
     "eslint": "^10.16.0",

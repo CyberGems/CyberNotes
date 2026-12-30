@@ -145,7 +145,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 ### 🎨 Personalización
 - **3 temas visuales**: CyberNotes (oscuro), Gris y Claro
 - **10 colores de acento**: en Configuración → Apariencia, elige uno de diez círculos (pasa el cursor para ver su nombre): Cian, Azul, Violeta, Fucsia, Rosa, Rojo, Coral, Ámbar, Verde o Plata. Se aplica al instante a CyberNotes, Gris y Claro; Plata mantiene Gris en monocromo. Las elecciones antiguas Índigo, Naranja y Menta pasan a Violeta, Ámbar y Verde. La selección se guarda al reiniciar.
-- **Intensidad de color**: ajustable del 0 al 100 % (se aplica al tema CyberNotes)
+- **Intensidad de color**: ajustable del 0 al 100 % (se aplica a la paleta de acento en los tres temas)
 - **Fondo personalizado**: define tu propia imagen de fondo
 - **Efectos de cristal**: intensidad de desenfoque configurable (0–40 px) y opacidad de superposición (0–95 %)
 - **Escalado de la interfaz**: ajusta el tamaño de la interfaz a tu gusto
@@ -349,10 +349,12 @@ npm run build:electron
 | `npm run preview` | Vista previa local del build de producción |
 | `npm run typecheck` | Comprobación de tipos de TypeScript sin emitir archivos (`npm run lint` es un alias) |
 | `npm test` | Ejecuta los tests unitarios con Vitest |
+| `npm run test:coverage` | Ejecuta los tests unitarios y escribe el informe de cobertura en `coverage/` |
 | `npm run test:e2e` | Construye y lanza la suite de extremo a extremo de escritorio |
 | `npm run test:keyboard` | Construye y ejecuta el flujo de extremo a extremo de teclado |
 | `npm run lint:hooks` | Ejecuta las reglas de hooks de React sobre `src` y `electron` |
 | `npm run lint:compiler` | Informa de los hallazgos de React Compiler sin bloquear el build |
+| `npm run lint:compiler:check` | Falla cuando los hallazgos de React Compiler superan la línea base |
 | `npm run i18n:check` | Verifica cada catálogo: claves ausentes, huérfanas o sin traducir (`--list-unread` lista claves que ningún código lee) |
 | `npm run shots` | Captura las capturas con Playwright (`--out`, `--langs`, `--themes`) |
 | `npm run demo` | Graba el vídeo y el GIF de demostración (`--out`, `--lang`, `--theme`, `--fps`, `--width`) |

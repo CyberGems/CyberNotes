@@ -32,3 +32,7 @@ release/
 # Playwright reports and captures
 test-results/
 playwright-report/
+
+# Test coverage and compiler reports
+coverage/
+lint-compiler-report.txt
