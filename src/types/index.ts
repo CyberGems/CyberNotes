@@ -128,7 +128,7 @@ declare global {
       removePassword: (currentSecret?: string) => Promise<boolean>;
       generateRecoveryCode: () => Promise<string>;
       hasRecoveryCode: () => Promise<boolean>;
-      setRecoveryCode: (code: string) => Promise<boolean>;
+      setRecoveryCode: (code: string, secret: string) => Promise<boolean>;
       verifyRecoveryCode: (code: string) => Promise<{ ok: boolean; retryAfterMs: number }>;
       resetPasswordWithRecoveryCode?: (code: string, password: string, method?: string) => Promise<{
         ok: boolean;
@@ -149,7 +149,7 @@ declare global {
       reportActivity: () => Promise<boolean>;
       setSessionLocked: (locked: boolean) => Promise<boolean>;
       isSessionLocked: () => Promise<boolean>;
-      ackSessionLocked: () => void;
+      unlockSession: (password: string) => Promise<boolean>;
       onForceLock: (callback: () => void) => () => void;
       onShieldEnable: (callback: () => void) => () => void;
       onShieldDisable: (callback: () => void) => () => void;
@@ -159,7 +159,7 @@ declare global {
       finishOnboarding: (options: { language: Language; theme: string; name: string }) => Promise<{ ok: boolean }>;
       setSetting: (key: string, value: string) => Promise<boolean>;
       resetSettings: () => Promise<boolean>;
-      wipeAllData: () => Promise<{ ok: boolean; error?: string }>;
+      wipeAllData: () => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;
       setAutoStart: (enable: boolean) => Promise<boolean>;
       getAutoStart: () => Promise<boolean>;
       // Folders

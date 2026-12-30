@@ -316,7 +316,7 @@ describe('settings search', () => {
     }
     await act(async () => card()!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
-    expect(window.cyberNotesAPI.setRecoveryCode).toHaveBeenCalledWith('ABCD-EFGH-IJKL-MNOP-QRST-UVWX');
+    expect(window.cyberNotesAPI.setRecoveryCode).toHaveBeenCalledWith('ABCD-EFGH-IJKL-MNOP-QRST-UVWX', 'demo');
     expect(card()?.querySelector('[role="status"]')?.textContent).toContain('Error al guardar');
     vi.mocked(window.cyberNotesAPI.setRecoveryCode).mockResolvedValue(true);
     await act(async () => card()!.querySelector<HTMLButtonElement>('.is-save')!.click());

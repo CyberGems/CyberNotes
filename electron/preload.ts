@@ -101,7 +101,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   reportActivity: () => ipcRenderer.invoke('session:activity'),
   setSessionLocked: (locked: boolean) => ipcRenderer.invoke('session:set-locked', locked),
   isSessionLocked: () => ipcRenderer.invoke('session:is-locked'),
-  ackSessionLocked: () => ipcRenderer.send('session:locked'),
+  unlockSession: (password: string) => ipcRenderer.invoke('session:unlock', password),
   onForceLock: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on('session:force-lock', listener);
@@ -128,7 +128,7 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
   removePassword: (currentSecret?: string) => ipcRenderer.invoke('auth:removePassword', currentSecret),
   generateRecoveryCode: () => ipcRenderer.invoke('auth:generateRecoveryCode'),
   hasRecoveryCode: () => ipcRenderer.invoke('auth:hasRecoveryCode'),
-  setRecoveryCode: (code: string) => ipcRenderer.invoke('auth:setRecoveryCode', code),
+  setRecoveryCode: (code: string, secret: string) => ipcRenderer.invoke('auth:setRecoveryCode', code, secret),
   verifyRecoveryCode: (code: string) => ipcRenderer.invoke('auth:verifyRecoveryCode', code),
   resetPasswordWithRecoveryCode: (code: string, password: string, method?: string) =>
     ipcRenderer.invoke('auth:resetPasswordWithRecoveryCode', code, password, method),

@@ -66,6 +66,8 @@ jobs:
       - run: npm ci
       - name: Desktop end-to-end
         run: npm run test:e2e
+      - name: Session authorization and recovery
+        run: node scripts/e2e-session.mjs
       - name: Upload the failure screenshot
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
