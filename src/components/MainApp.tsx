@@ -1829,13 +1829,20 @@ export default function MainApp({
         if (layoutMode !== 3) {
           setLayoutMode(3);
         }
-        setTimeout(() => {
+        const focusSearchInput = (attempts = 0) => {
           const searchInput = document.getElementById('cybernotes-search-input') as HTMLInputElement | null;
           if (searchInput) {
             searchInput.focus();
             searchInput.select();
+            return;
           }
-        }, 50);
+          if (attempts >= 20) return;
+          // Narrow layouts/hidden rail keep the search behind a popover that
+          // mounts on demand; ask it to open and retry on the next tick.
+          window.dispatchEvent(new Event('cybernotes:focus-search'));
+          setTimeout(() => focusSearchInput(attempts + 1), 50);
+        };
+        setTimeout(() => focusSearchInput(), 0);
         return;
       }
 

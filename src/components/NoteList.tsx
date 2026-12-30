@@ -1359,6 +1359,7 @@ export default function NoteList({
                   : TRANSLATIONS[language].sidebar.searchNotesCtrlF}
               >
               <input
+                id="cybernotes-search-input"
                 type="text"
                 value={searchQuery}
                 onChange={e => onSearch?.(e.target.value)}

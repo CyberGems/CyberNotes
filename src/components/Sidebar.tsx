@@ -155,7 +155,10 @@ export default function Sidebar({
   // Autofoco al abrir el buscador del rail + cierre al clicar fuera o salir del rail.
   useEffect(() => {
     if (!railSearchOpen) return;
-    const t = setTimeout(() => railSearchInputRef.current?.focus(), 30);
+    const t = setTimeout(() => {
+      railSearchInputRef.current?.focus();
+      railSearchInputRef.current?.select();
+    }, 30);
     const onDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest?.('[data-rail-search]')) return;
@@ -179,6 +182,24 @@ export default function Sidebar({
 
   useEffect(() => {
     if (!rail) setRailSearchOpen(false);
+  }, [rail]);
+
+  // Ctrl+F from the main window: in rail mode the search lives in a popover
+  // that is not mounted until opened, so MainApp asks this sidebar to open it.
+  useEffect(() => {
+    const onFocusSearch = () => {
+      if (!rail) return;
+      const r = railSearchBtnRef.current?.getBoundingClientRect();
+      if (r) {
+        setRailSearchPos({
+          top: Math.max(8, r.top - 4),
+          left: Math.max(8, Math.min(r.right + 8, window.innerWidth - 256)),
+        });
+      }
+      setRailSearchOpen(true);
+    };
+    window.addEventListener('cybernotes:focus-search', onFocusSearch);
+    return () => window.removeEventListener('cybernotes:focus-search', onFocusSearch);
   }, [rail]);
   const newFolderInputRef = useRef<HTMLInputElement>(null);
   const inputMenu = useInputContextMenu(language);
@@ -650,6 +671,7 @@ export default function Sidebar({
               <Search size={14} className="search-icon" aria-hidden="true" />
               <input
                 ref={railSearchInputRef}
+                id="cybernotes-search-input"
                 type="text"
                 value={searchQuery}
                 onChange={e => onSearch(e.target.value)}
