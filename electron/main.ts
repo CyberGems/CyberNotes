@@ -264,6 +264,7 @@ async function migrateImageUrlsToScheme(): Promise<void> {
 
 function registerImageProtocol(): void {
   protocol.handle(IMAGE_SCHEME, async (request) => {
+    if (sessionLocked) return new Response(null, { status: 403 });
     try {
       const name = parseImageUrl(request.url);
       if (!name) return new Response('Not found', { status: 404 });
@@ -1037,7 +1038,27 @@ let isQuitting = false;
 // needs it to tell an explicit quit from the X.
 let altHeld = false;
 /** True while the UI should show LockScreen (password session). */
-let sessionLocked = false;
+let sessionLocked = true;
+let sessionEpoch = 0;
+let draftFlushUntil = 0;
+function markLocked() {
+  if (!sessionLocked) {
+    sessionEpoch++;
+    draftFlushUntil = Date.now() + 3000;
+  }
+  sessionLocked = true;
+}
+
+const handleUnlocked: typeof ipcMain.handle = (channel, handler) => {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (sessionLocked) {
+      // Allow the editor's final draft flush during a main-initiated lock.
+      if (channel !== 'drafts:save' || event.sender !== mainWindow?.webContents ||
+          args[1] !== true || Date.now() >= draftFlushUntil) throw new Error('Session locked');
+    }
+    return handler(event, ...args);
+  });
+};
 /** Wall-clock last user activity — survives Chromium timer throttling while hidden. */
 let lastActivityAt = Date.now();
 let idleLockInterval: ReturnType<typeof setInterval> | null = null;
@@ -1069,7 +1090,8 @@ function getStickyLockAction(): 'hide' | 'shield' {
 }
 
 function requestRendererLock(): void {
-  sessionLocked = true;
+  if (!hasPasswordHash()) return;
+  markLocked();
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('session:force-lock');
   }
@@ -1077,8 +1099,27 @@ function requestRendererLock(): void {
   updateTrayMenu();
 }
 
+let startupStickiesPending = true;
+function restoreStartupStickies(): void {
+  if (!startupStickiesPending) return;
+  startupStickiesPending = false;
+  const restoreSticky = queryGet('SELECT value FROM settings WHERE key = ?', ['sticky_restore_on_startup']);
+  if (!restoreSticky || restoreSticky.value === 'true') {
+    const openStickies = queryAll('SELECT note_id FROM sticky_notes WHERE is_open = 1');
+    for (const row of openStickies) {
+      const noteExists = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NULL', [row.note_id]);
+      if (noteExists) {
+        openStickyNote(row.note_id, false, false);
+      } else {
+        runQuery('DELETE FROM sticky_notes WHERE note_id = ?', [row.note_id]);
+      }
+    }
+  }
+}
+
 function handleSessionUnlocked(): void {
   sessionLocked = false;
+  restoreStartupStickies();
   for (const noteId of stickyNotesHiddenByLock) {
     const win = stickyWindows.get(noteId);
     if (win && !win.isDestroyed()) {
@@ -3328,7 +3369,7 @@ function createWindow() {
 
   mainWindow.on('restore', () => {
     if (shouldLockBeforeShow()) {
-      sessionLocked = true;
+      markLocked();
       mainWindow?.webContents.send('session:force-lock');
     } else {
       mainWindow?.webContents.send('session:shield-disable');
@@ -3337,7 +3378,7 @@ function createWindow() {
 
   mainWindow.on('show', () => {
     if (shouldLockBeforeShow()) {
-      sessionLocked = true;
+      markLocked();
       mainWindow?.webContents.send('session:force-lock');
     }
     updateTrayMenu();
@@ -3633,7 +3674,7 @@ ipcMain.handle('spell:removeWord', (_e: any, word: string) => {
 /** Limites para imagenes copiadas al portapapeles desde el renderer. */
 const CLIPBOARD_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const CLIPBOARD_DATA_URL_MAX_CHARS = 15 * 1024 * 1024;
-ipcMain.handle('clipboard:writeImage', async (_e: any, url: string) => {
+handleUnlocked('clipboard:writeImage', async (_e: any, url: string) => {
   try {
     if (!url || typeof url !== 'string') return false;
     let img = nativeImage.createEmpty();
@@ -3960,40 +4001,28 @@ ipcMain.handle('auth:hasPassword', () => {
 });
 
 ipcMain.handle('session:activity', () => {
+  if (sessionLocked) return false;
+  if (hasPasswordHash() && idleExceeded()) {
+    requestRendererLock();
+    return false;
+  }
   lastActivityAt = Date.now();
   return true;
 });
 
-ipcMain.handle('session:set-locked', (_e: any, locked: boolean) => {
-  if (locked) {
-    if (!sessionLocked) {
-      requestRendererLock();
-    } else {
-      sessionLocked = true;
-      lockStickyWindows();
-      updateTrayMenu();
-    }
-  } else {
-    lastActivityAt = Date.now();
-    // Solo cuenta cuando había bloqueo real: es un desbloqueo del usuario.
-    if (sessionLocked) {
-      recordUnlock();
-      recordAccessEvent('unlock_ok');
-    }
-    handleSessionUnlocked();
-  }
+ipcMain.handle('session:set-locked', (event, locked: boolean) => {
+  if (event.sender !== mainWindow?.webContents || locked !== true || !hasPasswordHash()) return false;
+  markLocked();
+  draftFlushUntil = 0;
+  lockStickyWindows();
+  updateTrayMenu();
   return true;
 });
 
 ipcMain.handle('session:is-locked', () => sessionLocked);
 
-ipcMain.on('session:locked', () => {
-  sessionLocked = true;
-  lockStickyWindows();
-  updateTrayMenu();
-});
-
-ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: string, currentSecret?: string) => {
+handleUnlocked('auth:setPassword', async (_e: any, password: string, method?: string, currentSecret?: string) => {
+  const epoch = sessionEpoch;
   // El PIN es solo una contraseña corta numérica por la misma puerta bcrypt.
   // Se valida aquí (el renderer no es de fiar) y se guarda el método junto al
   // hash para que nunca queden desincronizados.
@@ -4018,6 +4047,8 @@ ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: st
     passwordThrottle.reset();
   }
   const hash = await bcrypt.hash(mode === 'pin' ? secret.trim() : secret, 10);
+  if (sessionLocked || epoch !== sessionEpoch) return false;
+  sessionEpoch++;
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['password_hash', hash]);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['auth_method', mode]);
   recordAccessEvent('password_changed', mode);
@@ -4030,12 +4061,10 @@ ipcMain.handle('auth:setPassword', async (_e: any, password: string, method?: st
   return true;
 });
 
-ipcMain.handle('auth:verifyPassword', async (_e: any, password: string) => {
+async function verifySecret(password: string) {
   const wait = passwordThrottle.remaining();
   if (wait > 0) return false;
   const ok = await passwordMatches(password);
-  // Solo los fallos: el OK se registra al desbloquear de verdad
-  // (session:set-locked), para no duplicar ni contar verificaciones internas.
   if (!ok) {
     passwordThrottle.registerFailure();
     recordAccessEvent('unlock_fail');
@@ -4043,11 +4072,25 @@ ipcMain.handle('auth:verifyPassword', async (_e: any, password: string) => {
     passwordThrottle.reset();
   }
   return ok;
+}
+
+ipcMain.handle('auth:verifyPassword', (_event, password: string) => verifySecret(password));
+
+ipcMain.handle('session:unlock', async (event, password: string) => {
+  const epoch = sessionEpoch;
+  if (event.sender !== mainWindow?.webContents || !sessionLocked || !hasPasswordHash()) return false;
+  if (!(await verifySecret(password)) || !sessionLocked || epoch !== sessionEpoch) return false;
+  lastActivityAt = Date.now();
+  recordUnlock();
+  recordAccessEvent('unlock_ok');
+  handleSessionUnlocked();
+  return true;
 });
 
 ipcMain.handle('auth:retryAfter', () => passwordThrottle.remaining());
 
-ipcMain.handle('auth:removePassword', async (_e: any, currentSecret: string) => {
+handleUnlocked('auth:removePassword', async (_e: any, currentSecret: string) => {
+  const epoch = sessionEpoch;
   // Quitar el bloqueo cambia quién puede abrir la app: exige la contraseña
   // actual aquí, igual que auth:setPassword.
   if (queryGet('SELECT value FROM settings WHERE key = ?', ['password_hash'])) {
@@ -4060,6 +4103,8 @@ ipcMain.handle('auth:removePassword', async (_e: any, currentSecret: string) => 
     }
     passwordThrottle.reset();
   }
+  if (sessionLocked || epoch !== sessionEpoch) return false;
+  sessionEpoch++;
   runQuery('DELETE FROM settings WHERE key = ?', ['password_hash']);
   // Sin contraseña no hay nada que recuperar: limpiar código y pista también.
   runQuery('DELETE FROM settings WHERE key = ?', ['recovery_code_hash']);
@@ -4073,7 +4118,7 @@ ipcMain.handle('auth:removePassword', async (_e: any, currentSecret: string) => 
 });
 
 // -- Registro de accesos (lectura y limpieza para Ajustes) --
-ipcMain.handle('security:listAccessLog', () => {
+handleUnlocked('security:listAccessLog', () => {
   try {
     const rows = queryAll(
       'SELECT id, event, detail, created_at FROM access_log ORDER BY id DESC LIMIT ?',
@@ -4085,7 +4130,7 @@ ipcMain.handle('security:listAccessLog', () => {
   }
 });
 
-ipcMain.handle('security:clearAccessLog', () => {
+handleUnlocked('security:clearAccessLog', () => {
   try {
     runQuery('DELETE FROM access_log');
     return { ok: true };
@@ -4099,16 +4144,20 @@ ipcMain.handle('security:clearAccessLog', () => {
 // limita los intentos tecleados en el equipo.
 const recoveryThrottle = createAttemptThrottle(RECOVERY_THROTTLE);
 
-ipcMain.handle('auth:generateRecoveryCode', () => formatRecoveryCode(randomByteSource(crypto.randomBytes)));
+handleUnlocked('auth:generateRecoveryCode', () => formatRecoveryCode(randomByteSource(crypto.randomBytes)));
 
 ipcMain.handle('auth:hasRecoveryCode', () => {
   return !!queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
 });
 
-ipcMain.handle('auth:setRecoveryCode', async (_e: any, code: string) => {
+handleUnlocked('auth:setRecoveryCode', async (_e: any, code: string, currentSecret: string) => {
+  const epoch = sessionEpoch;
+  if (!hasPasswordHash() || !currentSecret || !(await verifySecret(currentSecret))) return false;
   const clean = normalizeRecoveryCode(code);
   if (clean.length < 16) return false;
   const hash = await bcrypt.hash(clean, 10);
+  if (sessionLocked || epoch !== sessionEpoch) return false;
+  sessionEpoch++;
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['recovery_code_hash', hash]);
   recoveryThrottle.reset();
   return true;
@@ -4141,6 +4190,7 @@ ipcMain.handle('auth:resetPasswordWithRecoveryCode', async (
   password: string,
   method?: string,
 ) => {
+  const epoch = sessionEpoch;
   const mode = method === 'pin' ? 'pin' : 'password';
   const secret = typeof password === 'string' ? password : '';
   if (mode === 'pin' ? !/^\d{4,8}$/.test(secret.trim()) : secret.length < 4) {
@@ -4161,14 +4211,16 @@ ipcMain.handle('auth:resetPasswordWithRecoveryCode', async (
   const hash = await bcrypt.hash(mode === 'pin' ? secret.trim() : secret, 10);
   const nextCode = formatRecoveryCode(randomByteSource(crypto.randomBytes));
   const nextHash = await bcrypt.hash(normalizeRecoveryCode(nextCode), 10);
+  if (sessionEpoch !== epoch) return { ok: false, error: 'invalid-code' };
+  sessionEpoch++;
   runQueryBatch([
     { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['password_hash', hash] },
     { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['auth_method', mode] },
     { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['recovery_code_hash', nextHash] },
   ]);
   recordAccessEvent('password_changed', 'recovery');
-  sessionLocked = false;
   lastActivityAt = Date.now();
+  handleSessionUnlocked();
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('setting-changed', { key: 'password_hash', value: 'set' });
   }
@@ -4177,7 +4229,7 @@ ipcMain.handle('auth:resetPasswordWithRecoveryCode', async (
 });
 
 // -- Estadísticas de uso (solo lectura agregada + purga; ver helpers arriba) --
-ipcMain.handle('stats:getUsage', () => {
+handleUnlocked('stats:getUsage', () => {
   try {
     return { ok: true, stats: computeUsageStats() };
   } catch (err) {
@@ -4185,7 +4237,7 @@ ipcMain.handle('stats:getUsage', () => {
   }
 });
 
-ipcMain.handle('stats:purgeUsage', () => {
+handleUnlocked('stats:purgeUsage', () => {
   try {
     runQueryBatch([
       { sql: 'DELETE FROM usage_days' },
@@ -4252,8 +4304,14 @@ ipcMain.on('appearance:get-startup', (event) => {
   event.returnValue = readAppearanceSettings();
 });
 
+const lockSettings = new Set([
+  'theme', 'accent', 'colorIntensity', 'language', 'bg_image', 'glass_blur', 'bg_opacity',
+  'auto_lock_minutes', 'editor_font', 'welcome_name', 'welcome_name_prompt_dismissed',
+  'onboarding_pending', 'auth_method', 'password_hint',
+]);
+
 ipcMain.handle('settings:get', (_e: any, key: string) => {
-  if (typeof key !== 'string' || !RENDERER_READABLE_SETTINGS.has(key)) return null;
+  if (typeof key !== 'string' || !RENDERER_READABLE_SETTINGS.has(key) || (sessionLocked && !lockSettings.has(key))) return null;
   const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
   return row ? row.value : null;
 });
@@ -4262,7 +4320,7 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
   const result: Record<string, string | null> = {};
   if (!Array.isArray(keys)) return result;
   for (const key of keys) {
-    if (typeof key !== 'string' || !RENDERER_READABLE_SETTINGS.has(key)) {
+    if (typeof key !== 'string' || !RENDERER_READABLE_SETTINGS.has(key) || (sessionLocked && !lockSettings.has(key))) {
       result[key] = null;
       continue;
     }
@@ -4272,7 +4330,7 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
   return result;
 });
 
-ipcMain.handle('onboarding:finish', (_event, options: unknown) => {
+handleUnlocked('onboarding:finish', (_event, options: unknown) => {
   if (!options || typeof options !== 'object') return { ok: false };
   const { language, theme, name } = options as { language?: unknown; theme?: unknown; name?: unknown };
   if (!isSupportedLanguage(String(language)) || !['cyber-dark', 'graphite', 'light'].includes(String(theme)) || typeof name !== 'string' || name.length > 80) return { ok: false };
@@ -4305,7 +4363,7 @@ ipcMain.handle('onboarding:finish', (_event, options: unknown) => {
   }
 });
 
-ipcMain.handle('settings:reset', () => {
+handleUnlocked('settings:reset', () => {
   // Preserve the access password and recovery code: resetting preferences
   // must never unlock the app or destroy the recovery path.
   // usage_stats_enabled también sobrevive: el reset no debe reactivar
@@ -4349,7 +4407,25 @@ function wipeDataTables(): void {
   fs.mkdirSync(imagesPath, { recursive: true });
 }
 
-ipcMain.handle('data:wipe-all', async () => {
+// Keep one-shot consent in main so that a renderer cannot forge or replay it.
+async function confirmDeletion(event: Electron.IpcMainInvokeEvent, wipe: boolean) {
+  const owner = mainWindow;
+  if (!owner || event.sender !== owner.webContents || sessionLocked) return false;
+  const epoch = sessionEpoch;
+  const t = TRANSLATIONS[activeLanguage()];
+  const result = await dialog.showMessageBox(owner, {
+    type: 'warning', title: 'CyberNotes',
+    message: wipe ? t.settings.deleteAllData : t.noteList.emptyTrashConfirm,
+    detail: wipe ? t.settings.areYouSureYouWantToPERMANENTLYDelete : t.noteList.emptyTrashDesc,
+    buttons: [t.general.cancel, wipe ? t.settings.yesDeleteEverything : t.noteList.emptyTrash],
+    defaultId: 0, cancelId: 0,
+  });
+  return result.response === 1 && !sessionLocked && epoch === sessionEpoch && !owner.isDestroyed();
+}
+
+handleUnlocked('data:wipe-all', async (event) => {
+  if (!(await confirmDeletion(event, true))) return { ok: false, cancelled: true };
+  sessionEpoch++;
   try {
     // Cerrar todas las stickies primero: referencian notas que van a
     // desaparecer y su autoguardado podría reinsertarlas tras el borrado.
@@ -4380,7 +4456,7 @@ function broadcastSettingChanged(key: string, value: string): void {
   });
 }
 
-ipcMain.handle('settings:set', (_e: any, key: string, value: string) => {
+handleUnlocked('settings:set', (_e: any, key: string, value: string) => {
   if (typeof key !== 'string' || typeof value !== 'string') return false;
   if (SETTINGS_RESERVED_KEYS.has(key) || !RENDERER_WRITABLE_SETTINGS.has(key)) {
     console.warn(`[settings] rejected write for key "${key}"`);
@@ -4501,7 +4577,7 @@ function writeAutoStartEnabled(enable: boolean): void {
   }
 }
 
-ipcMain.handle('settings:setAutoStart', (_e: any, enable: boolean) => {
+handleUnlocked('settings:setAutoStart', (_e: any, enable: boolean) => {
   writeAutoStartEnabled(!!enable);
   runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['auto_start', enable ? 'true' : 'false']);
   return true;
@@ -4512,11 +4588,11 @@ ipcMain.handle('settings:getAutoStart', () => {
 });
 
 // -- Folders --
-ipcMain.handle('folders:getAll', () => {
+handleUnlocked('folders:getAll', () => {
   return queryAll('SELECT * FROM folders ORDER BY name COLLATE NOCASE ASC');
 });
 
-ipcMain.handle('folders:create', (_e: any, folder: any) => {
+handleUnlocked('folders:create', (_e: any, folder: any) => {
   const value = parseFolderInput(folder);
   if (!value) return null;
   runQuery(
@@ -4526,7 +4602,7 @@ ipcMain.handle('folders:create', (_e: any, folder: any) => {
   return value;
 });
 
-ipcMain.handle('folders:update', (_e: any, folder: any) => {
+handleUnlocked('folders:update', (_e: any, folder: any) => {
   const value = parseFolderInput(folder);
   if (!value) return false;
   runQuery(
@@ -4536,7 +4612,7 @@ ipcMain.handle('folders:update', (_e: any, folder: any) => {
   return true;
 });
 
-ipcMain.handle('folders:delete', (_e: any, id: string) => {
+handleUnlocked('folders:delete', (_e: any, id: string) => {
   const deletedAt = new Date().toISOString();
   const affected = queryAll('SELECT id FROM notes WHERE folder_id = ? AND deleted_at IS NULL', [id]);
   runQueryBatch([
@@ -4562,11 +4638,11 @@ ipcMain.handle('folders:delete', (_e: any, id: string) => {
 
 // -- Notes --
 // Listados sin `content` (HTML TipTap puede ser muy grande).
-ipcMain.handle('notes:getAll', () => {
+handleUnlocked('notes:getAll', () => {
   return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL ORDER BY pinned DESC, updated_at DESC`);
 });
 
-ipcMain.handle('notes:getByFolder', (_e: any, folderId: string | null) => {
+handleUnlocked('notes:getByFolder', (_e: any, folderId: string | null) => {
   if (folderId === 'floating') {
     return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND (folder_id IS NULL OR folder_id = "") ORDER BY pinned DESC, updated_at DESC`);
   }
@@ -4579,7 +4655,7 @@ ipcMain.handle('notes:getByFolder', (_e: any, folderId: string | null) => {
   return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NULL AND folder_id = ? ORDER BY pinned DESC, updated_at DESC`, [folderId]);
 });
 
-ipcMain.handle('notes:getById', (_e: any, id: string) => {
+handleUnlocked('notes:getById', (_e: any, id: string) => {
   return queryGet('SELECT * FROM notes WHERE id = ?', [id]);
 });
 
@@ -4660,7 +4736,7 @@ function maybeSnapshotRevision(
   }
 }
 
-ipcMain.handle('revisions:list', (_e: any, noteId: string) => {
+handleUnlocked('revisions:list', (_e: any, noteId: string) => {
   try {
     if (typeof noteId !== 'string' || !noteId) return { ok: false, error: 'bad-id' };
     const rows = queryAll(
@@ -4681,7 +4757,7 @@ ipcMain.handle('revisions:list', (_e: any, noteId: string) => {
   }
 });
 
-ipcMain.handle('revisions:get', (_e: any, id: number) => {
+handleUnlocked('revisions:get', (_e: any, id: number) => {
   try {
     if (typeof id !== 'number' || !Number.isFinite(id)) return { ok: false, error: 'bad-id' };
     const row = queryGet('SELECT id, note_id, title, content, created_at FROM note_revisions WHERE id = ?', [id]);
@@ -4692,7 +4768,7 @@ ipcMain.handle('revisions:get', (_e: any, id: number) => {
   }
 });
 
-ipcMain.handle('revisions:restore', (_e: any, noteId: string, revisionId: number) => {
+handleUnlocked('revisions:restore', (_e: any, noteId: string, revisionId: number) => {
   try {
     if (typeof noteId !== 'string' || !noteId || typeof revisionId !== 'number') return { ok: false, error: 'bad-args' };
     const rev = queryGet('SELECT title, content FROM note_revisions WHERE id = ? AND note_id = ?', [revisionId, noteId]);
@@ -4716,7 +4792,7 @@ ipcMain.handle('revisions:restore', (_e: any, noteId: string, revisionId: number
   }
 });
 
-ipcMain.handle('notes:save', (_e: any, note: any) => {
+handleUnlocked('notes:save', (_e: any, note: any) => {
   if (!note || typeof note.id !== 'string' || !note.id || note.id.length > 100) return false;
   if (typeof note.content === 'string' && note.content.length > NOTE_CONTENT_MAX_CHARS) return false;
   const title = typeof note.title === 'string' ? note.title.slice(0, NOTE_TITLE_MAX_CHARS) : '';
@@ -4769,13 +4845,13 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
   return savedNote;
 });
 
-ipcMain.handle('drafts:getAll', () => {
+handleUnlocked('drafts:getAll', () => {
   return queryAll(
     'SELECT note_id, title, content, base_updated_at, updated_at FROM note_drafts ORDER BY updated_at DESC'
   );
 });
 
-ipcMain.handle('drafts:save', (_e: any, draft: any, _flushNow = false) => {
+handleUnlocked('drafts:save', (_e: any, draft: any, _flushNow = false) => {
   const noteId = typeof draft?.note_id === 'string' ? draft.note_id : '';
   const title = typeof draft?.title === 'string' ? draft.title : '';
   const content = typeof draft?.content === 'string' ? toImageSchemeUrls(draft.content) : '';
@@ -4796,13 +4872,13 @@ ipcMain.handle('drafts:save', (_e: any, draft: any, _flushNow = false) => {
   return true;
 });
 
-ipcMain.handle('drafts:delete', (_e: any, noteId: string) => {
+handleUnlocked('drafts:delete', (_e: any, noteId: string) => {
   if (typeof noteId !== 'string' || !noteId) return false;
   runQuery('DELETE FROM note_drafts WHERE note_id = ?', [noteId]);
   return true;
 });
 
-ipcMain.handle('notes:delete', (_e: any, id: string) => {
+handleUnlocked('notes:delete', (_e: any, id: string) => {
   const deletedAt = new Date().toISOString();
   const active = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NULL', [id]);
   if (!active) return false;
@@ -4827,11 +4903,11 @@ ipcMain.handle('notes:delete', (_e: any, id: string) => {
   return true;
 });
 
-ipcMain.handle('notes:getTrash', () => {
+handleUnlocked('notes:getTrash', () => {
   return queryAll(`SELECT ${NOTE_META_COLS} FROM notes WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`);
 });
 
-ipcMain.handle('notes:searchTrash', async (_e: any, query: string) => {
+handleUnlocked('notes:searchTrash', async (_e: any, query: string) => {
   const text = typeof query === 'string' ? query : '';
   const folded = foldSearchText(text);
   const includeContent = text.trim().length >= 2;
@@ -4844,12 +4920,12 @@ ipcMain.handle('notes:searchTrash', async (_e: any, query: string) => {
   });
 });
 
-ipcMain.handle('notes:getTrashCount', () => {
+handleUnlocked('notes:getTrashCount', () => {
   const row = queryGet('SELECT COUNT(*) as count FROM notes WHERE deleted_at IS NOT NULL');
   return Number(row?.count || 0);
 });
 
-ipcMain.handle('notes:restore', (_e: any, id: string) => {
+handleUnlocked('notes:restore', (_e: any, id: string) => {
   const trashed = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NOT NULL', [id]);
   if (!trashed) return null;
   runQuery('UPDATE notes SET deleted_at = NULL WHERE id = ?', [id]);
@@ -4863,7 +4939,7 @@ ipcMain.handle('notes:restore', (_e: any, id: string) => {
   return restored;
 });
 
-ipcMain.handle('notes:restoreAll', () => {
+handleUnlocked('notes:restoreAll', () => {
   const trashed = queryAll('SELECT * FROM notes WHERE deleted_at IS NOT NULL');
   if (trashed.length === 0) return [];
   runQuery('UPDATE notes SET deleted_at = NULL WHERE deleted_at IS NOT NULL');
@@ -4877,7 +4953,7 @@ ipcMain.handle('notes:restoreAll', () => {
   return trashed;
 });
 
-ipcMain.handle('notes:purge', (_e: any, id: string) => {
+handleUnlocked('notes:purge', (_e: any, id: string) => {
   const trashed = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NOT NULL', [id]);
   if (!trashed) return false;
   runQueryBatch([
@@ -4889,7 +4965,8 @@ ipcMain.handle('notes:purge', (_e: any, id: string) => {
   return true;
 });
 
-ipcMain.handle('notes:emptyTrash', () => {
+handleUnlocked('notes:emptyTrash', async (event) => {
+  if (!(await confirmDeletion(event, false))) return 0;
   const row = queryGet('SELECT COUNT(*) as count FROM notes WHERE deleted_at IS NOT NULL');
   runQueryBatch([
     { sql: 'DELETE FROM sticky_notes WHERE note_id IN (SELECT id FROM notes WHERE deleted_at IS NOT NULL)' },
@@ -4901,13 +4978,13 @@ ipcMain.handle('notes:emptyTrash', () => {
 });
 
 // -- Sticky Notes IPC --
-ipcMain.handle('sticky:open', (event, noteId: string) =>
+handleUnlocked('sticky:open', (event, noteId: string) =>
   openStickyNote(noteId, event.sender === mainWindow?.webContents)
 );
-ipcMain.handle('sticky:close', (_e: any, noteId: string) => closeStickyNote(noteId));
-ipcMain.handle('sticky:toggleAlwaysOnTop', (_e: any, noteId: string) => toggleStickyAlwaysOnTop(noteId));
-ipcMain.handle('sticky:getConfig', (_e: any, noteId: string) => getStickyConfig(noteId));
-ipcMain.handle('sticky:saveConfig', (_e: any, noteId: string, config: any) => saveStickyConfig(noteId, config));
+handleUnlocked('sticky:close', (_e: any, noteId: string) => closeStickyNote(noteId));
+handleUnlocked('sticky:toggleAlwaysOnTop', (_e: any, noteId: string) => toggleStickyAlwaysOnTop(noteId));
+handleUnlocked('sticky:getConfig', (_e: any, noteId: string) => getStickyConfig(noteId));
+handleUnlocked('sticky:saveConfig', (_e: any, noteId: string, config: any) => saveStickyConfig(noteId, config));
 ipcMain.on('sticky:setChrome', (_e: any, noteId: string, color?: string, opacity?: number) => {
   const win = stickyWindows.get(noteId);
   if (!win || win.isDestroyed()) return;
@@ -4945,13 +5022,13 @@ ipcMain.on('sticky:dragToCursor', (_e: any, noteId: string) => {
 ipcMain.on('sticky:dragEnd', (_e: any, noteId: string) => {
   stickyDragOffsets.delete(noteId);
 });
-ipcMain.handle('sticky:getOpenList', () => Array.from(stickyWindows.keys()));
-ipcMain.handle('sticky:focusMain', (_e: any, noteId: string) => focusMainWindowWithNote(noteId));
-ipcMain.handle('sticky:toggleAll', (_e: any, show?: boolean) => toggleAllStickyNotes(show));
-ipcMain.handle('sticky:createAndOpen', (event) => createAndOpenStickyNote(event.sender === mainWindow?.webContents));
-ipcMain.handle('sticky:reveal', (_e: any, noteId: string) => revealStickyNote(noteId));
+handleUnlocked('sticky:getOpenList', () => Array.from(stickyWindows.keys()));
+handleUnlocked('sticky:focusMain', (_e: any, noteId: string) => focusMainWindowWithNote(noteId));
+handleUnlocked('sticky:toggleAll', (_e: any, show?: boolean) => toggleAllStickyNotes(show));
+handleUnlocked('sticky:createAndOpen', (event) => createAndOpenStickyNote(event.sender === mainWindow?.webContents));
+handleUnlocked('sticky:reveal', (_e: any, noteId: string) => revealStickyNote(noteId));
 
-ipcMain.handle('notes:search', async (_e: any, query: string) => {
+handleUnlocked('notes:search', async (_e: any, query: string) => {
   const text = typeof query === 'string' ? query : '';
   const folded = foldSearchText(text);
   // title + preview always; content solo si la query tiene ≥2 chars.
@@ -4972,7 +5049,7 @@ function activeLanguage(): Language {
   return resolveLanguage(queryGet('SELECT value FROM settings WHERE key = ?', ['language'])?.value);
 }
 
-ipcMain.handle('images:selectAndSave', async () => {
+handleUnlocked('images:selectAndSave', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     title: TRANSLATIONS[activeLanguage()].main.selectImage,
     filters: [{ name: TRANSLATIONS[activeLanguage()].main.images, extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] }],
@@ -5003,7 +5080,7 @@ ipcMain.handle('images:selectAndSave', async () => {
  * con cada copia. El tipo real se verifica por magic bytes, no se confía en
  * el MIME.
  */
-ipcMain.handle('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
+handleUnlocked('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
   try {
     if (!db) return null;
     const buf = toImageBuffer(data);
@@ -5063,7 +5140,7 @@ function lockDownPrintWindow(printWindow: BrowserWindow): void {
   printWindow.webContents.on('will-navigate', (event) => event.preventDefault());
 }
 
-ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string; html?: string }) => {
+handleUnlocked('document:export-pdf', async (_e: any, payload: { title?: string; html?: string }) => {
   const title = String(payload?.title || 'cybernotes-note')
     .replace(/[<>:"/\\|?*]/g, '-')
     .trim() || 'cybernotes-note';
@@ -5091,7 +5168,7 @@ ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string;
   }
 });
 
-ipcMain.handle('document:print', async (_e: any, payload: { title?: string; html?: string }) => {
+handleUnlocked('document:print', async (_e: any, payload: { title?: string; html?: string }) => {
   if (typeof payload?.html === 'string' && payload.html.length > PDF_HTML_MAX_CHARS) return false;
   const printWindow = createPrintWindow();
   lockDownPrintWindow(printWindow);
@@ -5403,7 +5480,7 @@ function applyImportedData(data: any, mode: 'merge' | 'replace'): { ok: boolean;
   }
 }
 
-ipcMain.handle('data:export', async () => {
+handleUnlocked('data:export', async () => {
   const result = await dialog.showSaveDialog(mainWindow!, {
     title: TRANSLATIONS[activeLanguage()].main.exportData,
     defaultPath: 'cybernotes-export.json',
@@ -5422,7 +5499,7 @@ ipcMain.handle('data:export', async () => {
   }
 });
 
-ipcMain.handle('data:import', async () => {
+handleUnlocked('data:import', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     title: TRANSLATIONS[activeLanguage()].main.importData,
     filters: [{ name: 'JSON', extensions: ['json'] }],
@@ -5472,9 +5549,9 @@ function pruneImportBackups(keepPath?: string): void {
 }
 
 // -- Respaldo automatico: control manual y consulta --
-ipcMain.handle('backup:now', () => runAutoBackup('manual'));
+handleUnlocked('backup:now', () => runAutoBackup('manual'));
 
-ipcMain.handle('backup:list', () => {
+handleUnlocked('backup:list', () => {
   try {
     const backupsDir = getBackupsDir();
     if (!fs.existsSync(backupsDir)) return [];
@@ -5518,7 +5595,7 @@ ipcMain.handle('backup:list', () => {
   }
 });
 
-ipcMain.handle('backup:openFolder', () => {
+handleUnlocked('backup:openFolder', () => {
   const backupsDir = getBackupsDir();
   try {
     fs.mkdirSync(backupsDir, { recursive: true });
@@ -5529,7 +5606,7 @@ ipcMain.handle('backup:openFolder', () => {
 });
 
 /** Selector nativo de carpeta para personalizar el destino de los respaldos. */
-ipcMain.handle('backup:pickFolder', async () => {
+handleUnlocked('backup:pickFolder', async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     title: TRANSLATIONS[activeLanguage()].main.chooseBackupsFolder,
     defaultPath: getBackupsDir(),
@@ -5546,7 +5623,7 @@ ipcMain.handle('backup:pickFolder', async () => {
 // continuación podaría la fuente si retención = 1.
 const RESTORE_ENTRY_MAX_LENGTH = 120;
 
-ipcMain.handle('backup:restore', async (_e: any, entryName: string) => {
+handleUnlocked('backup:restore', async (_e: any, entryName: string) => {
   let stagingDir: string | null = null;
   try {
     if (
@@ -5700,19 +5777,7 @@ if (!gotTheLock) {
     const autoCheck = queryGet('SELECT value FROM settings WHERE key = ?', ['auto_check_updates']);
     initUpdater(autoCheck ? autoCheck.value === 'true' : true, () => hasUnsavedChanges);
 
-    // Restaurar notas flotantes al iniciar si está habilitado (por defecto sí)
-    const restoreSticky = queryGet('SELECT value FROM settings WHERE key = ?', ['sticky_restore_on_startup']);
-    if (!restoreSticky || restoreSticky.value === 'true') {
-      const openStickies = queryAll('SELECT note_id FROM sticky_notes WHERE is_open = 1');
-      for (const row of openStickies) {
-        const noteExists = queryGet('SELECT id FROM notes WHERE id = ? AND deleted_at IS NULL', [row.note_id]);
-        if (noteExists) {
-          openStickyNote(row.note_id, false, false);
-        } else {
-          runQuery('DELETE FROM sticky_notes WHERE note_id = ?', [row.note_id]);
-        }
-      }
-    }
+    if (!sessionLocked) restoreStartupStickies();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

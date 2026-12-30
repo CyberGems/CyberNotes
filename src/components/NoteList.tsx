@@ -521,7 +521,6 @@ export default function NoteList({
   const [selectionError, setSelectionError] = useState(false);
   const [skipMoveToTrashConfirmation, setSkipMoveToTrashConfirmation] = useState(false);
   const [dontAskMoveToTrash, setDontAskMoveToTrash] = useState(false);
-  const [showEmptyTrashConfirm, setShowEmptyTrashConfirm] = useState(false);
   const [openStickyIds, setOpenStickyIds] = useState<string[]>([]);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(600);
@@ -600,12 +599,6 @@ export default function NoteList({
     enabled: !!noteToDelete && !deleteBusy,
     onEsc: () => setNoteToDelete(null),
     onEnter: () => { void confirmDelete(); },
-  });
-
-  useModalKeys({
-    enabled: showEmptyTrashConfirm,
-    onEsc: () => setShowEmptyTrashConfirm(false),
-    onEnter: () => { void onEmptyTrash(); setShowEmptyTrashConfirm(false); },
   });
 
   const COLLAPSED_GROUPS_STORAGE_KEY = 'cybernotes_notelist_collapsed_groups';
@@ -1200,7 +1193,7 @@ export default function NoteList({
     }
     // Con la confirmación de borrado abierta, las teclas del modal no deben
     // actuar sobre la lista (Esc cerraba el diálogo y además deseleccionaba).
-    if (notesToDelete || showEmptyTrashConfirm) return;
+    if (notesToDelete) return;
 
     const openSelectedNoteContextMenu = () => {
       const currentNote = sortedNotes.find(n => n.id === selectedNoteId);
@@ -1475,7 +1468,7 @@ export default function NoteList({
                   <button
                     className="btn-icon"
                     type="button"
-                    onClick={() => setShowEmptyTrashConfirm(true)}
+                    onClick={() => void onEmptyTrash()}
                     disabled={trashCount === 0}
                     aria-label={t.noteList.emptyTrash}
                     style={{ padding: 6, color: 'var(--danger)' }}
@@ -2160,42 +2153,6 @@ export default function NoteList({
                 onClick={() => { void confirmDelete(); }}
               >
                 {isTrashFolder ? t.noteList.permanentDelete : t.noteList.moveToTrash}
-                <EnterGlyph />
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {showEmptyTrashConfirm && createPortal(
-        <div className="app-overlay" data-leave-guard="modal"
-          style={{ zIndex: zVar('confirm-modal') }} onClick={() => setShowEmptyTrashConfirm(false)}>
-          <div style={{
-            background: 'var(--bg-modal)', padding: '24px 32px', borderRadius: 'var(--radius-lg)',
-            width: 380, display: 'flex', flexDirection: 'column', gap: 20, border: '1px solid var(--border)',
-            boxShadow: 'var(--shadow-elevated, 0 24px 48px rgba(0,0,0,0.6), 0 0 24px var(--danger-dim))',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{
-                background: 'rgba(var(--danger-rgb, 239, 68, 68), 0.15)', color: 'var(--danger)', width: 42, height: 42,
-                borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0, border: '1px solid rgba(var(--danger-rgb, 239, 68, 68), 0.3)',
-              }}>
-                <Trash2 size={20} />
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <h3 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 700 }}>{t.noteList.emptyTrashConfirm}</h3>
-                <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{t.noteList.emptyTrashDesc}</span>
-              </div>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="modal-action-btn is-cancel" onClick={() => setShowEmptyTrashConfirm(false)}>
-                {t.general.cancel}
-                <KeyHint>Esc</KeyHint>
-              </button>
-              <button type="button" className="modal-action-btn is-danger" onClick={() => { void onEmptyTrash(); setShowEmptyTrashConfirm(false); }}>
-                {t.noteList.emptyTrash}
                 <EnterGlyph />
               </button>
             </div>

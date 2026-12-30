@@ -225,6 +225,7 @@ export default function SettingsModal({
   const [pwdError, setPwdError] = useState(false);
   const [pwdLoading, setPwdLoading] = useState(false);
   const [recHas, setRecHas] = useState(false);
+  const recoverySecret = useRef('');
   const [recCode, setRecCode] = useState<string | null>(null);
   const [recAck, setRecAck] = useState(false);
   const [recHint, setRecHint] = useState('');
@@ -951,6 +952,7 @@ export default function SettingsModal({
       if (!hasCode) {
         try {
           const code = await window.cyberNotesAPI.generateRecoveryCode();
+          recoverySecret.current = newPwd;
           setRecCode(code);
           setRecAck(false);
           setRecDialogMode('first');
@@ -1022,6 +1024,7 @@ export default function SettingsModal({
     setRecLoading(true);
     try {
       const code = await window.cyberNotesAPI.generateRecoveryCode();
+      recoverySecret.current = currentPwd;
       setRecCode(code);
       setRecAck(false);
       setRecDialogMode(recHas ? 'regen' : 'first');
@@ -1038,9 +1041,10 @@ export default function SettingsModal({
     if (!recCode || !recAck) return false;
     setRecLoading(true);
     try {
-      const ok = await persist(() => window.cyberNotesAPI.setRecoveryCode(recCode), { snapshotTracked: false });
+      const ok = await persist(() => window.cyberNotesAPI.setRecoveryCode(recCode, recoverySecret.current), { snapshotTracked: false });
       if (ok !== true) throw new Error('save failed');
       setRecHas(true);
+      recoverySecret.current = '';
       setRecCode(null);
       setRecAck(false);
       setRecMessage(TRANSLATIONS[language].settings.recoveryCodeSaved);
@@ -1068,6 +1072,7 @@ export default function SettingsModal({
 
   const closeRecoveryDialog = () => {
     if (recDialogMode !== 'regen' || recLoading) return;
+    recoverySecret.current = '';
     setRecCode(null); setRecAck(false); setShowRecDialog(false);
   };
   const confirmRecoveryDialog = async () => {

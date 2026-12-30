@@ -138,7 +138,7 @@ export default function LockScreen({
     setError('');
 
     try {
-      const ok = await window.cyberNotesAPI.verifyPassword(password);
+      const ok = await window.cyberNotesAPI.unlockSession(password);
       if (ok) {
         onUnlock();
       } else {

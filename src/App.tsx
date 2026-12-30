@@ -83,7 +83,6 @@ function AppShell() {
       setPrivacyShield(false);
       setView('lock');
       await window.cyberNotesAPI.setSessionLocked(true);
-      window.cyberNotesAPI.ackSessionLocked();
     } finally {
       lockInProgressRef.current = false;
     }
@@ -93,7 +92,6 @@ function AppShell() {
     lastActivityRef.current = Date.now();
     setPrivacyShield(false);
     setView('app');
-    window.cyberNotesAPI.setSessionLocked(false);
   }, []);
 
   // Cargar tema, intensidad, auto-bloqueo y estado de contraseña guardados
@@ -142,11 +140,10 @@ function AppShell() {
           await window.cyberNotesAPI.setSessionLocked(true);
         } else {
           setView('app');
-          await window.cyberNotesAPI.setSessionLocked(false);
         }
       } catch (err) {
         logError('Init error:', err);
-        setView('app');
+        setView('lock');
       }
     };
     init();

@@ -295,15 +295,8 @@ export function SettingsMaintenanceTab({
                 type="button"
                 className="btn btn-danger settings-row-button"
                 onClick={async () => {
-                  const proceed = await showDialog({
-                    variant: 'warning',
-                    confirm: true,
-                    confirmLabel: TRANSLATIONS[language].settings.yesDeleteEverything,
-                    title: TRANSLATIONS[language].settings.deleteAllData,
-                    message: TRANSLATIONS[language].settings.areYouSureYouWantToPERMANENTLYDelete,
-                  });
-                  if (!proceed) return;
                   const result = await window.cyberNotesAPI.wipeAllData?.();
+                  if (result?.cancelled) return;
                   if (!result?.ok) {
                     await showDialog({
                       variant: 'warning',
