@@ -4882,6 +4882,10 @@ export default function NoteEditor({
         return;
       }
 
+      // If the user already placed focus and a selection in the editor, the
+      // delayed retries must not overwrite it.
+      if (document.activeElement === dom && editor.view.hasFocus()) return;
+
       // Si se acaba de crear una nota, respetar el foco del título
       if (focusTitleNoteId && focusTitleNoteId === focusTargetNoteId) return;
 
