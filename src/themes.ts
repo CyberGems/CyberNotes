@@ -509,15 +509,18 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
   });
   if (!(accent.id === 'silver' && theme.id === 'graphite')) {
     const { h, s } = hexToHsl(accent.color);
-    const ink = theme.colorScheme === 'light'
-      ? hslToHex(h, s, 32)
+    const isLight = theme.colorScheme === 'light';
+    const ink = isLight
+      ? hslToHex(h, s, 30)
       : hslToHex(h, s, 72);
-    const base = theme.colorScheme === 'light' ? ink : accent.color;
+    const base = isLight ? ink : accent.color;
     const rgb = [1, 3, 5].map(index => parseInt(base.slice(index, index + 2), 16)).join(',');
     Object.assign(palette, {
       '--accent': base, '--accent-light': ink, '--text-accent': ink,
-      '--border-focus': base, '--accent-dim': `rgba(${rgb},0.14)`,
-      '--accent-glow': `rgba(${rgb},0.22)`, '--bg-active': `rgba(${rgb},0.18)`,
+      '--border-focus': base,
+      '--accent-dim': `rgba(${rgb},${isLight ? '0.09' : '0.14'})`,
+      '--accent-glow': `rgba(${rgb},${isLight ? '0.14' : '0.22'})`,
+      '--bg-active': `rgba(${rgb},${isLight ? '0.10' : '0.18'})`,
       '--minimap-viewport-bg': `rgba(${rgb},0.12)`, '--minimap-viewport-border': base,
       '--pulse-1': base, '--pulse-2': ink, '--pulse-3': base,
     });

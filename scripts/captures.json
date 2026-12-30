@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "app": "CyberNotes",
+  "slug": "cybernotes",
+  "harness": {
+    "stack": "Electron · React · TypeScript",
+    "publishMode": "publish-helper",
+    "defaultCommand": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+    "profileIsolation": "Isolated throwaway CYBERNOTES_USER_DATA_DIR temp directory passed to Electron via Playwright _electron.launch; deleted in finally and never touches %APPDATA%.",
+    "backdrop": {
+      "default": "#0d1117",
+      "gray": "#141619",
+      "light": "#f0f2f6"
+    },
+    "technicalNotes": [
+      "Full main and main-light views resize to 1520x814 so EN/ES and Dark/Light pairs stay pixel-locked (< 0.5px delta) for the diagonal README featured split.",
+      "Raw unframed main-{lang}.png and main-light-{lang}.png in docs/screenshots/ feed both the README and scripts/captures.mjs featured.",
+      "floating-note composites four real transparent Electron StickyNoteApp BrowserWindows (neon-cyan, cyber-yellow, midnight-purple, matrix-green) captured with omitBackground: true and staged over landscape-dusk via desktop-floating."
+    ]
+  },
+  "learned": [
+    {
+      "id": "CYBERNOTES_RICH_WORKSPACE_NO_CLIP",
+      "date": "2026-12-29",
+      "scope": "main",
+      "rule": "Seed 6 colorful custom folders using valid FolderIcon.tsx keys (layers, briefcase, palette, code, book, lightbulb), 10 localized CyberGems notes, and 3 open tabs at 1520x814 with concise note titles so the title input, search bar, sidebar, and note list are full and never clipped.",
+      "reason": "The previous 1378x784 onboarding seed showed only 2 folders and clipped the welcome note title inside the editor badge.",
+      "enforcedBy": "scripts/capture-shots.mjs captureMainView assertions"
+    },
+    {
+      "id": "CYBERNOTES_REAL_FLOATING_NO_ORION",
+      "date": "2026-12-29",
+      "scope": "floating-note",
+      "rule": "Capture 4 real Electron StickyNoteApp windows (neon-cyan, cyber-yellow, midnight-purple, matrix-green) populated with 100% localized CyberGems copy and zero Project Orion text, then stage over landscape-dusk with the Windows 11 taskbar via desktop-floating.",
+      "reason": "Published floating-note captures showed retired Orion deliverables over a dark blurred rectangle instead of a realistic desktop scene.",
+      "enforcedBy": "scripts/capture-shots.mjs captureFloatingNotesView + captures.mjs stage"
+    },
+    {
+      "id": "CYBERNOTES_PIXEL_LOCK_SPLIT",
+      "date": "2026-12-29",
+      "scope": "main-light",
+      "rule": "Keep main (cyber-dark) and main-light (light) pixel-locked (maxDelta < 0.5px on .editor-glass and first .note-item) at 1520x814 and save raw unframed PNGs to docs/screenshots/ for README featured generation.",
+      "reason": "Ensures a seamless diagonal split in featured/cybernotes-{en,es}.webp with no nested desktop wallpaper inside the laptop screen.",
+      "enforcedBy": "scripts/capture-shots.mjs pixel-lock assertion + featured srcs"
+    },
+    {
+      "id": "CYBERNOTES_REAL_FOLDER_PALETTE_AND_LIGHT_TINT",
+      "date": "2026-12-29",
+      "scope": "main-light",
+      "rule": "Use saturated colors from src/utils/folderPalette.ts (#0891b2, #3b82f6, #10b981, #7c3aed, #f59e0b, #ec4899) and crisp Light-theme active tint (0.10 alpha, 30% ink lightness) so cyan controls and badges never look washed out in Light theme.",
+      "reason": "Pastel folder colors and the 0.18 active wash made cyan badges and selected states look muddy and washed out in Light theme.",
+      "enforcedBy": "src/themes.ts getThemeVars + scripts/capture-shots.mjs FOLDER_COLORS seed"
+    },
+    {
+      "id": "CYBERNOTES_COMPACT_EDITOR_PROSE",
+      "date": "2026-12-29",
+      "scope": "main",
+      "rule": "Use editor_font: 'inter', h2/h3 headings, and 13px body text in release-plan so editor copy stays proportional and shows the code block in frame.",
+      "reason": "Default Arial + h1 + 15px body text felt oversized inside the 1378x784 editor panel.",
+      "enforcedBy": "scripts/capture-shots.mjs buildSeedData + seedRichWorkspace"
+    }
+  ],
+  "views": {
+    "main": {
+      "label": {
+        "en": "Main Workspace (Dark)",
+        "es": "Espacio principal (Oscuro)"
+      },
+      "status": "ready",
+      "targets": [
+        "website",
+        "readme"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "wave-bloom",
+        "taskbar": true
+      },
+      "featured": {
+        "preset": "single",
+        "split": true,
+        "mainSrc": "CyberNotes/docs/screenshots/main-{lang}.png",
+        "lightSrc": "CyberNotes/docs/screenshots/main-light-{lang}.png"
+      },
+      "seed": "6 colorful custom folders, 10 localized CyberGems notes (including 2 pinned favorites and 4 floating notes), and 3 open tabs with the formatted release plan active at 1520x814",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "main-{lang}.png",
+      "recipe": [
+        "Launch Electron against a throwaway CYBERNOTES_USER_DATA_DIR and complete onboarding in the target language.",
+        "Seed 6 colorful folders and 10 localized CyberGems notes via cyberNotesAPI, configure open_note_ids and last_note_id, then reload.",
+        "Resize to 1520x814, park pointer at (12, 12), assert folders, notes, tabs, formatted editor, zero Orion text, zero tooltips, and unclipped title; save raw PNG and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Three-column dark workspace with six colorful folders, populated note list, three open tabs, rich formatting toolbar, formatted release plan note with code block, and Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Six colorful custom folders with distinct icons and non-zero counts.",
+        "Three open tabs and a concise, unclipped note title.",
+        "Windows 11 dark taskbar along the bottom edge."
+      ],
+      "mustNotSee": [
+        "Clipped note title or overflowing search placeholder.",
+        "Project Orion branding or stray hover tooltips."
+      ],
+      "assertions": [
+        "at least 6 custom folders visible",
+        "at least 6 visible note items",
+        "3 open tabs and formatted ProseMirror content (h1, pre, ul)",
+        "zero Orion text and zero open tooltips",
+        "note title input does not overflow horizontally"
+      ]
+    },
+    "main-light": {
+      "label": {
+        "en": "Main Workspace (Light)",
+        "es": "Espacio principal (Claro)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "light",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "wave-bloom",
+        "taskbar": true,
+        "taskbarTheme": "light"
+      },
+      "seed": "Identical workspace, active note, tabs, and scroll position as main switched to Light theme",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "main-light-{lang}.png",
+      "recipe": [
+        "Switch the active main session to Light theme without changing tabs, active note, or bounds.",
+        "Assert < 0.5px bounding-rect delta on .editor-glass and the first .note-item against main.",
+        "Save raw PNG for README featured split and stage with desktop-maximized light taskbar to 1600x900."
+      ],
+      "scene": [
+        "Identical six-folder, three-tab workspace in Light theme with Windows 11 light taskbar."
+      ],
+      "mustSee": [
+        "Warm Light theme surface with crisp contrast across all three columns.",
+        "Pixel-lock delta < 0.5px against main."
+      ],
+      "mustNotSee": [
+        "Misaligned layout relative to main.",
+        "Leftover dark chrome or washed-out text."
+      ],
+      "assertions": [
+        "pixel-lock delta < 0.5px against main on editor and first note item"
+      ]
+    },
+    "floating-note": {
+      "label": {
+        "en": "Floating Sticky Notes",
+        "es": "Notas flotantes"
+      },
+      "status": "ready",
+      "targets": [
+        "website",
+        "readme"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-floating",
+        "wallpaper": "landscape-dusk",
+        "taskbar": true
+      },
+      "seed": "Four real StickyNoteApp windows in neon-cyan, cyber-yellow, midnight-purple, and matrix-green populated with localized CyberGems checklists, shortcuts, backup JSON, and design notes",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "floating-note-{lang}.png",
+      "recipe": [
+        "Open each of the four seeded floating notes in its real Electron BrowserWindow at 570x320 with opacity 1.0.",
+        "Wait for formatted ProseMirror content, assert zero Orion text and zero tooltips, capture with omitBackground: true, and close each window.",
+        "Composite the four transparent sticky PNGs in a balanced staggered 2x2 grid (1260x710) and stage onto landscape-dusk with taskbar via desktop-floating."
+      ],
+      "scene": [
+        "Four real colorful floating sticky notes arranged cleanly over landscape-dusk with the Windows 11 taskbar visible."
+      ],
+      "mustSee": [
+        "All four sticky colors (cyan, yellow, purple, green) with rich localized formatting.",
+        "Clean rounded corners and natural desktop separation over landscape-dusk."
+      ],
+      "mustNotSee": [
+        "Project Orion deliverables or mixed EN/ES copy.",
+        "Dark matte squares around rounded corners or blurred fake background."
+      ],
+      "assertions": [
+        "all 4 sticky windows rendered formatted content",
+        "zero Orion text and zero open tooltips"
+      ]
+    },
+    "appearance": {
+      "label": {
+        "en": "Settings (Appearance)",
+        "es": "Configuración (Apariencia)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "wave-cobalt",
+        "taskbar": true
+      },
+      "seed": "Settings drawer opened on the Appearance tab showing three theme preview cards and eleven accent color swatches at 1360x760",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "appearance-{lang}.png",
+      "recipe": [
+        "Resize main window to 1360x760 in cyber-dark theme, open Settings, and select the Appearance tab.",
+        "Park pointer at (12, 12), assert 3 theme preview cards and accent swatches visible with zero tooltips.",
+        "Save raw PNG and stage onto wave-cobalt (1600x900) with taskbar."
+      ],
+      "scene": [
+        "Settings drawer on Appearance tab showing CyberNotes, Gray, and Light theme cards and accent color swatches over wave-cobalt."
+      ],
+      "mustSee": [
+        "All three theme preview cards and eleven accent swatches cleanly visible.",
+        "Localized tab navigation and descriptions."
+      ],
+      "mustNotSee": [
+        "Clipped preview cards or stray hover tooltips."
+      ],
+      "assertions": [
+        "3 theme preview cards rendered",
+        "zero open tooltips"
+      ]
+    },
+    "settings": {
+      "label": {
+        "en": "Settings (General)",
+        "es": "Configuración (General)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "wave-ribbon",
+        "taskbar": true
+      },
+      "seed": "Settings drawer opened on the General tab showing search field, language selector, greeting name, and tray/startup cards at 1360x760",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "settings-{lang}.png",
+      "recipe": [
+        "Resize main window to 1360x760 in cyber-dark theme and open Settings on the General tab.",
+        "Park pointer at (12, 12), run assertSettingsGeneralScene against the target locale catalog.",
+        "Save raw PNG and stage onto wave-ribbon (1600x900) with taskbar."
+      ],
+      "scene": [
+        "Settings drawer on General tab with search input, language selector, greeting name, and tray/startup switches over wave-ribbon."
+      ],
+      "mustSee": [
+        "All 7 settings tabs, search field, and General cards rendered in the target language.",
+        "Clean desktop framing with taskbar."
+      ],
+      "mustNotSee": [
+        "Open select dropdowns, hover tooltips, or onboarding overlay."
+      ],
+      "assertions": [
+        "assertSettingsGeneralScene passes for target locale"
+      ]
+    },
+    "sidebar-collapsed": {
+      "label": {
+        "en": "Collapsed Sidebar",
+        "es": "Barra lateral colapsada"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "landscape-coast",
+        "taskbar": true
+      },
+      "seed": "Rich workspace with left sidebar collapsed via Alt+I to its compact icon rail",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "sidebar-collapsed-{lang}.png",
+      "recipe": [
+        "Toggle the left sidebar closed with Alt+I while viewing the release plan note.",
+        "Park pointer at (12, 12), assert sidebar width <= 80px and >= 6 .sidebar-rail-btn icons visible.",
+        "Stage onto landscape-coast (1600x900) with taskbar."
+      ],
+      "scene": [
+        "Dark workspace with the sidebar collapsed into its compact icon rail, giving maximum horizontal room to the note list and editor."
+      ],
+      "mustSee": [
+        "Collapsed narrow icon rail on the left edge.",
+        "Expanded editor width showing more prose and code cleanly."
+      ],
+      "mustNotSee": [
+        "Expanded folder text labels or stray tooltips."
+      ],
+      "assertions": [
+        "sidebar width <= 80px",
+        "at least 6 sidebar rail buttons visible"
+      ]
+    },
+    "video-note": {
+      "label": {
+        "en": "Embedded Video Note",
+        "es": "Nota con video incrustado"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "landscape-aurora",
+        "taskbar": true
+      },
+      "seed": "Real CyberGems Studio note containing a VideoEmbed atom backed by a locally saved 960x540 PNG thumbnail",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "video-note-{lang}.png",
+      "recipe": [
+        "Generate a localized 16:9 CyberGems Studio video preview PNG and store it via saveImageBinary.",
+        "Create and open a note containing a real VideoEmbed node using that cybernotes-image:// thumbnail.",
+        "Assert .video-embed-frame, .video-embed-play, and decoded thumbnail before staging onto landscape-aurora."
+      ],
+      "scene": [
+        "Dark workspace open on a note displaying a crisp 16:9 embedded video card with play control and localized preview artwork."
+      ],
+      "mustSee": [
+        "16:9 video preview card with play icon and provider badge.",
+        "Localized intro paragraph and notes around the embed."
+      ],
+      "mustNotSee": [
+        "Broken image icon, empty placeholder frame, or Project Orion branding."
+      ],
+      "assertions": [
+        "video embed thumbnail decoded (naturalWidth > 0)",
+        "play control visible and zero tooltips"
+      ]
+    },
+    "emoji-panel": {
+      "label": {
+        "en": "Emoji Picker",
+        "es": "Panel de emojis"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "wave-cobalt",
+        "taskbar": true
+      },
+      "seed": "EmojiPickerModal opened from the editor formatting toolbar over the release plan workspace",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "emoji-panel-{lang}.png",
+      "recipe": [
+        "Open the Emoji Picker modal from the formatting toolbar while viewing the release plan note.",
+        "Wait for category tabs and emoji grid cells to render, park pointer at (12, 12), and assert >= 6 category tabs.",
+        "Stage onto wave-cobalt (1600x900) with taskbar."
+      ],
+      "scene": [
+        "Dark workspace with the searchable Unicode Emoji Picker modal showing category tabs, skin-tone toggle, and colorful emoji grid."
+      ],
+      "mustSee": [
+        "Localized search field, category tabs, and populated emoji grid."
+      ],
+      "mustNotSee": [
+        "Empty loading state or stray tooltips."
+      ],
+      "assertions": [
+        "emoji picker modal visible",
+        "at least 6 category tabs rendered"
+      ]
+    },
+    "lock-screen": {
+      "label": {
+        "en": "Lock Screen",
+        "es": "Pantalla de bloqueo"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "wave-ribbon",
+        "taskbar": true
+      },
+      "seed": "Password lock enabled via setPassword and session locked so LockScreen renders cleanly",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
+      "outPattern": "lock-screen-{lang}.png",
+      "recipe": [
+        "Enable password protection via setPassword('CyberNotes2026!', 'password') and lock the active session.",
+        "Wait for .lock-screen-card, password input, and unlock button; assert zero error messages or tooltips.",
+        "Stage onto wave-ribbon (1600x900) with taskbar."
+      ],
+      "scene": [
+        "Centered CyberNotes LockScreen card with brand halo, greeting, password field, and Unlock button over the dark backdrop."
+      ],
+      "mustSee": [
+        "Clean password field, Unlock button, and brand icon halo.",
+        "All text localized in target language."
+      ],
+      "mustNotSee": [
+        "Validation errors, cooldown banners, or exposed plaintext passwords."
+      ],
+      "assertions": [
+        "lock screen card and password input visible",
+        "unlock button visible and zero tooltips"
+      ]
+    }
+  }
+}
