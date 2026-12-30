@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import type { AccentId } from '../themes';
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { Folder, Note, NoteDraft, ThemeId } from '../types';
@@ -6,6 +7,7 @@ import { EditorFontId, applyEditorFont, DEFAULT_EDITOR_FONT } from '../fonts';
 import TitleBar from './TitleBar';
 import Sidebar from './Sidebar';
 import { FOLDER_COLORS } from '../utils/folderPalette';
+import { zVar } from '../utils/zLayers';
 import NoteList from './NoteList';
 import { LEGACY_HIDDEN_TOOLBAR_IDS } from '../../shared/toolbarDefaults';
 import { DEFAULT_LOCK_TOAST_SETTINGS, LOCK_TOAST_SETTING_KEYS, parseLockToastSetting, parseLockToastSettings, serializeLockToastSetting, type LockToastSettings } from '../../shared/toast';
@@ -439,7 +441,7 @@ export default function MainApp({
           loadSettingsRef.current(),
         ]);
       } catch (err) {
-        console.error('[MainApp] Error loading initial data:', err);
+        logError('[MainApp] Error loading initial data:', err);
         settingsLoadedRef.current = false;
         setInitialLoadError(true);
       }
@@ -447,7 +449,7 @@ export default function MainApp({
     retryInitialLoadRef.current = runInitialLoad;
     void runInitialLoad();
     window.cyberNotesAPI.getTrashCount().then(setTrashCount).catch((err) => {
-      console.error('[MainApp] Error loading trash count:', err);
+      logError('[MainApp] Error loading trash count:', err);
     });
 
     // Escuchar el menú contextual desde Electron de forma global
@@ -834,7 +836,7 @@ export default function MainApp({
         );
       }
     } catch (err) {
-      console.error('[MainApp] Error loading drafts:', err);
+      logError('[MainApp] Error loading drafts:', err);
     }
   };
 
@@ -894,7 +896,7 @@ export default function MainApp({
     try {
       full = await window.cyberNotesAPI.getNoteById(id);
     } catch (err) {
-      console.error('[MainApp] Error loading note:', err);
+      logError('[MainApp] Error loading note:', err);
       if (selectedNoteIdRef.current === id) {
         setNoteLoading(false);
         setNoteLoadError(true);
@@ -996,7 +998,7 @@ export default function MainApp({
       .then(() => window.cyberNotesAPI?.saveDraft?.(payload) ?? false);
     draftWriteChainsRef.current[id] = next;
     next.catch(err => {
-      console.error(`[MainApp] Error saving draft ${id}:`, err);
+      logError(`[MainApp] Error saving draft ${id}:`, err);
     }).finally(() => {
       if (draftWriteChainsRef.current[id] === next) {
         delete draftWriteChainsRef.current[id];
@@ -1048,7 +1050,7 @@ export default function MainApp({
       });
       await Promise.all(finalWrites);
     } catch (err) {
-      console.error('[MainApp] Error preparing drafts before lock:', err);
+      logError('[MainApp] Error preparing drafts before lock:', err);
     }
   }, []);
 
@@ -1175,7 +1177,7 @@ export default function MainApp({
           setSelectedNoteId(newId);
         }
       } catch (err) {
-        console.error('[MainApp] Error creating sticky note:', err);
+        logError('[MainApp] Error creating sticky note:', err);
       }
       return;
     }
@@ -1209,7 +1211,7 @@ export default function MainApp({
       setFocusTitleNoteId(saved.id);
       setSelectedNoteId(saved.id);
     } catch (err) {
-      console.error('[MainApp] Error creating note:', err);
+      logError('[MainApp] Error creating note:', err);
     }
   }, [selectedFolderId, language]);
 
@@ -1387,7 +1389,7 @@ export default function MainApp({
       await draftFlushRef.current?.();
       if (selectedNoteIdRef.current === sourceId) handleAttemptSelectNote(null);
     } catch (error) {
-      console.error('[MainApp] Could not prepare the note for deselection:', error);
+      logError('[MainApp] Could not prepare the note for deselection:', error);
     }
   }, [handleAttemptSelectNote]);
 
@@ -1574,7 +1576,7 @@ export default function MainApp({
       // Middle clicks keep editor focus, so include edits that have not synced yet.
       if (selectedNoteIdRef.current === id) await draftFlushRef.current?.();
     } catch (error) {
-      console.error('[MainApp] Could not prepare the note for closing:', error);
+      logError('[MainApp] Could not prepare the note for closing:', error);
       return;
     }
     const draft = draftCacheRef.current[id];
@@ -1602,7 +1604,7 @@ export default function MainApp({
         if (ok) deleted.add(id);
         else failed.push(id);
       } catch (error) {
-        console.error('[CyberNotes] Could not delete note:', id, error);
+        logError('[CyberNotes] Could not delete note:', id, error);
         failed.push(id);
       }
     }
@@ -2723,7 +2725,7 @@ export default function MainApp({
           <motion.div
             key={`draft-recovery-${recoveryDraft.note_id}`}
             {...modalOverlayMotion}
-            style={{ ...modalOverlayStyle, zIndex: 21000 }}
+            style={{ ...modalOverlayStyle, zIndex: zVar('recovery-modal') }}
           >
             <motion.div
               {...modalCardMotion}
@@ -2887,7 +2889,7 @@ export default function MainApp({
           <motion.div
             key="close-dirty-tab"
             {...modalOverlayMotion}
-            style={{ ...modalOverlayStyle, zIndex: 20000 }}
+            style={{ ...modalOverlayStyle, zIndex: zVar('app-modal') }}
           >
             <motion.div
               {...modalCardMotion}
@@ -2967,7 +2969,7 @@ export default function MainApp({
           <motion.div
             key="leave-nav"
             {...modalOverlayMotion}
-            style={{ ...modalOverlayStyle, zIndex: 20000 }}
+            style={{ ...modalOverlayStyle, zIndex: zVar('app-modal') }}
           >
             <motion.div
               {...modalCardMotion}
@@ -3062,7 +3064,7 @@ export default function MainApp({
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
-              zIndex: 10001,
+              zIndex: zVar('word-menu'),
               pointerEvents: 'none',
               boxShadow: 'var(--shadow-elevated, 0 4px 12px rgba(0,0,0,0.5))',
             }}

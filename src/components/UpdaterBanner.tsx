@@ -1,3 +1,4 @@
+import { logError, logWarn } from '../utils/logging';
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { Rocket, X, RefreshCw, Sparkles, ExternalLink } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
@@ -183,7 +184,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
       if (next) localStorage.setItem(PREVIEW_KEY, 'true');
       else localStorage.removeItem(PREVIEW_KEY);
     } catch (error) {
-      console.warn('[Updater preview] Could not save the preview preference:', error);
+      logWarn('[Updater preview] Could not save the preview preference:', error);
     }
     return next;
   }, []);
@@ -245,7 +246,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     });
     void window.cyberNotesAPI.getSetting('auto_check_updates').then(value => {
       if (active && !receivedEvent) setAutoCheckUpdates(value !== 'false');
-    }).catch(error => console.warn('[Updater] Could not read the update preference:', error));
+    }).catch(error => logWarn('[Updater] Could not read the update preference:', error));
     return () => { active = false; off(); };
   }, []);
 
@@ -268,7 +269,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     });
     void window.cyberNotesAPI.getUpdateStatus().then(snapshot => {
       if (active && !receivedEvent && snapshot) applyStatus(snapshot);
-    }).catch(error => console.warn('[Updater] Could not read the update status:', error));
+    }).catch(error => logWarn('[Updater] Could not read the update status:', error));
     return () => { active = false; off(); };
   }, []);
 
@@ -321,7 +322,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     try {
       await action();
     } catch (error) {
-      console.error('[Updater] Could not complete the requested action:', error);
+      logError('[Updater] Could not complete the requested action:', error);
       setActionError(errorMessage);
     }
   };
@@ -332,7 +333,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     } else {
       dismiss();
       try { localStorage.setItem(SKIP_KEY, version); }
-      catch (error) { console.warn('[Updater] Could not persist the skipped version:', error); }
+      catch (error) { logWarn('[Updater] Could not persist the skipped version:', error); }
       setSkippedVersion(version);
       setManualVersion(null);
     }
@@ -345,7 +346,7 @@ export default function UpdaterBanner({ language, onNoticeChange, openRequest, b
     }
     if (skippedVersion === version) {
       try { localStorage.removeItem(SKIP_KEY); }
-      catch (error) { console.warn('[Updater] Could not clear the skipped version:', error); }
+      catch (error) { logWarn('[Updater] Could not clear the skipped version:', error); }
       setSkippedVersion(null);
     }
     setManualVersion(version);

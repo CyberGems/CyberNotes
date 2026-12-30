@@ -1,3 +1,4 @@
+import { logError } from './utils/logging';
 import { useState } from 'react';
 import { Language, TRANSLATIONS } from './languages';
 
@@ -17,7 +18,7 @@ export function useGitHubStar(request: () => Promise<string>, language: Language
     if (state === 'busy') return;
     setState('busy');
     try { setState(await request() === 'starred' ? 'starred' : 'opened'); }
-    catch (error) { console.error(error); setState('error'); }
+    catch (error) { logError(error); setState('error'); }
   };
   return { giveStar, starState: state, starLabel: TRANSLATIONS[language].about[STAR_LABEL_KEYS[state]] };
 }

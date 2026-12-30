@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
+import { zVar } from '../utils/zLayers';
 import {
   KeyHint,
   EnterGlyph,
@@ -67,7 +68,7 @@ export default function ConfirmDialog({
   return createPortal(
     <motion.div
       {...modalOverlayMotion}
-      style={{ ...modalOverlayStyle, zIndex: 100001 }}
+      style={{ ...modalOverlayStyle, zIndex: zVar('context-menu') }}
       onClick={() => onResolve(false)}
     >
       <motion.div

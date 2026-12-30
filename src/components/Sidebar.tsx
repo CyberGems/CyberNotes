@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import { useState, useRef, useEffect, useCallback, type CSSProperties, type ReactNode, type DragEvent as ReactDragEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, type Transition } from 'motion/react';
@@ -17,6 +18,7 @@ import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import Tooltip from './Tooltip';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 import { isLocalShortcutBlocked } from '../utils/shortcutGuard';
+import { zVar } from '../utils/zLayers';
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, useDialogFocusTrap } from './ModalActions';
 import { NOTE_DROP_RESULT_EVENT, isNoteDrag, readNoteDragIds, type NoteDropResult } from '../utils/noteDrag';
@@ -88,7 +90,7 @@ function specialFilterBadgeStyle(isSelected: boolean, tint?: string): CSSPropert
 }
 
 function RailIconBtn({
-  label, active, tint, dropState, dropColor, onClick, onContextMenu, onDragOver, onDragLeave, onDrop, children,
+  label, active, tint, dropState, dropColor, onClick, onContextMenu, onKeyDown, onDragOver, onDragLeave, onDrop, children,
 }: {
   label: string;
   active: boolean;
@@ -97,6 +99,7 @@ function RailIconBtn({
   dropColor?: string;
   onClick?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
+  onKeyDown?: (e: React.KeyboardEvent) => void;
   onDragOver?: (e: ReactDragEvent) => void;
   onDragLeave?: (e: ReactDragEvent) => void;
   onDrop?: (e: ReactDragEvent) => void;
@@ -111,6 +114,7 @@ function RailIconBtn({
         data-note-drop-state={dropState}
         onClick={onClick}
         onContextMenu={onContextMenu}
+        onKeyDown={onKeyDown}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
@@ -144,7 +148,7 @@ export default function Sidebar({
   const [contextMenu, setContextMenu] = useState<{ folder: Folder; x: number; y: number } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const closeFolderMenu = useCallback(() => setContextMenu(null), []);
-  useExclusiveMenu(contextMenu !== null, closeFolderMenu);
+  useExclusiveMenu(contextMenu !== null, closeFolderMenu, { closeOnEscape: true });
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
   const [railSearchOpen, setRailSearchOpen] = useState(false);
   const [railSearchPos, setRailSearchPos] = useState<{ top: number; left: number } | null>(null);
@@ -220,7 +224,7 @@ export default function Sidebar({
         movedIds = ids.filter(id => !failed.has(id));
         failedIds = ids.filter(id => failed.has(id));
       } catch (error) {
-        console.error('[CyberNotes] Could not trash dropped notes:', error);
+        logError('[CyberNotes] Could not trash dropped notes:', error);
         failedIds = ids;
       }
     } else {
@@ -236,10 +240,10 @@ export default function Sidebar({
           }
           movedIds.push(id);
         } catch (error) {
-          console.error('[CyberNotes] Could not apply note drop:', id, error);
+          logError('[CyberNotes] Could not apply note drop:', id, error);
           const detail = error instanceof Error ? error.stack || error.message : String(error);
           void window.cyberNotesAPI.reportRendererError?.(`Sidebar drop (${typeof destination === 'string' ? destination : 'folder'}): ${detail}`).catch(reportError => {
-            console.error('[CyberNotes] Could not record note drop failure:', reportError);
+            logError('[CyberNotes] Could not record note drop failure:', reportError);
           });
           failedIds.push(id);
         }
@@ -264,7 +268,7 @@ export default function Sidebar({
       try {
         skipConfirmation = ids.length === 1 && await window.cyberNotesAPI.getSetting('confirm_move_note_to_trash_dismissed') === 'true';
       } catch (error) {
-        console.error('[CyberNotes] Could not read trash confirmation preference:', error);
+        logError('[CyberNotes] Could not read trash confirmation preference:', error);
       }
       if (!skipConfirmation) {
         trashRequestRef.current = ids;
@@ -502,6 +506,17 @@ export default function Sidebar({
     setContextMenu({ folder, x: e.clientX, y: e.clientY });
   };
 
+  const handleFolderKeyDown = (e: React.KeyboardEvent<Element>, folder: Folder) => {
+    const isContextMenuKey = e.key === 'ContextMenu';
+    const isShiftF10 = e.shiftKey && e.key === 'F10';
+    if (!isContextMenuKey && !isShiftF10) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setContextMenu({ folder, x: rect.left + 8, y: rect.bottom + 4 });
+    setTimeout(() => contextMenuRef.current?.querySelector<HTMLButtonElement>('button')?.focus(), 0);
+  };
+
   const handleSaveEdit = useCallback(() => {
     if (!editingFolder || !editingFolder.name.trim()) return;
     onUpdateFolder(editingFolder);
@@ -661,7 +676,7 @@ export default function Sidebar({
             className="glass-effect"
             style={{
               position: 'fixed', top: railSearchPos.top, left: railSearchPos.left,
-              width: 240, zIndex: 100000,
+              width: 240, zIndex: zVar('popover'),
               background: 'var(--bg-modal)', border: '1px solid var(--border)',
               borderRadius: 'var(--radius-sm)', padding: 8,
               boxShadow: 'var(--shadow-elevated, 0 8px 24px rgba(0,0,0,0.5))',
@@ -726,6 +741,7 @@ export default function Sidebar({
               dropColor={folder.color}
               onClick={() => onSelectFolder(folder.id)}
               onContextMenu={e => handleContextMenu(e, folder)}
+              onKeyDown={e => handleFolderKeyDown(e, folder)}
               onDragOver={e => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1087,6 +1103,7 @@ export default function Sidebar({
               data-note-drop-state={isNoteDragging ? (isTarget ? 'active' : 'ready') : undefined}
               onClick={() => onSelectFolder(folder.id)}
               onContextMenu={e => handleContextMenu(e, folder)}
+              onKeyDown={e => handleFolderKeyDown(e, folder)}
               onDragOver={e => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1287,7 +1304,7 @@ export default function Sidebar({
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-md)',
             padding: 6,
-            zIndex: 99999,
+            zIndex: zVar('sidebar-modal'),
             minWidth: 160,
             boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.5))',
           }}
@@ -1320,11 +1337,7 @@ export default function Sidebar({
 
       {/* Modal Nueva carpeta */}
       {showNewFolder && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, background: 'var(--overlay-bg, rgba(5, 5, 8, 0.7))',
-          backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999,
-        }} onClick={() => setShowNewFolder(false)}>
+        <div className="app-overlay" style={{ zIndex: zVar('sidebar-modal') }} onClick={() => setShowNewFolder(false)}>
           <div
             onClick={e => e.stopPropagation()}
             style={{
@@ -1452,11 +1465,7 @@ export default function Sidebar({
 
       {/* Modal Editar carpeta */}
       {editingFolder && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, background: 'var(--overlay-bg, rgba(5, 5, 8, 0.7))',
-          backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999,
-        }} onClick={() => setEditingFolder(null)}>
+        <div className="app-overlay" style={{ zIndex: zVar('sidebar-modal') }} onClick={() => setEditingFolder(null)}>
           <div
             onClick={e => e.stopPropagation()}
             style={{
@@ -1580,16 +1589,7 @@ export default function Sidebar({
 
       {/* Custom delete folder confirmation dialog */}
       {folderToDelete && createPortal(
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'var(--overlay-bg, rgba(5, 5, 8, 0.72))',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 99999,
-        }}>
+        <div className="app-overlay" style={{ zIndex: zVar('sidebar-modal') }}>
           <motion.div
             {...modalCardMotion}
             className="glass-effect"

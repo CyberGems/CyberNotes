@@ -1,13 +1,15 @@
+import { logError } from '../utils/logging';
 import { lazy, Suspense, useEffect, useRef, useCallback, useState, useLayoutEffect, useMemo, useId, Fragment, type CSSProperties, type PointerEvent as ReactPointerEvent, type DragEvent as ReactDragEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
+import { useDeferredSpellcheck } from '../hooks/useDeferredSpellcheck';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEditor, useEditorState, EditorContent, Editor, BubbleMenu, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 import { NodeSelection, TextSelection, type Selection } from '@tiptap/pm/state';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { Instance as TippyInstance } from 'tippy.js';
-import { Node as TiptapNode, type CommandProps } from '@tiptap/core';
+import { Node as TiptapNode, type CommandProps, type Extensions } from '@tiptap/core';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -38,6 +40,8 @@ import { createMinimapMirror, getMinimapGeometry } from '../utils/minimap';
 import { layoutToolbar } from '../utils/balanceToolbar';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
 import { getLastPointerPosition, getLastPointerTarget } from '../utils/pointerState';
+import { zVar } from '../utils/zLayers';
+import ModalOverlay from './ModalOverlay';
 import Tooltip from './Tooltip';
 import EditorEmptyState from './EditorEmptyState';
 import CustomSelect from './CustomSelect';
@@ -960,9 +964,63 @@ const ToolbarBtn = ({
   );
 };
 
+/**
+ * Shared extension set for the main editor and the sticky-note editor. The
+ * sticky editor keeps the same schema so it never drops marks or blocks the
+ * main editor writes, but uses its compact link/image behavior.
+ */
+export function createNoteEditorExtensions({
+  placeholder,
+  compact = false,
+}: {
+  placeholder: string | (() => string);
+  compact?: boolean;
+}): Extensions {
+  return [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3] },
+      codeBlock: false,
+      blockquote: false,
+    }),
+    CopyableCodeBlock,
+    CopyableBlockquote,
+    compact
+      ? Image.configure({ allowBase64: true, inline: true })
+      : CustomImage.configure({
+          allowBase64: true,
+          inline: true,
+          HTMLAttributes: { class: 'editor-image' },
+        }),
+    ImageCaret,
+    compact
+      ? Link.configure({ openOnClick: false })
+      : Link.configure({
+          openOnClick: true,
+          autolink: true,
+          // false: al pegar una URL sobre una selección, reemplaza el texto en vez
+          // de aplicar el enlace al texto seleccionado ("adoptarlo"). autolink sigue
+          // haciendo clicable la URL pegada.
+          linkOnPaste: false,
+          HTMLAttributes: {
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+        }),
+    Placeholder.configure({ placeholder }),
+    Underline,
+    Highlight.configure({ multicolor: false }),
+    TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    Table.configure({ resizable: false }),
+    TableRow,
+    TableHeader,
+    TableCell,
+    CustomTextStyle,
+    VideoEmbed,
+  ];
+}
+
 /** z-index por encima del BubbleMenu de TipTap (tippy usa 9999). */
-export const WORD_MENU_OVERLAY_Z = 10000;
-const WORD_MENU_Z = 10001;
+export const WORD_MENU_OVERLAY_Z = zVar('word-overlay');
 
 /**
  * Calcula la posición fija del menú (portal en body) a partir del botón.
@@ -997,7 +1055,7 @@ export function useWordMenuPosition(
         left,
         width: menuWidth,
         maxHeight: maxH,
-        zIndex: WORD_MENU_Z,
+        zIndex: zVar('word-menu'),
         ...(up ? { bottom: Math.max(8, window.innerHeight - r.top + 6) } : { top: Math.max(8, r.bottom + 6) }),
       });
     };
@@ -1234,7 +1292,7 @@ export function WordFontSizeSelect({
           else if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); }
         }}
             style={{
-              width: '100%', minWidth: 0, flex: 1, background: 'transparent', border: 'none', outline: 'none',
+              width: '100%', minWidth: 0, flex: 1, background: 'transparent', border: 'none',
               color: docNum ? 'var(--accent-light)' : 'var(--text-secondary)',
               fontSize: compact ? 11 : 12, fontWeight: 600,
               textAlign: 'center', padding: 0, fontVariantNumeric: 'tabular-nums',
@@ -1882,7 +1940,6 @@ const noteActionBtnStyle = (active: boolean, opts?: { warn?: boolean }): CSSProp
   alignItems: 'center',
   justifyContent: 'center',
   transition: 'color 0.2s, border 0.2s, background 0.2s',
-  outline: 'none',
   position: 'relative',
 });
 
@@ -2583,11 +2640,14 @@ export default function NoteEditor({
     textBubbleMenuRef.current?.hide();
   }, []);
   // Spellcheck progresivo: el editor nace con spellcheck="false" y se activa
-  // un instante después de hidratar cada nota. Con "true" desde la creación,
-  // Chromium inicializa el corrector y escanea el documento justo al entrar,
-  // y el caret no aparece hasta que el escaneo termina.
-  const spellcheckOnRef = useRef(false);
-  const spellcheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // un instante después de hidratar cada nota. El hook compartido mantiene el
+  // mismo comportamiento en la ventana flotante.
+  const {
+    spellcheckOnRef,
+    enableSpellcheckSoon,
+    cancelSpellcheckSoon,
+    disableSpellcheck,
+  } = useDeferredSpellcheck(editorRef);
   // Click izquierdo presionado dentro del editor: arrastre de selección en
   // curso. Mientras dure, shouldShow de la barra flotante devuelve false.
   const isDragSelectingRef = useRef(false);
@@ -2597,20 +2657,6 @@ export default function NoteEditor({
   // Posición del mouse al iniciar el arrastre, para distinguir un clic
   // simple (colapsar la selección en el punto del clic) de un arrastre real.
   const dragStartPointRef = useRef<{ x: number; y: number } | null>(null);
-
-  /** Activa spellcheck tras el primer pintado del contenido hidratado. */
-  const enableSpellcheckSoon = useCallback((delayMs = 400) => {
-    if (spellcheckTimer.current) clearTimeout(spellcheckTimer.current);
-    spellcheckTimer.current = setTimeout(() => {
-      spellcheckTimer.current = null;
-      const ed = editorRef.current;
-      if (!ed || ed.isDestroyed || spellcheckOnRef.current) return;
-      spellcheckOnRef.current = true;
-      // Reaplica editorProps para que PM recalcule el atributo ya (si no,
-      // esperaría a la próxima transacción).
-      try { ed.view.setProps(ed.options.editorProps); } catch { /* vista no lista */ }
-    }, delayMs);
-  }, []);
 
   // Al soltar el click tras un arrastre de selección, mostrar la barra
   // flotante. BubbleMenuPlugin reevalúa shouldShow solo en transacciones que
@@ -3050,7 +3096,7 @@ export default function NoteEditor({
         }
         return isLatestRequest;
       } catch (error) {
-        console.error('Failed to save note:', error);
+        logError('Failed to save note:', error);
         if (requestId === saveRequestRef.current) {
           if (revision === editRevisionRef.current) isDirtyRef.current = true;
           setSaveStatus('error');
@@ -3762,47 +3808,9 @@ export default function NoteEditor({
 
   const editor = useEditor({
     editable: !readOnly,
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-        codeBlock: false,
-        blockquote: false,
-      }),
-      CopyableCodeBlock,
-      CopyableBlockquote,
-      CustomImage.configure({
-        allowBase64: true,
-        inline: true,
-        HTMLAttributes: {
-          class: 'editor-image',
-        },
-      }),
-      ImageCaret,
-      Link.configure({
-        openOnClick: true,
-        autolink: true,
-        // false: al pegar una URL sobre una selección, reemplaza el texto en vez
-        // de aplicar el enlace al texto seleccionado ("adoptarlo"). autolink sigue
-        // haciendo clicable la URL pegada.
-        linkOnPaste: false,
-        HTMLAttributes: {
-          target: '_blank',
-          rel: 'noopener noreferrer',
-        },
-      }),
-      Placeholder.configure({
-        placeholder: () => TRANSLATIONS[languageRef.current].editor.placeholderBody,
-      }),
-      Underline,
-      Highlight.configure({ multicolor: false }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Table.configure({ resizable: false }),
-      TableRow,
-      TableHeader,
-      TableCell,
-      CustomTextStyle,
-      VideoEmbed,
-    ],
+    extensions: createNoteEditorExtensions({
+      placeholder: () => TRANSLATIONS[languageRef.current].editor.placeholderBody,
+    }),
     editorProps: {
       // Función de estado: PM la reevalúa en cada update/setProps, así el
       // flag del ref se refleja sin recrear el editor (los atributos como
@@ -4965,8 +4973,7 @@ export default function NoteEditor({
 
       // Apagar el corrector ANTES de insertar el nuevo documento. Hacerlo
       // después dejaba spellcheck=true durante la carga de la siguiente pestaña.
-      spellcheckOnRef.current = false;
-      editor.view.dom.setAttribute('spellcheck', 'false');
+      disableSpellcheck();
 
       // Carga limpia: sin meter el cambio de nota en el historial de Undo
       const content = draft ? draft.content : (note.content || '');
@@ -5019,10 +5026,7 @@ export default function NoteEditor({
 
     return () => {
       cancelled = true;
-      if (spellcheckTimer.current) {
-        clearTimeout(spellcheckTimer.current);
-        spellcheckTimer.current = null;
-      }
+      cancelSpellcheckSoon();
       if (draftSyncTimer.current) {
         clearTimeout(draftSyncTimer.current);
         draftSyncTimer.current = null;
@@ -6146,7 +6150,7 @@ export default function NoteEditor({
           return (
             <>
               <div
-                style={{ position: 'fixed', inset: 0, zIndex: 100000 }}
+                style={{ position: 'fixed', inset: 0, zIndex: zVar('popover') }}
                 onMouseDown={() => setTabContextMenu(null)}
               />
               <div
@@ -6157,7 +6161,7 @@ export default function NoteEditor({
                   position: 'fixed',
                   left: tabContextMenu.x,
                   top: tabContextMenu.y,
-                  zIndex: 100001,
+                  zIndex: zVar('context-menu'),
                   minWidth: 190,
                   maxWidth: 260,
                   maxHeight: 'calc(100vh - 16px)',
@@ -6336,7 +6340,7 @@ export default function NoteEditor({
       )}
       {emojiPickerOpen && editor && (
         <Suspense fallback={(
-          <div className="modal-overlay character-map-overlay emoji-picker-overlay" style={{ ...modalOverlayStyle, zIndex: 10020, '--ui-scale': uiScale.toString() } as CSSProperties} role="status">
+          <div className="modal-overlay character-map-overlay emoji-picker-overlay" style={{ ...modalOverlayStyle, zIndex: zVar('picker-modal'), '--ui-scale': uiScale.toString() } as CSSProperties} role="status">
             <div className="modal emoji-picker-loading">
               <span className="character-map-title-icon"><Smile size={19} aria-hidden="true" /></span>
               <span>{TRANSLATIONS[language].editor.loadingEmojis}</span>
@@ -6769,7 +6773,7 @@ export default function NoteEditor({
           <div
             data-toolbar-menu="true"
             style={{
-              position: 'fixed', left: toolbarMenu.x, top: toolbarMenu.y, zIndex: WORD_MENU_Z,
+              position: 'fixed', left: toolbarMenu.x, top: toolbarMenu.y, zIndex: zVar('word-menu'),
               minWidth: 200, padding: 5, borderRadius: 9, background: 'rgba(var(--editor-menu-rgb, 10,10,18), 0.97)',
               border: '1px solid var(--border)', boxShadow: 'var(--shadow-elevated, 0 10px 28px rgba(0, 0, 0, 0.5))',
               display: 'flex', flexDirection: 'column', gap: 1,
@@ -7123,7 +7127,7 @@ export default function NoteEditor({
                 onContextMenu={findInputMenu.onContextMenu}
                 style={{
                   width: 150, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)',
-                  borderRadius: 6, outline: 'none', color: 'var(--text-primary)', fontSize: 12,
+                  borderRadius: 6, color: 'var(--text-primary)', fontSize: 12,
                   padding: '3px 6px', marginLeft: 0,
                 }}
               />
@@ -7235,7 +7239,7 @@ export default function NoteEditor({
               style={{
                 width: '100%', height: '100%', padding: '0 48px 32px', background: 'transparent',
                 color: 'var(--accent-light)', fontFamily: 'var(--font-mono)', fontSize: 'calc(15px * var(--ui-scale))', lineHeight: 1.3,
-                border: 'none', outline: 'none', resize: 'none', flex: '1 0 auto',
+                border: 'none', resize: 'none', flex: '1 0 auto',
               }}
             />
           ) : null}
@@ -7326,7 +7330,7 @@ export default function NoteEditor({
       {minimapMenu && createPortal(
         <>
           <div
-            style={{ position: 'fixed', inset: 0, zIndex: 100000 }}
+            style={{ position: 'fixed', inset: 0, zIndex: zVar('popover') }}
             onMouseDown={(e) => { e.preventDefault(); setMinimapMenu(null); }}
           />
           <div
@@ -7339,7 +7343,7 @@ export default function NoteEditor({
               border: '1px solid var(--border)',
               borderRadius: 'var(--radius-sm)',
               padding: 6,
-              zIndex: 100001,
+              zIndex: zVar('context-menu'),
               boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.5))',
               minWidth: 160,
               display: 'flex',
@@ -7376,7 +7380,7 @@ export default function NoteEditor({
       {gutterMenu && createPortal(
         <>
           <div
-            style={{ position: 'fixed', inset: 0, zIndex: 100000 }}
+            style={{ position: 'fixed', inset: 0, zIndex: zVar('popover') }}
             onMouseDown={(e) => { e.preventDefault(); setGutterMenu(null); }}
           />
           <div
@@ -7389,7 +7393,7 @@ export default function NoteEditor({
               border: '1px solid var(--border)',
               borderRadius: 'var(--radius-sm)',
               padding: 6,
-              zIndex: 100001,
+              zIndex: zVar('context-menu'),
               boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.5))',
               minWidth: 170,
               display: 'flex',
@@ -7467,7 +7471,7 @@ export default function NoteEditor({
               onClick={() => onScaleChange?.(Math.max(0.8, parseFloat((uiScale - 0.05).toFixed(2))))}
               style={{
                 background: 'transparent', border: 'none', color: 'var(--text-muted)',
-                cursor: 'pointer', padding: '2px 3px', display: 'flex', outline: 'none',
+                cursor: 'pointer', padding: '2px 3px', display: 'flex',
               }}
               onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent-light)'; }}
               onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; }}
@@ -7495,7 +7499,7 @@ export default function NoteEditor({
               aria-label={TRANSLATIONS[language].editor.uIScale}
               style={{
                 width: 64, height: 4, background: 'var(--border)', borderRadius: 2,
-                appearance: 'none', outline: 'none', cursor: 'pointer', accentColor: 'var(--accent)',
+                appearance: 'none', cursor: 'pointer', accentColor: 'var(--accent)',
               }}
             />
           </Tooltip>
@@ -7506,7 +7510,7 @@ export default function NoteEditor({
               onClick={() => onScaleChange?.(Math.min(1.5, parseFloat((uiScale + 0.05).toFixed(2))))}
               style={{
                 background: 'transparent', border: 'none', color: 'var(--text-muted)',
-                cursor: 'pointer', padding: '2px 3px', display: 'flex', outline: 'none',
+                cursor: 'pointer', padding: '2px 3px', display: 'flex',
               }}
               onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent-light)'; }}
               onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; }}
@@ -7745,7 +7749,7 @@ export default function NoteEditor({
             data-word-menu="true"
             role="menu"
             style={{
-              position: 'fixed', left: videoMenu.x, top: videoMenu.y, zIndex: WORD_MENU_Z,
+              position: 'fixed', left: videoMenu.x, top: videoMenu.y, zIndex: zVar('word-menu'),
               minWidth: 200, padding: 5, borderRadius: 9, background: 'rgba(var(--editor-menu-rgb, 10,10,18), 0.97)',
               border: '1px solid var(--border)', boxShadow: 'var(--shadow-elevated, 0 10px 28px rgba(0, 0, 0, 0.5))',
               display: 'flex', flexDirection: 'column', gap: 1,
@@ -7844,7 +7848,8 @@ export default function NoteEditor({
       {contextMenu && editor && createPortal(        <>
           {/* Backdrop: cierra al mousedown fuera (evita carrera con click del ítem). */}
           <div
-            style={{ position: 'fixed', inset: 0, zIndex: 99999 }}
+            style={{ position: 'fixed', inset: 0, zIndex: zVar('sidebar-modal') }}
+            data-context-menu-backdrop="true"
             onMouseDown={(e) => {
               e.preventDefault();
               setContextMenu(null);
@@ -7861,7 +7866,7 @@ export default function NoteEditor({
               border: '1px solid var(--border)',
               borderRadius: 'var(--radius-sm)',
               padding: 6,
-              zIndex: 100000,
+              zIndex: zVar('popover'),
               boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.5))',
               minWidth: 160,
               display: 'flex',
@@ -8204,10 +8209,7 @@ export default function NoteEditor({
 
       {/* Modal Editar Enlace */}
       {editLinkData && editor && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'var(--bg-editor-glass)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000,
-        }} data-leave-guard="modal" onClick={() => setEditLinkData(null)}>
+        <ModalOverlay layer="editor-modal" tone="editor-glass" leaveGuard onClick={() => setEditLinkData(null)}>
           <div style={{
             background: 'var(--bg-modal)', padding: 24, borderRadius: 'var(--radius-lg)',
             width: 400, display: 'flex', flexDirection: 'column', gap: 16, border: '1px solid var(--border)',
@@ -8262,7 +8264,7 @@ export default function NoteEditor({
 
             {linkInputMenu.menu}
           </div>
-        </div>
+        </ModalOverlay>
       )}
 
       {createPortal(
@@ -8275,7 +8277,7 @@ export default function NoteEditor({
             display: 'flex',
             justifyContent: 'center',
             pointerEvents: 'none',
-            zIndex: 100000,
+            zIndex: zVar('popover'),
             padding: '0 16px',
           }}
         >
@@ -8350,7 +8352,7 @@ export default function NoteEditor({
             <motion.div
               key="leave-editor"
               {...modalOverlayMotion}
-              style={{ ...modalOverlayStyle, zIndex: 20000 }}
+              style={{ ...modalOverlayStyle, zIndex: zVar('app-modal') }}
               onClick={() => setShowLeaveEditorWarning(false)}
             >
               <motion.div

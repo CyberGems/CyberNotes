@@ -52,6 +52,37 @@
   --danger-dim: rgba(239, 68, 68, 0.15);
   --success: #22c55e;
   --warning: #f59e0b;
+
+  /* Layering scale for overlays, menus and modals */
+  --z-word-overlay: 10000;
+  --z-word-menu: 10001;
+  --z-editor-modal: 10000;
+  --z-picker-modal: 10020;
+  --z-app-modal: 20000;
+  --z-recovery-modal: 21000;
+  --z-sidebar-modal: 99999;
+  --z-popover: 100000;
+  --z-context-menu: 100001;
+  --z-confirm-modal: 1000000;
+  --z-tooltip: 1000001;
+}
+
+/* Shared fixed backdrop used by modals and full-surface overlays. */
+.app-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg, rgba(5, 5, 8, 0.72));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-overlay.is-editor-glass {
+  background: var(--bg-editor-glass);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 :root[data-theme="light"] {

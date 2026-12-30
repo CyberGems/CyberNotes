@@ -686,8 +686,9 @@ function inlineAttributeProblems() {
   );
 
   const problems = [];
-  for (const file of sourceFiles(srcDir, ['.tsx'])) {
-    if (/\.test\.tsx$/.test(file)) continue;
+  const files = SCAN_DIRS.flatMap((dir) => [...sourceFiles(dir, ['.ts', '.tsx'])]).sort();
+  for (const file of files) {
+    if (/\.test\.tsx?$/.test(file)) continue;
     const lines = fs.readFileSync(file, 'utf8').split('\n');
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -778,7 +779,8 @@ function inlineLanguageTableProblems(source, locales = LOCALES) {
 
 function inlineLanguageMapProblems() {
   const problems = [];
-  for (const file of sourceFiles(srcDir, ['.ts', '.tsx'])) {
+  const files = SCAN_DIRS.flatMap((dir) => [...sourceFiles(dir, ['.ts', '.tsx'])]).sort();
+  for (const file of files) {
     if (/\.test\.tsx?$/.test(file)) continue;
     const relative = path.relative(root, file).split(path.sep).join('/');
     if (INLINE_LANGUAGE_MAP_SKIP.has(relative)) continue;

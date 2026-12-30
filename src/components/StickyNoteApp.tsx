@@ -1,19 +1,9 @@
+import { logError } from '../utils/logging';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { EditorView } from '@tiptap/pm/view';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import Highlight from '@tiptap/extension-highlight';
-import TextAlign from '@tiptap/extension-text-align';
-import Table from '@tiptap/extension-table';
-import TableRow from '@tiptap/extension-table-row';
-import TableCell from '@tiptap/extension-table-cell';
-import TableHeader from '@tiptap/extension-table-header';
-import TiptapImage from '@tiptap/extension-image';
-import Link from '@tiptap/extension-link';
-import Placeholder from '@tiptap/extension-placeholder';
 import { Note, ThemeId } from '../types';
 import { DEFAULT_STICKY_COLOR, type StickyColorId } from '../../shared/sticky';
 import { DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_OPACITY_OPTIONS, normalizeStickyOpacity } from '../../shared/sticky';
@@ -23,10 +13,9 @@ import { applyEditorFont, DEFAULT_EDITOR_FONT, type EditorFontId } from '../font
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import { setWindowTitle } from '../utils/windowTitle';
 import { getInitialSelection } from '../utils/editorContent';
-import { ImageCaret } from '../utils/imageCaret';
-import { CustomTextStyle, WordFontFamilySelect, WordFontSizeSelect, VideoEmbed, useWordMenuPosition, WORD_MENU_OVERLAY_Z } from './NoteEditor';
+import { createNoteEditorExtensions, WordFontFamilySelect, WordFontSizeSelect, useWordMenuPosition, WORD_MENU_OVERLAY_Z } from './NoteEditor';
 import { layoutSingleRowToolbar } from '../utils/balanceToolbar';
-import { CopyableBlockquote, CopyableCodeBlock } from './CopyableBlocks';
+import { useDeferredSpellcheck } from '../hooks/useDeferredSpellcheck';
 import Tooltip from './Tooltip';
 import GlobalErrorToast from './GlobalErrorToast';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
@@ -402,11 +391,9 @@ export default function StickyNoteApp({ noteId }: Props) {
   const editorContentRef = useRef<string>('');
   const noteRef = useRef<Note | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
-  // Spellcheck progresivo: idéntico al editor principal. Con spellcheck="true"
-  // desde la creación, el caret tarda en aparecer mientras Chromium inicializa
-  // el corrector y escanea el documento.
-  const spellcheckOnRef = useRef(false);
-  const spellcheckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Spellcheck progresivo: compartido con el editor principal; se activa tras
+  // el primer pintado para no retrasar el caret al cargar la nota.
+  const { spellcheckOnRef, enableSpellcheckSoon, disableSpellcheck } = useDeferredSpellcheck(stickyEditorRef);
   noteRef.current = note;
 
   const t = TRANSLATIONS[language];
@@ -477,22 +464,6 @@ export default function StickyNoteApp({ noteId }: Props) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [applyZoom, loading]);
 
-  /**
-   * Activa spellcheck tras el primer pintado del contenido cargado. Se llama
-   * después de cada carga de contenido (loadData y note:updated).
-   */
-  const deferSpellcheck = useCallback((delayMs = 400) => {
-    if (spellcheckTimerRef.current) clearTimeout(spellcheckTimerRef.current);
-    spellcheckTimerRef.current = setTimeout(() => {
-      spellcheckTimerRef.current = null;
-      const ed = stickyEditorRef.current;
-      if (!ed || ed.isDestroyed || spellcheckOnRef.current) return;
-      spellcheckOnRef.current = true;
-      // Reaplica editorProps para que PM recalcule el atributo ya.
-      try { ed.view.setProps(ed.options.editorProps); } catch { /* vista no lista */ }
-    }, delayMs);
-  }, []);
-
   const showPasteNotice = useCallback((notice: 'too-large' | 'failed') => {
     setPasteNotice(notice);
     if (pasteNoticeTimerRef.current) clearTimeout(pasteNoticeTimerRef.current);
@@ -504,34 +475,10 @@ export default function StickyNoteApp({ noteId }: Props) {
 
   // TipTap editor
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-        codeBlock: false,
-        blockquote: false,
-      }),
-      CopyableCodeBlock,
-      CopyableBlockquote,
-      TiptapImage.configure({ allowBase64: true, inline: true }),
-      ImageCaret,
-      Underline,
-      Highlight.configure({ multicolor: false }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      // Tablas solo para leer/escribir sin borrarlas (el mini no edita tablas).
-      Table.configure({ resizable: false }),
-      TableRow,
-      TableHeader,
-      TableCell,
-      // Necesario para leer y escribir tamaños y fuentes por selección (misma
-      // marca que el editor principal; sin esto, el sticky los borraría al guardar).
-      CustomTextStyle,
-      // Videos: solo lectura/escritura segura (el mini no inserta).
-      VideoEmbed,
-      Link.configure({ openOnClick: false }),
-      Placeholder.configure({
-        placeholder: t.editor.placeholderBody,
-      }),
-    ],
+    extensions: createNoteEditorExtensions({
+      placeholder: t.editor.placeholderBody,
+      compact: true,
+    }),
     editorProps: {
       // Función de estado: PM la reevalúa en cada update/setProps, así el
       // flag del ref se refleja sin recrear el editor.
@@ -725,15 +672,15 @@ export default function StickyNoteApp({ noteId }: Props) {
             setSaveStatus('saved');
             editorContentRef.current = fetched.content;
             if (editor) {
-              spellcheckOnRef.current = false;
+              disableSpellcheck();
               loadStickyEditorContent(editor, fetched.content || '');
-              deferSpellcheck();
+              enableSpellcheckSoon();
             }
           }
           setLoading(false);
         }
       } catch (err) {
-        console.error('Error loading sticky note:', err);
+        logError('Error loading sticky note:', err);
         if (mounted) setLoading(false);
       }
     }
@@ -743,7 +690,7 @@ export default function StickyNoteApp({ noteId }: Props) {
     return () => {
       mounted = false;
     };
-  }, [noteId, editor, deferSpellcheck]);
+  }, [noteId, editor, enableSpellcheckSoon, disableSpellcheck]);
 
   useEffect(() => {
     if (loading) return;
@@ -758,7 +705,6 @@ export default function StickyNoteApp({ noteId }: Props) {
       if (pasteNoticeTimerRef.current) clearTimeout(pasteNoticeTimerRef.current);
       if (attentionTimerRef.current) clearTimeout(attentionTimerRef.current);
       if (zoomPersistTimerRef.current) clearTimeout(zoomPersistTimerRef.current);
-      if (spellcheckTimerRef.current) clearTimeout(spellcheckTimerRef.current);
     };
   }, []);
 
@@ -768,10 +714,10 @@ export default function StickyNoteApp({ noteId }: Props) {
       if (updated.id === noteId) {
         setTitle((prev) => (prev !== updated.title ? updated.title : prev));
         if (editor && editor.getHTML() !== updated.content) {
-          spellcheckOnRef.current = false;
+          disableSpellcheck();
           loadStickyEditorContent(editor, updated.content || '');
           editorContentRef.current = updated.content;
-          deferSpellcheck();
+          enableSpellcheckSoon();
         }
         setLastSavedAt(updated.updated_at || null);
         setNote(updated);
@@ -808,7 +754,7 @@ export default function StickyNoteApp({ noteId }: Props) {
       if (unregisterShieldDisable) unregisterShieldDisable();
       if (unregisterAttention) unregisterAttention();
     };
-  }, [noteId, editor, deferSpellcheck]);
+  }, [noteId, editor, enableSpellcheckSoon, disableSpellcheck]);
 
   const saveNoteImmediately = useCallback(
     async (newTitle?: string, newContent?: string) => {
@@ -841,7 +787,7 @@ export default function StickyNoteApp({ noteId }: Props) {
           setSaveStatus(revision === saveRevisionRef.current ? 'saved' : 'pending');
         }
       } catch (err) {
-        console.error('Failed to save sticky note:', err);
+        logError('Failed to save sticky note:', err);
         if (requestId === saveRequestRef.current) {
           setSaveStatus(revision === saveRevisionRef.current ? 'error' : 'pending');
         }
@@ -1431,7 +1377,6 @@ export default function StickyNoteApp({ noteId }: Props) {
             style={{
               background: 'transparent',
               border: 'none',
-              outline: 'none',
               color: '#f8fafc',
               fontSize: 13,
               fontWeight: 600,
@@ -1719,7 +1664,6 @@ export default function StickyNoteApp({ noteId }: Props) {
           fontSize: 13.5 * zoom,
           lineHeight: 1.55,
           color: '#f1f5f9',
-          outline: 'none',
         }}
       >
         <EditorContent editor={editor} style={{ minHeight: '100%' }} />

@@ -1,3 +1,4 @@
+import { logWarn } from '../utils/logging';
 import { useGitHubStar } from '../useGitHubStar';
 import { useState, useEffect, useRef, useCallback, type MouseEvent } from 'react';
 import {
@@ -81,7 +82,7 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
     try {
       const result = await window.cyberNotesAPI.checkForUpdates();
       if (!result.ok) {
-        console.warn('[Updater] Could not check for updates:', result.error);
+        logWarn('[Updater] Could not check for updates:', result.error);
         setStatus('error');
       } else if (result.available && result.version) {
         if (result.state && result.state !== 'available') {
@@ -94,7 +95,7 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
         setStatus('not-available');
       }
     } catch (error) {
-      console.warn('[Updater] Could not check for updates:', error);
+      logWarn('[Updater] Could not check for updates:', error);
       setStatus('error');
     }
   }, [onUpdateAvailable]);

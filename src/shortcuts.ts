@@ -76,6 +76,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { id: 'listOpen', chord: 'Enter' },
       { id: 'listSelectAll', chord: 'Ctrl+A' },
       { id: 'listDelete', chord: 'Delete' },
+      { id: 'listActions', chord: 'Shift+F10' },
       { id: 'listClear', chord: 'Escape' },
     ],
   },

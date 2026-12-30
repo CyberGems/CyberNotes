@@ -1,3 +1,4 @@
+import { logError } from './logging';
 /**
  * Web Audio API synthesizer for retro-futuristic sound alerts in CyberNotes.
  * Zero external files, 100% offline-friendly, high-performance, and ultra-low latency.
@@ -139,6 +140,6 @@ export function playSynthSound(preset: string) {
       osc.stop(ctx.currentTime + 0.075);
     }
   } catch (e) {
-    console.error('Audio synthesis failed:', e);
+    logError('Audio synthesis failed:', e);
   }
 }

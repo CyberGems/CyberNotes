@@ -1599,6 +1599,7 @@
       "listOpen": "Ouvrir la note dans l’éditeur",
       "listSelectAll": "Sélectionner toutes les notes",
       "listDelete": "Supprimer la note sélectionnée",
+    "listActions": "Afficher le menu d'actions de la note ou du dossier (Shift+F10)",
       "listClear": "Effacer la recherche ou désélectionner la note",
       "exportPdf": "Exporter en PDF",
       "exportMarkdown": "Exporter en Markdown",

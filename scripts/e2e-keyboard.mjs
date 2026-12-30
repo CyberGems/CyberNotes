@@ -255,14 +255,30 @@ async function exerciseKeyboardFlow(dataDir) {
 
     // --- Editor: bold via Ctrl+B after Ctrl+A, undo via Ctrl+Z ---
     await openNoteByClick('kb-alpha', 'Keyboard Alpha');
-    await page.locator('.ProseMirror p').first().click();
-    await page.waitForFunction(() => Boolean(document.activeElement?.closest?.('.ProseMirror')));
-    await page.waitForFunction(() => document.querySelector('.ProseMirror')?.textContent?.includes('alpha body text'));
-    await page.keyboard.press('End');
-    await page.keyboard.press('Shift+Home');
-    await page.waitForFunction(() => (window.getSelection()?.toString() ?? '').length > 0);
-    await page.keyboard.press('Control+B');
-    await page.waitForFunction(() => document.querySelector('.ProseMirror')?.innerHTML?.includes('<strong>'));
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await page.locator('.ProseMirror p').first().click();
+      await page.waitForFunction(() => Boolean(document.activeElement?.closest?.('.ProseMirror')));
+      await page.waitForFunction(() => document.querySelector('.ProseMirror')?.textContent?.includes('alpha body text'));
+      await page.keyboard.press('End');
+      await page.keyboard.press('Shift+Home');
+      await page.waitForFunction(() => {
+        const selection = window.getSelection();
+        return (selection?.toString() ?? '').includes('alpha body text')
+          && Boolean(document.activeElement?.closest?.('.ProseMirror'));
+      }, null, { timeout: 5_000 });
+      await page.keyboard.press('Control+B');
+      try {
+        await page.waitForFunction(
+          () => document.querySelector('.ProseMirror')?.innerHTML?.includes('<strong>'),
+          null,
+          { timeout: 5_000 },
+        );
+        break;
+      } catch (error) {
+        if (attempt === 3) throw error;
+        console.log(`[keyboard-e2e] Ctrl+B did not stick on attempt ${attempt}; reselecting`);
+      }
+    }
     await waitForNoteById(dataDir, 'kb-alpha', note => note.content.includes('<strong>'), 'the bolded alpha body');
     await page.keyboard.press('Control+Z');
     await waitForNoteById(dataDir, 'kb-alpha', note => !note.content.includes('<strong>'), 'the undone bold formatting');

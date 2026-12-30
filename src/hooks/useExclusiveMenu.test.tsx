@@ -2,14 +2,14 @@
 import { useState } from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useExclusiveMenu } from './useExclusiveMenu';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function Menu({ id, label }: { id: string; label: string }) {
+function Menu({ id, label, closeOnEscape = false }: { id: string; label: string; closeOnEscape?: boolean }) {
   const [open, setOpen] = useState(false);
-  useExclusiveMenu(open, () => setOpen(false));
+  useExclusiveMenu(open, () => setOpen(false), { closeOnEscape });
   return (
     <button id={id} onClick={() => setOpen(true)}>
       {label}:{open ? 'open' : 'closed'}
@@ -57,5 +57,23 @@ describe('useExclusiveMenu', () => {
     expect(only().textContent).toBe('only:open');
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
     expect(only().textContent).toBe('only:open');
+  });
+
+  it('closes the open menu on Escape without letting the key reach the page', async () => {
+    await act(async () => root.render(<Menu id="alone" label="alone" closeOnEscape />));
+    const alone = () => container.querySelector<HTMLButtonElement>('#alone')!;
+    await act(async () => alone().click());
+    expect(alone().textContent).toBe('alone:open');
+    const pageKey = vi.fn();
+    window.addEventListener('keydown', pageKey);
+    try {
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      });
+      expect(alone().textContent).toBe('alone:closed');
+      expect(pageKey).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', pageKey);
+    }
   });
 });
