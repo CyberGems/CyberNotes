@@ -1617,8 +1617,8 @@
       "changeCase": "Cambia maiuscole e minuscole",
       "link": "Inserisci link",
       "table": "Inserisci tabella",
-      "reorderTabLeft": "Sposta scheda o elemento del selettore a sinistra",
-      "reorderTabRight": "Sposta scheda o elemento del selettore a destra",
+      "reorderTabLeft": "Sposta scheda o elemento del selettore a sinistra (Alt+Left)",
+      "reorderTabRight": "Sposta scheda o elemento del selettore a destra (Alt+Right)",
       "toggleWindow": "Mostra o nascondi CyberNotes",
       "toggleSticky": "Mostra o nascondi le note flottanti"
     }

@@ -1617,8 +1617,8 @@
       "changeCase": "Cycle text case",
       "link": "Insert link",
       "table": "Insert table",
-      "reorderTabLeft": "Move tab or picker item left",
-      "reorderTabRight": "Move tab or picker item right",
+      "reorderTabLeft": "Move tab or picker item left (Alt+Left)",
+      "reorderTabRight": "Move tab or picker item right (Alt+Right)",
       "toggleWindow": "Show or hide CyberNotes",
       "toggleSticky": "Show or hide floating notes"
     }

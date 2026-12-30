@@ -1617,8 +1617,8 @@
       "changeCase": "Changer la casse du texte",
       "link": "Insérer un lien",
       "table": "Insérer un tableau",
-      "reorderTabLeft": "Déplacer l'onglet ou l'élément du sélecteur vers la gauche",
-      "reorderTabRight": "Déplacer l'onglet ou l'élément du sélecteur vers la droite",
+      "reorderTabLeft": "Déplacer l'onglet ou l'élément du sélecteur vers la gauche (Alt+Left)",
+      "reorderTabRight": "Déplacer l'onglet ou l'élément du sélecteur vers la droite (Alt+Right)",
       "toggleWindow": "Afficher ou masquer CyberNotes",
       "toggleSticky": "Afficher ou masquer les notes flottantes"
     }

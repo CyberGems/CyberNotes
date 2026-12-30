@@ -1617,8 +1617,8 @@
       "changeCase": "Alternar maiúsculas e minúsculas",
       "link": "Inserir link",
       "table": "Inserir tabela",
-      "reorderTabLeft": "Mover aba ou item do seletor para a esquerda",
-      "reorderTabRight": "Mover aba ou item do seletor para a direita",
+      "reorderTabLeft": "Mover aba ou item do seletor para a esquerda (Alt+Left)",
+      "reorderTabRight": "Mover aba ou item do seletor para a direita (Alt+Right)",
       "toggleWindow": "Mostrar ou ocultar o CyberNotes",
       "toggleSticky": "Mostrar ou ocultar notas flutuantes"
     }

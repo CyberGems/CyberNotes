@@ -1617,8 +1617,8 @@
       "changeCase": "Groß-/Kleinschreibung wechseln",
       "link": "Link einfügen",
       "table": "Tabelle einfügen",
-      "reorderTabLeft": "Tab oder Auswahlelement nach links verschieben",
-      "reorderTabRight": "Tab oder Auswahlelement nach rechts verschieben",
+      "reorderTabLeft": "Tab oder Auswahlelement nach links verschieben (Alt+Left)",
+      "reorderTabRight": "Tab oder Auswahlelement nach rechts verschieben (Alt+Right)",
       "toggleWindow": "CyberNotes ein- oder ausblenden",
       "toggleSticky": "Schwebende Notizen ein- oder ausblenden"
     }
