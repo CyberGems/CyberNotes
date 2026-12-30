@@ -795,7 +795,6 @@
     },
     "backupSavedAs": "Backup salvato come {file}. Include note, cartelle e immagini.",
     "backupFallbackName": "backup",
-    "notApplicableFor": "Non applicabile per {theme}",
     "toolbarGroups": {
       "editing": "Modifica",
       "text": "Testo",
@@ -1537,7 +1536,12 @@
     "dismiss": "Ignora",
     "boundaryTitle": "Qualcosa è andato storto",
     "boundaryMessage": "L'applicazione ha riscontrato un errore imprevisto e non può continuare.",
-    "boundaryRetry": "Ricarica l'applicazione"
+    "boundaryRetry": "Ricarica l'applicazione",
+    "loadTitle": "Impossibile caricare la libreria",
+    "loadMessage": "Si è verificato un errore durante il caricamento di note e cartelle. I tuoi dati sono al sicuro.",
+    "noteTitle": "Impossibile caricare questa nota",
+    "noteMessage": "Si è verificato un errore durante l'apertura della nota. Riprova.",
+    "retry": "Riprova"
   },
   "shortcuts":   {
     "title": "Scorciatoie da tastiera",
@@ -1613,6 +1617,8 @@
       "changeCase": "Cambia maiuscole e minuscole",
       "link": "Inserisci link",
       "table": "Inserisci tabella",
+      "reorderTabLeft": "Sposta scheda o elemento del selettore a sinistra",
+      "reorderTabRight": "Sposta scheda o elemento del selettore a destra",
       "toggleWindow": "Mostra o nascondi CyberNotes",
       "toggleSticky": "Mostra o nascondi le note flottanti"
     }

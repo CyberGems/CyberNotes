@@ -795,7 +795,6 @@
     },
     "backupSavedAs": "Backup saved as {file}. It includes notes, folders, and images.",
     "backupFallbackName": "backup",
-    "notApplicableFor": "Not applicable for {theme}",
     "toolbarGroups": {
       "editing": "Editing",
       "text": "Text",
@@ -1537,7 +1536,12 @@
     "dismiss": "Dismiss",
     "boundaryTitle": "Something went wrong",
     "boundaryMessage": "The application hit an unexpected error and could not continue.",
-    "boundaryRetry": "Reload the application"
+    "boundaryRetry": "Reload the application",
+    "loadTitle": "Couldn't load your library",
+    "loadMessage": "Something went wrong while loading notes and folders. Your data is safe.",
+    "noteTitle": "Couldn't load this note",
+    "noteMessage": "Something went wrong while opening the note. Try again.",
+    "retry": "Retry"
   },
   "shortcuts":   {
     "title": "Keyboard shortcuts",
@@ -1613,6 +1617,8 @@
       "changeCase": "Cycle text case",
       "link": "Insert link",
       "table": "Insert table",
+      "reorderTabLeft": "Move tab or picker item left",
+      "reorderTabRight": "Move tab or picker item right",
       "toggleWindow": "Show or hide CyberNotes",
       "toggleSticky": "Show or hide floating notes"
     }

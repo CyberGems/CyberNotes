@@ -125,6 +125,30 @@ describe('suite themes', () => {
     expect(vars['--loader-edge']).toBe('#08090e');
     expect(vars['--loader-ring-track']).toBe('rgba(255,255,255,0.06)');
   });
+
+  it.each(['cyber-dark', 'graphite', 'light'])('changes accent saturation with intensity in %s', theme => {
+    const low = getThemeVars(theme, 0, 'blue');
+    const high = getThemeVars(theme, 100, 'blue');
+    expect(low['--accent']).not.toBe(high['--accent']);
+    if (theme !== 'cyber-dark') {
+      expect(low['--bg-app']).toBe(high['--bg-app']);
+      expect(low['--border']).toBe(high['--border']);
+    }
+  });
+
+  it('keeps the primary hover button lighter or equal to the base in every theme and accent', () => {
+    const luminance = (hex: string) => [1, 3, 5].map(i => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    for (const theme of ['cyber-dark', 'graphite', 'light']) {
+      for (const accent of ACCENTS) {
+        const vars = getThemeVars(theme, 50, accent.id);
+        expect(luminance(vars['--primary-fill-hover']), `${theme}/${accent.id}`)
+          .toBeGreaterThanOrEqual(luminance(vars['--primary-fill']) - 0.0001);
+      }
+    }
+  });
 });
 
 describe('accent palettes', () => {

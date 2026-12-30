@@ -795,7 +795,6 @@
     },
     "backupSavedAs": "Sicherung als {file} gespeichert. Sie enthält Notizen, Ordner und Bilder.",
     "backupFallbackName": "Sicherung",
-    "notApplicableFor": "Nicht verfügbar für {theme}",
     "toolbarGroups": {
       "editing": "Bearbeiten",
       "text": "Text",
@@ -1537,7 +1536,12 @@
     "dismiss": "Verwerfen",
     "boundaryTitle": "Etwas ist schiefgelaufen",
     "boundaryMessage": "Die Anwendung ist auf einen unerwarteten Fehler gestoßen und kann nicht fortfahren.",
-    "boundaryRetry": "Anwendung neu laden"
+    "boundaryRetry": "Anwendung neu laden",
+    "loadTitle": "Bibliothek konnte nicht geladen werden",
+    "loadMessage": "Beim Laden von Notizen und Ordnern ist ein Fehler aufgetreten. Deine Daten sind sicher.",
+    "noteTitle": "Diese Notiz konnte nicht geladen werden",
+    "noteMessage": "Beim Öffnen der Notiz ist ein Fehler aufgetreten. Versuche es erneut.",
+    "retry": "Erneut versuchen"
   },
   "shortcuts":   {
     "title": "Tastenkürzel",
@@ -1613,6 +1617,8 @@
       "changeCase": "Groß-/Kleinschreibung wechseln",
       "link": "Link einfügen",
       "table": "Tabelle einfügen",
+      "reorderTabLeft": "Tab oder Auswahlelement nach links verschieben",
+      "reorderTabRight": "Tab oder Auswahlelement nach rechts verschieben",
       "toggleWindow": "CyberNotes ein- oder ausblenden",
       "toggleSticky": "Schwebende Notizen ein- oder ausblenden"
     }

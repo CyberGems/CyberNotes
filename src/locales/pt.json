@@ -795,7 +795,6 @@
     },
     "backupSavedAs": "Backup salvo como {file}. Inclui notas, pastas e imagens.",
     "backupFallbackName": "backup",
-    "notApplicableFor": "Não se aplica a {theme}",
     "toolbarGroups": {
       "editing": "Edição",
       "text": "Texto",
@@ -1537,7 +1536,12 @@
     "dismiss": "Dispensar",
     "boundaryTitle": "Algo deu errado",
     "boundaryMessage": "O aplicativo encontrou um erro inesperado e não pode continuar.",
-    "boundaryRetry": "Recarregar o aplicativo"
+    "boundaryRetry": "Recarregar o aplicativo",
+    "loadTitle": "Não foi possível carregar a biblioteca",
+    "loadMessage": "Algo deu errado ao carregar notas e pastas. Seus dados estão seguros.",
+    "noteTitle": "Não foi possível carregar esta nota",
+    "noteMessage": "Algo deu errado ao abrir a nota. Tente novamente.",
+    "retry": "Tentar novamente"
   },
   "shortcuts":   {
     "title": "Atalhos de teclado",
@@ -1613,6 +1617,8 @@
       "changeCase": "Alternar maiúsculas e minúsculas",
       "link": "Inserir link",
       "table": "Inserir tabela",
+      "reorderTabLeft": "Mover aba ou item do seletor para a esquerda",
+      "reorderTabRight": "Mover aba ou item do seletor para a direita",
       "toggleWindow": "Mostrar ou ocultar o CyberNotes",
       "toggleSticky": "Mostrar ou ocultar notas flutuantes"
     }

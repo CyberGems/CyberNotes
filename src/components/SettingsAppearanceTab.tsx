@@ -1,6 +1,6 @@
 import { Check, Droplets, Hash, Image, Keyboard, LayoutGrid, Map, Palette, PanelLeft, RotateCcw, Rows3, SlidersHorizontal, Sparkles, Trash2, Type, WrapText } from 'lucide-react';
 import { TRANSLATIONS, fill, type Language } from '../languages';
-import { ACCENTS, THEMES, getThemeVars, isColorfulTheme, type AccentId } from '../themes';
+import { ACCENTS, THEMES, getThemeVars, type AccentId } from '../themes';
 import { DEFAULT_EDITOR_FONT, EDITOR_FONTS, type EditorFontId } from '../fonts';
 import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
 import type { ThemeId } from '../types';
@@ -124,7 +124,7 @@ export function SettingsAppearanceTab({
         <p className="settings-card-desc">
           {TRANSLATIONS[language].settings.intensityDescription}
         </p>
-        <div className={`settings-intensity-body${isColorfulTheme(currentTheme) ? '' : ' is-muted'}`}>
+        <div className="settings-intensity-body">
           <SettingsSliderRow
             label={TRANSLATIONS[language].settings.intensity2}
             valueText={`${colorIntensity}%`}
@@ -137,13 +137,6 @@ export function SettingsAppearanceTab({
             minLabel={TRANSLATIONS[language].settings.intensitySoft}
             maxLabel={TRANSLATIONS[language].settings.vibrant}
           />
-          {!isColorfulTheme(currentTheme) && (
-            <div className="settings-note settings-intensity-note">
-              {fill(TRANSLATIONS[language].settings.notApplicableFor, {
-                theme: (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[currentTheme],
-              })}
-            </div>
-          )}
         </div>
       </div>
 
