@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { TRANSLATIONS, type Language } from '../languages';
+import { zVar } from '../utils/zLayers';
 
 interface GlobalErrorToastProps {
   language: Language;
@@ -66,7 +67,7 @@ export default function GlobalErrorToast({ language }: GlobalErrorToastProps) {
             left: 16,
             right: 16,
             margin: '0 auto',
-            zIndex: 20000,
+            zIndex: zVar('app-modal'),
             display: 'flex',
             alignItems: 'center',
             gap: 10,

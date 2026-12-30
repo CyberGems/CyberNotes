@@ -5,6 +5,7 @@ import { TRANSLATIONS, fill, intlLocale, type Language } from '../languages';
 import type { Folder, Note } from '../types';
 import Tooltip from './Tooltip';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
+import { zVar } from '../utils/zLayers';
 
 interface Props {
   language: Language;
@@ -270,7 +271,7 @@ const RecentNotesButton = forwardRef<RecentNotesHandle, Props>(function RecentNo
             borderRadius: 'var(--radius-md)',
             padding: 8,
             boxShadow: 'var(--shadow-elevated, 0 8px 24px rgba(0,0,0,0.4))',
-            zIndex: 100000,
+            zIndex: zVar('popover'),
             display: 'flex',
             flexDirection: 'column',
             gap: 3,

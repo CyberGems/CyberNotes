@@ -166,6 +166,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 ### 🔄 Updates & Data
 - **Auto-Updates**: Background check on launch + every 6h, progress bar, auto-download and restart
 - **Manual Checks Stay Manual**: On-demand checks only check; downloads and restarts need your tap
+- **Release Notes Language**: Release notes are written in English and Spanish; Spanish UI shows the Spanish notes and every other language shows the English notes
 - **Usage Statistics**: Optional local stats with streaks, reset and purge
 - **Automatic Backups**: On by default, writing a single self-contained JSON file every 6, 12 or 24 hours or weekly, with notes, folders and images embedded, keeping 1, 3, 5 or 7 copies in a folder you choose, plus manual backup and restore from Settings
 - **Export**: Markdown, HTML (styled), or full JSON backup

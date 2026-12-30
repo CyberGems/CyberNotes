@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, memo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Note, Folder } from '../types';
@@ -10,6 +11,7 @@ import FolderIcon, { FILTER_COLORS } from './FolderIcon';
 import { NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import Tooltip from './Tooltip';
 import { restoreFocusWithoutTooltip } from '../utils/focusModality';
+import { zVar } from '../utils/zLayers';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import { useNoteMarquee } from '../hooks/useNoteMarquee';
 import { measureNoteSelectionRects } from '../utils/noteSelection';
@@ -504,7 +506,7 @@ export default function NoteList({
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, note: Note } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
-  useExclusiveMenu(contextMenu !== null, closeContextMenu);
+  useExclusiveMenu(contextMenu !== null, closeContextMenu, { closeOnEscape: true });
   const [isHovering, setIsHovering] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [hiddenCount, setHiddenCount] = useState(0);
@@ -587,7 +589,7 @@ export default function NoteList({
         setContextMenu(null);
       }
     } catch (error) {
-      console.error('[CyberNotes] Could not delete selected notes:', error);
+      logError('[CyberNotes] Could not delete selected notes:', error);
       setDeleteError(true);
     } finally {
       setDeleteBusy(false);
@@ -1164,7 +1166,7 @@ export default function NoteList({
           await onMoveNote(id, folderId);
           moved.add(id);
         } catch (error) {
-          console.error('[CyberNotes] Could not move selected note:', id, error);
+          logError('[CyberNotes] Could not move selected note:', id, error);
           setSelectedIds(previous => new Set([...previous, id]));
           setSelectionError(true);
         }
@@ -1257,6 +1259,20 @@ export default function NoteList({
       if (editorEl) {
         editorEl.focus();
       }
+    } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      const currentNote = sortedNotes.find(n => n.id === selectedNoteId);
+      if (!currentNote) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!selectedIds.has(currentNote.id)) clearSelection();
+      const row = listRef.current?.querySelector<HTMLElement>(`[data-note-id="${currentNote.id}"]`);
+      const rect = row?.getBoundingClientRect();
+      setContextMenu({
+        x: rect ? rect.left + 8 : 12,
+        y: rect ? rect.bottom + 4 : 12,
+        note: currentNote,
+      });
+      setTimeout(() => contextMenuRef.current?.querySelector<HTMLButtonElement>('button')?.focus(), 0);
     } else if (e.key === 'Delete') {
       if (selectedIds.size) {
         e.preventDefault();
@@ -1606,11 +1622,12 @@ export default function NoteList({
           role="listbox"
           aria-label={TRANSLATIONS[language].noteList.noteList}
           aria-multiselectable="true"
+          aria-keyshortcuts="Shift+F10"
           tabIndex={0}
           onPointerDown={event => { setContextMenu(null); marquee.onPointerDown(event); }}
           onClickCapture={marquee.onClickCapture}
           onKeyDown={handleListKeyDown}
-          style={{ height: '100%', overflowY: 'auto', outline: 'none' }}
+          style={{ height: '100%', overflowY: 'auto' }}
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -1858,7 +1875,7 @@ export default function NoteList({
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-sm)',
             padding: 4,
-            zIndex: 100000,
+            zIndex: zVar('popover'),
             boxShadow: 'var(--shadow-elevated, 0 8px 24px rgba(0,0,0,0.5))',
             minWidth: 140,
             display: 'flex',
@@ -1995,10 +2012,8 @@ export default function NoteList({
 
       {/* Modal Renombrar */}
       {renameTarget && createPortal(
-        <div data-leave-guard="modal" style={{
-          position: 'fixed', inset: 0, background: 'var(--bg-editor-glass)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000,
-        }} onClick={closeRename}>
+        <div className="app-overlay is-editor-glass" data-leave-guard="modal"
+          style={{ zIndex: zVar('editor-modal') }} onClick={closeRename}>
           <div style={{
             background: 'var(--bg-modal)', padding: 24, borderRadius: 'var(--radius-lg)',
             width: 400, display: 'flex', flexDirection: 'column', gap: 16, border: '1px solid var(--border)',
@@ -2042,11 +2057,8 @@ export default function NoteList({
 
       {/* Modal Confirmar Eliminar Nota */}
       {noteToDelete && createPortal(
-        <div data-leave-guard="modal" style={{
-          position: 'fixed', inset: 0, background: 'var(--overlay-bg, rgba(5, 5, 8, 0.72))',
-          backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000000,
-        }} onClick={() => { if (!deleteBusy) setNoteToDelete(null); }}>
+        <div className="app-overlay" data-leave-guard="modal"
+          style={{ zIndex: zVar('confirm-modal') }} onClick={() => { if (!deleteBusy) setNoteToDelete(null); }}>
           <div style={{
             background: 'var(--bg-modal)', padding: '24px 32px', borderRadius: 'var(--radius-lg)',
             width: 380, display: 'flex', flexDirection: 'column', gap: 20, border: '1px solid var(--border)',
@@ -2149,11 +2161,8 @@ export default function NoteList({
       )}
 
       {showEmptyTrashConfirm && createPortal(
-        <div data-leave-guard="modal" style={{
-          position: 'fixed', inset: 0, background: 'var(--overlay-bg, rgba(5, 5, 8, 0.72))',
-          backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000000,
-        }} onClick={() => setShowEmptyTrashConfirm(false)}>
+        <div className="app-overlay" data-leave-guard="modal"
+          style={{ zIndex: zVar('confirm-modal') }} onClick={() => setShowEmptyTrashConfirm(false)}>
           <div style={{
             background: 'var(--bg-modal)', padding: '24px 32px', borderRadius: 'var(--radius-lg)',
             width: 380, display: 'flex', flexDirection: 'column', gap: 20, border: '1px solid var(--border)',

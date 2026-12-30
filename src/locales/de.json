@@ -1599,6 +1599,7 @@
       "listOpen": "Notiz im Editor öffnen",
       "listSelectAll": "Alle Notizen auswählen",
       "listDelete": "Ausgewählte Notiz löschen",
+    "listActions": "Aktionsmenü für Notiz oder Ordner anzeigen (Shift+F10)",
       "listClear": "Suche löschen oder Auswahl aufheben",
       "exportPdf": "Als PDF exportieren",
       "exportMarkdown": "Als Markdown exportieren",

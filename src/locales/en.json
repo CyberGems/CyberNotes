@@ -1599,6 +1599,7 @@
       "listOpen": "Open the note in the editor",
       "listSelectAll": "Select all notes",
       "listDelete": "Delete the selected note",
+    "listActions": "Show the note or folder actions menu (Shift+F10)",
       "listClear": "Clear the search or deselect the note",
       "exportPdf": "Export as PDF",
       "exportMarkdown": "Export as Markdown",

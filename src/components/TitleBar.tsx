@@ -8,6 +8,7 @@ import WelcomeGreeting from './WelcomeGreeting';
 import TitleBarUpdateButton from './TitleBarUpdateButton';
 import RecentNotesButton, { type RecentNotesHandle } from './RecentNotesButton';
 import { isLocalShortcutBlocked } from '../utils/shortcutGuard';
+import { zVar } from '../utils/zLayers';
 import { copyDiagnosticInfo } from '../utils/diagnostics';
 import type { Folder, Note } from '../types';
 import { useExclusiveMenu } from '../hooks/useExclusiveMenu';
@@ -1035,7 +1036,7 @@ export default function TitleBar({
               border: '1px solid var(--border)',
               borderRadius: 'var(--radius-md)',
               boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
-              zIndex: 99999,
+              zIndex: zVar('sidebar-modal'),
               padding: `${6 * menuScale}px 0`,
               display: 'flex',
               flexDirection: 'column',
@@ -1135,7 +1136,7 @@ export default function TitleBar({
                 border: '1px solid var(--border)',
                 borderRadius: 'var(--radius-md)',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
-                zIndex: 100000,
+                zIndex: zVar('popover'),
                 padding: `${6 * menuScale}px 0`,
                 display: 'flex',
                 flexDirection: 'column',
@@ -1240,7 +1241,7 @@ export default function TitleBar({
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-md)',
             boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.45))',
-            zIndex: 100000,
+            zIndex: zVar('popover'),
             padding: `${6 * menuScale}px 0`,
             display: 'flex',
             flexDirection: 'column',

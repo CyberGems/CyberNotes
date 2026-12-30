@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -5,6 +6,7 @@ import { motion } from 'motion/react';
 import type { Editor } from '@tiptap/react';
 import { Hand, Search, Smile, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
+import { zVar } from '../utils/zLayers';
 import emojiCatalogJson from '../data/emoji-catalog.json';
 import emojiComponentsJson from '../data/emoji-components.json';
 import { emojiDisplayName as emojiNameIn, emojiSearchNames } from '../utils/emojiNames';
@@ -258,7 +260,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
   useEffect(() => {
     let mounted = true;
     loadCompatibleEntries().then(entries => { if (mounted) setCompatibleEntries(entries); }).catch(error => {
-      console.error('Could not check native emoji support:', error);
+      logError('Could not check native emoji support:', error);
       if (mounted) setCompatibilityError(true);
     });
     return () => { mounted = false; };
@@ -373,7 +375,7 @@ export default function EmojiPickerModal({ editor, language, uiScale, onClose }:
     <motion.div
       className="modal-overlay character-map-overlay emoji-picker-overlay"
       data-leave-guard="modal"
-      style={{ ...modalOverlayStyle, zIndex: 10020, '--ui-scale': uiScale.toString(), '--font-emoji': EMOJI_FONT_FAMILY } as CSSProperties}
+      style={{ ...modalOverlayStyle, zIndex: zVar('picker-modal'), '--ui-scale': uiScale.toString(), '--font-emoji': EMOJI_FONT_FAMILY } as CSSProperties}
       initial={modalOverlayMotion.initial}
       animate={modalOverlayMotion.animate}
       exit={modalOverlayMotion.exit}

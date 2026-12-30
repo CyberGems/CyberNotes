@@ -2,6 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useId, cloneElement, isVa
 import type { ReactElement, ReactNode, MouseEvent as ReactMouseEvent, CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { isRestoringDialogFocus, wasLastInputKeyboard } from '../utils/focusModality';
+import { zVar } from '../utils/zLayers';
 
 type Placement = 'top' | 'bottom' | 'left' | 'right';
 
@@ -239,7 +240,7 @@ export default function Tooltip({ label, placement = 'bottom', delay = 250, maxW
           position: 'fixed',
           left: pos ? pos.left : -9999,
           top: pos ? pos.top : -9999,
-          zIndex: 1000001,
+          zIndex: zVar('tooltip'),
           pointerEvents: 'none',
           visibility: pos ? 'visible' : 'hidden',
         }}>

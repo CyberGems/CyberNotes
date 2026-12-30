@@ -1,4 +1,5 @@
 import { Language, TRANSLATIONS } from '../languages';
+import { zVar } from '../utils/zLayers';
 import BrandIcon from './BrandIcon';
 
 interface AppLoaderProps {
@@ -21,7 +22,7 @@ export default function AppLoader({ language = 'en', isShield = false, message }
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 999999,
+        zIndex: zVar('confirm-modal'),
         background: 'var(--loader-bg, radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent, #00d4ff) 16%, transparent) 0%, color-mix(in srgb, var(--bg-app, #0c0c12) 96%, transparent) 55%, var(--loader-edge, #08090e) 100%))',
         display: 'flex',
         flexDirection: 'column',

@@ -1,3 +1,4 @@
+import { logError, logWarn } from './utils/logging';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ThemeId } from './types';
 import { applyThemeVars, normalizeThemeId, normalizeAccentId, type AccentId } from './themes';
@@ -126,7 +127,7 @@ function AppShell() {
         applyThemeVars(t, i, s.accent);
         if (s.theme && s.theme !== t) {
           void window.cyberNotesAPI.setSetting('theme', t).catch(error => {
-            console.warn('Could not save the migrated theme:', error);
+            logWarn('Could not save the migrated theme:', error);
           });
         }
         applyEditorFont(s.editor_font || DEFAULT_EDITOR_FONT);
@@ -144,7 +145,7 @@ function AppShell() {
           await window.cyberNotesAPI.setSessionLocked(false);
         }
       } catch (err) {
-        console.error('Init error:', err);
+        logError('Init error:', err);
         setView('app');
       }
     };

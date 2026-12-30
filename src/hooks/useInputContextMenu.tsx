@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback, type CSSProperties, type Reac
 import { createPortal } from 'react-dom';
 import { Scissors, Copy, Clipboard, CheckSquare, Trash2, Undo2, Redo2 } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
+import { zVar } from '../utils/zLayers';
 import { useExclusiveMenu } from './useExclusiveMenu';
 
 interface MenuState {
@@ -142,7 +143,7 @@ export function useInputContextMenu(language: Language) {
   const menu_el = menu ? createPortal(
     <>
       {/* Backdrop para cerrar al clicar fuera. */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 100000 }} onMouseDown={close} />
+      <div style={{ position: 'fixed', inset: 0, zIndex: zVar('popover') }} onMouseDown={close} />
       <div
         role="menu"
         aria-label={TRANSLATIONS[language].editor.textFieldActions}
@@ -150,7 +151,7 @@ export function useInputContextMenu(language: Language) {
         style={{
           position: 'fixed', left: menu.x, top: menu.y,
           background: 'var(--bg-modal)', border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-sm)', padding: 6, zIndex: 100001,
+          borderRadius: 'var(--radius-sm)', padding: 6, zIndex: zVar('context-menu'),
           boxShadow: 'var(--shadow-elevated, 0 8px 32px rgba(0,0,0,0.5))', minWidth: 180,
           display: 'flex', flexDirection: 'column', gap: 2,
         }}

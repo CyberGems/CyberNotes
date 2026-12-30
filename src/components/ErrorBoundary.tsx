@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import { Component, type ReactNode } from 'react';
 import { TRANSLATIONS, resolveLanguage } from '../languages';
 
@@ -18,7 +19,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
   }
 
   componentDidCatch(error: unknown): void {
-    console.error('[CyberNotes] Uncaught render error:', error);
+    logError('[CyberNotes] Uncaught render error:', error);
   }
 
   private handleReload = (): void => {

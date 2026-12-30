@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -5,6 +6,7 @@ import { motion } from 'motion/react';
 import type { Editor } from '@tiptap/react';
 import { Search, Sigma, X } from 'lucide-react';
 import { Language, TRANSLATIONS } from '../languages';
+import { zVar } from '../utils/zLayers';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import NativeGlyph from './NativeGlyph';
 import { PickerModeButton, PickerTray, reorderPickerEntries } from './PickerControls';
@@ -242,7 +244,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
     loadGlyphSupport(SYMBOL_FONT_FAMILY).then(check => {
       if (mounted) setIsSupported(() => check);
     }).catch(error => {
-      console.error('Could not check native character support:', error);
+      logError('Could not check native character support:', error);
       if (mounted) setCompatibilityError(true);
     });
     return () => { mounted = false; };
@@ -382,7 +384,7 @@ export default function CharacterMapModal({ editor, language, uiScale, onClose }
     <motion.div
       className="modal-overlay character-map-overlay"
       data-leave-guard="modal"
-      style={{ ...modalOverlayStyle, zIndex: 10020, '--ui-scale': uiScale.toString() } as CSSProperties}
+      style={{ ...modalOverlayStyle, zIndex: zVar('picker-modal'), '--ui-scale': uiScale.toString() } as CSSProperties}
       initial={modalOverlayMotion.initial}
       animate={modalOverlayMotion.animate}
       exit={modalOverlayMotion.exit}

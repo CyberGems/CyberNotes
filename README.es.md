@@ -166,6 +166,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 ### 🔄 Actualizaciones y datos
 - **Actualizaciones automáticas**: comprobación en segundo plano al iniciar y cada 6 h, barra de progreso, descarga automática y reinicio
 - **Las comprobaciones manuales siguen siendo manuales**: las comprobaciones bajo demanda solo comprueban; las descargas y los reinicios requieren tu confirmación
+- **Idioma de las notas de versión**: las notas de versión se escriben en inglés y español; la interfaz en español muestra las notas en español y el resto de idiomas muestra las notas en inglés
 - **Estadísticas de uso**: estadísticas locales opcionales con rachas, restablecimiento y purga
 - **Copias automáticas:** activadas por defecto, escriben un único archivo JSON autocontenido cada 6, 12 o 24 horas o cada semana, con notas, carpetas e imágenes incrustadas, conservan 1, 3, 5 o 7 copias en la carpeta que elijas, con copia manual y restauración desde Ajustes
 - **Exportación**: Markdown, HTML (con estilo) o copia de seguridad JSON completa

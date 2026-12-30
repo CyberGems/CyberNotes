@@ -1,3 +1,4 @@
+import { logError } from './utils/logging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { Check, ChevronUp, X } from 'lucide-react';
@@ -65,7 +66,7 @@ function TrayPinTip({ state }: { state: TrayPinTipState }) {
         setErrorMsg(t.couldNotOpenWindowsTrayIconSettings);
       }
     } catch (error) {
-      console.error('Failed to open taskbar settings:', error);
+      logError('Failed to open taskbar settings:', error);
       setErrorMsg(t.couldNotOpenWindowsTrayIconSettings);
     }
   }, [markDontShow, t]);

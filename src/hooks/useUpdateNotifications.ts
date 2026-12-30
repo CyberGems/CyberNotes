@@ -1,3 +1,4 @@
+import { logError } from '../utils/logging';
 import { useEffect, useState } from 'react';
 
 const SETTING_KEY = 'auto_check_updates';
@@ -22,7 +23,7 @@ export function useUpdateNotifications() {
   const change = (next: boolean): Promise<boolean> =>
     window.cyberNotesAPI.setSetting(SETTING_KEY, String(next))
       .then(saved => saved !== false)
-      .catch(error => { console.error(error); return false; });
+      .catch(error => { logError(error); return false; });
 
   return [enabled, change] as const;
 }

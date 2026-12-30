@@ -156,7 +156,7 @@ describe('temporary context toolbar dismissal', () => {
     await settle(); expect(textToolbarVisible()).toBe(false);
     expect(editor.state.selection.eq(selection)).toBe(true);
     expect(editor.getHTML()).toBe(html);
-    const backdrop = [...document.body.querySelectorAll<HTMLElement>('div')].find(el => el.style.zIndex === '99999')!;
+    const backdrop = document.body.querySelector<HTMLElement>('[data-context-menu-backdrop="true"]')!;
     await act(async () => backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
     await act(async () => editor.view.focus());
     await settle(); expect(textToolbarVisible()).toBe(false);
