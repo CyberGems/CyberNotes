@@ -60,8 +60,8 @@
 }
 
 :root[data-theme="graphite"] {
-  --success: #b3b3b3;
-  --warning: #b3b3b3;
+  --success: #7fae8e;
+  --warning: #c2a26b;
 }
 
 /* ── Theme colors now applied via JS (src/themes.ts → App.tsx) ── */
@@ -319,7 +319,6 @@ body:has(.sticky-note-window),
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition);
-  outline: none;
   white-space: nowrap;
   padding: 6px 12px;
 }
@@ -520,7 +519,6 @@ body:has(.sticky-note-window),
   border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  outline: none;
   transition: background 0.15s, color 0.15s, border-color 0.15s, filter 0.15s;
 }
 
@@ -806,14 +804,12 @@ body:has(.sticky-note-window),
   font-family: var(--font-ui);
   font-size: calc(14px * var(--ui-scale));
   padding: 8px 12px;
-  outline: none;
   transition: border-color var(--transition);
 }
 
 .input:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-dim);
-  outline: none;
 }
 
 .input::placeholder {
@@ -869,17 +865,12 @@ body:has(.sticky-note-window),
   min-width: 0;
   background-color: transparent;
   border: 0;
-  outline: none;
   box-shadow: none;
   color: var(--text-primary);
   font-family: inherit;
   caret-color: var(--search-accent);
   user-select: text;
   -webkit-user-select: text;
-}
-
-.search-field input:focus-visible {
-  outline: none;
 }
 
 .search-field input::placeholder {
@@ -1353,7 +1344,6 @@ select option {
 }
 
 .ProseMirror {
-  outline: none;
   min-height: 100%;
   padding: 24px 48px 32px;
   font-size: calc(15px * var(--ui-scale));
@@ -2019,7 +2009,6 @@ select option {
   border: 1px solid var(--title-border, transparent);
   border-radius: var(--radius-md);
   box-shadow: var(--title-glow, none);
-  outline: none;
   margin-bottom: 4px;
   padding: 8px 16px;
   transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
@@ -2429,7 +2418,6 @@ select option {
 .more-menu-section-toggle:focus-visible {
   color: var(--text-primary);
   background: var(--bg-hover);
-  outline: none;
 }
 
 .menu-item {
@@ -2453,7 +2441,6 @@ select option {
 
 /* Foco por teclado con estilo de la app (sin el recuadro por defecto). */
 .menu-item {
-  outline: none;
 }
 
 .menu-item:focus-visible {
@@ -4279,7 +4266,6 @@ button.settings-switch-row.settings-data-row {
   cursor: pointer;
   text-align: center;
   letter-spacing: 0.04em;
-  outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -4420,7 +4406,6 @@ button.settings-switch-row.settings-data-row {
   gap: 12px;
   padding: clamp(14px, 4vw, 24px);
   border-radius: 14px;
-  outline: none;
   background: linear-gradient(160deg, var(--bg-modal), var(--bg-app));
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
   box-shadow: var(--shadow-elevated, 0 24px 64px rgba(0, 0, 0, 0.6));
@@ -4726,7 +4711,6 @@ button.settings-switch-row.settings-data-row {
   height: 6px;
   border-radius: 9999px;
   background: var(--bg-input, var(--border));
-  outline: none;
   cursor: pointer;
   transition: background 0.15s ease, box-shadow 0.15s ease;
   accent-color: var(--accent);
@@ -5478,7 +5462,6 @@ body.sticky-is-dragging * {
   min-width: 0;
   flex: 1;
   border: 0;
-  outline: 0;
   color: var(--text-primary);
   background: transparent;
   font-family: var(--font-ui);
@@ -5670,10 +5653,6 @@ body.sticky-is-dragging * {
   width: 34px;
   background: var(--accent-light);
   opacity: 1;
-}
-
-.character-map-resize-handle:focus-visible {
-  outline: none;
 }
 
 .emoji-picker-modal {

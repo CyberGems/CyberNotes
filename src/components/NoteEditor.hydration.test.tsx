@@ -77,4 +77,24 @@ describe('NoteEditor hydration keying', () => {
     await act(async () => root.render(<NoteEditor {...base} note={note('note-b', '<p>Beta</p>')} />));
     expect(editor.getText()).toContain('Beta');
   });
+
+  it('flushes the pending edit when switching notes before the autosave debounce', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const base = { ...props(), autosaveEnabled: true, onSave };
+    await render(base);
+
+    // Edit, then switch immediately: the 500 ms debounce has not fired yet.
+    await act(async () => { editor.commands.insertContent(' edited'); });
+    const editedHtml = editor.getHTML();
+    await act(async () => {
+      await root.render(<NoteEditor {...base} note={note('note-b', '<p>Beta</p>')} />);
+    });
+    await act(async () => { await Promise.resolve(); });
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const saved = onSave.mock.calls[0][0];
+    expect(saved.id).toBe('note-a');
+    expect(saved.content).toBe(editedHtml);
+    expect(editor.getText()).toContain('Beta');
+  });
 });

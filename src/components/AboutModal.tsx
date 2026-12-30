@@ -44,7 +44,7 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
   const [versions, setVersions] = useState<AppVersions | null>(null);
   const [status, setStatus] = useState<CheckStatus>('idle');
   const [diagCopied, setDiagCopied] = useState(false);
-  const { giveStar, starState, starLabel } = useGitHubStar(() => window.cyberNotesAPI.starRepository(), language === 'es');
+  const { giveStar, starState, starLabel } = useGitHubStar(() => window.cyberNotesAPI.starRepository(), language);
   const [showSuite, setShowSuite] = useState(true);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

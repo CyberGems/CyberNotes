@@ -27,8 +27,9 @@ describe('suite themes', () => {
     applyThemeVars('graphite', intensity, 'silver');
     const vars = THEMES.find(theme => theme.id === 'graphite')!.vars;
     for (const key of Object.keys(vars)) {
-      // --danger and --brand-accent are the deliberate exceptions over monochrome Gray.
-      if (key.startsWith('--danger') || key === '--brand-accent') continue;
+      // --danger, --success, --warning and --brand-accent are the deliberate
+      // semantic exceptions over monochrome Gray.
+      if (key.startsWith('--danger') || key.startsWith('--success') || key.startsWith('--warning') || key === '--brand-accent') continue;
       const value = document.documentElement.style.getPropertyValue(key);
       if (/^#[0-9a-f]{6}$/i.test(value)) {
         expect(value.slice(1, 3), key).toBe(value.slice(3, 5));
@@ -43,6 +44,9 @@ describe('suite themes', () => {
     expect(getPreviewColor('graphite', intensity)).toBe('#a8a8a8');
     expect(vars['--danger']).toBe('#d97777');
     expect(vars['--danger-rgb']).toBe('217,119,119');
+    expect(vars['--success-rgb']).toBe('127,174,142');
+    expect(vars['--warning-rgb']).toBe('194,162,107');
+    expect(vars['--success-rgb']).not.toBe(vars['--warning-rgb']);
   });
 
   it('resets every theme token and native color scheme when switching themes', () => {

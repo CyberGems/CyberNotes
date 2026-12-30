@@ -302,6 +302,7 @@ export default function MainApp({
   const settingsLoadedRef = useRef(false);
   const contentCacheRef = useRef<Record<string, string>>({});
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchRequestRef = useRef(0);
   const statusBarUrlRef = useRef<string | null>(null);
   const rootStyleRef = useRef<HTMLDivElement | null>(null);
   const selectedNoteIdRef = useRef<string | null>(null);
@@ -971,7 +972,7 @@ export default function MainApp({
     const previous = draftWriteChainsRef.current[id] ?? Promise.resolve(true);
     const next = previous
       .catch(() => false)
-      .then(() => window.cyberNotesAPI.saveDraft(payload));
+      .then(() => window.cyberNotesAPI?.saveDraft?.(payload) ?? false);
     draftWriteChainsRef.current[id] = next;
     next.catch(err => {
       console.error(`[MainApp] Error saving draft ${id}:`, err);
@@ -1087,29 +1088,44 @@ export default function MainApp({
   const handleSearch = useCallback((q: string) => {
     setSearchQuery(q);
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    const requestId = ++searchRequestRef.current;
+    const folderId = selectedFolderId;
     searchTimerRef.current = setTimeout(async () => {
+      if (requestId !== searchRequestRef.current) return;
       if (!q) {
-        if (selectedFolderId === 'sticky') {
+        if (folderId === 'sticky') {
           setNotes(allNotesRef.current.filter(note => openStickyIdsRef.current.includes(note.id)));
           return;
         }
-        if (selectedFolderId === 'trash') {
+        if (folderId === 'trash') {
           const trash = await window.cyberNotesAPI.getTrashNotes();
+          if (requestId !== searchRequestRef.current) return;
           setNotes(trash.map(toNoteMeta));
           return;
         }
-        const n = await window.cyberNotesAPI.getNotesByFolder(selectedFolderId);
+        const n = await window.cyberNotesAPI.getNotesByFolder(folderId);
+        if (requestId !== searchRequestRef.current) return;
         setNotes(n.map(toNoteMeta));
         return;
       }
-      const n = selectedFolderId === 'trash'
+      const n = folderId === 'trash'
         ? await window.cyberNotesAPI.searchTrashNotes(q)
         : await window.cyberNotesAPI.searchNotes(q);
-      const visible = selectedFolderId === 'sticky'
+      if (requestId !== searchRequestRef.current) return;
+      const visible = folderId === 'sticky'
         ? n.filter(note => openStickyIdsRef.current.includes(note.id))
         : n;
       setNotes(visible.map(toNoteMeta));
     }, 250);
+  }, [selectedFolderId]);
+
+  // A folder change cancels any in-flight search for the previous folder.
+  useEffect(() => () => {
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    searchRequestRef.current += 1;
   }, [selectedFolderId]);
 
   const handleCreateNote = useCallback(async (kind: 'note' | 'floating' | 'favorite' = 'note') => {
@@ -1813,13 +1829,20 @@ export default function MainApp({
         if (layoutMode !== 3) {
           setLayoutMode(3);
         }
-        setTimeout(() => {
+        const focusSearchInput = (attempts = 0) => {
           const searchInput = document.getElementById('cybernotes-search-input') as HTMLInputElement | null;
           if (searchInput) {
             searchInput.focus();
             searchInput.select();
+            return;
           }
-        }, 50);
+          if (attempts >= 20) return;
+          // Narrow layouts/hidden rail keep the search behind a popover that
+          // mounts on demand; ask it to open and retry on the next tick.
+          window.dispatchEvent(new Event('cybernotes:focus-search'));
+          setTimeout(() => focusSearchInput(attempts + 1), 50);
+        };
+        setTimeout(() => focusSearchInput(), 0);
         return;
       }
 

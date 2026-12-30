@@ -17,6 +17,7 @@ type CheckResult = { ok: true; available: boolean; version?: string } | { ok: fa
 
 let autoCheckEnabled = false;
 let periodicTimer: ReturnType<typeof setInterval> | undefined;
+let pendingCheckTimer: ReturnType<typeof setTimeout> | undefined;
 let currentStatus: PendingUpdate | null = null;
 let release: (UpdateRelease & { releaseUrl: string }) | null = null;
 let activeCheck: Promise<CheckResult> | null = null;
@@ -140,6 +141,22 @@ function schedulePeriodicChecks(): void {
   periodicTimer = autoCheckEnabled ? setInterval(runAutomaticCheck, PERIODIC_CHECK_MS) : undefined;
 }
 
+function schedulePendingCheck(delayMs: number): void {
+  clearTimeout(pendingCheckTimer);
+  pendingCheckTimer = setTimeout(() => {
+    pendingCheckTimer = undefined;
+    runAutomaticCheck();
+  }, delayMs);
+}
+
+/** Stops every updater timer so quitting does not wait on a pending check. */
+export function stopUpdater(): void {
+  clearInterval(periodicTimer);
+  periodicTimer = undefined;
+  clearTimeout(pendingCheckTimer);
+  pendingCheckTimer = undefined;
+}
+
 function connectDownloadCancellation(): void {
   const { httpExecutor } = autoUpdater as typeof autoUpdater & { httpExecutor: ElectronHttpExecutor };
   const createRequest = httpExecutor.createRequest.bind(httpExecutor);
@@ -244,7 +261,7 @@ export function initUpdater(autoCheck: boolean, hasUnsavedChanges: () => boolean
   });
 
   if (autoCheckEnabled) {
-    setTimeout(runAutomaticCheck, STARTUP_CHECK_MS);
+    schedulePendingCheck(STARTUP_CHECK_MS);
     schedulePeriodicChecks();
   }
 }
@@ -253,5 +270,9 @@ export function setAutoUpdate(enabled: boolean): void {
   if (enabled === autoCheckEnabled) return;
   autoCheckEnabled = enabled;
   schedulePeriodicChecks();
-  if (enabled) setTimeout(runAutomaticCheck, 2000);
+  if (enabled) schedulePendingCheck(2000);
+  else {
+    clearTimeout(pendingCheckTimer);
+    pendingCheckTimer = undefined;
+  }
 }

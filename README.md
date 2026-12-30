@@ -347,8 +347,12 @@ npm run build:electron
 | `npm run build` | Compile TypeScript and build production bundle |
 | `npm run build:electron` | Full build: TypeScript → Vite → electron-builder installer |
 | `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run TypeScript type-checking without emitting files |
+| `npm run typecheck` | Run TypeScript type-checking without emitting files (`npm run lint` is an alias) |
 | `npm test` | Run unit tests with Vitest |
+| `npm run test:e2e` | Build and launch the desktop end-to-end suite |
+| `npm run test:keyboard` | Build and run the keyboard end-to-end flow |
+| `npm run lint:hooks` | Run the React hook rules on `src` and `electron` |
+| `npm run lint:compiler` | Report React Compiler findings without gating the build |
 | `npm run i18n:check` | Check every shipped locale for missing, orphaned or untranslated keys (`--list-unread` lists keys no source reads) |
 | `npm run shots` | Capture screenshots with Playwright (`--out`, `--langs`, `--themes`) |
 | `npm run demo` | Record the demo video and GIF (`--out`, `--lang`, `--theme`, `--fps`, `--width`) |
@@ -368,6 +372,8 @@ Artifacts land in `release/`:
 ### 🌍 Help translate
 
 Found a wording issue or a better translation? Open a pull request against one language catalog in this repository. Change only the translated value, keep one language per pull request, and run the localization check before submitting. See the [translation guide](https://cybergems.org/translations/) or the [catalog path and check command](https://github.com/CyberGems/CyberNotes/wiki/Languages-and-Localization).
+
+German, French, Italian and Portuguese translations are community-maintained and have no native reviewer on record yet; treat their wording as provisional until a speaker revises it.
 
 ---
 

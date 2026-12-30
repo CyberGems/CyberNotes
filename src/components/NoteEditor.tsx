@@ -3063,6 +3063,45 @@ export default function NoteEditor({
   const persistNoteRef = useRef(persistNote);
   persistNoteRef.current = persistNote;
 
+  /**
+   * Flushes a pending debounce synchronously before the editor can lose its
+   * document (blur, note switch, unmount). Autosave persists the note; manual
+   * mode at least hands the latest draft to the parent so a fast tab switch
+   * cannot drop the edit. Returns the save promise in autosave mode when one
+   * was started.
+   */
+  const flushPendingSave = useCallback((leavingNote?: Note | null): Promise<boolean> | null => {
+    const current = leavingNote ?? currentNoteRef.current;
+    const ed = editorRef.current;
+    const hadSaveTimer = !!saveTimer.current;
+    const hadDraftTimer = !!draftSyncTimer.current;
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (draftSyncTimer.current) {
+      clearTimeout(draftSyncTimer.current);
+      draftSyncTimer.current = null;
+    }
+    if (!current || !ed || ed.isDestroyed || typeof ed.getHTML !== 'function') return null;
+    if (autosaveEnabledRef.current) {
+      if (!isDirtyRef.current && !hadSaveTimer) return null;
+      const html = ed.getHTML();
+      isDirtyRef.current = false;
+      return persistNoteRef.current({
+        ...current,
+        title: localTitleRef.current,
+        content: html,
+        preview: extractPreview(html),
+        thumb: extractThumb(html),
+      });
+    }
+    if (!hasUnsavedChangesRef.current && !isDirtyRef.current && !hadDraftTimer) return null;
+    isDirtyRef.current = false;
+    void onEditDraft?.(current.id, localTitleRef.current, ed.getHTML());
+    return null;
+  }, [onEditDraft]);
+
   const updateTitle = (newTitle: string) => {
     newTitle = clampNoteTitle(newTitle);
     setLocalTitle(newTitle);
@@ -4059,18 +4098,16 @@ export default function NoteEditor({
     },
     onBlur: ({ editor, event }) => {
       setIsFocused(false);
-      if (isDirtyRef.current) {
+      if (isDirtyRef.current || saveTimer.current || (!autosaveEnabledRef.current && hasUnsavedChangesRef.current)) {
         const html = editor.getHTML();
         const current = currentNoteRef.current;
         if (current && hydratedNoteIdRef.current === current.id) {
           if (autosaveEnabledRef.current) {
-            const preview = extractPreview(html);
-            const thumb = extractThumb(html);
-            void persistNote({ ...current, content: html, preview, thumb });
-            isDirtyRef.current = false;
+            void flushPendingSave(current);
           } else {
             // Modo manual: NO persistir al perder el foco; solo mantener el borrador al día.
             if (draftSyncTimer.current) clearTimeout(draftSyncTimer.current);
+            draftSyncTimer.current = null;
             onEditDraft?.(current.id, localTitleRef.current, html);
           }
         }
@@ -4984,19 +5021,10 @@ export default function NoteEditor({
       if (hydratedNoteIdRef.current === note.id) {
         hydratedNoteIdRef.current = null;
       }
-      // Closure-based safeguard: flush save immediately when note changes or unmounts.
-      // En modo manual NO persistimos: el borrador ya está al día en draftCache.
-      if (saveTimer.current && isDirtyRef.current) {
-        clearTimeout(saveTimer.current);
-        saveTimer.current = null;
-        const current = currentNoteRef.current;
-        if (current && editor && autosaveEnabledRef.current) {
-          const html = editor.getHTML();
-          const preview = extractPreview(html);
-          void persistNoteRef.current({ ...current, content: html, preview, thumb: extractThumb(html) });
-          isDirtyRef.current = false;
-        }
-      }
+      // Flush before the next note hydrates: the debounce may not have fired
+      // and a title-only edit does not set isDirtyRef. In manual mode this
+      // hands the latest draft to the parent instead of dropping it.
+      void flushPendingSave(note);
     };
     // Hydration is keyed by note id on purpose: re-running it when the note
     // content or the draft cache changes would reset the editor mid-edit.

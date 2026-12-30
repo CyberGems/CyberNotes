@@ -83,6 +83,20 @@ describe('sidebar footer layout', () => {
     expect(footer.textContent).not.toContain('Bloquear');
   });
 
+  it('opens and focuses the rail search when Ctrl+F asks for it', async () => {
+    vi.useFakeTimers();
+    try {
+      await act(async () => root.render(<Sidebar {...props} rail />));
+      await act(async () => { window.dispatchEvent(new Event('cybernotes:focus-search')); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(40); });
+      const input = document.querySelector<HTMLInputElement>('#cybernotes-search-input');
+      expect(input).not.toBeNull();
+      expect(document.activeElement).toBe(input);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps each footer button identity across rail changes without morphing size', async () => {
     await act(async () => root.render(<Sidebar {...props} rail />));
     const railFooter = container.querySelector<HTMLElement>('[data-sidebar-footer]')!;

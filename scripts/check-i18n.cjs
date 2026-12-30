@@ -729,7 +729,7 @@ function inlineAttributeProblems() {
 const INLINE_LANGUAGE_MAP_SKIP = new Map();
 // A typed table writes `: Record<…>` between the name and the initializer, so
 // the annotation is skipped instead of requiring a bare `NAME = {`.
-const DESC_BLOCK_RE = /\bconst\s+([A-Z_]+)\s*(?::\s*[^=\n]+)?=\s*\{/g;
+const DESC_BLOCK_RE = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::\s*[^=\n]+)?=\s*\{/g;
 const ENTRY_HEAD_RE = /([A-Za-z][\w]*)\s*:\s*\{/g;
 const LANGUAGE_KEY_RE = /(?:^|[\s{,])([a-z]{2})\s*:\s*['"`]/g;
 

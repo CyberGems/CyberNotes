@@ -1,12 +1,17 @@
 import { useState } from 'react';
+import { Language, TRANSLATIONS } from './languages';
 
-export const githubStarLabels = {
-  es: { idle: 'Dar una estrella en GitHub', busy: 'Enviando estrella…', starred: 'Estrella añadida, gracias', opened: 'Completa la estrella en GitHub', error: 'No se pudo abrir GitHub. Reintentar' },
-  en: { idle: 'Star on GitHub', busy: 'Starring…', starred: 'Starred, thank you', opened: 'Complete your star on GitHub', error: 'Could not open GitHub. Retry' },
+type StarState = 'idle' | 'busy' | 'starred' | 'opened' | 'error';
+
+const STAR_LABEL_KEYS: Record<StarState, 'githubStarIdle' | 'githubStarBusy' | 'githubStarStarred' | 'githubStarOpened' | 'githubStarError'> = {
+  idle: 'githubStarIdle',
+  busy: 'githubStarBusy',
+  starred: 'githubStarStarred',
+  opened: 'githubStarOpened',
+  error: 'githubStarError',
 };
-type StarState = keyof typeof githubStarLabels.en;
 
-export function useGitHubStar(request: () => Promise<string>, spanish: boolean) {
+export function useGitHubStar(request: () => Promise<string>, language: Language) {
   const [state, setState] = useState<StarState>('idle');
   const giveStar = async () => {
     if (state === 'busy') return;
@@ -14,5 +19,5 @@ export function useGitHubStar(request: () => Promise<string>, spanish: boolean) 
     try { setState(await request() === 'starred' ? 'starred' : 'opened'); }
     catch (error) { console.error(error); setState('error'); }
   };
-  return { giveStar, starState: state, starLabel: githubStarLabels[spanish ? 'es' : 'en'][state] };
+  return { giveStar, starState: state, starLabel: TRANSLATIONS[language].about[STAR_LABEL_KEYS[state]] };
 }

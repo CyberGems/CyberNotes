@@ -8,7 +8,7 @@ import crypto from 'crypto';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
 import { exec, spawn, type ChildProcessWithoutNullStreams } from 'child_process';
-import { initUpdater, setAutoUpdate } from './updater';
+import { initUpdater, setAutoUpdate, stopUpdater } from './updater';
 import { initLogger, writeLog, logRendererError } from './logger';
 import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_COLOR_IDS, asStickyColorId, normalizeStickyOpacity, type StickyColorId } from '../shared/sticky';
 import { extractThumbFromContent } from '../shared/notes';
@@ -32,6 +32,9 @@ import { createAttemptThrottle, PASSWORD_THROTTLE, RECOVERY_THROTTLE } from './a
 import { foldSearchText, matchesNoteSearch } from './noteSearch';
 import { IMAGE_SCHEME, IMAGE_SCHEME_PREFIX, fromPortableImageRefs, hasLegacyImageUrls, normalizeImportedImageValue, parseImageUrl, toImageSchemeUrls, toPortableImageRefs } from './imageUrls';
 import { formatDiagnosticReport } from '../shared/diagnostics';
+import { toImageBuffer, normalizeNoteTimestamps, parseFolderInput, parseStickyConfigInput } from './ipcValidation';
+import { formatRecoveryCode, normalizeRecoveryCode, randomByteSource } from './recoveryCode';
+import { PRINT_WINDOW_WEB_PREFERENCES, withPrintContentSecurityPolicy } from './printDocument';
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberNotes'));
 ipcMain.handle('github:star', () => starRepository());
@@ -258,7 +261,7 @@ async function migrateImageUrlsToScheme(): Promise<void> {
 }
 
 function registerImageProtocol(): void {
-  protocol.handle(IMAGE_SCHEME, (request) => {
+  protocol.handle(IMAGE_SCHEME, async (request) => {
     try {
       const name = parseImageUrl(request.url);
       if (!name) return new Response('Not found', { status: 404 });
@@ -267,7 +270,14 @@ function registerImageProtocol(): void {
       if (path.dirname(filePath) !== root || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
         return new Response('Not found', { status: 404 });
       }
-      return net.fetch(pathToFileURL(filePath).toString());
+      const response = await net.fetch(pathToFileURL(filePath).toString());
+      // If an SVG is opened directly as a document, this CSP sandbox stops
+      // its scripts and remote loads; the nosniff header keeps the extension
+      // from being reinterpreted.
+      const headers = new Headers(response.headers);
+      headers.set('X-Content-Type-Options', 'nosniff');
+      headers.set('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox");
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     } catch {
       return new Response('Not found', { status: 404 });
     }
@@ -460,7 +470,15 @@ let db: any = null;
 const NOTE_META_COLS = 'id, folder_id, title, preview, thumb, pinned, created_at, updated_at, deleted_at';
 const TRASH_RETENTION_DAYS = 30;
 
+function assertSqlIdentifier(identifier: string): void {
+  if (!/^[a-z_][a-z0-9_]*$/.test(identifier)) throw new Error(`Unsafe SQL identifier: ${identifier}`);
+}
+
 function ensureColumn(table: string, column: string, typeSql: string) {
+  // Table and column names are identifiers and cannot be bound as parameters;
+  // keep them restricted to internal snake_case literals.
+  assertSqlIdentifier(table);
+  assertSqlIdentifier(column);
   const cols = queryAll(`PRAGMA table_info(${table})`);
   if (!cols.some((c: any) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${typeSql}`);
@@ -572,6 +590,15 @@ async function initDatabase() {
   db.pragma('synchronous = NORMAL');
   db.pragma('busy_timeout = 3000');
   db.pragma('cache_size = -8000');
+  try {
+    // Fast startup corruption check; a broken database is logged instead of
+    // surfacing later as cryptic query failures.
+    const check = db.pragma('quick_check') as Array<Record<string, string>>;
+    const result = check?.[0] ? Object.values(check[0])[0] : 'ok';
+    if (result !== 'ok') writeLog('error', `[db] quick_check: ${JSON.stringify(check).slice(0, 1000)}`);
+  } catch (err) {
+    writeLog('warn', `[db] quick_check failed to run: ${err instanceof Error ? err.message : String(err)}`);
+  }
 
   // Crear tablas si no existen
   db.exec(`
@@ -685,6 +712,7 @@ async function initDatabase() {
     writeLog('error', `image URL migration failed: ${err instanceof Error ? err.message : String(err)}`);
   }
   pruneMigrationBackups();
+  pruneImportBackups();
 
   // Carpeta de imágenes
   if (!fs.existsSync(imagesPath)) {
@@ -1675,11 +1703,14 @@ function getStickyConfig(noteId: string) {
 }
 
 function saveStickyConfig(noteId: string, config: { color?: string; opacity?: number; pinned_top?: boolean; zoom?: number }) {
+  const patch = parseStickyConfigInput(config);
+  if (typeof noteId !== 'string' || !noteId || noteId.length > 100 || !patch) return false;
+  if (!queryGet('SELECT id FROM notes WHERE id = ?', [noteId])) return false;
   const current = getStickyConfig(noteId);
-  const color = config.color !== undefined ? config.color : current.color;
-  const opacity = normalizeStickyOpacity(config.opacity !== undefined ? config.opacity : current.opacity);
-  const pinnedTop = config.pinned_top !== undefined ? (config.pinned_top ? 1 : 0) : (current.pinned_top ? 1 : 0);
-  const zoom = config.zoom !== undefined ? clampStickyZoom(config.zoom) : current.zoom;
+  const color = patch.color !== undefined ? asStickyColorId(patch.color) : current.color;
+  const opacity = normalizeStickyOpacity(patch.opacity !== undefined ? patch.opacity : current.opacity);
+  const pinnedTop = patch.pinned_top !== undefined ? (patch.pinned_top ? 1 : 0) : (current.pinned_top ? 1 : 0);
+  const zoom = patch.zoom !== undefined ? clampStickyZoom(patch.zoom) : current.zoom;
 
   db.transaction(() => {
     runQuery(
@@ -1692,8 +1723,8 @@ function saveStickyConfig(noteId: string, config: { color?: string; opacity?: nu
 
   const win = stickyWindows.get(noteId);
   if (win && !win.isDestroyed()) {
-    if (config.pinned_top !== undefined) {
-      win.setAlwaysOnTop(config.pinned_top, config.pinned_top ? 'floating' : 'normal');
+    if (patch.pinned_top !== undefined) {
+      win.setAlwaysOnTop(patch.pinned_top, patch.pinned_top ? 'floating' : 'normal');
     }
     applyStickyWindowChrome(win, color, opacity);
     win.webContents.send('sticky:config-updated', { color, opacity, pinned_top: pinnedTop !== 0, zoom });
@@ -2344,7 +2375,7 @@ ipcMain.on('tray-menu-action', (_event, action) => {
       void shell.openExternal('https://cybergems.org');
     } else {
       const app = loadSuiteApps().find((a) => a.slug === slug);
-      if (app) void shell.openExternal(app.site);
+      if (app && isSafeExternalUrl(app.site)) void shell.openExternal(app.site);
     }
     return;
   }
@@ -3396,6 +3427,15 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  // A top-level navigation would replace the app page and run the preload
+  // bridge in another origin. Reloads of the same page stay allowed; any other
+  // target is cancelled and, when safe, opened in the system browser.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url === mainWindow?.webContents.getURL()) return;
+    event.preventDefault();
+    if (isSafeExternalUrl(url)) void shell.openExternal(url);
+  });
+
   // Un renderer que muere no debe dejar una ventana muerta: una recarga la
   // reconstruye desde la base de datos.
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
@@ -3508,6 +3548,15 @@ function isSafeExternalUrl(url: unknown): url is string {
   return typeof url === 'string' && /^https?:\/\/[^\s]+$/i.test(url);
 }
 
+/** True when candidate resolves strictly inside root (not root itself). */
+function isInsideDirectory(candidate: string, root: string): boolean {
+  if (typeof candidate !== 'string' || typeof root !== 'string') return false;
+  const resolvedRoot = path.resolve(root);
+  const resolvedCandidate = path.resolve(candidate);
+  const relative = path.relative(resolvedRoot, resolvedCandidate);
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
 /** DevTools solo en desarrollo o con flag --debug: un renderer comprometido no debe abrirlas en prod. */
 ipcMain.handle('open-dev-tools', () => {
   if (!isDev && !process.argv.includes('--debug')) return false;
@@ -3576,7 +3625,10 @@ ipcMain.handle('clipboard:writeImage', async (_e: any, url: string) => {
       } catch {
         filePath = decodeURIComponent(url.replace(/^file:\/\//i, '').replace(/^\//, ''));
       }
-      if (!fs.existsSync(filePath)) return false;
+      // Only attached images may be read through this branch. A renderer that
+      // can exfiltrate arbitrary paths could copy the database to the clipboard.
+      if (!isInsideDirectory(filePath, imagesPath)) return false;
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return false;
       img = nativeImage.createFromPath(filePath);
     } else {
       // Solo http/https remotos: sin file:, sin protocolos exoticos, con tope de tamano.
@@ -4016,33 +4068,9 @@ ipcMain.handle('security:clearAccessLog', () => {
 // -- Códigos de recuperación --
 // Solo vive el hash bcrypt en disco, nunca el código. El throttle compartido
 // limita los intentos tecleados en el equipo.
-const RECOVERY_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const RECOVERY_CODE_GROUPS = 4;
-const RECOVERY_CODE_GROUP_LEN = 4;
 const recoveryThrottle = createAttemptThrottle(RECOVERY_THROTTLE);
 
-function normalizeRecoveryCode(code: unknown): string {
-  if (typeof code !== 'string') return '';
-  return code.trim().toUpperCase().replace(/[^A-Z2-9]/g, '');
-}
-
-function formatRecoveryCode(randomBytes: Buffer): string {
-  const groups: string[] = [];
-  let i = 0;
-  for (let g = 0; g < RECOVERY_CODE_GROUPS; g++) {
-    let part = '';
-    for (let k = 0; k < RECOVERY_CODE_GROUP_LEN; k++, i++) {
-      part += RECOVERY_CODE_ALPHABET[randomBytes[i % randomBytes.length] % RECOVERY_CODE_ALPHABET.length];
-    }
-    groups.push(part);
-  }
-  return groups.join('-');
-}
-
-ipcMain.handle('auth:generateRecoveryCode', () => {
-  const crypto = require('crypto');
-  return formatRecoveryCode(crypto.randomBytes(32));
-});
+ipcMain.handle('auth:generateRecoveryCode', () => formatRecoveryCode(randomByteSource(crypto.randomBytes)));
 
 ipcMain.handle('auth:hasRecoveryCode', () => {
   return !!queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
@@ -4102,7 +4130,7 @@ ipcMain.handle('auth:resetPasswordWithRecoveryCode', async (
 
   recoveryThrottle.reset();
   const hash = await bcrypt.hash(mode === 'pin' ? secret.trim() : secret, 10);
-  const nextCode = formatRecoveryCode(crypto.randomBytes(32));
+  const nextCode = formatRecoveryCode(randomByteSource(crypto.randomBytes));
   const nextHash = await bcrypt.hash(normalizeRecoveryCode(nextCode), 10);
   runQueryBatch([
     { sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', params: ['password_hash', hash] },
@@ -4152,8 +4180,10 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'last_note_id', 'open_note_ids', 'opened_history', 'recent_cleared_at',
   'ui_scale', 'bg_image', 'glass_blur', 'bg_opacity',
   'remember_last_note', 'minimize_to_tray', 'close_to_tray', 'close_choice_remembered',
-  'show_line_counter', 'show_line_gutter', 'show_word_counter', 'show_minimap', 'show_keyboard_indicators',
+  'show_line_counter', 'show_line_gutter', 'show_wrap_guides', 'show_word_counter', 'show_minimap', 'show_keyboard_indicators',
+  'show_floating_toolbar', 'show_image_toolbar', 'show_table_toolbar', 'toolbar_hidden_ids',
   'autosave_enabled', 'confirm_leave_note_dismissed', 'confirm_move_note_to_trash_dismissed',
+  'password_hint', 'access_log_enabled',
   'auto_unlock_caps_lock', 'auto_unlock_caps_lock_timeout',
   'caps_lock_sound', 'caps_lock_sound_scope', 'caps_lock_sound_enabled',
   'caps_lock_toast_enabled', 'caps_lock_toast_keys', 'caps_lock_toast_anchor',
@@ -4166,8 +4196,19 @@ const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'sticky_default_color', 'sticky_default_opacity', 'sticky_default_pinned', 'sticky_default_zoom', 'sticky_default_size',
   'sticky_toggle_hotkey', 'sticky_toggle_hotkey_enabled',
   'toggle_hotkey', 'toggle_hotkey_enabled',
-  'auth_method', 'show_suite_promo', 'usage_stats_enabled',
+  'show_suite_promo', 'usage_stats_enabled',
   'auto_backup_enabled', 'auto_backup_hours', 'auto_backup_keep', 'backup_folder',
+]);
+
+// Keys the renderer reads but never writes: owned by the main process and
+// exposed read-only through settings:get/getMany.
+const RENDERER_READ_ONLY_SETTINGS: ReadonlySet<string> = new Set([
+  'auth_method', 'onboarding_pending', 'auto_backup_last',
+]);
+
+const RENDERER_READABLE_SETTINGS: ReadonlySet<string> = new Set([
+  ...RENDERER_WRITABLE_SETTINGS,
+  ...RENDERER_READ_ONLY_SETTINGS,
 ]);
 
 const SETTINGS_RESERVED_KEYS: ReadonlySet<string> = new Set([
@@ -4183,7 +4224,7 @@ ipcMain.on('appearance:get-startup', (event) => {
 });
 
 ipcMain.handle('settings:get', (_e: any, key: string) => {
-  if (typeof key !== 'string' || SETTINGS_RESERVED_KEYS.has(key)) return null;
+  if (typeof key !== 'string' || !RENDERER_READABLE_SETTINGS.has(key)) return null;
   const row = queryGet('SELECT value FROM settings WHERE key = ?', [key]);
   return row ? row.value : null;
 });
@@ -4192,7 +4233,7 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
   const result: Record<string, string | null> = {};
   if (!Array.isArray(keys)) return result;
   for (const key of keys) {
-    if (typeof key !== 'string' || SETTINGS_RESERVED_KEYS.has(key)) {
+    if (typeof key !== 'string' || !RENDERER_READABLE_SETTINGS.has(key)) {
       result[key] = null;
       continue;
     }
@@ -4447,17 +4488,21 @@ ipcMain.handle('folders:getAll', () => {
 });
 
 ipcMain.handle('folders:create', (_e: any, folder: any) => {
+  const value = parseFolderInput(folder);
+  if (!value) return null;
   runQuery(
     'INSERT INTO folders (id, name, icon, color, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [folder.id, folder.name, folder.icon, folder.color, folder.sort_order, folder.created_at]
+    [value.id, value.name, value.icon, value.color, value.sort_order, value.created_at]
   );
-  return folder;
+  return value;
 });
 
 ipcMain.handle('folders:update', (_e: any, folder: any) => {
+  const value = parseFolderInput(folder);
+  if (!value) return false;
   runQuery(
     'UPDATE folders SET name = ?, icon = ?, color = ?, sort_order = ? WHERE id = ?',
-    [folder.name, folder.icon, folder.color, folder.sort_order, folder.id]
+    [value.name, value.icon, value.color, value.sort_order, value.id]
   );
   return true;
 });
@@ -4652,6 +4697,7 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
   const thumb = isThumbUrl(normalizedThumb) ? normalizedThumb.slice(0, THUMB_MAX_CHARS) : '';
   const folderId = typeof note.folder_id === 'string' || note.folder_id === null ? note.folder_id : null;
   const pinned = note.pinned ? 1 : 0;
+  const timestamps = normalizeNoteTimestamps(note, new Date().toISOString());
   const exists = queryGet('SELECT id, deleted_at, title, content FROM notes WHERE id = ?', [note.id]);
   if (exists?.deleted_at) return note;
   if (exists) {
@@ -4659,7 +4705,7 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
     runQueryBatch([
       {
         sql: 'UPDATE notes SET folder_id = ?, title = ?, content = ?, preview = ?, thumb = ?, pinned = ?, updated_at = ? WHERE id = ?',
-        params: [folderId, title, content, preview, thumb, pinned, note.updated_at, note.id],
+        params: [folderId, title, content, preview, thumb, pinned, timestamps.updated_at, note.id],
       },
       { sql: 'DELETE FROM note_drafts WHERE note_id = ?', params: [note.id] },
     ]);
@@ -4673,7 +4719,7 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
     runQueryBatch([
       {
         sql: 'INSERT INTO notes (id, folder_id, title, content, preview, thumb, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        params: [note.id, folderId, title, content, preview, thumb, pinned, note.created_at, note.updated_at],
+        params: [note.id, folderId, title, content, preview, thumb, pinned, timestamps.created_at, timestamps.updated_at],
       },
       { sql: 'DELETE FROM note_drafts WHERE note_id = ?', params: [note.id] },
     ]);
@@ -4682,7 +4728,7 @@ ipcMain.handle('notes:save', (_e: any, note: any) => {
   }
 
   // Sincronización en tiempo real (canonical image references already stored)
-  const savedNote = { ...note, content, preview, thumb };
+  const savedNote = { ...note, content, preview, thumb, created_at: timestamps.created_at, updated_at: timestamps.updated_at };
   if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents !== _e.sender) {
     mainWindow.webContents.send('note:updated', savedNote);
   }
@@ -4929,12 +4975,8 @@ ipcMain.handle('images:selectAndSave', async () => {
 ipcMain.handle('images:saveBinary', (_e: any, data: unknown, _mime: string) => {
   try {
     if (!db) return null;
-    if (!(data instanceof ArrayBuffer) && !(ArrayBuffer.isView(data as any))) return null;
-    // @types/node 24 no longer admits an ArrayBuffer|Uint8Array union in Buffer.from;
-    // normalize ArrayBuffer into a view first. Runtime behavior is unchanged.
-    const raw = data instanceof ArrayBuffer ? new Uint8Array(data) : (data as Uint8Array);
-    const buf = Buffer.from(raw);
-    if (buf.length <= 0 || buf.length > CLIPBOARD_IMAGE_MAX_BYTES) return null;
+    const buf = toImageBuffer(data);
+    if (!buf || buf.length <= 0 || buf.length > IMAGE_MAX_BYTES) return null;
     const ext = sniffImageExt(buf);
     if (!ext) return null;
     fs.mkdirSync(imagesPath, { recursive: true });
@@ -4976,6 +5018,20 @@ function inlineImagesForPrint(html: string): string {
   });
 }
 
+function createPrintWindow(): BrowserWindow {
+  return new BrowserWindow({
+    show: false,
+    width: 900,
+    height: 1200,
+    webPreferences: { ...PRINT_WINDOW_WEB_PREFERENCES },
+  });
+}
+
+function lockDownPrintWindow(printWindow: BrowserWindow): void {
+  printWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  printWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+}
+
 ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string; html?: string }) => {
   const title = String(payload?.title || 'cybernotes-note')
     .replace(/[<>:"/\\|?*]/g, '-')
@@ -4988,14 +5044,10 @@ ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string;
   if (result.canceled || !result.filePath) return false;
   if (typeof payload?.html === 'string' && payload.html.length > PDF_HTML_MAX_CHARS) return false;
 
-  const printWindow = new BrowserWindow({
-    show: false,
-    width: 900,
-    height: 1200,
-    webPreferences: { sandbox: true },
-  });
+  const printWindow = createPrintWindow();
+  lockDownPrintWindow(printWindow);
   try {
-    const html = inlineImagesForPrint(String(payload?.html || ''));
+    const html = withPrintContentSecurityPolicy(inlineImagesForPrint(String(payload?.html || '')));
     await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     const pdf = await printWindow.webContents.printToPDF({ printBackground: true });
     fs.writeFileSync(result.filePath, pdf);
@@ -5010,14 +5062,10 @@ ipcMain.handle('document:export-pdf', async (_e: any, payload: { title?: string;
 
 ipcMain.handle('document:print', async (_e: any, payload: { title?: string; html?: string }) => {
   if (typeof payload?.html === 'string' && payload.html.length > PDF_HTML_MAX_CHARS) return false;
-  const printWindow = new BrowserWindow({
-    show: false,
-    width: 900,
-    height: 1200,
-    webPreferences: { sandbox: true },
-  });
+  const printWindow = createPrintWindow();
+  lockDownPrintWindow(printWindow);
   try {
-    const html = inlineImagesForPrint(String(payload?.html || ''));
+    const html = withPrintContentSecurityPolicy(inlineImagesForPrint(String(payload?.html || '')));
     await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     return await new Promise<boolean>((resolve) => {
       printWindow.webContents.print(
@@ -5302,12 +5350,37 @@ ipcMain.handle('data:import', async () => {
     const backupPath = dbPath + '.backup-' + Date.now();
     if (db) await db.backup(backupPath);
 
-    return applyImportedData(data, 'merge').ok;
+    const applied = applyImportedData(data, 'merge');
+    if (applied.ok) {
+      // The safety copy is only for this import; keep plaintext copies from
+      // piling up next to the live database.
+      try { fs.rmSync(backupPath, { force: true }); } catch { /* ignore */ }
+    } else {
+      pruneImportBackups(backupPath);
+    }
+    return applied.ok;
   } catch (e) {
     console.error('Import error:', e);
     return false;
   }
 });
+
+/** Keeps only the newest import safety copy and removes older leftovers. */
+function pruneImportBackups(keepPath?: string): void {
+  try {
+    const dir = path.dirname(dbPath);
+    const prefix = `${path.basename(dbPath)}.backup-`;
+    const backups = fs.readdirSync(dir)
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => path.join(dir, name))
+      .sort();
+    const keep = keepPath && fs.existsSync(keepPath) ? path.resolve(keepPath) : backups[backups.length - 1] ? path.resolve(backups[backups.length - 1]) : null;
+    for (const file of backups) {
+      if (keep && path.resolve(file) === keep) continue;
+      try { fs.rmSync(file, { force: true }); } catch { /* ignore */ }
+    }
+  } catch { /* ignore */ }
+}
 
 // -- Respaldo automatico: control manual y consulta --
 ipcMain.handle('backup:now', () => runAutoBackup('manual'));
@@ -5579,6 +5652,10 @@ if (!gotTheLock) {
     if (trayPinTipTimer) { clearTimeout(trayPinTipTimer); trayPinTipTimer = null; }
     if (trayPinTipShowFallback) { clearTimeout(trayPinTipShowFallback); trayPinTipShowFallback = null; }
     destroyTrayPinTipWin();
+    stopUpdater();
+    for (const win of Array.from(stickyWindows.values())) {
+      try { if (!win.isDestroyed()) win.close(); } catch { /* no bloquear la salida */ }
+    }
     try { globalShortcut.unregisterAll(); } catch (_) {}
     if (idleLockInterval) {
       clearInterval(idleLockInterval);

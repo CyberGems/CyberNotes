@@ -37,7 +37,13 @@ jobs:
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
 
       - name: Compile and Package Electron App
         # --publish never: packaging only. Artifact upload is handled below.

@@ -15,6 +15,10 @@ lerna-debug.log*
 
 # Local scratch
 scratch/
+.onboarding-test/
+.shot-profile/
+.workbuddy-ai/
+.freebuff/
 
 # Frontend build output
 dist/
