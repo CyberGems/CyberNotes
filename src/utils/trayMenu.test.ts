@@ -121,11 +121,11 @@ it('applies live theme updates in every tray view and keeps bilingual navigation
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#00d4ff');
     expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
 
-    receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite', 50, 'pink') });
+    receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite', 100, 'pink') });
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#ff2d78');
     expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
 
-    receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite', 50, 'silver') });
+    receiveState({ ...state, theme: 'graphite', themeVars: getThemeVars('graphite', 100, 'silver') });
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#a8a8a8');
     expect(document.documentElement.style.getPropertyValue('--brand-accent')).toBe('#00d4ff');
     open(lang === 'es' ? 'Más de CyberGems' : 'More from CyberGems');
