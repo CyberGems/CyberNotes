@@ -1450,7 +1450,7 @@
     "noProtectionHelp": "Öffne deine Notizen direkt, ohne PIN oder Passwort.",
     "appLock": "App-Sperre",
     "appLockHelp": "Beim Öffnen der App wird eine PIN oder ein Passwort verlangt. Dateien bleiben unverschlüsselt.",
-    "notNow": "Jetzt nicht",
+    "tint": "Farbton",
     "passwordLimit": "Verwende höchstens 72 UTF-8-Bytes.",
     "recoveryHelp": "Bewahre diesen Code getrennt vom Gerät auf. Wenn du den Code und deine PIN oder dein Passwort verlierst, verlierst du den Zugriff.",
     "notice": "Du kannst jetzt Notizen, Bilder und neue Sicherungen verschlüsseln. Vorhandene Sicherungen bleiben unverändert.",

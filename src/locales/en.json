@@ -1450,7 +1450,7 @@
     "noProtectionHelp": "Open your notes directly, without a PIN or password.",
     "appLock": "App lock",
     "appLockHelp": "Require a PIN or password to open the app. Files remain unencrypted.",
-    "notNow": "Not now",
+    "tint": "Tint",
     "passwordLimit": "Use no more than 72 UTF-8 bytes.",
     "recoveryHelp": "Keep this code separate from your device. If you lose both the code and your PIN or password, you will lose access.",
     "notice": "You can now encrypt your notes, images and new backups. Existing backups stay unchanged.",

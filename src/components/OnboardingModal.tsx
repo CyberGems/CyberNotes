@@ -5,6 +5,7 @@ import type { ThemeId, WelcomePreferences, WelcomeProtection } from '../types';
 import { getThemeVars, THEMES, DEFAULT_COLOR_INTENSITY, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip, { TooltipShortcut } from './Tooltip';
+import AccentPicker from './AccentPicker';
 import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import BrandIcon from './BrandIcon';
@@ -24,10 +25,11 @@ interface WelcomeProps {
 }
 
 export default function OnboardingModal({
-  initialLanguage, initialTheme, colorIntensity = DEFAULT_COLOR_INTENSITY, accent = 'cyan', alreadyProtected = false, replay,
+  initialLanguage, initialTheme, colorIntensity = DEFAULT_COLOR_INTENSITY, accent: initialAccent = 'cyan', alreadyProtected = false, replay,
 }: WelcomeProps) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
+  const [accent, setAccent] = useState(initialAccent);
   const [name, setName] = useState(replay?.name ?? '');
   const [manage, setManage] = useState(false);
   const inputMenu = useInputContextMenu(language);
@@ -88,11 +90,12 @@ export default function OnboardingModal({
       }
       const changes: Partial<WelcomePreferences> = {};
       if (language !== initialLanguage) changes.language = language;
+      if (accent !== initialAccent) changes.accent = accent;
       if (theme !== initialTheme) changes.theme = theme;
       if (name.trim() !== replay?.name.trim()) changes.name = name.trim();
       const result = await window.cyberNotesAPI.finishOnboarding({
         ...(replay ? { replay: Object.keys(changes) as (keyof WelcomePreferences)[] } : {}),
-        language, theme, name: skip ? '' : name.trim(),
+        language, theme, accent, name: skip ? '' : name.trim(),
         ...(step === 'recovery' && mode !== 'none' ? { protection: { mode, secret, code } } : {}),
       });
       if (!result.ok) {
@@ -162,11 +165,12 @@ export default function OnboardingModal({
       <div className="onboarding-heading">
         <span className="welcome-emblem">{first ? <Sparkles size={22} /> : <ShieldCheck size={22} />}</span>
         <div aria-live="polite"><h1 id="onboarding-title">{title}</h1><p>{description}</p></div>
+        {(!alreadyProtected || replay) && <span className="welcome-step">{first ? 1 : 2} / 2</span>}
       </div>
       {(!alreadyProtected || replay) && <div className="welcome-progress" aria-hidden="true"><i /><i className={first ? '' : 'active'} /></div>}
       <div className="onboarding-body" key={step}>
         {first && <>
-        <fieldset><legend>{TRANSLATIONS[language].onboarding.languageLegend}</legend><div className="onboarding-languages">
+        <fieldset><legend>{TRANSLATIONS[language].onboarding.languageLegend}</legend><div className="onboarding-languages onboarding-language-grid">
           {LANGUAGE_OPTIONS.map(option => (
             <button
               key={option.value}
@@ -186,6 +190,10 @@ export default function OnboardingModal({
             </button>;
           })}
         </div></fieldset>
+        <div className="onboarding-accent">
+          <span>{w.tint}</span>
+          <AccentPicker language={language} accent={accent} onAccentChange={setAccent} />
+        </div>
         <label className="onboarding-name"><span>{TRANSLATIONS[language].onboarding.yourNameOptional}</span>
           <input className="input" value={name} placeholder={TRANSLATIONS[language].onboarding.user} aria-describedby="onboarding-name-help" maxLength={80} onChange={event => setName(event.target.value)} onContextMenu={inputMenu.onContextMenu} autoComplete="name" />
           <span className="onboarding-name-help" id="onboarding-name-help">{TRANSLATIONS[language].onboarding.usedForPersonalizedGreetings}</span>
@@ -247,8 +255,8 @@ export default function OnboardingModal({
           {first ? replay ? t.general.cancel : w.skip : t.lockScreen.backToLogin}<KeyHint>Esc</KeyHint>
         </button>
         <button type="button" className="modal-action-btn is-save" disabled={saving || (step === 'recovery' && !ack)} onClick={() => void advance()}>
-          {saving ? t.general.loading : first ? replay ? t.dialog.continue : w.getStarted : step === 'choice' && mode === 'none' ? replay ? manage ? w.saveAndReview : t.general.save : w.notNow :
-            step === 'recovery' && mode === 'encrypt' ? t.security.enableEncryption : t.dialog.continue}<EnterGlyph />
+          {saving ? t.general.loading : first ? alreadyProtected && !replay ? w.getStarted : t.dialog.continue : step === 'choice' && mode === 'none' ? replay ? manage ? w.saveAndReview : t.general.save : w.getStarted :
+            step === 'recovery' ? mode === 'encrypt' ? t.security.enableEncryption : replay ? t.general.save : w.getStarted : t.dialog.continue}<EnterGlyph />
         </button>
       </div>
     </div>

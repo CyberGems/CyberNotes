@@ -1450,7 +1450,7 @@
     "noProtectionHelp": "Abra suas notas diretamente, sem PIN nem senha.",
     "appLock": "Bloqueio do aplicativo",
     "appLockHelp": "Exige PIN ou senha para abrir o aplicativo. Os arquivos ficam sem criptografia.",
-    "notNow": "Agora não",
+    "tint": "Tonalidade",
     "passwordLimit": "Use no máximo 72 bytes em UTF-8.",
     "recoveryHelp": "Guarde este código fora do dispositivo. Se perder o código e também o PIN ou a senha, você perderá o acesso.",
     "notice": "Agora você pode criptografar notas, imagens e novos backups. Os backups anteriores permanecem inalterados.",
