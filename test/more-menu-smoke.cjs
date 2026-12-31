@@ -11,6 +11,8 @@ if (!dataDir || !path.basename(dataDir).startsWith('cybernotes-menu-test-')) {
   throw new Error('Isolated test directory required');
 }
 app.setPath('userData', dataDir);
+// Resolve the post-onboarding tray tip from the same dist directory as the app.
+app.setAppPath(path.resolve(__dirname, '..'));
 app.setName('CyberNotes Menu Test');
 
 require('../dist-electron/main');
@@ -50,6 +52,8 @@ app.whenReady().then(async () => {
     'first screen'
   );
   if (await evaluate("return Boolean(document.querySelector('.onboarding-overlay'));")) {
+    await evaluate("document.querySelector('.onboarding-overlay .modal-action-btn.is-save').click();");
+    await waitFor(() => evaluate("return document.querySelectorAll('.welcome-options button').length === 3;"), 'security choices');
     await evaluate("document.querySelector('.onboarding-overlay .modal-action-btn.is-save').click();");
     await waitFor(() => evaluate("return !document.querySelector('.onboarding-overlay');"), 'onboarding completed');
   }
