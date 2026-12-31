@@ -41,10 +41,21 @@ if (trackedIgnored.length) {
 
 // Keyboard focus rings must not be suppressed globally without a replacement.
 // The one allowed `outline: none !important` is on minimap images, which are
-// not focusable; any plain rule suppresses :focus-visible.
+// not focusable; any plain rule suppresses :focus-visible. Search fields are
+// the documented exception: `.search-field input` opts out of the ring because
+// the `.search-field` container draws the focus state (border, inset highlight
+// and the 2px underline), so the input never shows a second box.
 const cssSource = fs.readFileSync('src/index.css', 'utf8');
-if (/^\s*outline:\s*(?:none|0)\s*;/m.test(cssSource)) {
+const searchInputRules = /\.search-field input(?::focus-visible)?\s*\{[^}]*\}/g;
+const searchInputBlocks = cssSource.match(searchInputRules) ?? [];
+const cssOutsideSearchInputs = cssSource.replace(searchInputRules, '');
+if (/^\s*outline:\s*(?:none|0)\s*;/m.test(cssOutsideSearchInputs)) {
   console.error('SMOKE FAIL CyberNotes: src/index.css suppresses focus outlines without a focus-visible replacement');
+  process.exit(1);
+}
+if (!searchInputBlocks.some(block => /\boutline:\s*none\b/.test(block))
+  || !/\.search-field:focus-within\s*\{[^}]*box-shadow:\s*inset 0 1px 0/.test(cssSource)) {
+  console.error('SMOKE FAIL CyberNotes: .search-field input opts out of the focus ring without the container focus state');
   process.exit(1);
 }
 if (!/<html\s+lang="[a-z]{2}"/i.test(fs.readFileSync('index.html', 'utf8'))) {
