@@ -1,6 +1,6 @@
 import { Check, Droplets, Hash, Image, Keyboard, LayoutGrid, Map, Palette, PanelLeft, RotateCcw, Rows3, SlidersHorizontal, Sparkles, Trash2, Type, WrapText } from 'lucide-react';
 import { TRANSLATIONS, fill, type Language } from '../languages';
-import { ACCENTS, THEMES, getThemeVars, type AccentId } from '../themes';
+import { ACCENTS, THEMES, getAccentSwatchColor, getThemeVars, type AccentId } from '../themes';
 import { DEFAULT_EDITOR_FONT, EDITOR_FONTS, type EditorFontId } from '../fonts';
 import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
 import type { ThemeId } from '../types';
@@ -119,7 +119,7 @@ export function SettingsAppearanceTab({
                 aria-pressed={accent === option.id}
                 aria-label={TRANSLATIONS[language].settings.accentNames[option.id]}
                 onClick={() => onAccentChange?.(option.id)}>
-                <span className="settings-accent-swatch" style={{ background: option.color }} aria-hidden="true">
+                <span className="settings-accent-swatch" style={{ background: getAccentSwatchColor(currentTheme, intensity, option.id) }} aria-hidden="true">
                   {accent === option.id && <Check size={14} />}
                 </span>
               </button>

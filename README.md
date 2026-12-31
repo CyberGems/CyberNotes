@@ -152,7 +152,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 ### 🎨 Customization
 - **3 Visual Themes**: CyberNotes (dark), Gray and Light
 - **10 Accent Colors**: In Settings → Appearance, choose one of ten round swatches (hover for its name): Cyan, Blue, Violet, Pink, Rose, Red, Coral, Amber, Green or Silver. Applies instantly to CyberNotes, Gray and Light; Silver keeps Gray monochrome. Legacy Indigo, Orange and Mint choices resolve to Violet, Amber and Green. The selection is saved across restarts.
-- **Accent Intensity**: Adjustable 0–100% in Settings → Appearance; it softens only the accent tint in all three themes, and 100% is calibrated to the previous 85% level
+- **Accent Intensity**: Adjustable 0–100% in Settings → Appearance; it softens only the accent tint in all three themes, 100% is calibrated to the previous 85% level, and the picker swatches preview the live tint
 - **Custom Background**: Set your own wallpaper image
 - **Glass Effects**: Configurable blur intensity (0–40px) and overlay opacity (0–95%)
 - **UI Scaling**: Adjust interface size to your preference
