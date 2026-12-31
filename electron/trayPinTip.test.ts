@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   TRAY_PIN_TIP_DEFAULT_HEIGHT,
+  TRAY_PIN_TIP_BLEED,
   TRAY_PIN_TIP_MARGIN,
   TRAY_PIN_TIP_MIN_HEIGHT,
   TRAY_PIN_TIP_WIDTH,
@@ -65,8 +66,8 @@ describe('clampTrayPinTipHeight', () => {
 describe('computeTrayPinTipBounds', () => {
   it('anchors to the bottom-right of the work area', () => {
     expect(computeTrayPinTipBounds(WORK_AREA, 420)).toEqual({
-      x: 1920 - TRAY_PIN_TIP_WIDTH - TRAY_PIN_TIP_MARGIN,
-      y: 1040 - 420 - TRAY_PIN_TIP_MARGIN,
+      x: 1920 - TRAY_PIN_TIP_WIDTH - TRAY_PIN_TIP_MARGIN + TRAY_PIN_TIP_BLEED,
+      y: 1040 - 420 - TRAY_PIN_TIP_MARGIN + TRAY_PIN_TIP_BLEED,
       width: TRAY_PIN_TIP_WIDTH,
       height: 420,
     });
@@ -75,13 +76,13 @@ describe('computeTrayPinTipBounds', () => {
   it('honours a secondary monitor work area offset', () => {
     const secondary = { x: 1920, y: 40, width: 1280, height: 960 };
     const bounds = computeTrayPinTipBounds(secondary, 400);
-    expect(bounds.x).toBe(1920 + 1280 - TRAY_PIN_TIP_WIDTH - TRAY_PIN_TIP_MARGIN);
-    expect(bounds.y).toBe(40 + 960 - 400 - TRAY_PIN_TIP_MARGIN);
+    expect(bounds.x).toBe(1920 + 1280 - TRAY_PIN_TIP_WIDTH - TRAY_PIN_TIP_MARGIN + TRAY_PIN_TIP_BLEED);
+    expect(bounds.y).toBe(40 + 960 - 400 - TRAY_PIN_TIP_MARGIN + TRAY_PIN_TIP_BLEED);
   });
 
   it('clamps a taller card so it never leaves the work area', () => {
     const bounds = computeTrayPinTipBounds(WORK_AREA, 2000);
     expect(bounds.height).toBe(WORK_AREA.height - 24);
-    expect(bounds.y).toBe(TRAY_PIN_TIP_MARGIN);
+    expect(bounds.y).toBe(TRAY_PIN_TIP_MARGIN + TRAY_PIN_TIP_BLEED);
   });
 });

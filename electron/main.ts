@@ -2697,7 +2697,42 @@ function positionTrayPinTip(win: BrowserWindow, requestedHeight: number): void {
   } catch { /* ignore */ }
 }
 
+// The 44 px transparent bleed only carries the card shadow. Electron hit-tests
+// the whole window, so the bleed would block the tray icons below the card.
+// Watch the cursor while the tip is visible: inside the card the tip takes the
+// mouse, outside clicks pass through to the windows below.
+const PIN_TIP_BLEED = 44;
+let pinTipHoverTimer: ReturnType<typeof setInterval> | null = null;
+let pinTipInteractive = false;
+
+function stopPinTipHoverWatch() {
+  if (pinTipHoverTimer) { clearInterval(pinTipHoverTimer); pinTipHoverTimer = null; }
+  pinTipInteractive = false;
+}
+
+function updatePinTipHover() {
+  const win = trayPinTipWin;
+  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  const b = win.getBounds();
+  const p = screen.getCursorScreenPoint();
+  const inside =
+    p.x >= b.x + PIN_TIP_BLEED && p.x <= b.x + b.width - PIN_TIP_BLEED &&
+    p.y >= b.y + PIN_TIP_BLEED && p.y <= b.y + b.height - PIN_TIP_BLEED;
+  if (inside === pinTipInteractive) return;
+  pinTipInteractive = inside;
+  win.setIgnoreMouseEvents(!inside, { forward: true });
+}
+
+function startPinTipHoverWatch(win: BrowserWindow | null) {
+  const target = win || trayPinTipWin;
+  if (!target || target.isDestroyed()) return;
+  pinTipInteractive = false;
+  target.setIgnoreMouseEvents(true, { forward: true });
+  if (!pinTipHoverTimer) pinTipHoverTimer = setInterval(updatePinTipHover, 60);
+}
+
 function destroyTrayPinTipWin(): void {
+  stopPinTipHoverWatch();
   if (trayPinTipShowFallback) {
     clearTimeout(trayPinTipShowFallback);
     trayPinTipShowFallback = null;
@@ -2746,6 +2781,7 @@ function ensureTrayPinTipWin(): BrowserWindow {
   trayPinTipWin = win;
   // Same topmost level as the notification toasts: the taskbar must never cover it.
   win.setAlwaysOnTop(true, 'screen-saver');
+  win.setIgnoreMouseEvents(true, { forward: true });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event) => event.preventDefault());
 
@@ -2763,11 +2799,13 @@ function ensureTrayPinTipWin(): BrowserWindow {
     if (trayPinTipPendingReveal) {
       trayPinTipPendingReveal = false;
       positionTrayPinTip(win, trayPinTipHeight);
+      startPinTipHoverWatch(win);
       win.showInactive();
     }
   });
   win.on('closed', () => {
     if (trayPinTipWin === win) {
+      stopPinTipHoverWatch();
       trayPinTipWin = null;
       trayPinTipLoaded = false;
       trayPinTipPendingReveal = false;
@@ -2798,6 +2836,7 @@ function showTrayPinTip(automatic: boolean): void {
     trayPinTipShowFallback = null;
     if (trayPinTipWin !== win || win.isDestroyed() || !trayPinTipPendingReveal) return;
     trayPinTipPendingReveal = false;
+    startPinTipHoverWatch(win);
     win.showInactive();
   }, 500);
 }
@@ -2838,7 +2877,10 @@ ipcMain.on('tray-pin-tip:ready', (event, requestedHeight) => {
   }
   positionTrayPinTip(trayPinTipWin, requestedHeight);
   trayPinTipPendingReveal = false;
-  if (!trayPinTipWin.isVisible()) trayPinTipWin.showInactive();
+  if (!trayPinTipWin.isVisible()) {
+    startPinTipHoverWatch(trayPinTipWin);
+    trayPinTipWin.showInactive();
+  }
 });
 
 ipcMain.on('tray-pin-tip:resize', (event, requestedHeight) => {
