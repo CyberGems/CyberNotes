@@ -379,6 +379,14 @@ async function assertSettingsGeneralScene(page, lang, locale) {
       openMenu: !!document.querySelector('.cfg-select-menu'),
       savedPill: panel.querySelector('.config-autosave-pill')?.textContent?.trim() || '',
       version: panel.querySelector('.config-brand-version')?.textContent?.trim() || '',
+      brandFooter: !!panel.querySelector(':scope > .config-brand-footer'),
+      legacyBrandEntry: !!panel.querySelector('.settings-nav-brand'),
+      footerBelow: (() => {
+        const footer = panel.querySelector(':scope > .config-brand-footer');
+        const layout = panel.querySelector('.settings-layout');
+        if (!footer || !layout || layout.contains(footer)) return false;
+        return footer.getBoundingClientRect().top >= layout.getBoundingClientRect().bottom - 1;
+      })(),
     };
   });
   if (!state.ok) throw new Error(`Capture assertion failed: ${state.why}.`);
@@ -416,6 +424,9 @@ async function assertSettingsGeneralScene(page, lang, locale) {
   if (state.openMenu) problems.push('a select menu is open');
   if (state.savedPill !== '') problems.push(`saved pill is not empty: ${JSON.stringify(state.savedPill)}`);
   if (!state.version) problems.push('the settings footer has no version');
+  if (!state.brandFooter) problems.push('the settings brand footer is missing');
+  if (state.legacyBrandEntry) problems.push('the compact sidebar brand entry is present');
+  if (!state.footerBelow) problems.push('the brand footer is not below the settings layout');
   if (problems.length) throw new Error(`Capture assertion failed: ${problems.join('; ')}.`);
 }
 
@@ -1011,16 +1022,22 @@ async function captureLang(lang, outDir, manifest) {
     await page.waitForTimeout(350);
     await assertScene(page, () => {
       const themeCards = document.querySelectorAll('.settings-theme-option').length;
+      const swatches = [...document.querySelectorAll('.settings-accent-option')];
+      const selected = swatches.find(el => el.getAttribute('aria-pressed') === 'true');
+      const slider = document.querySelector('.settings-theme-card .settings-intensity-body input[type="range"]');
+      const footer = document.querySelector('.settings-panel > .config-brand-footer');
+      const layout = document.querySelector('.settings-panel .settings-layout');
       const tooltips = document.querySelectorAll('[role="tooltip"]').length;
       if (themeCards < 3) return { ok: false, why: `expected 3 theme cards, found ${themeCards}` };
-      const titleInput = document.querySelector('.title-input');
-    if (titleInput && titleInput.scrollWidth > titleInput.clientWidth + 2) {
-      return {
-        ok: false,
-        why: `video note title overflows horizontally (${titleInput.scrollWidth} > ${titleInput.clientWidth})`,
-      };
-    }
-    if (tooltips > 0) return { ok: false, why: `${tooltips} tooltips are open` };
+      if (swatches.length !== 10) return { ok: false, why: `expected 10 accent swatches, found ${swatches.length}` };
+      if (!selected || !selected.querySelector('.settings-accent-swatch svg')) {
+        return { ok: false, why: 'the selected accent swatch has no centered check' };
+      }
+      if (!slider) return { ok: false, why: 'the accent intensity slider is missing from the appearance card' };
+      if (!footer || !layout || layout.contains(footer) || footer.getBoundingClientRect().top < layout.getBoundingClientRect().bottom - 1) {
+        return { ok: false, why: 'the settings brand footer is not a full-width bar below the layout' };
+      }
+      if (tooltips > 0) return { ok: false, why: `${tooltips} tooltips are open` };
       return { ok: true };
     }, 'settings appearance tab');
     await capture(page, outDir, `appearance-${lang}.png`, { lang, theme: 'cyber-dark', view: 'appearance' }, manifest);
