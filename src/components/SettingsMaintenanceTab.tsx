@@ -1,3 +1,4 @@
+import type { InputContextMenu } from '../hooks/useInputContextMenu';
 import { Archive, Clock3, Database, Download, FolderOpen, HardDrive, History, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { TRANSLATIONS, fill, type Language } from '../languages';
 import type { DialogOptions } from './ConfirmDialog';
@@ -6,6 +7,10 @@ import { SettingsHeading, SettingsRow, SettingsSwitchRow } from './SettingsPrimi
 import { formatBackupDate } from './settingsFormat';
 
 export interface SettingsMaintenanceTabProps {
+  encrypted: boolean;
+  inputMenu: InputContextMenu;
+  backupSecret: string;
+  setBackupSecret: (value:string) => void;
   language: Language;
   showDialog: (options: DialogOptions) => Promise<boolean>;
   autoBackupEnabled: boolean;
@@ -26,7 +31,7 @@ export interface SettingsMaintenanceTabProps {
 
 /** Backup and data tab: export/import, scheduled backups, folders and danger zone. */
 export function SettingsMaintenanceTab({
-  language, showDialog, autoBackupEnabled, handleToggleAutoBackup,
+  encrypted, inputMenu, backupSecret, setBackupSecret, language, showDialog, autoBackupEnabled, handleToggleAutoBackup,
   autoBackupHours, handleAutoBackupHours, autoBackupKeep, handleAutoBackupKeep, autoBackupLast,
   backupBusy, handleBackupNow, restoreBusy, handleOpenRestorePicker,
   backupFolder, handlePickBackupFolder, handleResetBackupFolder,
@@ -39,13 +44,18 @@ export function SettingsMaintenanceTab({
             {TRANSLATIONS[language].settings.manualBackup}
           </SettingsHeading>
           <p className="settings-card-desc">
-            {TRANSLATIONS[language].settings.exportOrRestoreAllYourNotesFoldersAnd}
+            {encrypted ? TRANSLATIONS[language].security.backupHelp : TRANSLATIONS[language].settings.exportOrRestoreAllYourNotesFoldersAnd}
           </p>
 
+          <label className="settings-card-desc" style={{ display: 'grid', gap: 6, marginBottom: 14 }}>
+            {TRANSLATIONS[language].security.backupSecret}
+            <input className="input" type="password" autoComplete="off" value={backupSecret}
+              onContextMenu={inputMenu.onContextMenu} onChange={event => setBackupSecret(event.target.value)} />
+          </label>
           <div className="settings-option-stack">
             <SettingsRow
               name={TRANSLATIONS[language].settings.exportBackup2}
-              help={TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
+              help={encrypted ? TRANSLATIONS[language].security.enabled : TRANSLATIONS[language].settings.createAPortableJSONFileWithNotesFolders}
             >
               <button
                 type="button"
@@ -79,8 +89,14 @@ export function SettingsMaintenanceTab({
                     message: TRANSLATIONS[language].settings.importingABackupWillMergeDataWithCurrent,
                   });
                   if (!proceed) return;
-                  const ok = await window.cyberNotesAPI.importData();
-                  if (ok) {
+                  const ok = await window.cyberNotesAPI.importData(backupSecret || undefined);
+                  if (ok === false) {
+                    await showDialog({
+                      variant: 'warning',
+                      title: TRANSLATIONS[language].settings.importBackup3,
+                      message: TRANSLATIONS[language].security.invalidBackup,
+                    });
+                  } else if (ok) {
                     await showDialog({
                       variant: 'success',
                       title: TRANSLATIONS[language].settings.importComplete,
@@ -103,7 +119,7 @@ export function SettingsMaintenanceTab({
             {TRANSLATIONS[language].settings.automaticBackups}
           </SettingsHeading>
           <p className="settings-card-desc">
-            {TRANSLATIONS[language].settings.createsBackupsInTheBackupsFolderOnA}
+            {encrypted ? TRANSLATIONS[language].security.backupHelp : TRANSLATIONS[language].settings.createsBackupsInTheBackupsFolderOnA}
           </p>
 
           <div className="settings-option-stack">

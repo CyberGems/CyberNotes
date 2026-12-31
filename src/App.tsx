@@ -88,7 +88,12 @@ function AppShell() {
     }
   }, []);
 
-  const handleUnlock = useCallback(() => {
+  const pendingAppearanceMigration = useRef(false);
+  const handleUnlock = useCallback(async () => {
+    if (pendingAppearanceMigration.current || await window.cyberNotesAPI.encryptionStatus()) {
+      window.location.reload();
+      return;
+    }
     lastActivityRef.current = Date.now();
     setPrivacyShield(false);
     setView('app');
@@ -123,12 +128,18 @@ function AppShell() {
         setShowWelcomeNameSetup(s.onboarding_pending !== 'true' && !hasCustomName && s.welcome_name_prompt_dismissed !== 'true');
         setAutoLockMinutes(Number.isFinite(autoLock) ? autoLock : 0);
         applyThemeVars(t, i, s.accent);
-        if (s.theme && s.theme !== t) {
+        // Locked profiles expose appearance for rendering only. Reread the
+        // authenticated settings after unlock before persisting a migration.
+        const locked = await window.cyberNotesAPI.isSessionLocked();
+        const migrateTheme = !!s.theme && s.theme !== t;
+        const migrateIntensity = s.colorIntensityVersion !== COLOR_INTENSITY_SCALE;
+        pendingAppearanceMigration.current = locked && (migrateTheme || migrateIntensity);
+        if (!locked && migrateTheme) {
           void window.cyberNotesAPI.setSetting('theme', t).catch(error => {
             logWarn('Could not save the migrated theme:', error);
           });
         }
-        if (s.colorIntensityVersion !== COLOR_INTENSITY_SCALE) {
+        if (!locked && migrateIntensity) {
           void Promise.all([
             window.cyberNotesAPI.setSetting('colorIntensity', String(i)),
             window.cyberNotesAPI.setSetting('colorIntensityVersion', COLOR_INTENSITY_SCALE),
@@ -143,9 +154,8 @@ function AppShell() {
 
         const hp = await window.cyberNotesAPI.hasPassword();
         setHasPassword(hp);
-        if (hp) {
+        if (hp && await window.cyberNotesAPI.isSessionLocked()) {
           setView('lock');
-          await window.cyberNotesAPI.setSessionLocked(true);
         } else {
           setView('app');
         }

@@ -104,7 +104,7 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 | Don't lose your notes | Automatic backups every 6, 12 or 24 hours or weekly, in a folder you choose |
 | Rich editing without bloat | TipTap editor with markdown shortcuts, images, code blocks |
 | Stay organized | Folders with icons & colors, multi-tabs, floating notes, drag & drop |
-| Protect sensitive notes | Master password (bcrypt-hashed access lock, notes stored unencrypted) with auto-lock and privacy shield |
+| Protect sensitive notes | Optional full encryption, auto-lock and a privacy shield |
 | Work efficiently | Autosave, session restore, global hotkey, system tray |
 | Make it yours | 3 themes (CyberNotes, Gray, Light), 10 accent colors, custom backgrounds, glass effects, UI scaling |
 
@@ -136,7 +136,10 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Session Restoration**: Remember open tabs, active note, and floating notes between sessions
 
 ### 🔐 Security
-- **Master Password or PIN**: Bcrypt-hashed access lock with lock screen (notes are stored unencrypted on your device)
+- **Master password or PIN**. The basic screen lock leaves your data unencrypted.
+- **Optional full encryption**. In Settings → Security, save a password of at least 12 characters (up to 72 UTF-8 bytes). Enter it as the current password, choose Enable encryption and save the new recovery code separately. A PIN cannot enable encryption.
+- **Recovery**. Losing both credentials means losing access. A password reset replaces the recovery code. To return to plain storage, enter your password and disable encryption. The screen lock stays active. Generate a new recovery code afterward.
+- **Scope**. SQLCipher protects the database, including drafts and revisions. Attachments and new backups use AES-256-GCM. Earlier copies, individually exported documents, clipboard contents and data visible during an unlocked session remain outside this protection. Keep a verified backup and enough free space for a second copy during conversion.
 - **Offline Recovery**: One-time recovery code with hint and rate-limited reset from the lock screen
 - **Auto-Lock**: Configurable inactivity timeout (1 min to 24 hours)
 - **Privacy Shield**: Screen shield when app is hidden or minimized
@@ -168,9 +171,9 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 - **Manual Checks Stay Manual**: On-demand checks only check; downloads and restarts need your tap
 - **Release Notes Language**: Release notes are written in English and Spanish; Spanish UI shows the Spanish notes and every other language shows the English notes
 - **Usage Statistics**: Optional local stats with streaks, reset and purge
-- **Automatic Backups**: On by default, writing a single self-contained JSON file every 6, 12 or 24 hours or weekly, with notes, folders and images embedded, keeping 1, 3, 5 or 7 copies in a folder you choose, plus manual backup and restore from Settings
-- **Export**: Markdown, HTML (styled), or full JSON backup
-- **Import**: Restore from JSON backup (with automatic safety backup)
+- **Automatic Backups**: On by default, writing a self-contained file (JSON or encrypted .cnbak) every 6, 12 or 24 hours or weekly, with notes, folders and images embedded, keeping 1, 3, 5 or 7 copies in a folder you choose, plus manual backup and restore from Settings
+- **Export**: Markdown, HTML (styled), or a portable backup
+- **Import**: Import JSON or .cnbak files. To import an encrypted backup on another PC, supply its original password or recovery code. Enable encryption on the destination first if you want the imported data stored encrypted. Scheduled encrypted backups wait for unlock.
 - **Six-language UI**: English, Español, Deutsch, Français, Italiano and Português (Brasil) with instant switching
 
 ---
@@ -243,7 +246,7 @@ See [How Do You Use CyberNotes?](https://github.com/CyberGems/CyberNotes/wiki/Ho
 - **Framework:** Electron 42 + React 19 + TypeScript
 - **Editor:** TipTap (ProseMirror)
 - **Storage:** better-sqlite3 (SQLite with WAL)
-- **Security:** bcryptjs password hashing
+- **Security:** bcryptjs for screen locks, Argon2id for encryption credentials, SQLCipher Community and OpenSSL
 - **Animations:** Motion (Framer Motion)
 - **Testing:** Vitest unit tests (`npm test`)
 
@@ -320,7 +323,8 @@ Only needed if you want to work on CyberNotes or build it yourself; regular user
 
 #### Prerequisites
 
-- [Node.js](https://nodejs.org/) 22.12 or newer (LTS recommended; CI uses Node 22)
+- [Node.js](https://nodejs.org/) with Zstandard support, Python, Visual Studio C++ Build Tools and Windows SDK on Windows x64
+- Run `npm run sqlcipher:build` to build and verify the second native binding. Development and packaging scripts run it automatically. The first build needs access to npm, conda-forge and Electron headers. The bundled licenses are in `resources/sqlcipher`.
 - npm (the repository ships `package-lock.json`; use `npm ci` for reproducible installs)
 
 #### Development

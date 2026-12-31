@@ -183,12 +183,14 @@ contextBridge.exposeInMainWorld('cyberNotesAPI', {
 
   // -- Import / Export --
   exportData: () => ipcRenderer.invoke('data:export'),
-  importData: () => ipcRenderer.invoke('data:import'),
+  encryptionStatus: () => ipcRenderer.invoke('encryption:status'),
+  convertEncryption: (enable: boolean, password: string, code?: string) => ipcRenderer.invoke('encryption:convert', enable, password, code),
+  importData: (secret?: string) => ipcRenderer.invoke('data:import', secret),
 
   // -- Automatic backups --
   backupNow: () => ipcRenderer.invoke('backup:now'),
   listBackups: () => ipcRenderer.invoke('backup:list'),
-  restoreBackup: (entryName: string) => ipcRenderer.invoke('backup:restore', entryName),
+  restoreBackup: (entryName: string, secret?: string) => ipcRenderer.invoke('backup:restore', entryName, secret),
   openBackupsFolder: () => ipcRenderer.invoke('backup:openFolder'),
   pickBackupFolder: () => ipcRenderer.invoke('backup:pickFolder'),
   onBackupCompleted: (callback: (info: { at: string; file: string }) => void) => {

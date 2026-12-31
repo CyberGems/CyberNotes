@@ -12,6 +12,8 @@ interface MenuState {
   hasValue: boolean;
   isPassword: boolean;
   canPaste: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 /**
@@ -20,11 +22,7 @@ interface MenuState {
  * con el estilo de los menús de la app. Una sola instancia por componente sirve
  * a todos sus campos: basta con repartir `onContextMenu` y renderizar `menu`.
  *
- * Deshacer y Rehacer van siempre habilitados a propósito: Chromium no mantiene
- * un historial por campo (`queryCommandEnabled('undo')` responde por documento
- * y devuelve true en un input que nunca se editó), y el comando nativo no hace
- * nada cuando no hay historial. Deshabilitarlos siempre, como hacía el menú del
- * título flotante, los dejaba visibles sin poder usarse nunca.
+ * Query the focused document before opening the menu. Some hosts do not expose command state.
  */
 export function useInputContextMenu(language: Language) {
   const [menu, setMenu] = useState<MenuState | null>(null);
@@ -45,7 +43,10 @@ export function useInputContextMenu(language: Language) {
     let x = e.clientX, y = e.clientY;
     if (x + MENU_W + margin > window.innerWidth) x = window.innerWidth - MENU_W - margin;
     if (y + MENU_H + margin > window.innerHeight) y = window.innerHeight - MENU_H - margin;
-    setMenu({ x: Math.max(margin, x), y: Math.max(margin, y), hasSelection, hasValue, isPassword, canPaste: true });
+    setMenu({ x: Math.max(margin, x), y: Math.max(margin, y), hasSelection, hasValue, isPassword, canPaste: false,
+      canUndo: document.queryCommandEnabled?.('undo') ?? true,
+      canRedo: document.queryCommandEnabled?.('redo') ?? true,
+    });
   }, []);
 
   const close = useCallback(() => setMenu(null), []);
@@ -77,7 +78,7 @@ export function useInputContextMenu(language: Language) {
     let cancelled = false;
     navigator.clipboard.readText()
       .then(text => { if (!cancelled) setMenu(m => (m ? { ...m, canPaste: text.length > 0 } : m)); })
-      .catch(() => { /* sin permiso: queda habilitado, el SO puede pegarla */ });
+      .catch(() => { /* An unreadable clipboard stays disabled. */ });
     return () => { cancelled = true; };
   }, [open]);
 
@@ -158,8 +159,8 @@ export function useInputContextMenu(language: Language) {
         onMouseDown={e => e.preventDefault()}  // mantiene el campo enfocado
         onClick={e => e.stopPropagation()}
       >
-        <Item icon={<Undo2 size={13} />} label={TRANSLATIONS[language].editor.undo} enabled={true} onClick={() => exec('undo')} />
-        <Item icon={<Redo2 size={13} />} label={TRANSLATIONS[language].editor.redo} enabled={true} onClick={() => exec('redo')} />
+        <Item icon={<Undo2 size={13} />} label={TRANSLATIONS[language].editor.undo} enabled={menu.canUndo} onClick={() => exec('undo')} />
+        <Item icon={<Redo2 size={13} />} label={TRANSLATIONS[language].editor.redo} enabled={menu.canRedo} onClick={() => exec('redo')} />
         <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} />
         <Item icon={<Scissors size={13} />} label={TRANSLATIONS[language].editor.stickyCut} enabled={menu.hasSelection && !menu.isPassword} onClick={() => exec('cut')} />
         <Item icon={<Copy size={13} />} label={TRANSLATIONS[language].editor.stickyCopy} enabled={menu.hasSelection && !menu.isPassword} onClick={() => exec('copy')} />

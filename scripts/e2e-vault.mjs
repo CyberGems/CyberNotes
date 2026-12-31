@@ -1,0 +1,101 @@
+// Exercise the real Electron bridge with throwaway profiles, never the maintainer's notes.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { _electron as electron } from '@playwright/test';
+import { ROOT } from './e2e-helpers.mjs';
+
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'cybernotes-vault-'));
+const profile = path.join(base, 'source');
+const other = path.join(base, 'destination');
+const password = 'CyberNotes test password';
+const next = 'second strong password';
+const title = 'Confidential CyberNotes ✦ 7851';
+const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+let app, page;
+let rejectedSettingsWrite = false;
+async function launch(dir) {
+  const env = { ...process.env, CYBERNOTES_USER_DATA_DIR: dir };
+  delete env.ELECTRON_RUN_AS_NODE;
+  delete env.VITE_DEV_SERVER_URL;
+  const executablePath = process.env.CYBERNOTES_TEST_BINARY && path.resolve(process.env.CYBERNOTES_TEST_BINARY);
+  app = await electron.launch(executablePath ? { executablePath, env } : { args:[ROOT], env });
+  app.process().stderr.on('data', chunk => {
+    if (String(chunk).includes("handler for 'settings:set': Error: Session locked")) rejectedSettingsWrite = true;
+  });
+  page = await app.firstWindow();
+  await page.waitForFunction(() => !!window.cyberNotesAPI);
+}
+const call = (name,...params) => page.evaluate(([method,args]) => window.cyberNotesAPI[method](...args), [name,params]);
+const verify = async () => assert.ok((await call('getAllNotes')).some(row => row.title === title));
+try {
+  await launch(profile);
+  await call('setSetting','auto_backup_enabled','false');
+  await call('setSetting','sticky_restore_on_startup','false');
+  assert.equal(await call('setPassword', password, 'password'), true);
+  const url = await page.evaluate(bytes => window.cyberNotesAPI.saveImageBinary(new Uint8Array(bytes), 'image/png'), [...image]);
+  assert.ok(url);
+  const img = path.join(profile,'images',path.basename(url));
+  const db = path.join(profile,'cybernotes.db');
+  await call('saveNote',{id:'vault-test',title,content:'<p>Test</p><img src="' + url + '">'});
+  await verify();
+  const code = await call('generateRecoveryCode');
+  assert.equal(await call('convertEncryption',true,'incorrect password',code),false);
+  assert.equal(await call('convertEncryption',true,password,code),true);
+  assert.equal(await call('encryptionStatus'),true);
+  assert(!fs.readFileSync(db).includes('SQLite format'));
+  assert(!fs.readFileSync(img).includes(image));
+  await verify();
+  const saved = await call('backupNow');
+  assert(saved.ok);
+  const backup = path.join(profile,'backups',fs.readdirSync(path.join(profile,'backups')).find(f=>f.endsWith('.cnbak')));
+  const raw = fs.readFileSync(backup);
+  assert(!raw.includes(title) && !raw.includes(password) && !raw.includes(code));
+  assert.equal(await call('setPassword','1234','pin',password),false);
+  assert.equal(await call('removePassword',password),false);
+  assert.equal(await call('setPassword',next,'password',password),true);
+  await call('setSessionLocked',true);
+  await assert.rejects(call('getAllNotes'),/Session locked/);
+  assert.equal(await call('unlockSession',password),false);
+  assert.equal(await call('unlockSession',next),true);
+  await verify();
+  await app.close();
+  await launch(profile);
+  const field = page.locator('.lock-screen-root input[type=password]').first();
+  await field.waitFor({state:'visible'});
+  assert.equal(await call('isSessionLocked'),true);
+  await field.fill(next);
+  await field.press('Enter');
+  await page.locator('.lock-screen-root').waitFor({state:'detached'});
+  await page.waitForFunction(async () => !!window.cyberNotesAPI && !(await window.cyberNotesAPI.isSessionLocked()));
+  await verify();
+  await call('setSessionLocked',true);
+  const reset = await call('resetPasswordWithRecoveryCode',code,password,'password');
+  assert.ok(reset.ok && reset.recoveryCode !== code);
+  assert.equal((await call('verifyRecoveryCode',code)).ok,false);
+  await verify();
+  assert.equal(await call('convertEncryption',false,password),true);
+  assert(fs.readFileSync(db).includes('SQLite format'));
+  assert.deepEqual(fs.readFileSync(img),image);
+  await verify();
+  await app.close();
+  await launch(other);
+  await app.evaluate(({dialog}, file) => {
+    dialog.showOpenDialog = async () => ({ canceled:false, filePaths:[file] });
+  },backup);
+  const tampered = Buffer.from(raw);
+  tampered[tampered.length-1] ^= 1;
+  fs.writeFileSync(backup,tampered);
+  assert.equal(await call('importData',password),false);
+  fs.writeFileSync(backup,raw);
+  assert.equal(await call('importData','incorrect'),false);
+  assert.equal(await call('importData',code),true);
+  await verify();
+  assert.deepEqual(fs.readFileSync(path.join(other,'images',path.basename(url))),image);
+  assert.equal(rejectedSettingsWrite, false, 'Appearance migration wrote settings before unlock');
+  console.log('Encrypted profile, restart, recovery, portable backup and decryption passed');
+} finally {
+  if (app) await app.close();
+  fs.rmSync(base,{ recursive:true, force:true, maxRetries:5 });
+}

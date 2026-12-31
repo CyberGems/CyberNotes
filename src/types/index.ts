@@ -186,11 +186,13 @@ declare global {
       emptyTrash: () => Promise<number>;
       // Import / Export
       exportData: () => Promise<boolean>;
-      importData: () => Promise<boolean>;
+      encryptionStatus: () => Promise<boolean>;
+      convertEncryption: (enable: boolean, password: string, code?: string) => Promise<boolean>;
+      importData: (secret?: string) => Promise<boolean | null>;
       // Automatic backups
       backupNow: () => Promise<{ ok: boolean; file?: string }>;
       listBackups: () => Promise<Array<{ file: string; size: number; mtime: string }>>;
-      restoreBackup: (entryName: string) => Promise<{ ok: boolean; restarting?: boolean; error?: string }>;
+      restoreBackup: (entryName: string, secret?: string) => Promise<{ ok: boolean; restarting?: boolean; error?: string }>;
       openBackupsFolder: () => Promise<void>;
       pickBackupFolder: () => Promise<string | null>;
       onBackupCompleted: (callback: (info: { at: string; file: string }) => void) => () => void;

@@ -216,6 +216,8 @@ export default function SettingsModal({
     return () => clearTimeout(timer);
   }, [focusSetting, tab]);
   const [appVersion, setAppVersion] = useState('');
+  const [encrypted, setEncrypted] = useState(false);
+  const [backupSecret, setBackupSecret] = useState('');
   const [hasPassword, setHasPassword] = useState(false);
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
@@ -235,7 +237,7 @@ export default function SettingsModal({
   const [authMethod, setAuthMethod] = useState<'password' | 'pin'>('password');
   const [storedMethod, setStoredMethod] = useState<'password' | 'pin' | null>(null);
   const [showRecDialog, setShowRecDialog] = useState(false);
-  const [recDialogMode, setRecDialogMode] = useState<'first' | 'regen'>('first');
+  const [recDialogMode, setRecDialogMode] = useState<'first' | 'regen' | 'encrypt'>('first');
   const [closeToTray, setCloseToTray] = useState(false);
   const [minimizeToTray, setMinimizeToTray] = useState(false);
   const [autoStart, setAutoStart] = useState(false);
@@ -608,7 +610,9 @@ export default function SettingsModal({
     if (!restoreSelected || restoreBusy) return;
     setRestoreBusy(true);
     try {
-      const res = await window.cyberNotesAPI.restoreBackup(restoreSelected);
+      const res = backupSecret
+        ? await window.cyberNotesAPI.restoreBackup(restoreSelected, backupSecret)
+        : await window.cyberNotesAPI.restoreBackup(restoreSelected);
       if (res?.ok) {
         // Respaldo .json unificado: recargar con los datos restaurados.
         // (Los formatos legados reinician la app antes de responder.)
@@ -672,6 +676,7 @@ export default function SettingsModal({
   }, []);
 
   useEffect(() => {
+    window.cyberNotesAPI.encryptionStatus?.()?.then(setEncrypted);
     window.cyberNotesAPI.hasPassword().then(setHasPassword);
     window.cyberNotesAPI.hasRecoveryCode?.().then(setRecHas).catch(() => {});
     window.cyberNotesAPI.getSetting('password_hint').then(v => { if (v) setRecHint(v); }).catch(() => {});
@@ -875,6 +880,11 @@ export default function SettingsModal({
     setPwdMessage('');
     setPwdError(false);
 
+    if (encrypted && !validMaster(newPwd)) {
+      setPwdMessage(TRANSLATIONS[language].security.masterLength);
+      setPwdError(true);
+      return;
+    }
     const isPin = authMethod === 'pin';
     if (isPin) {
       if (!/^\d{4,8}$/.test(newPwd.trim())) {
@@ -1004,6 +1014,39 @@ export default function SettingsModal({
     setCurrentPwd('');
   };
 
+  function validMaster(secret: string) {
+    return secret.trim().length >= 12 && new TextEncoder().encode(secret).length <= 72;
+  }
+
+  const toggleEncryption = async () => {
+    const t = TRANSLATIONS[language];
+    setPwdError(true);
+    if (!validMaster(currentPwd)) { setPwdMessage(t.security.masterLength); return; }
+    setPwdLoading(true);
+    try {
+      if (!(await window.cyberNotesAPI.verifyPassword(currentPwd))) {
+        setPwdMessage(t.settings.incorrectCurrentPassword);
+        return;
+      }
+      setPwdMessage('');
+      if (!encrypted) {
+        setRecMessage('');
+        setRecCode(await window.cyberNotesAPI.generateRecoveryCode());
+        setRecDialogMode('encrypt');
+        setRecAck(false);
+        setShowRecDialog(true);
+      } else if (await showDialog({ variant:'warning', confirm:true, title:t.security.disableEncryption, message:t.security.disableWarning })) {
+        if (!await window.cyberNotesAPI.convertEncryption(false, currentPwd)) throw Error('Conversion failed');
+        setEncrypted(false);
+        setRecHas(false);
+        setCurrentPwd('');
+        setPwdError(false);
+        setPwdMessage(t.security.disabled);
+      }
+    } catch { setPwdMessage(t.security.conversionFailed); }
+    finally { setPwdLoading(false); }
+  };
+
   const handleGenerateRecoveryCode = async () => {
     setRecMessage('');
     setRecError(false);
@@ -1041,7 +1084,16 @@ export default function SettingsModal({
     if (!recCode || !recAck) return false;
     setRecLoading(true);
     try {
-      const ok = await persist(() => window.cyberNotesAPI.setRecoveryCode(recCode, recoverySecret.current), { snapshotTracked: false });
+      const enabling = recDialogMode === 'encrypt';
+      const ok = enabling
+        ? await window.cyberNotesAPI.convertEncryption(true, currentPwd, recCode)
+        : await persist(() => window.cyberNotesAPI.setRecoveryCode(recCode, recoverySecret.current), { snapshotTracked: false });
+      if (enabling && ok) {
+        setEncrypted(true);
+        setCurrentPwd('');
+        setPwdError(false);
+        setPwdMessage(TRANSLATIONS[language].security.enabled);
+      }
       if (ok !== true) throw new Error('save failed');
       setRecHas(true);
       recoverySecret.current = '';
@@ -1051,7 +1103,7 @@ export default function SettingsModal({
       setRecError(false);
       return true;
     } catch {
-      setRecMessage(TRANSLATIONS[language].settings.errorSavingTheCode);
+      setRecMessage(recDialogMode === 'encrypt' ? TRANSLATIONS[language].security.conversionFailed : TRANSLATIONS[language].settings.errorSavingTheCode);
       setRecError(true);
       return false;
     } finally {
@@ -1071,7 +1123,7 @@ export default function SettingsModal({
   };
 
   const closeRecoveryDialog = () => {
-    if (recDialogMode !== 'regen' || recLoading) return;
+    if (recDialogMode === 'first' || recLoading) return;
     recoverySecret.current = '';
     setRecCode(null); setRecAck(false); setShowRecDialog(false);
   };
@@ -1389,6 +1441,8 @@ export default function SettingsModal({
           {(searching || tab === 'security') && (
             <SettingsSearchGroup id="security" label={getTabLabel('security')}>
               <SettingsSecurityTab
+                encrypted={encrypted}
+                toggleEncryption={toggleEncryption}
                 language={language}
                 onClose={onClose}
                 onLock={onLock}
@@ -1444,6 +1498,10 @@ export default function SettingsModal({
           {(searching || tab === 'maintenance') && (
             <SettingsSearchGroup id="maintenance" label={getTabLabel('maintenance')}>
               <SettingsMaintenanceTab
+                encrypted={encrypted}
+                inputMenu={inputMenu}
+                backupSecret={backupSecret}
+                setBackupSecret={setBackupSecret}
                 language={language}
                 showDialog={showDialog}
                 autoBackupEnabled={autoBackupEnabled}
@@ -1481,10 +1539,10 @@ export default function SettingsModal({
               <h3>{TRANSLATIONS[language].settings.saveYourRecoveryCode}</h3>
             </div>
             <div className="settings-secondary-body">
-              <p>{recDialogMode === 'regen'
+              <p>{recDialogMode === 'encrypt' ? TRANSLATIONS[language].security.enableWarning : recDialogMode === 'regen'
                 ? (TRANSLATIONS[language].settings.thisCodeWillReplaceThePreviousOneOn)
                 : (TRANSLATIONS[language].settings.itIsTheOnlyWayBackInIf)}</p>
-              <div className="settings-recovery-code">{recCode}</div>
+              <div className="settings-recovery-code" style={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>{recCode}</div>
               <button type="button" className="btn btn-ghost settings-recovery-copy" onClick={handleCopyRecoveryCode}>
                 <Copy size={14} />{TRANSLATIONS[language].editor.stickyCopy}
               </button>
@@ -1495,7 +1553,7 @@ export default function SettingsModal({
               </label>
             </div>
             <div className="modal-actions">
-              {recDialogMode === 'regen' && <button type="button" className="modal-action-btn is-cancel" disabled={recLoading} onClick={closeRecoveryDialog}>
+              {recDialogMode !== 'first' && <button type="button" className="modal-action-btn is-cancel" disabled={recLoading} onClick={closeRecoveryDialog}>
                 {TRANSLATIONS[language].general.cancel}<KeyHint>Esc</KeyHint>
               </button>}
               <button type="button" className="modal-action-btn is-save" disabled={!recAck || recLoading} onClick={() => void confirmRecoveryDialog()}>
