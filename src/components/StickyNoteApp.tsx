@@ -8,7 +8,7 @@ import { Note, ThemeId } from '../types';
 import { DEFAULT_STICKY_COLOR, type StickyColorId } from '../../shared/sticky';
 import { DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICKY_OPACITY_OPTIONS, normalizeStickyOpacity } from '../../shared/sticky';
 import { DEFAULT_LANGUAGE, Language, TRANSLATIONS, fill, intlLocale, isLanguage } from '../languages';
-import { applyThemeVars } from '../themes';
+import { applyThemeVars, resolveStoredColorIntensity } from '../themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT, type EditorFontId } from '../fonts';
 import { extractPreview, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
 import { setWindowTitle } from '../utils/windowTitle';
@@ -629,13 +629,14 @@ export default function StickyNoteApp({ noteId }: Props) {
         const s = await window.cyberNotesAPI.getSettings([
           'theme',
           'colorIntensity',
+          'colorIntensityVersion',
           'accent',
           'language',
           'editor_font',
         ]);
         if (mounted) {
           if (isLanguage(s.language)) setLanguage(s.language);
-          applyThemeVars((s.theme as ThemeId) || 'cyber-dark', s.colorIntensity ? parseInt(s.colorIntensity) : 50, s.accent);
+          applyThemeVars((s.theme as ThemeId) || 'cyber-dark', resolveStoredColorIntensity(s.colorIntensity, s.colorIntensityVersion), s.accent);
           applyEditorFont(s.editor_font || DEFAULT_EDITOR_FONT);
           if (typeof s.editor_font === 'string' && s.editor_font) {
             setEditorFontId(s.editor_font as EditorFontId);

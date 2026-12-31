@@ -15,7 +15,7 @@ import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICK
 import { extractThumbFromContent } from '../shared/notes';
 import { preferredAppLanguage } from '../shared/lang';
 import { TRANSLATIONS, resolveLanguage, isSupportedLanguage, type Language } from '../src/languages';
-import { getThemeVars, normalizeThemeId } from '../src/themes';
+import { getThemeVars, normalizeThemeId, resolveStoredColorIntensity } from '../src/themes';
 import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune, MIGRATION_BACKUP_PREFIX, DEFAULT_MIGRATION_BACKUP_KEEP, selectMigrationBackupsToPrune } from '../shared/backup';
 import { DATA_FOLDER_NAME, LEGACY_DATA_FOLDER_NAME, DATA_MIGRATION_MARKER, isPristineSeedProfile, buildFileUrlRewrite } from '../shared/dataFolder';
 import { formatTrayTooltip } from './tray-tooltip';
@@ -2078,8 +2078,9 @@ function suiteIconFile(slug: string): string | undefined {
 
 function readAppearanceSettings() {
   const theme = normalizeThemeId(queryGet('SELECT value FROM settings WHERE key = ?', ['theme'])?.value);
-  const savedIntensity = Number(queryGet('SELECT value FROM settings WHERE key = ?', ['colorIntensity'])?.value ?? 50);
-  const intensity = Number.isFinite(savedIntensity) ? Math.max(0, Math.min(100, savedIntensity)) : 50;
+  const storedIntensity = queryGet('SELECT value FROM settings WHERE key = ?', ['colorIntensity'])?.value;
+  const storedScale = queryGet('SELECT value FROM settings WHERE key = ?', ['colorIntensityVersion'])?.value;
+  const intensity = resolveStoredColorIntensity(storedIntensity, storedScale);
   const language = activeLanguage();
   return { theme, vars: getThemeVars(theme, intensity, queryGet('SELECT value FROM settings WHERE key = ?', ['accent'])?.value), colorScheme: theme === 'light' ? 'light' as const : 'dark' as const, language };
 }
@@ -4428,7 +4429,7 @@ handleUnlocked('stats:purgeUsage', () => {
 // (auto_start, is_maximized, window_bounds) are excluded: they have
 // dedicated IPC channels and must never be reachable from the renderer.
 const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
-  'theme', 'accent', 'colorIntensity', 'language', 'editor_font',
+  'theme', 'accent', 'colorIntensity', 'colorIntensityVersion', 'language', 'editor_font',
   'welcome_name', 'welcome_name_prompt_dismissed',
   'auto_lock_minutes', 'auto_check_updates',
   'last_note_id', 'open_note_ids', 'opened_history', 'recent_cleared_at',
@@ -4478,7 +4479,7 @@ ipcMain.on('appearance:get-startup', (event) => {
 });
 
 const lockSettings = new Set([
-  'theme', 'accent', 'colorIntensity', 'language', 'bg_image', 'glass_blur', 'bg_opacity',
+  'theme', 'accent', 'colorIntensity', 'colorIntensityVersion', 'language', 'bg_image', 'glass_blur', 'bg_opacity',
   'auto_lock_minutes', 'editor_font', 'welcome_name', 'welcome_name_prompt_dismissed',
   'onboarding_pending', 'auth_method', 'password_hint',
 ]);

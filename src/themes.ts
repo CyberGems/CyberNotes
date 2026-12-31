@@ -451,13 +451,25 @@ function parseRgba(rgba: string) {
   return { r: parseInt(m[1]), g: parseInt(m[2]), b: parseInt(m[3]), a: parseFloat(m[4]) };
 }
 
+/** Scales HSL saturation while keeping WCAG relative luminance, so contrast ratios survive. */
+function scaleSaturationAtLuminance(h: number, s: number, target: number): string {
+  let low = 0;
+  let high = 100;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    if (relativeLuminance(hslToHex(h, s, middle)) < target) low = middle;
+    else high = middle;
+  }
+  return hslToHex(h, s, (low + high) / 2);
+}
+
 function scaleColor(value: string, multiplier: number): string {
   if (multiplier === 1) return value;
   if (/^#[0-9a-fA-F]{6}$/.test(value)) {
     const hsl = hexToHsl(value);
     if (hsl.s === 0) return value;
     const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
-    return hslToHex(hsl.h, newS, hsl.l);
+    return scaleSaturationAtLuminance(hsl.h, newS, relativeLuminance(value));
   }
   if (value.startsWith('rgba')) {
     const p = parseRgba(value);
@@ -466,15 +478,43 @@ function scaleColor(value: string, multiplier: number): string {
     const hsl = hexToHsl(hex);
     if (hsl.s === 0) return value;
     const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
-    const newHex = hslToHex(hsl.h, newS, hsl.l);
+    const newHex = scaleSaturationAtLuminance(hsl.h, newS, relativeLuminance(hex));
     return `rgba(${parseInt(newHex.slice(1, 3), 16)},${parseInt(newHex.slice(3, 5), 16)},${parseInt(newHex.slice(5, 7), 16)},${p.a})`;
   }
   return value;
 }
 
-export function getPreviewColor(themeId: string, intensity: number = 50): string {
+/** Current intensity scale: 100 is the certified accent and the slider only mutes it. */
+export const COLOR_INTENSITY_SCALE = '2';
+export const DEFAULT_COLOR_INTENSITY = 100;
+/** Softest saturation multiplier at intensity 0. Provisional floor, pending visual review. */
+export const MIN_COLOR_INTENSITY_MULTIPLIER = 0.35;
+
+export function normalizeColorIntensity(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(parsed)) return DEFAULT_COLOR_INTENSITY;
+  return Math.max(0, Math.min(100, Math.round(parsed / 5) * 5));
+}
+
+/** Converts a value saved under the retired 50 = identity scale. */
+export function migrateColorIntensity(value: unknown): number {
+  return Math.max(0, Math.min(100, normalizeColorIntensity(value) * 2));
+}
+
+/** Reads a stored intensity under either scale; a missing value lands on the default. */
+export function resolveStoredColorIntensity(value: unknown, scale: unknown): number {
+  if (String(scale ?? '') === COLOR_INTENSITY_SCALE) return normalizeColorIntensity(value);
+  const missing = value === null || value === undefined || String(value).trim() === '';
+  return missing ? DEFAULT_COLOR_INTENSITY : migrateColorIntensity(value);
+}
+
+function intensityMultiplier(intensity: number): number {
+  return MIN_COLOR_INTENSITY_MULTIPLIER + (normalizeColorIntensity(intensity) / 100) * (1 - MIN_COLOR_INTENSITY_MULTIPLIER);
+}
+
+export function getPreviewColor(themeId: string, intensity: number = DEFAULT_COLOR_INTENSITY): string {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
-  return scaleColor(theme.preview, 0.35 + (intensity / 100) * 1.3);
+  return scaleColor(theme.preview, intensityMultiplier(intensity));
 }
 
 function relativeLuminance(hex: string): number {
@@ -508,7 +548,7 @@ function withReadableWhiteText(hex: string): string {
 }
 
 /** Shared palette for renderer surfaces and the independent tray window. */
-export function getThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'cyan'): Record<string, string> {
+export function getThemeVars(themeId: string, intensity: number = DEFAULT_COLOR_INTENSITY, accentId: unknown = 'cyan'): Record<string, string> {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
   const palette = { ...theme.vars };
   const accent = ACCENTS.find(item => item.id === normalizeAccentId(accentId))!;
@@ -538,7 +578,7 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
       '--pulse-1': base, '--pulse-2': ink, '--pulse-3': base,
     });
   }
-  const mult = 0.35 + (intensity / 100) * 1.3;
+  const mult = intensityMultiplier(intensity);
   const accentOnlyIntensity = theme.id !== 'cyber-dark';
   const accentIntensityKey = /^--(?:accent|text-accent|border-focus|pulse-|minimap-viewport-border$|bg-active$|primary-fill)/;
   const vars = Object.fromEntries(Object.entries(palette).map(([key, value]) => [
@@ -561,7 +601,7 @@ export function getThemeVars(themeId: string, intensity: number = 50, accentId: 
   return vars;
 }
 
-export function applyThemeVars(themeId: string, intensity: number = 50, accentId: unknown = 'cyan') {
+export function applyThemeVars(themeId: string, intensity: number = DEFAULT_COLOR_INTENSITY, accentId: unknown = 'cyan') {
   const theme = THEMES.find(t => t.id === normalizeThemeId(themeId))!;
   const root = document.documentElement;
   for (const [key, value] of Object.entries(getThemeVars(theme.id, intensity, accentId))) {

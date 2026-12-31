@@ -1,7 +1,7 @@
 import { logError, logWarn } from './utils/logging';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ThemeId } from './types';
-import { applyThemeVars, normalizeThemeId, normalizeAccentId, type AccentId } from './themes';
+import { applyThemeVars, normalizeThemeId, normalizeAccentId, resolveStoredColorIntensity, COLOR_INTENSITY_SCALE, DEFAULT_COLOR_INTENSITY, type AccentId } from './themes';
 import { applyEditorFont, DEFAULT_EDITOR_FONT } from './fonts';
 import { Language, resolveLanguage } from './languages';
 import LockScreen from './components/LockScreen';
@@ -27,7 +27,7 @@ function AppShell() {
   const [view, setView] = useState<AppView>('loading');
   const [theme, setTheme] = useState<ThemeId>(() => normalizeThemeId(document.documentElement.dataset.theme));
   const [accent, setAccent] = useState<AccentId>('cyan');
-  const [colorIntensity, setColorIntensity] = useState(50);
+  const [colorIntensity, setColorIntensity] = useState(DEFAULT_COLOR_INTENSITY);
   const [language, setLanguage] = useState<Language>(() => resolveLanguage(document.documentElement.lang));
   const [bgImage, setBgImage] = useState<string | null>(null);
   const [glassBlur, setGlassBlur] = useState(0);
@@ -104,7 +104,7 @@ function AppShell() {
       try {
         const [s, systemUserName] = await Promise.all([
           window.cyberNotesAPI.getSettings([
-            'theme', 'accent', 'colorIntensity', 'language',
+            'theme', 'accent', 'colorIntensity', 'colorIntensityVersion', 'language',
             'bg_image', 'glass_blur', 'bg_opacity',
             'auto_lock_minutes', 'editor_font',
             'welcome_name', 'welcome_name_prompt_dismissed', 'onboarding_pending',
@@ -113,7 +113,7 @@ function AppShell() {
         ]);
         
         const t = normalizeThemeId(s.theme);
-        const i = s.colorIntensity ? parseInt(s.colorIntensity) : 50;
+        const i = resolveStoredColorIntensity(s.colorIntensity, s.colorIntensityVersion);
         const l = s.language ? (s.language as Language) : 'en';
         const autoLock = s.auto_lock_minutes ? parseInt(s.auto_lock_minutes) : 0;
 
@@ -130,6 +130,14 @@ function AppShell() {
         if (s.theme && s.theme !== t) {
           void window.cyberNotesAPI.setSetting('theme', t).catch(error => {
             logWarn('Could not save the migrated theme:', error);
+          });
+        }
+        if (s.colorIntensityVersion !== COLOR_INTENSITY_SCALE) {
+          void Promise.all([
+            window.cyberNotesAPI.setSetting('colorIntensity', String(i)),
+            window.cyberNotesAPI.setSetting('colorIntensityVersion', COLOR_INTENSITY_SCALE),
+          ]).catch(error => {
+            logWarn('Could not save the migrated color intensity:', error);
           });
         }
         applyEditorFont(s.editor_font || DEFAULT_EDITOR_FONT);
@@ -269,6 +277,7 @@ function AppShell() {
     setColorIntensity(v);
     applyThemeVars(theme, v, accent);
     await window.cyberNotesAPI.setSetting('colorIntensity', v.toString());
+    await window.cyberNotesAPI.setSetting('colorIntensityVersion', COLOR_INTENSITY_SCALE);
   }, [theme, accent]);
 
   const handleAccentChange = useCallback(async (value: AccentId) => {
