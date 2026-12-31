@@ -25,6 +25,42 @@ async function session(profile, test) {
 
 const notice = '.encryption-notice';
 const ready = page => page.locator('.titlebar-branding-btn').waitFor();
+async function replayWelcome(page, call, mode) {
+  const ids = async () => (await call('getAllNotes')).map(note => note.id).sort();
+  const before = await ids();
+  await page.getByRole('button', { name: 'General settings (Ctrl+,)' }).click();
+  const open = page.locator('[id="general.welcomeGuide"]');
+  await open.waitFor();
+  await page.locator('.settings-search input').fill('Quick setup');
+  await page.locator('.settings-search-results').first().waitFor();
+  await open.click();
+  const card = page.locator('.onboarding-card');
+  const name = card.locator('.onboarding-name input');
+  assert.equal(await name.inputValue(), 'CyberGems');
+  await name.fill('Discard me');
+  await page.keyboard.press('Escape');
+  await card.waitFor({ state: 'detached' });
+  await open.waitFor();
+  assert.equal(await call('getSetting', 'welcome_name'), 'CyberGems');
+  await page.locator('.settings-search input').fill('');
+  await page.locator('.settings-search-results').first().waitFor({ state: 'hidden' });
+  await open.click();
+  await name.fill('CyberGems replay');
+  await card.locator('.is-save').click();
+  const choices = card.locator('.welcome-options button');
+  await choices.first().waitFor();
+  assert.equal(await choices.count(), mode === 'none' ? 3 : 2);
+  if (mode !== 'none') await choices.last().click();
+  await card.locator('.is-save').click();
+  await card.waitFor({ state: 'detached' });
+  if (mode !== 'none') await page.getByText('Full encryption', { exact: true }).first().waitFor();
+  assert.equal(await call('getSetting', 'welcome_name'), 'CyberGems replay');
+  assert.deepEqual(await ids(), before);
+  assert.equal(await call('encryptionStatus'), mode === 'encrypt');
+  assert.equal(await call('hasPassword'), mode !== 'none');
+  assert.equal(await call('getSetting', 'onboarding_pending'), null);
+}
+
 async function setup(mode, theme) {
   console.log('Welcome:', mode);
   const profile = path.join(base, mode);
@@ -71,6 +107,7 @@ async function setup(mode, theme) {
     assert.equal(await call('hasRecoveryCode'), mode !== 'none');
     assert.equal(await call('encryptionStatus'), mode === 'encrypt');
     assert.equal(await page.locator(notice).count(), 0);
+    await replayWelcome(page, call, mode);
   });
   if (mode !== 'none') {
     if (mode === 'encrypt') assert(!fs.readFileSync(dbPath).includes('SQLite format'));
@@ -80,7 +117,7 @@ async function setup(mode, theme) {
       await field.press('Enter');
       await ready(page);
       assert.equal(await call('isSessionLocked'), false);
-      assert.equal(await call('getSetting', 'welcome_name'), 'CyberGems');
+      assert.equal(await call('getSetting', 'welcome_name'), 'CyberGems replay');
     });
     return;
   }

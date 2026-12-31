@@ -1214,7 +1214,8 @@ select option {
 }
 
 .onboarding-card {
-  width: min(620px, 100%);
+  width: min(600px, 100%);
+  height: min(690px, calc(100dvh - 68px));
   max-height: calc(100dvh - 68px);
   display: flex;
   flex-direction: column;
@@ -1247,6 +1248,7 @@ select option {
 }
 
 .onboarding-body {
+  flex: 1;
   overflow-y: auto;
   min-height: 0;
   display: flex;
@@ -3615,6 +3617,23 @@ html.tab-dragging * {
   margin: 0 0 12px;
   user-select: none;
   cursor: default;
+}
+
+.settings-welcome-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.settings-welcome-heading .settings-section-heading { margin: 0; }
+.settings-welcome-heading .settings-welcome-button {
+  margin-inline-start: auto;
+  gap: 6px;
+  color: var(--text-accent);
+  font-size: calc(12px * var(--ui-scale));
+  padding: 5px 9px;
 }
 
 .settings-section-heading {
