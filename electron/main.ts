@@ -4265,11 +4265,15 @@ handleUnlocked('encryption:convert', async (event, enable: boolean, password: st
       !validMaster(password) || !hasPasswordHash() || (enable && (!code || code !== pendingRecovery)) ||
       queryGet("SELECT value FROM settings WHERE key='auth_method'")?.value === 'pin' ||
       !(await verifySecret(password)) || sessionLocked || sessionEpoch !== epoch || autoBackupInFlight) return false;
+  return convertProfile(enable, password, code, activeLanguage(), readAppearanceSettings().theme);
+});
+
+async function convertProfile(enable: boolean, password: string, code: string | undefined, language: string, theme: string) {
   const key = enable ? crypto.randomBytes(32) : null;
   try {
     const meta = key && {
       version: 1 as const, password: wrap(key, password, 'password'), recovery: wrap(key, code!, 'recovery'),
-      language: activeLanguage(), theme: readAppearanceSettings().theme,
+      language, theme,
     };
     const hash = enable ? 'encrypted' : bcrypt.hashSync(password, 10);
     db.pragma('wal_checkpoint(TRUNCATE)');
@@ -4292,7 +4296,7 @@ handleUnlocked('encryption:convert', async (event, enable: boolean, password: st
     writeLog('error', '[vault] conversion failed: ' + (error as Error).name);
     return false;
   }
-});
+}
 
 ipcMain.handle('auth:hasRecoveryCode', () => {
   return !!vault.meta || !!queryGet('SELECT value FROM settings WHERE key = ?', ['recovery_code_hash']);
@@ -4430,7 +4434,7 @@ handleUnlocked('stats:purgeUsage', () => {
 // dedicated IPC channels and must never be reachable from the renderer.
 const RENDERER_WRITABLE_SETTINGS: ReadonlySet<string> = new Set([
   'theme', 'accent', 'colorIntensity', 'colorIntensityVersion', 'language', 'editor_font',
-  'welcome_name', 'welcome_name_prompt_dismissed',
+  'welcome_name', 'welcome_name_prompt_dismissed', 'encryption_notice_seen',
   'auto_lock_minutes', 'auto_check_updates',
   'last_note_id', 'open_note_ids', 'opened_history', 'recent_cleared_at',
   'ui_scale', 'bg_image', 'glass_blur', 'bg_opacity',
@@ -4504,20 +4508,48 @@ ipcMain.handle('settings:getMany', (_e: any, keys: string[]) => {
   return result;
 });
 
-handleUnlocked('onboarding:finish', (_event, options: unknown) => {
+// Never replace an existing credential, even if setup was interrupted after conversion.
+async function prepareWelcomeProtection(value: unknown, language: string, theme: string) {
+  if (!value || typeof value !== 'object' || hasPasswordHash() || vault.meta) return false;
+  const { mode, secret, code } = value as Partial<import('../src/types').WelcomeProtection>;
+  if (typeof secret !== 'string' || !code || code !== pendingRecovery || Buffer.byteLength(secret) > 72) return false;
+  if (mode === 'encrypt') {
+    if (!validMaster(secret) || autoBackupInFlight || !await convertProfile(true, secret, code, language, theme)) return false;
+    return [['auth_method', 'password']];
+  }
+  if (mode !== 'password' && mode !== 'pin') return false;
+  if (mode === 'pin' ? !/^\d{4,8}$/.test(secret) : secret.trim().length < 4) return false;
+  const epoch = sessionEpoch;
+  const [hash, recovery] = await Promise.all([bcrypt.hash(secret, 10), bcrypt.hash(normalizeRecoveryCode(code), 10)]);
+  if (sessionLocked || sessionEpoch !== epoch || code !== pendingRecovery || hasPasswordHash()) return false;
+  return [['auth_method', mode], ['password_hash', hash], ['recovery_code_hash', recovery]];
+}
+
+handleUnlocked('onboarding:finish', async (event, options: unknown) => {
+  if (event.sender !== mainWindow?.webContents) return { ok: false };
   if (!options || typeof options !== 'object') return { ok: false };
-  const { language, theme, name } = options as { language?: unknown; theme?: unknown; name?: unknown };
+  const { language, theme, name, protection } = options as Record<string, unknown>;
+  if (typeof language !== 'string' || typeof theme !== 'string') return { ok: false };
   if (!isSupportedLanguage(String(language)) || !['cyber-dark', 'graphite', 'light'].includes(String(theme)) || typeof name !== 'string' || name.length > 80) return { ok: false };
   if (queryGet('SELECT value FROM settings WHERE key = ?', ['onboarding_pending'])?.value !== 'true') return { ok: false };
   try {
+    const credentials = protection === undefined ? [] : await prepareWelcomeProtection(protection, language, theme);
+    if (!credentials || sessionLocked || !isOnboardingPending()) return { ok: false };
     db.transaction(() => {
       for (const [key, value] of [
+        ...credentials, ['encryption_notice_seen', 'true'],
         ['language', language], ['theme', String(theme)], ['welcome_name', name.trim()],
         ['welcome_name_prompt_dismissed', 'true'],
       ]) runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
       seedInitialDemoContent();
       runQuery('DELETE FROM settings WHERE key = ?', ['onboarding_pending']);
     })();
+    pendingRecovery = '';
+    if (credentials.length) {
+      sessionEpoch++;
+      lastActivityAt = Date.now();
+      recordAccessEvent('password_changed', credentials[0][1]);
+    }
     // The normal startup restoration ran before the new notes were created.
     // Open the example now, as it would have been on a fresh profile before onboarding.
     try {

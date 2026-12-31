@@ -146,6 +146,7 @@ async function createProfile(dataDir) {
     await page.locator('.onboarding-languages button', { hasText: 'English' }).click();
     await page.locator('.onboarding-themes button').first().click();
     await page.locator('.modal-action-btn.is-save').click();
+    await page.locator('.onboarding-card:has(.welcome-options) .modal-action-btn.is-save').click();
     await page.locator('.onboarding-overlay').waitFor({ state: 'detached', timeout: 30_000 });
     await page.locator('.sidebar-glass').waitFor({ state: 'visible', timeout: 30_000 });
     // First-run tray pin tip: the standalone window opens automatically once

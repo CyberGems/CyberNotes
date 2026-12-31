@@ -1,7 +1,7 @@
 import { TRANSLATIONS, fill, type Language } from '../languages';
 import { Fragment, useState, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Gem, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown, Bug, ClipboardCopy, KeyRound } from 'lucide-react';
+import { ShieldCheck, Minus, X, BookOpen, MoreHorizontal, Settings, Save, Map, BarChart3, List, Pin, Hash, Lock, FileText, Info, Minimize2, Power, HelpCircle, Tag, Globe, Gem, Heart, Download, FileDown, Printer, Copy, Star, AppWindow, Sparkles, Trash2, Braces, PanelLeft, History, Keyboard, ChevronDown, Bug, ClipboardCopy, KeyRound } from 'lucide-react';
 import Tooltip, { TooltipShortcut } from './Tooltip';
 import BrandIcon from './BrandIcon';
 import WelcomeGreeting from './WelcomeGreeting';
@@ -21,6 +21,7 @@ interface Props {
   onOpenSettings?: () => void;
   onOpenPasswordSettings?: () => void;
   onOpenAutoUnlockCapsSetting?: () => void;
+  encrypted?: boolean;
   hasPassword?: boolean;
   onOpenAbout?: () => void;
   onOpenShortcuts?: () => void;
@@ -115,6 +116,7 @@ export default function TitleBar({
   onOpenSettings,
   onOpenPasswordSettings,
   onOpenAutoUnlockCapsSetting,
+  encrypted = false,
   hasPassword = false,
   onOpenAbout,
   onOpenShortcuts,
@@ -981,7 +983,7 @@ export default function TitleBar({
             onSelectNote={recent.onSelectNote}
           />
         )}
-        <Tooltip placement="bottom" label={TRANSLATIONS[language].sidebar.lockApplication}>
+        <Tooltip placement="bottom" label={<>{TRANSLATIONS[language].sidebar.lockApplication}{encrypted && <div>{TRANSLATIONS[language].security.enabled}</div>}</>}>
           <button
             type="button"
             className="btn-icon titlebar-btn"
@@ -989,7 +991,7 @@ export default function TitleBar({
             aria-label={TRANSLATIONS[language].sidebar.lockApplication}
             style={{ width: 28, height: 28 }}
           >
-            <Lock size={14} />
+            {encrypted ? <ShieldCheck size={15} color="var(--text-accent)" /> : <Lock size={14} />}
           </button>
         </Tooltip>
         {/* Settings Button */}

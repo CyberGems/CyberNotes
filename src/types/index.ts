@@ -1,3 +1,4 @@
+export type WelcomeProtection = { mode: 'pin' | 'password' | 'encrypt'; secret: string; code: string };
 // ─── Tipos compartidos de CyberNotes ──────────────────────────────────────
 
 import type { Language } from '../languages';
@@ -156,7 +157,7 @@ declare global {
       // Settings
       getSetting: (key: string) => Promise<string | null>;
       getSettings: (keys: string[]) => Promise<Record<string, string | null>>;
-      finishOnboarding: (options: { language: Language; theme: string; name: string }) => Promise<{ ok: boolean }>;
+      finishOnboarding: (options: { language: Language; theme: string; name: string; protection?: WelcomeProtection }) => Promise<{ ok: boolean }>;
       setSetting: (key: string, value: string) => Promise<boolean>;
       resetSettings: () => Promise<boolean>;
       wipeAllData: () => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;

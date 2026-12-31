@@ -18,7 +18,7 @@ const AboutModal = lazy(() => import('./AboutModal'));
 const ShortcutsModal = lazy(() => import('./ShortcutsModal'));
 import ConfirmDialog from './ConfirmDialog';
 import { EnterGlyph, KeyHint, modalCardMotion, modalOverlayMotion, modalOverlayStyle, useModalKeys, useDialogFocusTrap } from './ModalActions';
-import { AlertTriangle, Download, Power, X } from 'lucide-react';
+import { AlertTriangle, Download, Power, ShieldCheck, X } from 'lucide-react';
 import Tooltip from './Tooltip';
 import { motion, AnimatePresence } from 'motion/react';
 import { toNoteMeta, extractThumb, clampNoteTitle, NOTE_TITLE_MAX_LENGTH } from '../utils/notes';
@@ -183,6 +183,30 @@ export default function MainApp({
   const [dontAskChecked, setDontAskChecked] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [encrypted, setEncrypted] = useState(false);
+  const [noticeVisible, setNoticeVisible] = useState(false);
+  const [noticeError, setNoticeError] = useState(false);
+  useEffect(() => {
+    if (showSettings) return;
+    let active = true;
+    const api = window.cyberNotesAPI;
+    if (!api.encryptionStatus) return;
+    Promise.all([api.encryptionStatus(), api.getSetting('encryption_notice_seen')])
+      .then(([enabled, seen]) => {
+        if (!active) return;
+        setEncrypted(enabled);
+        setNoticeVisible(!enabled && seen !== 'true');
+      }).catch(error => logError('Could not load encryption status', error));
+    return () => { active = false; };
+  }, [showSettings]);
+  const dismissNotice = async () => {
+    try {
+      if (!await window.cyberNotesAPI.setSetting('encryption_notice_seen', 'true')) throw Error('Preference rejected');
+      setNoticeVisible(false);
+    } catch {
+      setNoticeError(true);
+    }
+  };
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [settingsFocus, setSettingsFocus] = useState<string | null>(null);
   // Settings opened from the toast gear or tray has no in-window opener, so
@@ -2225,6 +2249,7 @@ export default function MainApp({
       {bgImage && <div className="app-overlay-layer" />}
 
       <TitleBar
+        encrypted={encrypted}
         language={language}
         uiScale={uiScale}
         displayName={displayName}
@@ -2298,6 +2323,20 @@ export default function MainApp({
           onSelectNote: handleSelectNoteFromRecent,
         }}
       />
+
+      {noticeVisible && !showSettings && <aside className="encryption-notice">
+        <ShieldCheck size={18} aria-hidden="true" />
+        <span>{TRANSLATIONS[language].onboarding.notice}
+          {noticeError && <strong role="alert"> {TRANSLATIONS[language].onboarding.couldNotSaveYourSettingsPleaseTryAgain}</strong>}
+        </span>
+        <button className="btn btn-ghost" onClick={() => {
+          void dismissNotice();
+          setSettingsFocus(null);
+          setSettingsTab('security');
+          setShowSettings(true);
+        }}>{TRANSLATIONS[language].onboarding.reviewSecurity}</button>
+        <button className="btn-icon" aria-label={TRANSLATIONS[language].onboarding.dismissNotice} onClick={() => void dismissNotice()}><X size={15} /></button>
+      </aside>}
 
       {(initialLoadError || noteLoadError) && (
         <div className="app-load-banner" role="alert">
