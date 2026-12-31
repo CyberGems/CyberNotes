@@ -67,7 +67,7 @@
 
 ## 👋 Introducción
 
-La mayoría de las apps de notas piden una cuenta, una suscripción o tus datos en sus servidores. CyberNotes lo guarda todo en tu PC: un editor TipTap con atajos de markdown, imágenes y bloques de código; carpetas con iconos y colores; pestañas y notas flotantes para lo que necesitas a mano; búsqueda instantánea y guardado automático. Una contraseña maestra opcional bloquea la app cuando te alejas, y las copias automáticas en la carpeta que elijas mantienen a salvo cada nota e imagen. Construido con **Electron + React + TypeScript**.
+La mayoría de las apps de notas piden una cuenta, una suscripción o tus datos en sus servidores. CyberNotes lo guarda todo en tu PC: un editor TipTap con atajos de markdown, imágenes y bloques de código; carpetas con iconos y colores; pestañas y notas flotantes para lo que necesitas a mano; búsqueda instantánea y guardado automático. Una contraseña maestra opcional bloquea la app cuando te alejas, y el cifrado integral opcional (SQLCipher) puede proteger la base de datos, las imágenes y las nuevas copias en reposo. Las copias automáticas en la carpeta que elijas mantienen a salvo cada nota e imagen. Construido con **Electron + React + TypeScript**.
 
 *Gratuito y de código abierto (GPL-3.0-only): sin anuncios, sin rastreo, sin telemetría y sin SDK de analítica. Solo disfrútalo.*
 
@@ -137,9 +137,13 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 
 ### 🔐 Seguridad
 - **Contraseña maestra o PIN**. El bloqueo de pantalla básico deja los datos sin cifrar.
-- **Cifrado integral opcional**. En Ajustes → Seguridad, guarda una contraseña de al menos 12 caracteres (hasta 72 bytes en UTF-8). Escríbela como contraseña actual, elige Activar cifrado y guarda el nuevo código de recuperación por separado. El PIN no permite activar el cifrado.
+- **Cifrado integral opcional**. En Ajustes → Seguridad, guarda una contraseña de al menos 12 caracteres (hasta 72 bytes en UTF-8). Escríbela como contraseña actual, elige Activar cifrado y guarda el nuevo código de recuperación por separado. El PIN no permite activar el cifrado. También puedes elegir el cifrado en la configuración inicial o desde el aviso de seguridad que se muestra a los perfiles existentes.
 - **Recuperación**. Si pierdes ambas credenciales, perderás el acceso. Restablecer la contraseña sustituye el código. Para volver a guardar los datos sin cifrar, introduce tu contraseña y desactiva el cifrado. El bloqueo sigue activo. Genera después otro código de recuperación.
 - **Alcance**. SQLCipher protege la base de datos, incluidos borradores y revisiones. Los adjuntos y las nuevas copias usan AES-256-GCM. Quedan fuera las copias anteriores, los documentos exportados por separado, el portapapeles y el contenido visible con la sesión abierta. Conserva una copia verificada y espacio libre para una segunda copia durante la conversión.
+- **Cómo funciona**. Una clave maestra aleatoria de 256 bits cifra la base de datos con SQLCipher (OpenSSL, 256 000 iteraciones de KDF) y se envuelve con Argon2id (64 MiB, 3 pasadas) en dos ranuras independientes: tu contraseña y un código de recuperación. Ninguna credencial se guarda, y la contraseña no se puede recuperar desde el archivo de claves, porque este solo contiene las dos copias envueltas. La misma clave deriva con HKDF-SHA-256 las claves AES-256-GCM de los adjuntos y las nuevas copias. El cifrado requiere contraseña, así que no está disponible mientras el método de desbloqueo es un PIN.
+- **Qué se cifra**. La base de datos `cybernotes.db` (notas, carpetas, borradores e historial de revisiones, ajustes, registro de accesos y estadísticas), cada archivo de `images\` y cada copia `.cnbak` nueva creada con el cifrado activado. Activar o desactivar el cifrado vuelve a cifrar todo el perfil en su lugar y verifica cada imagen, de modo que una conversión fallida deja intacto el estado anterior.
+- **Qué no se cifra**. Las copias `.json` sin cifrar hechas antes de activar el cifrado, las exportaciones en Markdown y HTML, el portapapeles y todo lo visible en pantalla con la sesión desbloqueada. Las copias programadas mientras la app está bloqueada se omiten en lugar de escribirse sin cifrar.
+- **Límites**. El cifrado solo está disponible en Windows en esta compilación. El módulo nativo de SQLCipher se recompila y verifica para la versión de Electron en uso; consulta la sección de desarrollo. Las copias siguen siendo portables: importar una `.cnbak` en otro PC solo necesita la contraseña o el código de recuperación con el que se creó, y el destino la guarda cifrada solo si el cifrado está activado allí antes.
 - **Recuperación sin conexión**: código de recuperación de un solo uso con pista y restablecimiento limitado por tasa desde la pantalla de bloqueo
 - **Bloqueo automático**: tiempo de inactividad configurable (1 minuto a 24 horas)
 - **Escudo de privacidad**: escudo de pantalla cuando la app está oculta o minimizada
@@ -246,7 +250,7 @@ Consulta [¿Cómo se usa CyberNotes?](https://github.com/CyberGems/CyberNotes/wi
 - **Framework:** Electron 42 + React 19 + TypeScript
 - **Editor:** TipTap (ProseMirror)
 - **Almacenamiento:** better-sqlite3 (SQLite con WAL)
-- **Seguridad:** bcryptjs para el bloqueo, Argon2id para las credenciales de cifrado, SQLCipher Community y OpenSSL
+- **Seguridad:** bcryptjs para el bloqueo, Argon2id para las credenciales de cifrado, SQLCipher Community (OpenSSL) para la base de datos cifrada, AES-256-GCM para adjuntos y copias, derivación de claves HKDF-SHA-256
 - **Animaciones:** Motion (Framer Motion)
 - **Pruebas:** tests unitarios con Vitest (`npm test`)
 
@@ -325,6 +329,7 @@ Solo necesario si quieres modificar CyberNotes o compilarlo tú mismo; los usuar
 
 - [Node.js](https://nodejs.org/) con soporte Zstandard, Python, Visual Studio Build Tools con C++ y Windows SDK en Windows x64
 - Ejecuta `npm run sqlcipher:build` para compilar y verificar el segundo módulo nativo. Los scripts de desarrollo y empaquetado lo ejecutan automáticamente. La primera compilación requiere acceso a npm, conda-forge y las cabeceras de Electron. Las licencias se incluyen en `resources/sqlcipher`.
+- El proceso principal carga siempre el módulo `better-sqlite3` sin cifrar para los perfiles sin cifrar y el módulo SQLCipher para los perfiles cifrados. La compilación de SQLCipher es solo para Windows x64 y la verifica `scripts/check-sqlcipher.cjs` contra la versión de Electron en uso.
 - npm (el repositorio incluye `package-lock.json`; usa `npm ci` para instalaciones reproducibles)
 
 #### Desarrollo
