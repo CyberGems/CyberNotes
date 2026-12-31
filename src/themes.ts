@@ -451,13 +451,25 @@ function parseRgba(rgba: string) {
   return { r: parseInt(m[1]), g: parseInt(m[2]), b: parseInt(m[3]), a: parseFloat(m[4]) };
 }
 
+/** Scales HSL saturation while keeping WCAG relative luminance, so contrast ratios survive. */
+function scaleSaturationAtLuminance(h: number, s: number, target: number): string {
+  let low = 0;
+  let high = 100;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    if (relativeLuminance(hslToHex(h, s, middle)) < target) low = middle;
+    else high = middle;
+  }
+  return hslToHex(h, s, (low + high) / 2);
+}
+
 function scaleColor(value: string, multiplier: number): string {
   if (multiplier === 1) return value;
   if (/^#[0-9a-fA-F]{6}$/.test(value)) {
     const hsl = hexToHsl(value);
     if (hsl.s === 0) return value;
     const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
-    return hslToHex(hsl.h, newS, hsl.l);
+    return scaleSaturationAtLuminance(hsl.h, newS, relativeLuminance(value));
   }
   if (value.startsWith('rgba')) {
     const p = parseRgba(value);
@@ -466,7 +478,7 @@ function scaleColor(value: string, multiplier: number): string {
     const hsl = hexToHsl(hex);
     if (hsl.s === 0) return value;
     const newS = Math.max(5, Math.min(100, Math.round(hsl.s * multiplier)));
-    const newHex = hslToHex(hsl.h, newS, hsl.l);
+    const newHex = scaleSaturationAtLuminance(hsl.h, newS, relativeLuminance(hex));
     return `rgba(${parseInt(newHex.slice(1, 3), 16)},${parseInt(newHex.slice(3, 5), 16)},${parseInt(newHex.slice(5, 7), 16)},${p.a})`;
   }
   return value;

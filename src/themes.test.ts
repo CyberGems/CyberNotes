@@ -155,6 +155,34 @@ describe('suite themes', () => {
       }
     }
   });
+
+  it('keeps accent text contrast against every surface stable at every intensity', () => {
+    const luminance = (hex: string) => [1, 3, 5].map(i => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const contrast = (a: string, b: string) => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (high + 0.05) / (low + 0.05);
+    };
+    const surfaceKeys = ['--bg-app', '--bg-sidebar', '--bg-notelist', '--bg-editor', '--bg-surface', '--bg-modal', '--bg-input'];
+    for (const theme of THEMES) {
+      for (const accent of ACCENTS) {
+        const base = getThemeVars(theme.id, 100, accent.id);
+        for (const intensity of [0, 50]) {
+          const vars = getThemeVars(theme.id, intensity, accent.id);
+          for (const key of ['--text-accent', '--accent-light']) {
+            for (const surfaceKey of surfaceKeys) {
+              const surface = theme.vars[surfaceKey];
+              if (!/^#[0-9a-f]{6}$/i.test(surface)) continue;
+              expect(contrast(vars[key], surface), `${theme.id}/${accent.id}/${intensity}/${key}/${surfaceKey}`)
+                .toBeGreaterThanOrEqual(contrast(base[key], surface) - 0.15);
+            }
+          }
+        }
+      }
+    }
+  });
 });
 
 describe('color intensity scale', () => {
