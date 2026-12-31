@@ -484,11 +484,13 @@ function scaleColor(value: string, multiplier: number): string {
   return value;
 }
 
-/** Current intensity scale: 100 is the certified accent and the slider only mutes it. */
-export const COLOR_INTENSITY_SCALE = '2';
+/** Current intensity scale: 100 is the calibrated top and the slider only mutes the tint. */
+export const COLOR_INTENSITY_SCALE = '3';
 export const DEFAULT_COLOR_INTENSITY = 100;
-/** Softest saturation multiplier at intensity 0. Provisional floor, pending visual review. */
+/** Softest saturation multiplier at intensity 0. Confirmed by Carlos on 2026-12-31. */
 export const MIN_COLOR_INTENSITY_MULTIPLIER = 0.35;
+/** CyberNotes calibration: 100 renders the saturation the shared scale gave at 85. */
+export const COLOR_INTENSITY_TOP_CALIBRATION = 0.85;
 
 export function normalizeColorIntensity(value: unknown): number {
   const parsed = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
@@ -496,20 +498,30 @@ export function normalizeColorIntensity(value: unknown): number {
   return Math.max(0, Math.min(100, Math.round(parsed / 5) * 5));
 }
 
-/** Converts a value saved under the retired 50 = identity scale. */
-export function migrateColorIntensity(value: unknown): number {
-  return Math.max(0, Math.min(100, normalizeColorIntensity(value) * 2));
+function applyTopCalibration(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value / COLOR_INTENSITY_TOP_CALIBRATION / 5) * 5));
 }
 
-/** Reads a stored intensity under either scale; a missing value lands on the default. */
+/** Converts a value saved under the retired 50 = identity scale. */
+export function migrateColorIntensity(value: unknown): number {
+  return applyTopCalibration(Math.max(0, Math.min(100, normalizeColorIntensity(value) * 2)));
+}
+
+/** Reads a stored intensity under any retired scale; a missing value lands on the default. */
 export function resolveStoredColorIntensity(value: unknown, scale: unknown): number {
-  if (String(scale ?? '') === COLOR_INTENSITY_SCALE) return normalizeColorIntensity(value);
+  const version = String(scale ?? '');
+  if (version === COLOR_INTENSITY_SCALE) return normalizeColorIntensity(value);
   const missing = value === null || value === undefined || String(value).trim() === '';
-  return missing ? DEFAULT_COLOR_INTENSITY : migrateColorIntensity(value);
+  if (missing) return DEFAULT_COLOR_INTENSITY;
+  if (version === '2') return applyTopCalibration(normalizeColorIntensity(value));
+  return migrateColorIntensity(value);
 }
 
 function intensityMultiplier(intensity: number): number {
-  return MIN_COLOR_INTENSITY_MULTIPLIER + (normalizeColorIntensity(intensity) / 100) * (1 - MIN_COLOR_INTENSITY_MULTIPLIER);
+  const top = MIN_COLOR_INTENSITY_MULTIPLIER
+    + COLOR_INTENSITY_TOP_CALIBRATION * (1 - MIN_COLOR_INTENSITY_MULTIPLIER);
+  return MIN_COLOR_INTENSITY_MULTIPLIER
+    + (normalizeColorIntensity(intensity) / 100) * (top - MIN_COLOR_INTENSITY_MULTIPLIER);
 }
 
 export function getPreviewColor(themeId: string, intensity: number = DEFAULT_COLOR_INTENSITY): string {
@@ -579,13 +591,11 @@ export function getThemeVars(themeId: string, intensity: number = DEFAULT_COLOR_
     });
   }
   const mult = intensityMultiplier(intensity);
-  const accentOnlyIntensity = theme.id !== 'cyber-dark';
   const accentIntensityKey = /^--(?:accent|text-accent|border-focus|pulse-|minimap-viewport-border$|bg-active$|primary-fill)/;
   const vars = Object.fromEntries(Object.entries(palette).map(([key, value]) => [
     // These controls used fixed colors before themes were consolidated.
     key,
-    !/^--(?:switch-|danger|loader-|preloader-|brand-)/.test(key)
-      && (!accentOnlyIntensity || accentIntensityKey.test(key))
+    !/^--(?:switch-|danger|loader-|preloader-|brand-)/.test(key) && accentIntensityKey.test(key)
       ? scaleColor(value, mult)
       : value,
   ]));

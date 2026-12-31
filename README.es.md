@@ -148,7 +148,7 @@ Muchos editores son cloud-first o demasiado básicos para ser útiles. CyberNote
 ### 🎨 Personalización
 - **3 temas visuales**: CyberNotes (oscuro), Gris y Claro
 - **10 colores de acento**: en Configuración → Apariencia, elige uno de diez círculos (pasa el cursor para ver su nombre): Cian, Azul, Violeta, Fucsia, Rosa, Rojo, Coral, Ámbar, Verde o Plata. Se aplica al instante a CyberNotes, Gris y Claro; Plata mantiene Gris en monocromo. Las elecciones antiguas Índigo, Naranja y Menta pasan a Violeta, Ámbar y Verde. La selección se guarda al reiniciar.
-- **Intensidad de color**: ajustable del 0 al 100 %; el 100 % es el acento actual y los valores menores lo suavizan en los tres temas
+- **Intensidad de acento**: ajustable del 0 al 100 % en Configuración → Apariencia; suaviza solo el tinte de acento en los tres temas, y el 100 % equivale al nivel 85 % de la escala anterior
 - **Fondo personalizado**: define tu propia imagen de fondo
 - **Efectos de cristal**: intensidad de desenfoque configurable (0–40 px) y opacidad de superposición (0–95 %)
 - **Escalado de la interfaz**: ajusta el tamaño de la interfaz a tu gusto

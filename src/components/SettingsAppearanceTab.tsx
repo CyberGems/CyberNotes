@@ -126,13 +126,13 @@ export function SettingsAppearanceTab({
             </Tooltip>
           ))}
         </div>
-      </div>
 
-      <div className="settings-card">
+        <div className="settings-appearance-divider" />
+
         <SettingsHeading icon={<Droplets />}>
           {TRANSLATIONS[language].settings.intensity}
         </SettingsHeading>
-        <p className="settings-card-desc">
+        <p className="settings-accent-description">
           {TRANSLATIONS[language].settings.intensityDescription}
         </p>
         <div className="settings-intensity-body">
