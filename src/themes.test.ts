@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { ACCENTS, BRAND_ICON_PALETTES, COLOR_INTENSITY_SCALE, COLOR_INTENSITY_TOP_CALIBRATION, DEFAULT_COLOR_INTENSITY, MIN_COLOR_INTENSITY_MULTIPLIER, normalizeAccentId, applyThemeVars, DEFAULT_THEME, getPreviewColor, getThemeVars, migrateColorIntensity, normalizeColorIntensity, normalizeThemeId, resolveStoredColorIntensity, THEMES } from './themes';
+import { ACCENTS, BRAND_ICON_PALETTES, COLOR_INTENSITY_SCALE, COLOR_INTENSITY_TOP_CALIBRATION, DEFAULT_COLOR_INTENSITY, MIN_COLOR_INTENSITY_MULTIPLIER, normalizeAccentId, applyThemeVars, DEFAULT_THEME, getAccentSwatchColor, getPreviewColor, getThemeVars, migrateColorIntensity, normalizeColorIntensity, normalizeThemeId, resolveStoredColorIntensity, THEMES } from './themes';
 
 function saturation(hex: string): number {
   const [r, g, b] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
@@ -157,6 +157,17 @@ describe('suite themes', () => {
     expect(top).toBe(Math.round(saturation(accent.color) * (MIN_COLOR_INTENSITY_MULTIPLIER + COLOR_INTENSITY_TOP_CALIBRATION * (1 - MIN_COLOR_INTENSITY_MULTIPLIER))));
     if (theme === 'graphite') expect(getPreviewColor(theme, 100)).toBe(THEMES.find(item => item.id === theme)!.preview);
     else expect(getPreviewColor(theme, 100)).not.toBe(THEMES.find(item => item.id === theme)!.preview);
+  });
+
+  it('paints accent swatches with the live accent for the active theme and intensity', () => {
+    for (const theme of THEMES) {
+      for (const accent of ACCENTS) {
+        expect(getAccentSwatchColor(theme.id, 100, accent.id)).toBe(getThemeVars(theme.id, 100, accent.id)['--accent']);
+        const soft = getAccentSwatchColor(theme.id, 0, accent.id);
+        expect(soft).toBe(getThemeVars(theme.id, 0, accent.id)['--accent']);
+        if (accent.id !== 'silver') expect(soft, `${theme.id}/${accent.id}`).not.toBe(getAccentSwatchColor(theme.id, 100, accent.id));
+      }
+    }
   });
 
   it('keeps the primary hover button lighter or equal to the base in every theme, accent and intensity', () => {

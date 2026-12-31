@@ -620,3 +620,8 @@ export function applyThemeVars(themeId: string, intensity: number = DEFAULT_COLO
   root.dataset.theme = theme.id;
   root.style.colorScheme = theme.colorScheme;
 }
+
+/** Accent colour a picker swatch paints for the active theme and intensity. */
+export function getAccentSwatchColor(themeId: string, intensity: number, accentId: unknown): string {
+  return getThemeVars(themeId, intensity, accentId)['--accent'];
+}
