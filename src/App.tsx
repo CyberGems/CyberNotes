@@ -342,7 +342,7 @@ function AppShell() {
     );
   }
 
-  if (onboardingPending) return <OnboardingModal initialLanguage={language} initialTheme={theme} accent={accent} colorIntensity={colorIntensity} />;
+  if (onboardingPending) return <OnboardingModal alreadyProtected={hasPassword} initialLanguage={language} initialTheme={theme} accent={accent} colorIntensity={colorIntensity} />;
 
   return (
     <>

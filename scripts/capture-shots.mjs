@@ -961,6 +961,7 @@ async function captureLang(lang, outDir, manifest) {
     await page.locator('.onboarding-languages button', { hasText: LANG_LABELS[lang] }).click();
     await page.locator('.onboarding-themes button').nth(0).click();
     await page.locator('.modal-action-btn.is-save').click();
+    await page.locator('.onboarding-card:has(.welcome-options) .modal-action-btn.is-save').click();
     await page.locator('.titlebar-btn').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(450);
 

@@ -98,6 +98,7 @@ async function main() {
     await page.locator('.onboarding-themes button').nth(THEMES.indexOf(opts.theme)).click();
     await page.waitForTimeout(400);
     await page.locator('.modal-action-btn.is-save').click();
+    await page.locator('.onboarding-card:has(.welcome-options) .modal-action-btn.is-save').click();
 
     await page.locator('.titlebar-btn').first().waitFor({ state: 'visible' });
     await page.waitForTimeout(900);

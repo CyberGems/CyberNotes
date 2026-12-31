@@ -1158,7 +1158,7 @@ select option {
   justify-content: center;
   align-items: center;
   padding: 56px 12px 12px;
-  background: var(--bg-app);
+  background: var(--loader-bg);
 }
 
 .onboarding-titlebar {
@@ -1213,7 +1213,7 @@ select option {
   padding: clamp(16px, 4vw, 24px);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--bg-modal);
+  background: linear-gradient(145deg, var(--accent-dim), transparent 38%), var(--bg-modal);
   box-shadow: var(--shadow-elevated);
 }
 
@@ -1272,6 +1272,7 @@ select option {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.welcome-options button,
 .onboarding-languages button,
 .onboarding-themes button {
   min-width: 0;
@@ -1285,12 +1286,105 @@ select option {
   text-align: left;
 }
 
+.welcome-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--accent-glow), var(--accent-dim));
+  border: 1px solid var(--accent-glow);
+  color: var(--text-accent);
+}
+
+.welcome-progress {
+  display: flex;
+  gap: 6px;
+}
+
+.welcome-progress i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.welcome-progress i:first-child,
+.welcome-progress .active {
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+}
+
+.welcome-options {
+  padding: 3px;
+  display: grid;
+  gap: 10px;
+}
+
+.welcome-options button {
+  display: grid;
+  line-height: 1.35;
+  grid-template-columns: auto 1fr 18px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.welcome-options svg,
+.encryption-notice > svg {
+  color: var(--text-accent);
+  flex: none;
+}
+
+.welcome-options small {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.welcome-code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  user-select: text;
+}
+
+.encryption-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-surface));
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.encryption-notice span { flex: 1; }
+.encryption-notice .btn { color: var(--text-accent); white-space: normal; max-width: 30%; }
+
+.onboarding-body button[aria-pressed] {
+  transition: background 140ms ease, border-color 140ms ease;
+  border-radius: 10px;
+}
+
+.onboarding-body button[aria-pressed]:hover {
+  background: var(--bg-active);
+  border-color: var(--accent);
+}
+
+.welcome-options button[aria-pressed="true"],
 .onboarding-languages button[aria-pressed="true"],
 .onboarding-themes button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
   border-color: var(--accent-light);
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+.welcome-options button:focus-visible,
 .onboarding-languages button:focus-visible,
 .onboarding-themes button:focus-visible {
   outline: 2px solid var(--accent-light);

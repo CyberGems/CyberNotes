@@ -38,9 +38,11 @@ describe('first-run setup', () => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, '  Carlos  '); input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(async () => button('Comenzar').click());
+    expect(finishOnboarding).not.toHaveBeenCalled();
+    await act(async () => button(TRANSLATIONS.es.onboarding.notNow).click());
     expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'graphite', name: 'Carlos' });
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('Inténtalo de nuevo');
-    expect(button('Comenzar').disabled).toBe(false);
+    expect(button(TRANSLATIONS.es.onboarding.notNow).disabled).toBe(false);
   });
 
   it('skips the name on Escape while retaining the selected language and theme', async () => {
@@ -72,7 +74,35 @@ describe('first-run setup', () => {
     expect(document.documentElement.dataset.theme).toBe(rootTheme);
     finishOnboarding.mockResolvedValue({ ok: false });
     await act(async () => button('Comenzar').click());
+    expect(finishOnboarding).not.toHaveBeenCalled();
+    await act(async () => button(TRANSLATIONS.es.onboarding.notNow).click());
     expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'light', name: '' });
+  });
+
+  it('never commits an invalid master password or an unacknowledged recovery code', async () => {
+    const generateRecoveryCode = vi.fn().mockResolvedValue('sample-code');
+    vi.stubGlobal('cyberNotesAPI', { finishOnboarding, generateRecoveryCode });
+    await act(async () => button('Get started').click());
+    await act(async () => button('Full encryption').click());
+    await act(async () => button('Continue').click());
+    const fill = async (value: string) => act(async () => {
+      for (const input of container.querySelectorAll('input')) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    await fill('short');
+    await act(async () => button('Continue').click());
+    expect(generateRecoveryCode).not.toHaveBeenCalled();
+    await fill('CyberGems sample password');
+    await act(async () => button('Continue').click());
+    expect(generateRecoveryCode).toHaveBeenCalledOnce();
+    expect(button('Enable encryption').disabled).toBe(true);
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
+    expect(finishOnboarding).not.toHaveBeenCalled();
+    await act(async () => button('Back').click());
+    expect(container.textContent).not.toContain('sample-code');
+    expect(container.querySelectorAll('input[type=password]')).toHaveLength(2);
   });
 
   it('closes the application directly while first-run setup is active', async () => {
@@ -110,6 +140,7 @@ describe('first-run setup', () => {
       else if (action === 'close') container.querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')!.click();
       else button(action === 'start' ? 'Comenzar' : 'Omitir').click();
     });
+    if (action === 'start') await act(async () => button(TRANSLATIONS.es.onboarding.notNow).click());
     expect(onClosePreview).toHaveBeenCalledOnce();
     expect(finishOnboarding).not.toHaveBeenCalled();
     expect(windowForceClose).not.toHaveBeenCalled();
