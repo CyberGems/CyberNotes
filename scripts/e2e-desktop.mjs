@@ -1365,6 +1365,20 @@ async function verifyTabMarquee(dataDir) {
 
 // Phase 8: standalone tray pin tip layout matrix (all shipped languages x all
 // three suite themes) plus deterministic animation sync and alignment checks.
+// Largest distance a box-shadow layer reaches past each border edge.
+function parseShadowReach(boxShadow) {
+  const reach = { top: 0, right: 0, bottom: 0, left: 0 };
+  const layer = /(-?\d+(?:\.\d+)?)px (-?\d+(?:\.\d+)?)px (-?\d+(?:\.\d+)?)px(?: (-?\d+(?:\.\d+)?)px)?/g;
+  for (const match of String(boxShadow || '').matchAll(layer)) {
+    const [x, y, blur, spread = 0] = match.slice(1).map((value) => (value === undefined ? 0 : Number(value)));
+    reach.right = Math.max(reach.right, x + blur + spread);
+    reach.left = Math.max(reach.left, -x + blur + spread);
+    reach.bottom = Math.max(reach.bottom, y + blur + spread);
+    reach.top = Math.max(reach.top, -y + blur + spread);
+  }
+  return reach;
+}
+
 async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
   const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'languages.json'), 'utf8'));
   const locales = Object.keys(registry.languages);
@@ -1436,6 +1450,7 @@ async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
             viewportH: window.innerHeight,
             docScrollW: document.documentElement.scrollWidth,
             cardRect: { left: cardRect.left, top: cardRect.top, right: cardRect.right, bottom: cardRect.bottom, width: cardRect.width, height: cardRect.height },
+            cardBoxShadow: getComputedStyle(card).boxShadow,
             iconW: iconRect.width,
             iconH: iconRect.height,
             titleText: title.textContent || '',
@@ -1466,6 +1481,14 @@ async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
         assert(layout.cancelScrollW <= layout.cancelClientW + 1, `${tag} Cancel button label clipped (${layout.cancelScrollW} > ${layout.cancelClientW})`);
         assert(layout.saveScrollW <= layout.saveClientW + 1, `${tag} Save button label clipped (${layout.saveScrollW} > ${layout.saveClientW})`);
         assert(layout.cardRect.right <= layout.viewportW + 1 && layout.cardRect.bottom <= layout.viewportH + 1, `${tag} Card overflows viewport (${JSON.stringify({ card: layout.cardRect, vw: layout.viewportW, vh: layout.viewportH })})`);
+        // The transparent window bleed must contain the full box-shadow on every
+        // side, otherwise the shadow fades into a hard clipped edge.
+        const shadowReach = parseShadowReach(layout.cardBoxShadow);
+        assert(shadowReach.right > 0 && shadowReach.bottom > 0, `${tag} Expected a card box-shadow, got "${layout.cardBoxShadow}"`);
+        assert(layout.cardRect.left + 0.5 >= shadowReach.left, `${tag} Card shadow clipped on the left: bleed ${layout.cardRect.left.toFixed(1)}px < reach ${shadowReach.left.toFixed(1)}px`);
+        assert(layout.viewportW - layout.cardRect.right + 0.5 >= shadowReach.right, `${tag} Card shadow clipped on the right: bleed ${(layout.viewportW - layout.cardRect.right).toFixed(1)}px < reach ${shadowReach.right.toFixed(1)}px`);
+        assert(layout.cardRect.top + 0.5 >= shadowReach.top, `${tag} Card shadow clipped on the top: bleed ${layout.cardRect.top.toFixed(1)}px < reach ${shadowReach.top.toFixed(1)}px`);
+        assert(layout.viewportH - layout.cardRect.bottom + 0.5 >= shadowReach.bottom, `${tag} Card shadow clipped on the bottom: bleed ${(layout.viewportH - layout.cardRect.bottom).toFixed(1)}px < reach ${shadowReach.bottom.toFixed(1)}px`);
         assert(layout.docScrollW <= layout.viewportW, `${tag} Document overflows horizontally (${layout.docScrollW} > ${layout.viewportW})`);
         if (theme === 'light') {
           assert(layout.cardBg !== layout.stageBg, `${tag} Light theme stage background should contrast with card (${layout.stageBg} === ${layout.cardBg})`);
@@ -1488,6 +1511,9 @@ async function verifyTrayPinTipLayoutAndAnimation(dataDir, shotsDir = null) {
     );
     await waitForImageLoaded(tipPage.locator('.tray-pin-anim-source-icon img'), 'tray-pin-source-icon');
     await waitForImageLoaded(tipPage.locator('.tray-pin-anim-drag-icon img'), 'tray-pin-drag-icon');
+    // The stage only becomes ready after the icon is decoded; sampling earlier
+    // would measure paused keyframes at time zero.
+    await tipPage.locator('.tray-pin-anim-stage.is-ready').waitFor({ state: 'visible', timeout: 15_000 });
 
     const sampleAt = async (ms) => tipPage.evaluate(async (timeMs) => {
       const stage = document.querySelector('.tray-pin-anim-stage');
