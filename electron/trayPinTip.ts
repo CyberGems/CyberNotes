@@ -5,8 +5,9 @@
  * pure and unit-tested in trayPinTip.test.ts.
  */
 
-export const TRAY_PIN_TIP_WIDTH = 380;
-export const TRAY_PIN_TIP_DEFAULT_HEIGHT = 340;
+/** Window width: the 360px card plus the transparent bleed for its shadow (SHELL_PADDING in src/trayPinTip.tsx). */
+export const TRAY_PIN_TIP_WIDTH = 448;
+export const TRAY_PIN_TIP_DEFAULT_HEIGHT = 400;
 /** The tip never shrinks below this height. */
 export const TRAY_PIN_TIP_MIN_HEIGHT = 220;
 export const TRAY_PIN_TIP_MARGIN = 12;

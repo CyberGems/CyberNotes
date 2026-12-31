@@ -31,8 +31,8 @@ declare global {
 }
 
 const api = window.trayPinTip;
-/** Transparent bleed around the card for its box-shadow (matches trayPinTip.css). */
-const SHELL_PADDING = 10;
+/** Transparent bleed around the card for its box-shadow (matches the shell padding in trayPinTip.css). */
+const SHELL_PADDING = 44;
 
 function applyAppearance(state: TrayPinTipState): void {
   const root = document.documentElement;
