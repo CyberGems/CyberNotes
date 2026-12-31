@@ -14,12 +14,16 @@ const next = 'second strong password';
 const title = 'Confidential CyberNotes ✦ 7851';
 const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 let app, page;
+let rejectedSettingsWrite = false;
 async function launch(dir) {
   const env = { ...process.env, CYBERNOTES_USER_DATA_DIR: dir };
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.VITE_DEV_SERVER_URL;
   const executablePath = process.env.CYBERNOTES_TEST_BINARY && path.resolve(process.env.CYBERNOTES_TEST_BINARY);
   app = await electron.launch(executablePath ? { executablePath, env } : { args:[ROOT], env });
+  app.process().stderr.on('data', chunk => {
+    if (String(chunk).includes("handler for 'settings:set': Error: Session locked")) rejectedSettingsWrite = true;
+  });
   page = await app.firstWindow();
   await page.waitForFunction(() => !!window.cyberNotesAPI);
 }
@@ -89,6 +93,7 @@ try {
   assert.equal(await call('importData',code),true);
   await verify();
   assert.deepEqual(fs.readFileSync(path.join(other,'images',path.basename(url))),image);
+  assert.equal(rejectedSettingsWrite, false, 'Appearance migration wrote settings before unlock');
   console.log('Encrypted profile, restart, recovery, portable backup and decryption passed');
 } finally {
   if (app) await app.close();
