@@ -16,6 +16,7 @@ import Tooltip from './Tooltip';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import { DEFAULT_STICKY_TOGGLE_HOTKEY, DEFAULT_TOGGLE_HOTKEY, useHotkeyCapture } from '../hooks/useHotkeyCapture';
 import SettingsSearch, { normalizeSettingsSearch, SettingsSearchGroup } from './SettingsSearch';
+import OnboardingModal from './OnboardingModal';
 import { SettingsGeneralTab } from './SettingsGeneralTab';
 import { SettingsAppearanceTab } from './SettingsAppearanceTab';
 import { SettingsFloatingTab } from './SettingsFloatingTab';
@@ -35,6 +36,7 @@ type PersistResult = void | boolean | Promise<void | boolean>;
 interface Props {
   language: Language;
   displayName?: string | null;
+  onWelcomeSaved?: (changes: Partial<import('../types').WelcomePreferences>) => void;
   onDisplayNameChange?: (name: string) => void | Promise<void>;
   onLanguageChange: (lang: Language) => PersistResult;
   accent?: AccentId;
@@ -109,7 +111,7 @@ const DISMISSIBLE_CONFIRMATION_KEYS = [
 ] as const;
 
 export default function SettingsModal({
-  language, displayName, onDisplayNameChange, onLanguageChange,
+  language, displayName, onWelcomeSaved, onDisplayNameChange, onLanguageChange,
   accent = 'cyan', onAccentChange, currentTheme, onThemeChange, colorIntensity, onIntensityChange,
   bgImage, onBgImageChange, glassBlur, onBlurChange, bgOpacity, onOpacityChange,
   autoLockMinutes, onAutoLockChange,
@@ -140,6 +142,7 @@ export default function SettingsModal({
 }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [highlightedSetting, setHighlightedSetting] = useState<string | null>(null);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searching = normalizeSettingsSearch(searchQuery).length > 0;
   // Per-monitor anchor: the selector edits the monitor chosen by the toast
@@ -819,7 +822,7 @@ export default function SettingsModal({
   const closeFromKey = useEffectEvent(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (dialog || restorePickerOpen || showRecDialog) return;
+      if (welcomeOpen || dialog || restorePickerOpen || showRecDialog) return;
       if (mainHotkey.capturing || floatingHotkey.capturing) return;
 
       // Only Escape closes the panel. Enter belongs to the focused control:
@@ -830,7 +833,7 @@ export default function SettingsModal({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mainHotkey.capturing, floatingHotkey.capturing, dialog, restorePickerOpen, showRecDialog]);
+  }, [mainHotkey.capturing, floatingHotkey.capturing, dialog, restorePickerOpen, showRecDialog, welcomeOpen]);
 
   const navItems: { id: Tab; label: string; icon: ReactNode; separator?: boolean }[] = [
     { id: 'general', label: TRANSLATIONS[language].settings.tabs.general, icon: <SlidersHorizontal size={13} /> },
@@ -1163,7 +1166,7 @@ export default function SettingsModal({
 
   return (
     <>
-    <div className="panel-overlay" onClick={onClose}>
+    <div className="panel-overlay" inert={welcomeOpen} onClick={onClose}>
       <div
         className="panel settings-panel"
         onClick={e => e.stopPropagation()}
@@ -1307,6 +1310,7 @@ export default function SettingsModal({
           {(searching || tab === 'general') && (
             <SettingsSearchGroup id="general" label={getTabLabel('general')}>
               <SettingsGeneralTab
+                onOpenWelcome={() => setWelcomeOpen(true)}
                 language={language}
                 displayName={displayName}
                 onDisplayNameChange={track(onDisplayNameChange)}
@@ -1660,6 +1664,32 @@ export default function SettingsModal({
         document.body,
       )}
       {inputMenu.menu}
+      {welcomeOpen && <OnboardingModal
+        initialLanguage={language} initialTheme={currentTheme} colorIntensity={colorIntensity}
+        accent={accent} alreadyProtected={hasPassword || encrypted}
+        replay={{
+          name: displayName ?? '',
+          encrypted,
+          cancel: () => setWelcomeOpen(false),
+          complete: (changes, protection, manage) => {
+            onWelcomeSaved?.(changes);
+            if (protection) {
+              const method = protection === 'pin' ? 'pin' : 'password';
+              setHasPassword(true);
+              setEncrypted(protection === 'encrypt');
+              setAuthMethod(method);
+              setStoredMethod(method);
+              setRecHas(true);
+            }
+            setWelcomeOpen(false);
+            if (manage) {
+              if (searchInputRef.current) searchInputRef.current.value = '';
+              clearSearchQuery();
+              setTab('security');
+            }
+          },
+        }}
+      />}
     </>
   );
 }

@@ -129,21 +129,35 @@ describe('first-run setup', () => {
     }
   );
 
-  it.each(['start', 'skip', 'escape', 'close'])('closes the preview with %s without saving', async action => {
-    const onClosePreview = vi.fn();
-    await act(async () => root.render(<OnboardingModal initialLanguage="en" initialTheme="cyber-dark" onClosePreview={onClosePreview} />));
+  it.each(['cancel', 'escape', 'close'])('cancels replay with %s without saving', async action => {
+    const cancel = vi.fn();
+    await act(async () => root.render(<OnboardingModal key="replay" initialLanguage="en" initialTheme="cyber-dark"
+      replay={{ name: 'Carlos', encrypted: false, cancel, complete: vi.fn() }} />));
+    expect(container.querySelector('input')?.value).toBe('Carlos');
     await act(async () => button('Español').click());
     await act(async () => button('Claro').click());
-    expect(container.textContent).toContain('Vista previa: tus elecciones no se guardarán.');
     await act(async () => {
       if (action === 'escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       else if (action === 'close') container.querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')!.click();
-      else button(action === 'start' ? 'Comenzar' : 'Omitir').click();
+      else button('Cancelar').click();
     });
-    if (action === 'start') await act(async () => button(TRANSLATIONS.es.onboarding.notNow).click());
-    expect(onClosePreview).toHaveBeenCalledOnce();
+    expect(cancel).toHaveBeenCalledOnce();
     expect(finishOnboarding).not.toHaveBeenCalled();
     expect(windowForceClose).not.toHaveBeenCalled();
+  });
+
+  it('saves only changed choices and routes an encrypted profile to Security', async () => {
+    const complete = vi.fn();
+    finishOnboarding.mockResolvedValue({ ok: true });
+    await act(async () => root.render(<OnboardingModal key="protected" initialLanguage="en" initialTheme="cyber-dark"
+      alreadyProtected replay={{ name: 'Carlos', encrypted: true, cancel: vi.fn(), complete }} />));
+    await act(async () => button('Light').click());
+    await act(async () => button('Continue').click());
+    expect(container.textContent).not.toContain(TRANSLATIONS.en.onboarding.noProtection);
+    await act(async () => button('Review security').click());
+    await act(async () => button('Save and review').click());
+    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'en', theme: 'light', name: 'Carlos', replay: ['theme'] });
+    expect(complete).toHaveBeenCalledWith({ theme: 'light' }, undefined, true);
   });
 
   it('uses the adaptive SVG icon and tinted wordmark suffix in its titlebar', () => {

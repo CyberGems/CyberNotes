@@ -118,6 +118,7 @@ function formatRecoveryWhen(iso: string, language: Language): string {
 interface Props {
   language: Language;
   displayName?: string | null;
+  onWelcomeSaved?: (changes: Partial<import('../types').WelcomePreferences>) => void;
   onDisplayNameChange?: (name: string) => void | Promise<void>;
   onLanguageChange: (l: Language) => void | Promise<void>;
   accent?: AccentId;
@@ -141,7 +142,7 @@ type DraftEntry = Pick<NoteDraft, 'title' | 'content'> & {
 export default function MainApp({
   language,
   displayName,
-  onDisplayNameChange,
+  onWelcomeSaved, onDisplayNameChange,
   onLanguageChange,
   accent, onAccentChange,
   currentTheme,
@@ -2548,6 +2549,7 @@ export default function MainApp({
           focusSetting={settingsFocus}
           language={language}
           displayName={displayName}
+          onWelcomeSaved={onWelcomeSaved}
           onDisplayNameChange={onDisplayNameChange}
           onLanguageChange={onLanguageChange}
           accent={accent}

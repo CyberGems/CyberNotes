@@ -38,7 +38,6 @@ function AppShell() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [showWelcomeNameSetup, setShowWelcomeNameSetup] = useState(false);
   const [onboardingPending, setOnboardingPending] = useState(false);
-  const [showOnboardingPreview, setShowOnboardingPreview] = useState(false);
 
   const lastActivityRef = useRef<number>(Date.now());
   const hasPasswordRef = useRef<boolean>(false);
@@ -53,15 +52,6 @@ function AppShell() {
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
-
-  useEffect(() => {
-    if (view !== 'app' || onboardingPending) return;
-    const show = () => { setShowOnboardingPreview(true); };
-    window.__CYBERNOTES_SHOW_ONBOARDING_PREVIEW__ = show;
-    return () => {
-      if (window.__CYBERNOTES_SHOW_ONBOARDING_PREVIEW__ === show) delete window.__CYBERNOTES_SHOW_ONBOARDING_PREVIEW__;
-    };
-  }, [view, onboardingPending]);
 
   const registerLockPreparation = useCallback((handler: () => Promise<void>) => {
     lockPreparationRef.current = handler;
@@ -349,6 +339,14 @@ function AppShell() {
       <MainApp
         language={language}
         displayName={displayName}
+        onWelcomeSaved={changes => {
+          if (changes.language) setLanguage(changes.language);
+          if (changes.theme) {
+            setTheme(changes.theme);
+            applyThemeVars(changes.theme, colorIntensity, accent);
+          }
+          if (changes.name !== undefined) setDisplayName(changes.name || null);
+        }}
         onDisplayNameChange={handleDisplayNameChange}
         onLanguageChange={handleLanguageChange}
         accent={accent}
@@ -371,7 +369,6 @@ function AppShell() {
           onSkip={handleWelcomeNameSkip}
         />
       )}
-      {showOnboardingPreview && <OnboardingModal initialLanguage={language} initialTheme={theme} accent={accent} colorIntensity={colorIntensity} onClosePreview={() => setShowOnboardingPreview(false)} />}
       {privacyShield && (
         <AppLoader isShield={true} language={language} />
       )}

@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { Sparkles, LockOpen, LockKeyhole, ShieldCheck, CheckCircle2, Copy, Minus, Maximize2, X } from 'lucide-react';
 import { Language, TRANSLATIONS, LANGUAGE_OPTIONS } from '../languages';
-import type { ThemeId, WelcomeProtection } from '../types';
+import type { ThemeId, WelcomePreferences, WelcomeProtection } from '../types';
 import { getThemeVars, THEMES, DEFAULT_COLOR_INTENSITY, type AccentId } from '../themes';
 import { EnterGlyph, KeyHint, useModalKeys, useDialogFocusTrap } from './ModalActions';
 import Tooltip, { TooltipShortcut } from './Tooltip';
@@ -9,10 +9,27 @@ import ThemePreview from './ThemePreview';
 import { useInputContextMenu } from '../hooks/useInputContextMenu';
 import BrandIcon from './BrandIcon';
 
-export default function OnboardingModal({ initialLanguage, initialTheme, colorIntensity = DEFAULT_COLOR_INTENSITY, accent = 'cyan', alreadyProtected = false, onClosePreview }: { initialLanguage: Language; initialTheme: ThemeId; colorIntensity?: number; accent?: AccentId; alreadyProtected?: boolean; onClosePreview?: () => void }) {
+interface WelcomeProps {
+  initialLanguage: Language;
+  initialTheme: ThemeId;
+  colorIntensity?: number;
+  accent?: AccentId;
+  alreadyProtected?: boolean;
+  replay?: {
+    name: string;
+    encrypted: boolean;
+    cancel: () => void;
+    complete: (changes: Partial<WelcomePreferences>, protection: WelcomeProtection['mode'] | undefined, manage: boolean) => void;
+  };
+}
+
+export default function OnboardingModal({
+  initialLanguage, initialTheme, colorIntensity = DEFAULT_COLOR_INTENSITY, accent = 'cyan', alreadyProtected = false, replay,
+}: WelcomeProps) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(replay?.name ?? '');
+  const [manage, setManage] = useState(false);
   const inputMenu = useInputContextMenu(language);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -48,14 +65,12 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
   const advance = async (skip = false) => {
     if (savingRef.current) return;
     setError('');
-    if (first && !skip && !alreadyProtected) { setStep('choice'); return; }
+    if (first && !skip && (replay || !alreadyProtected)) { setStep('choice'); return; }
     if (step === 'choice' && mode !== 'none') {
-      if (onClosePreview) { onClosePreview(); return; }
       setStep('secret');
       return;
     }
     if (step === 'recovery' && (!ack || !code)) return;
-    if (onClosePreview) { onClosePreview(); return; }
     savingRef.current = true;
     setSaving(true);
     try {
@@ -71,20 +86,26 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
         setStep('recovery');
         return;
       }
+      const changes: Partial<WelcomePreferences> = {};
+      if (language !== initialLanguage) changes.language = language;
+      if (theme !== initialTheme) changes.theme = theme;
+      if (name.trim() !== replay?.name.trim()) changes.name = name.trim();
       const result = await window.cyberNotesAPI.finishOnboarding({
+        ...(replay ? { replay: Object.keys(changes) as (keyof WelcomePreferences)[] } : {}),
         language, theme, name: skip ? '' : name.trim(),
         ...(step === 'recovery' && mode !== 'none' ? { protection: { mode, secret, code } } : {}),
       });
       if (!result.ok) {
         // Conversion may have committed before seeding failed. Resume with
         // the protected profile instead of asking for a second credential.
-        if (mode === 'encrypt' && await window.cyberNotesAPI.encryptionStatus()) {
+        if (!replay && mode === 'encrypt' && await window.cyberNotesAPI.encryptionStatus()) {
           window.location.reload();
           return;
         }
         throw Error('Setup failed');
       }
-      window.location.reload();
+      if (replay) replay.complete(changes, mode === 'none' ? undefined : mode, manage);
+      else window.location.reload();
     } catch {
       setError(step === 'secret' ? t.settings.couldNotGenerateTheCode :
         step === 'recovery' && mode === 'encrypt' ? t.security.conversionFailed : w.couldNotSaveYourSettingsPleaseTryAgain);
@@ -93,7 +114,12 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
       setSaving(false);
     }
   };
-  const cancel = () => first ? void advance(true) : back();
+  const cancel = () => {
+    if (savingRef.current) return;
+    if (!first) back();
+    else if (replay) replay.cancel();
+    else void advance(true);
+  };
   useModalKeys({ enabled: !saving, onEsc: cancel, onEnter: () => void advance() });
   useDialogFocusTrap({ initialFocus: true });
   const title = first ? w.welcomeToCyberNotes : step === 'choice' ? w.protectNotes :
@@ -101,7 +127,8 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
   const description = first ? w.setUpYourSpaceYouCanChangeThese : step === 'choice' ? w.changeLater :
     step === 'recovery' ? w.recoveryHelp : mode === 'encrypt' ? t.security.masterLength : w.appLockHelp;
   const themeStyle = { ...getThemeVars(theme, colorIntensity, accent), colorScheme: THEMES.find(item => item.id === theme)?.colorScheme } as CSSProperties;
-  return <div className="onboarding-overlay" data-theme={theme} style={themeStyle}>
+  return <div className="onboarding-overlay" data-theme={theme} style={themeStyle}
+    role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
     <div className="onboarding-titlebar">
       <span className="onboarding-brand">
         <BrandIcon size={20} />
@@ -128,17 +155,16 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
             <span>{TRANSLATIONS[language].lockScreen.close}</span>
             <TooltipShortcut>Alt+F4</TooltipShortcut>
           </span>
-        } placement="bottom"><button className="btn-icon titlebar-btn close-btn" aria-label={TRANSLATIONS[language].lockScreen.close} onClick={() => onClosePreview ? onClosePreview() : void window.cyberNotesAPI.windowForceClose()}><X size={14} /></button></Tooltip>
+        } placement="bottom"><button className="btn-icon titlebar-btn close-btn" aria-label={TRANSLATIONS[language].lockScreen.close} disabled={saving} onClick={() => replay ? replay.cancel() : void window.cyberNotesAPI.windowForceClose()}><X size={14} /></button></Tooltip>
       </div>
     </div>
-    <div className="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div className="onboarding-card">
       <div className="onboarding-heading">
         <span className="welcome-emblem">{first ? <Sparkles size={22} /> : <ShieldCheck size={22} />}</span>
         <div aria-live="polite"><h1 id="onboarding-title">{title}</h1><p>{description}</p></div>
       </div>
-      {!alreadyProtected && <div className="welcome-progress" aria-hidden="true"><i /><i className={first ? '' : 'active'} /></div>}
+      {(!alreadyProtected || replay) && <div className="welcome-progress" aria-hidden="true"><i /><i className={first ? '' : 'active'} /></div>}
       <div className="onboarding-body" key={step}>
-        {onClosePreview && <p className="onboarding-preview-notice">{w.previewYourChoicesWillNotBeSaved}</p>}
         {first && <>
         <fieldset><legend>{TRANSLATIONS[language].onboarding.languageLegend}</legend><div className="onboarding-languages">
           {LANGUAGE_OPTIONS.map(option => (
@@ -150,7 +176,7 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
               onClick={() => setLanguage(option.value as Language)}
             >{option.label}</button>
           ))}
-        </div><p>{TRANSLATIONS[language].onboarding.theWelcomeNotesWillBeCreatedInThis}</p></fieldset>
+        </div>{!replay && <p>{w.theWelcomeNotesWillBeCreatedInThis}</p>}</fieldset>
         <fieldset><legend>{TRANSLATIONS[language].onboarding.theme}</legend><div className="onboarding-themes">
           {THEMES.map(item => {
             const palette = getThemeVars(item.id, colorIntensity, accent);
@@ -165,7 +191,18 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
           <span className="onboarding-name-help" id="onboarding-name-help">{TRANSLATIONS[language].onboarding.usedForPersonalizedGreetings}</span>
         </label>
         </>}
-        {step === 'choice' && <div className="welcome-options">
+        {step === 'choice' && alreadyProtected && replay && <div className="welcome-options">
+          <button type="button" aria-pressed={!manage} autoFocus={!manage} onClick={() => setManage(false)}>
+            <ShieldCheck size={20} /><span><strong>{w.keepProtection}</strong>
+              <small>{replay.encrypted ? t.security.enabled : w.appLockHelp}</small>
+            </span>{!manage && <CheckCircle2 size={17} />}
+          </button>
+          <button type="button" aria-pressed={manage} autoFocus={manage} onClick={() => setManage(true)}>
+            <LockKeyhole size={20} /><span><strong>{w.reviewSecurity}</strong><small>{w.manageHelp}</small></span>
+            {manage && <CheckCircle2 size={17} />}
+          </button>
+        </div>}
+        {step === 'choice' && !alreadyProtected && <div className="welcome-options">
           {choices.map(({ id, icon: Icon, title: label, detail }) => {
             const selected = mode === id || (id === 'password' && pin);
             return <button type="button" key={id} aria-pressed={selected} autoFocus={selected}
@@ -207,10 +244,10 @@ export default function OnboardingModal({ initialLanguage, initialTheme, colorIn
       </div>
       <div className="modal-actions">
         <button type="button" className="modal-action-btn is-cancel" disabled={saving} onClick={cancel}>
-          {first ? w.skip : t.lockScreen.backToLogin}<KeyHint>Esc</KeyHint>
+          {first ? replay ? t.general.cancel : w.skip : t.lockScreen.backToLogin}<KeyHint>Esc</KeyHint>
         </button>
         <button type="button" className="modal-action-btn is-save" disabled={saving || (step === 'recovery' && !ack)} onClick={() => void advance()}>
-          {saving ? t.general.loading : first ? w.getStarted : step === 'choice' && mode === 'none' ? w.notNow :
+          {saving ? t.general.loading : first ? replay ? t.dialog.continue : w.getStarted : step === 'choice' && mode === 'none' ? replay ? manage ? w.saveAndReview : t.general.save : w.notNow :
             step === 'recovery' && mode === 'encrypt' ? t.security.enableEncryption : t.dialog.continue}<EnterGlyph />
         </button>
       </div>

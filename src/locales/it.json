@@ -1430,7 +1430,12 @@
     "maximizeOrRestore": "Ingrandisci o ripristina",
     "welcomeToCyberNotes": "Benvenuto in CyberNotes",
     "setUpYourSpaceYouCanChangeThese": "Prepara il tuo spazio. Potrai modificare queste scelte più tardi nelle Impostazioni.",
-    "previewYourChoicesWillNotBeSaved": "Anteprima: le tue scelte non verranno salvate.",
+    "reopen": "Mostra il benvenuto",
+    "quickSetup": "Configurazione rapida",
+    "reopenHelp": "Modifica lingua, tema, nome o sicurezza senza aggiungere note di esempio.",
+    "keepProtection": "Mantieni la protezione attuale",
+    "manageHelp": "Salva le modifiche e apri Sicurezza per gestire la protezione attuale.",
+    "saveAndReview": "Salva e verifica",
     "theWelcomeNotesWillBeCreatedInThis": "Le note di benvenuto verranno create in questa lingua.",
     "theme": "Tema",
     "yourNameOptional": "Il tuo nome (facoltativo)",
@@ -1452,7 +1457,7 @@
     "reviewSecurity": "Rivedi la sicurezza",
     "dismissNotice": "Nascondi questo avviso",
     "getStarted": "Inizia",
-    "languageLegend": "Lingua / Language"
+    "languageLegend": "Lingua"
   },
   "picker": {
     "multiple": "Multipli",

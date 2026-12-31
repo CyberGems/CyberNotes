@@ -9,6 +9,14 @@ describe('onboarding test profile', () => {
     expect(isOnboardingTestProfile(options)).toBe(true);
   });
 
+  it('allows a fresh dev session without overriding another profile', () => {
+    const fresh = { ...options, freshStart: true, requestedProfile: '' };
+    expect(isOnboardingTestProfile(fresh)).toBe(true);
+    expect(isOnboardingTestProfile({ ...fresh, isDev: false })).toBe(false);
+    expect(isOnboardingTestProfile({ ...fresh, hasEnvironmentOverride: true })).toBe(false);
+    expect(isOnboardingTestProfile({ ...fresh, requestedProfile: '/another-profile' })).toBe(false);
+  });
+
   it.each([
     { isDev: false },
     { hasEnvironmentOverride: true },

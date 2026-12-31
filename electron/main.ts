@@ -136,6 +136,7 @@ if (process.env.CYBERNOTES_USER_DATA_DIR) {
 } else if (isOnboardingTestProfile({
   isDev,
   hasEnvironmentOverride: false,
+  freshStart: useDevRenderer && process.env.CYBERNOTES_TEST_ONBOARDING === '1',
   requestedProfile: app.commandLine.hasSwitch('user-data-dir') ? path.resolve(app.commandLine.getSwitchValue('user-data-dir')) : '',
   onboardingProfile: path.resolve(app.getAppPath(), '.onboarding-test'),
 })) {
@@ -4528,27 +4529,47 @@ async function prepareWelcomeProtection(value: unknown, language: string, theme:
 handleUnlocked('onboarding:finish', async (event, options: unknown) => {
   if (event.sender !== mainWindow?.webContents) return { ok: false };
   if (!options || typeof options !== 'object') return { ok: false };
-  const { language, theme, name, protection } = options as Record<string, unknown>;
-  if (typeof language !== 'string' || typeof theme !== 'string') return { ok: false };
-  if (!isSupportedLanguage(String(language)) || !['cyber-dark', 'graphite', 'light'].includes(String(theme)) || typeof name !== 'string' || name.length > 80) return { ok: false };
-  if (queryGet('SELECT value FROM settings WHERE key = ?', ['onboarding_pending'])?.value !== 'true') return { ok: false };
+  const { language, theme, name, protection, replay } = options as Record<string, unknown>;
+  const firstRun = replay === undefined;
+  if (isOnboardingPending() !== firstRun) return { ok: false };
+  if (!firstRun && (!Array.isArray(replay) || replay.some(key => !['language', 'theme', 'name'].includes(key)))) return { ok: false };
+  if (typeof language !== 'string' || !isSupportedLanguage(language) ||
+      typeof theme !== 'string' || !['cyber-dark', 'graphite', 'light'].includes(theme) ||
+      typeof name !== 'string' || name.length > 80) return { ok: false };
+  const changed = (key: string) => firstRun || (Array.isArray(replay) && replay.includes(key));
   try {
     const credentials = protection === undefined ? [] : await prepareWelcomeProtection(protection, language, theme);
-    if (!credentials || sessionLocked || !isOnboardingPending()) return { ok: false };
+    if (!credentials || sessionLocked || isOnboardingPending() !== firstRun) return { ok: false };
+    const updates = [...credentials];
+    if (firstRun || credentials.length) updates.push(['encryption_notice_seen', 'true']);
+    if (changed('language')) updates.push(['language', language]);
+    if (changed('theme')) updates.push(['theme', theme]);
+    if (changed('name')) updates.push(['welcome_name', name.trim()], ['welcome_name_prompt_dismissed', 'true']);
     db.transaction(() => {
-      for (const [key, value] of [
-        ...credentials, ['encryption_notice_seen', 'true'],
-        ['language', language], ['theme', String(theme)], ['welcome_name', name.trim()],
-        ['welcome_name_prompt_dismissed', 'true'],
-      ]) runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
-      seedInitialDemoContent();
-      runQuery('DELETE FROM settings WHERE key = ?', ['onboarding_pending']);
+      for (const [key, value] of updates) {
+        runQuery('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
+      }
+      if (firstRun) {
+        seedInitialDemoContent();
+        runQuery('DELETE FROM settings WHERE key = ?', ['onboarding_pending']);
+      }
     })();
-    pendingRecovery = '';
     if (credentials.length) {
+      pendingRecovery = '';
       sessionEpoch++;
       lastActivityAt = Date.now();
       recordAccessEvent('password_changed', credentials[0][1]);
+      if (!firstRun) event.sender.send('setting-changed', { key: 'password_hash', value: 'set' });
+    }
+    if (!firstRun) {
+      for (const [key, value] of updates) {
+        if (key === 'language' || key === 'theme' || key === 'welcome_name') broadcastSettingChanged(key, value);
+      }
+      if (changed('language') || changed('theme')) {
+        updateTrayMenu();
+        refreshTrayPinTip();
+      }
+      return { ok: true };
     }
     // The normal startup restoration ran before the new notes were created.
     // Open the example now, as it would have been on a fresh profile before onboarding.

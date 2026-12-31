@@ -1,3 +1,8 @@
+export type WelcomePreferences = { language: Language; theme: ThemeId; name: string };
+export type WelcomeSubmission = WelcomePreferences & {
+  protection?: WelcomeProtection;
+  replay?: (keyof WelcomePreferences)[];
+};
 export type WelcomeProtection = { mode: 'pin' | 'password' | 'encrypt'; secret: string; code: string };
 // ─── Tipos compartidos de CyberNotes ──────────────────────────────────────
 
@@ -101,8 +106,6 @@ declare global {
   interface Window {
     /** Console-only, persistent update UI preview. Omit the argument to toggle. */
     __CYBERNOTES_TOGGLE_UPDATE_PREVIEW__?: (enabled?: boolean) => boolean;
-    /** Console-only, non-persistent first-run setup preview. */
-    __CYBERNOTES_SHOW_ONBOARDING_PREVIEW__?: () => void;
     cyberNotesAPI: {
       getStartupAppearance?: () => {
         theme: ThemeId;
@@ -157,7 +160,7 @@ declare global {
       // Settings
       getSetting: (key: string) => Promise<string | null>;
       getSettings: (keys: string[]) => Promise<Record<string, string | null>>;
-      finishOnboarding: (options: { language: Language; theme: string; name: string; protection?: WelcomeProtection }) => Promise<{ ok: boolean }>;
+      finishOnboarding: (options: WelcomeSubmission) => Promise<{ ok: boolean }>;
       setSetting: (key: string, value: string) => Promise<boolean>;
       resetSettings: () => Promise<boolean>;
       wipeAllData: () => Promise<{ ok: boolean; cancelled?: boolean; error?: string }>;

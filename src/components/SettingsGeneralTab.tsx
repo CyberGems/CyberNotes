@@ -37,6 +37,7 @@ export interface SettingsGeneralTabProps {
   onRememberLastNoteChange: (v: boolean) => void;
   autosaveEnabled: boolean;
   onAutosaveEnabledChange: (v: boolean) => void;
+  onOpenWelcome?: () => void;
   onOpenShortcuts?: () => void;
 }
 
@@ -49,15 +50,24 @@ export function SettingsGeneralTab({
   dismissedConfirmationCount, handleRestoreDismissedConfirmations, restoreNoticesFeedback,
   mainHotkey, toggleHotkey,
   rememberLastNote, onRememberLastNoteChange, autosaveEnabled, onAutosaveEnabledChange,
-  onOpenShortcuts,
+  onOpenWelcome, onOpenShortcuts,
 }: SettingsGeneralTabProps) {
   const updateCopy = TRANSLATIONS[language].about;
   return (
     <>
       <div className="settings-card settings-general-card">
-        <SettingsHeading icon={<SlidersHorizontal />}>
-          {TRANSLATIONS[language].settings.groupLanguageName}
-        </SettingsHeading>
+        <div className="settings-welcome-heading">
+          <SettingsHeading icon={<SlidersHorizontal />}>
+            {TRANSLATIONS[language].settings.groupLanguageName}
+          </SettingsHeading>
+          <SettingsSearchItem keywords={TRANSLATIONS[language].onboarding.quickSetup}>
+            <Tooltip label={TRANSLATIONS[language].onboarding.reopenHelp}>
+              <button id="general.welcomeGuide" className="btn btn-ghost settings-welcome-button" type="button" onClick={onOpenWelcome}>
+                <Sparkles size={14} aria-hidden="true" />{TRANSLATIONS[language].onboarding.reopen}
+              </button>
+            </Tooltip>
+          </SettingsSearchItem>
+        </div>
         <div className="settings-option-stack">
           <SettingsRow
             icon={<Languages />}
