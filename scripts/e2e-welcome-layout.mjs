@@ -50,7 +50,8 @@ try {
   assert.equal(themes, 3);
   assert.equal(await page.locator('.onboarding-accent button').count(), 10);
   for (const metrics of [null, [1100, 700, 1], [980, 671, 1], [980, 670, 1.25], [1100, 626, 1.25],
-    [900, 600, 1.5], [840, 591, 1.5], [840, 590, 1.75], [840, 560, 1.75], [819, 560, 2]]) {
+    [900, 624, 1.25], [900, 620, 1.25], [900, 600, 1.5], [840, 591, 1.5],
+    [840, 590, 1.75], [840, 560, 1.75], [819, 560, 2]]) {
     const [width, height, deviceScaleFactor] = metrics ?? native;
     if (metrics) await session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
     const viewport = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);

@@ -1505,7 +1505,7 @@ select option {
   .welcome-options button { padding: 12px; }
 }
 
-@media (max-height: 590px) and (min-width: 600px) {
+@media (max-height: 620px) and (min-width: 600px) {
   .onboarding-card { padding: 12px 16px; gap: 7px; }
   .onboarding-body { gap: 8px; }
   .onboarding-body .onboarding-name {
@@ -1516,6 +1516,9 @@ select option {
   }
   .onboarding-name .input { grid-column: 2; grid-row: 1 / span 2; }
   .onboarding-name-help { line-height: 1.25; }
+}
+
+@media (max-height: 590px) and (min-width: 600px) {
   .onboarding-card .onboarding-themes button { flex-direction: row; gap: 8px; }
   .onboarding-themes .settings-theme-preview { width: 42%; height: 40px; }
   .onboarding-themes .theme-preview-rail { padding: 5px 3px; }
