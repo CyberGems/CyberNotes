@@ -13,7 +13,6 @@ export function TrayPinAnimation({ iconSrc = 'icon.png' }: TrayPinAnimationProps
 
   useEffect(() => {
     let active = true;
-    setIconReady(false);
     const image = new Image();
     const ready = () => {
       if (active) setIconReady(true);
