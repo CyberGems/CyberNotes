@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ChevronUp, Shield, Volume2, Wifi } from 'lucide-react';
 import './TrayPinAnimation.css';
 
@@ -6,8 +7,32 @@ interface TrayPinAnimationProps {
 }
 
 export function TrayPinAnimation({ iconSrc = 'icon.png' }: TrayPinAnimationProps) {
+  // The keyframes start when the stage mounts. Wait until the app icon is
+  // decoded so the first run never animates an empty slot while it loads.
+  const [iconReady, setIconReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setIconReady(false);
+    const image = new Image();
+    const ready = () => {
+      if (active) setIconReady(true);
+    };
+    image.onload = ready;
+    image.onerror = ready;
+    image.src = iconSrc;
+    if (typeof image.decode === 'function') {
+      image.decode().then(ready).catch(() => { /* onload/onerror still settle */ });
+    }
+    return () => {
+      active = false;
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [iconSrc]);
+
   return (
-    <div aria-hidden="true" className="tray-pin-anim-stage">
+    <div aria-hidden="true" className={`tray-pin-anim-stage${iconReady ? ' is-ready' : ''}`}>
       {/* Taskbar overflow flyout */}
       <div className="tray-pin-anim-flyout">
         <div className="tray-pin-anim-dummy">

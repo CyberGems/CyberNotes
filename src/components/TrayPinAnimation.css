@@ -22,6 +22,16 @@
   user-select: none;
 }
 
+/* Hold the stage until the app icon is decoded, then start the choreography
+   from the beginning so the first run never shows an empty source cell. */
+.tray-pin-anim-stage:not(.is-ready) {
+  visibility: hidden;
+}
+
+.tray-pin-anim-stage:not(.is-ready) * {
+  animation-play-state: paused;
+}
+
 .tray-pin-anim-taskbar {
   position: absolute;
   left: 0;
