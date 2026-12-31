@@ -438,7 +438,7 @@
     "tabSecurityDescription": "App password, recovery code, and auto-lock.",
     "tabMaintenanceDescription": "Backups, local storage, and data reset.",
     "tabStatsDescription": "Your stats never leave this device: no accounts, no network, no telemetry.",
-    "intensity": "Color Intensity",
+    "intensity": "Accent Intensity",
     "intensitySoft": "Soft",
     "customBg": "Custom Background",
     "opacityOverlay": "Overlay Opacity",

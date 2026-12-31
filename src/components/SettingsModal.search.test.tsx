@@ -1010,6 +1010,9 @@ describe('settings search', () => {
     const values = [...content().querySelectorAll('.settings-slider-value')].map(node => node.textContent);
     expect(values).toEqual(['60%', '12px', '40%']);
     expect(content().querySelector('.settings-slider-scale')?.textContent).toBe('SuaveOriginal');
+    const themeCard = content().querySelector('.settings-theme-card')!;
+    expect(themeCard.querySelector('.settings-slider-row input[type="range"]')).toBe(sliders[0]);
+    expect(themeCard.textContent).toContain('Intensidad de acento');
   });
 
   it('previews intensity while dragging and commits it once on release', async () => {
