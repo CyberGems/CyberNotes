@@ -20,9 +20,12 @@ html, body {
   height: 100%;
 }
 
+/* The padding is the transparent bleed that lets the card shadow fade out
+   inside the window instead of being clipped (matches SHELL_PADDING in
+   trayPinTip.tsx). */
 .tray-pin-shell {
   width: 100%;
-  padding: 10px;
+  padding: 44px;
   box-sizing: border-box;
 }
 
@@ -33,7 +36,7 @@ html, body {
   background: var(--bg-modal);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), 0 0 12px rgba(0, 0, 0, 0.16);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -42,7 +45,7 @@ html, body {
 }
 
 html[data-theme="light"] .tray-pin-card {
-  box-shadow: 0 16px 40px rgba(30, 34, 48, 0.2);
+  box-shadow: 0 10px 32px rgba(30, 34, 48, 0.22), 0 0 12px rgba(30, 34, 48, 0.08);
 }
 
 .tray-pin-head {
