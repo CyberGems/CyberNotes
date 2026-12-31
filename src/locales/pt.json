@@ -438,7 +438,7 @@
     "tabSecurityDescription": "Senha do app, código de recuperação e bloqueio automático.",
     "tabMaintenanceDescription": "Backups, armazenamento local e redefinição de dados.",
     "tabStatsDescription": "Suas estatísticas nunca saem deste dispositivo: sem contas, sem rede, sem telemetria.",
-    "intensity": "Intensidade da cor",
+    "intensity": "Intensidade do acento",
     "intensitySoft": "Suave",
     "customBg": "Fundo personalizado",
     "opacityOverlay": "Opacidade da sobreposição",

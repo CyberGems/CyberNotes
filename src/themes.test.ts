@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { ACCENTS, BRAND_ICON_PALETTES, COLOR_INTENSITY_SCALE, DEFAULT_COLOR_INTENSITY, normalizeAccentId, applyThemeVars, DEFAULT_THEME, getPreviewColor, getThemeVars, migrateColorIntensity, normalizeColorIntensity, normalizeThemeId, resolveStoredColorIntensity, THEMES } from './themes';
+import { ACCENTS, BRAND_ICON_PALETTES, COLOR_INTENSITY_SCALE, COLOR_INTENSITY_TOP_CALIBRATION, DEFAULT_COLOR_INTENSITY, MIN_COLOR_INTENSITY_MULTIPLIER, normalizeAccentId, applyThemeVars, DEFAULT_THEME, getAccentSwatchColor, getPreviewColor, getThemeVars, migrateColorIntensity, normalizeColorIntensity, normalizeThemeId, resolveStoredColorIntensity, THEMES } from './themes';
+
+function saturation(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === min) return 0;
+  const l = (max + min) / 2;
+  const d = max - min;
+  return Math.round((l > 0.5 ? d / (2 - max - min) : d / (max + min)) * 100);
+}
 
 describe('suite themes', () => {
   afterEach(() => {
@@ -126,17 +136,37 @@ describe('suite themes', () => {
     expect(vars['--loader-ring-track']).toBe('rgba(255,255,255,0.06)');
   });
 
-  it.each(['cyber-dark', 'graphite', 'light'])('treats 100 as the certified identity and changes accent saturation with intensity in %s', theme => {
+  it.each(['cyber-dark', 'graphite', 'light'])('changes only the accent family with intensity in %s', theme => {
     const base = THEMES.find(item => item.id === theme)!;
     const low = getThemeVars(theme, 0, 'blue');
     const high = getThemeVars(theme, 100, 'blue');
     expect(getThemeVars(theme, DEFAULT_COLOR_INTENSITY, 'blue')['--accent']).toBe(high['--accent']);
-    expect(getThemeVars(theme, 100)['--bg-app']).toBe(base.vars['--bg-app']);
-    expect(getPreviewColor(theme, 100)).toBe(base.preview);
     expect(low['--accent']).not.toBe(high['--accent']);
-    if (theme !== 'cyber-dark') {
-      expect(low['--bg-app']).toBe(high['--bg-app']);
-      expect(low['--border']).toBe(high['--border']);
+    for (const intensity of [0, 50, 100]) {
+      const vars = getThemeVars(theme, intensity, 'blue');
+      for (const key of ['--bg-app', '--bg-sidebar', '--bg-editor', '--bg-surface', '--border', '--text-primary', '--danger', '--switch-off-bg', '--brand-base']) {
+        expect(vars[key], `${theme}/${intensity}/${key}`).toBe(getThemeVars(theme, 0, 'blue')[key]);
+      }
+      expect(vars['--bg-app'], `${theme}/${intensity}`).toBe(base.vars['--bg-app']);
+    }
+  });
+
+  it.each(['cyber-dark', 'graphite', 'light'])('calibrates slider 100 to the shared scale 85 saturation in %s', theme => {
+    const accent = ACCENTS.find(item => item.id === 'blue')!;
+    const top = saturation(getThemeVars(theme, 100, accent.id)['--accent']);
+    expect(top).toBe(Math.round(saturation(accent.color) * (MIN_COLOR_INTENSITY_MULTIPLIER + COLOR_INTENSITY_TOP_CALIBRATION * (1 - MIN_COLOR_INTENSITY_MULTIPLIER))));
+    if (theme === 'graphite') expect(getPreviewColor(theme, 100)).toBe(THEMES.find(item => item.id === theme)!.preview);
+    else expect(getPreviewColor(theme, 100)).not.toBe(THEMES.find(item => item.id === theme)!.preview);
+  });
+
+  it('paints accent swatches with the live accent for the active theme and intensity', () => {
+    for (const theme of THEMES) {
+      for (const accent of ACCENTS) {
+        expect(getAccentSwatchColor(theme.id, 100, accent.id)).toBe(getThemeVars(theme.id, 100, accent.id)['--accent']);
+        const soft = getAccentSwatchColor(theme.id, 0, accent.id);
+        expect(soft).toBe(getThemeVars(theme.id, 0, accent.id)['--accent']);
+        if (accent.id !== 'silver') expect(soft, `${theme.id}/${accent.id}`).not.toBe(getAccentSwatchColor(theme.id, 100, accent.id));
+      }
     }
   });
 
@@ -196,13 +226,21 @@ describe('color intensity scale', () => {
 
   it('migrates the retired 50 = identity scale once', () => {
     expect(migrateColorIntensity('50')).toBe(100);
-    expect(migrateColorIntensity('30')).toBe(60);
+    expect(migrateColorIntensity('30')).toBe(70);
     expect(migrateColorIntensity('80')).toBe(100);
     expect(resolveStoredColorIntensity('50', null)).toBe(100);
-    expect(resolveStoredColorIntensity('30', undefined)).toBe(60);
+    expect(resolveStoredColorIntensity('30', undefined)).toBe(70);
     expect(resolveStoredColorIntensity('50', COLOR_INTENSITY_SCALE)).toBe(50);
     expect(resolveStoredColorIntensity(null, null)).toBe(100);
     expect(resolveStoredColorIntensity('', null)).toBe(100);
+  });
+
+  it('turns the previous 85 level into the calibrated 100', () => {
+    expect(resolveStoredColorIntensity('85', '2')).toBe(100);
+    expect(resolveStoredColorIntensity('100', '2')).toBe(100);
+    expect(resolveStoredColorIntensity('50', '2')).toBe(60);
+    expect(resolveStoredColorIntensity('0', '2')).toBe(0);
+    expect(resolveStoredColorIntensity('85', COLOR_INTENSITY_SCALE)).toBe(85);
   });
 });
 
@@ -257,7 +295,8 @@ describe('accent palettes', () => {
       expect(grayVars['--bg-surface']).toBe('#242424');
       expect(grayVars['--border']).toBe('#484848');
       if (accent.id !== 'silver') {
-        expect(grayVars['--accent']).toBe(accent.color);
+        expect(grayVars['--accent']).not.toBe(silverGray['--accent']);
+        expect(saturation(grayVars['--accent'])).toBeGreaterThan(0);
       }
       for (const theme of THEMES) {
         applyThemeVars(theme.id, 100, accent.id);

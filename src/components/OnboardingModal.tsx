@@ -192,7 +192,7 @@ export default function OnboardingModal({
         </div></fieldset>
         <div className="onboarding-accent">
           <span>{w.tint}</span>
-          <AccentPicker language={language} accent={accent} onAccentChange={setAccent} />
+          <AccentPicker language={language} theme={theme} intensity={colorIntensity} accent={accent} onAccentChange={setAccent} />
         </div>
         <label className="onboarding-name"><span>{TRANSLATIONS[language].onboarding.yourNameOptional}</span>
           <input className="input" value={name} placeholder={TRANSLATIONS[language].onboarding.user} aria-describedby="onboarding-name-help" maxLength={80} onChange={event => setName(event.target.value)} onContextMenu={inputMenu.onContextMenu} autoComplete="name" />

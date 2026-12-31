@@ -182,6 +182,21 @@ describe('settings search', () => {
     expect([...container.querySelectorAll<HTMLButtonElement>('.settings-accent-option')].every(button => !button.disabled)).toBe(true);
   });
 
+  it('reflects the accent intensity in the picker swatches and keeps a centered check on the selected swatch', async () => {
+    props.initialTab = 'appearance'; props.currentTheme = 'cyber-dark'; props.colorIntensity = 100; props.accent = 'green';
+    await render();
+    const backgrounds = () => [...container.querySelectorAll<HTMLElement>('.settings-accent-option .settings-accent-swatch')].map(el => el.style.background);
+    const strong = backgrounds();
+    props.colorIntensity = 0; await render();
+    const soft = backgrounds();
+    for (let index = 0; index < 9; index += 1) {
+      expect(soft[index], `accent ${index}`).not.toBe(strong[index]);
+    }
+    const selected = container.querySelectorAll('.settings-accent-option')[8];
+    expect(selected.getAttribute('aria-pressed')).toBe('true');
+    expect(selected.querySelectorAll('.settings-accent-swatch svg')).toHaveLength(1);
+  });
+
   it.each(['es', 'en'] as const)('lists only the three suite themes in appearance (%s)', async language => {
     props.language = language;
     props.initialTab = 'appearance';
@@ -1010,6 +1025,9 @@ describe('settings search', () => {
     const values = [...content().querySelectorAll('.settings-slider-value')].map(node => node.textContent);
     expect(values).toEqual(['60%', '12px', '40%']);
     expect(content().querySelector('.settings-slider-scale')?.textContent).toBe('SuaveOriginal');
+    const themeCard = content().querySelector('.settings-theme-card')!;
+    expect(themeCard.querySelector('.settings-slider-row input[type="range"]')).toBe(sliders[0]);
+    expect(themeCard.textContent).toContain('Intensidad de acento');
   });
 
   it('previews intensity while dragging and commits it once on release', async () => {

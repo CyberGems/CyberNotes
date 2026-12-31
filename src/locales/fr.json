@@ -438,7 +438,7 @@
     "tabSecurityDescription": "Mot de passe de l’application, code de récupération et verrouillage automatique.",
     "tabMaintenanceDescription": "Sauvegardes, stockage local et réinitialisation des données.",
     "tabStatsDescription": "Vos statistiques ne quittent jamais cet appareil : aucun compte, aucun réseau, aucune télémétrie.",
-    "intensity": "Intensité des couleurs",
+    "intensity": "Intensité de l’accent",
     "intensitySoft": "Douce",
     "customBg": "Fond personnalisé",
     "opacityOverlay": "Opacité de la superposition",

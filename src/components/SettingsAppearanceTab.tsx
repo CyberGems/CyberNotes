@@ -7,6 +7,7 @@ import type { ThemeId } from '../types';
 import { useState } from 'react';
 import CustomSelect from './CustomSelect';
 import AccentPicker from './AccentPicker';
+import { SettingsSearchItem } from './SettingsSearch';
 import ThemePreview from './ThemePreview';
 import Tooltip from './Tooltip';
 import { SettingsHeading, SettingsRow, SettingsSliderRow, SettingsSwitchRow } from './SettingsPrimitives';
@@ -113,14 +114,16 @@ export function SettingsAppearanceTab({
 
         <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
         <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
-        <AccentPicker language={language} accent={accent} onAccentChange={onAccentChange} />
-      </div>
+        <SettingsSearchItem keywords={Object.values(TRANSLATIONS[language].settings.accentNames).join(' ')}>
+          <AccentPicker language={language} theme={currentTheme} intensity={intensity} accent={accent} onAccentChange={onAccentChange} />
+        </SettingsSearchItem>
 
-      <div className="settings-card">
+        <div className="settings-appearance-divider" />
+
         <SettingsHeading icon={<Droplets />}>
           {TRANSLATIONS[language].settings.intensity}
         </SettingsHeading>
-        <p className="settings-card-desc">
+        <p className="settings-accent-description">
           {TRANSLATIONS[language].settings.intensityDescription}
         </p>
         <div className="settings-intensity-body">
