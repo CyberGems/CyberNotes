@@ -3450,35 +3450,40 @@ html.tab-dragging * {
   letter-spacing: normal;
 }
 
-/* Compact About entry inside the nav footer; the old full-width brand bar
-   stole 58 px from the content and duplicated the close action. */
-.settings-nav-brand {
+/* Suite settings footer: a full-width bar anchored to the bottom of the panel,
+   below both the nav and the content, not tucked into the sidebar. */
+.config-brand-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 4px 6px;
+  gap: 4px;
+  min-height: 58px;
+  flex: 0 0 58px;
+  padding: 7px 28px;
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-app) 68%, var(--bg-modal));
   color: var(--text-muted);
   font-family: inherit;
   font-size: 10.5px;
-  line-height: 1.2;
+  line-height: 1.15;
+  width: 100%;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
-.settings-nav-brand:hover {
+.config-brand-footer:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-hover);
 }
 
-.settings-nav-brand:focus-visible {
+.config-brand-footer:focus-visible {
+  color: var(--text-secondary);
+  background: var(--bg-hover);
   outline: 1px solid var(--accent);
-  outline-offset: -1px;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  outline-offset: -3px;
 }
 
 .config-brand-line {
@@ -3486,20 +3491,35 @@ html.tab-dragging * {
   align-items: center;
   gap: 6px;
   color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .config-brand-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   object-fit: contain;
   opacity: 0.82;
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.settings-nav-brand:hover .config-brand-icon,
-.settings-nav-brand:focus-visible .config-brand-icon {
+.config-brand-footer:hover .config-brand-icon,
+.config-brand-footer:focus-visible .config-brand-icon {
   opacity: 1;
   transform: scale(1.08);
+}
+
+.config-brand-version {
+  color: var(--text-muted);
+  font-weight: 500;
+  /* The version must not break in the middle of the number. */
+  white-space: nowrap;
+}
+
+.config-brand-copyright {
+  color: var(--text-muted);
+  font-size: 10.5px;
 }
 
 .settings-content {
@@ -4533,10 +4553,6 @@ button.settings-switch-row.settings-data-row {
     padding-top: 0;
     margin-top: 5px;
     border-top: 0;
-  }
-
-  .settings-nav-brand {
-    width: auto;
   }
 
   .settings-nav-close {

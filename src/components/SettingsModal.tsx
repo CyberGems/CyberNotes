@@ -1268,24 +1268,6 @@ export default function SettingsModal({
                   </>
                 )}
               </div>
-              <Tooltip label={TRANSLATIONS[language].about.title} placement="top">
-                <button
-                  type="button"
-                  className="settings-nav-brand"
-                  onClick={() => {
-                    onClose();
-                    onOpenAbout?.();
-                  }}
-                  aria-label={TRANSLATIONS[language].about.title}
-                >
-                  <BrandIcon size={14} className="config-brand-icon" />
-                  <span className="config-brand-line">
-                    <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.82 }}>Cyber</span>
-                    <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
-                    {appVersion && <span className="config-brand-version">v{appVersion}</span>}
-                  </span>
-                </button>
-              </Tooltip>
               <button type="button" className="settings-nav-close" onClick={onClose}>
                 <span>{TRANSLATIONS[language].lockScreen.close}</span>
                 <EscHint />
@@ -1528,6 +1510,27 @@ export default function SettingsModal({
           </SettingsSearch>
           </div>
         </div>
+        <Tooltip label={TRANSLATIONS[language].about.title} placement="top">
+          <button
+            type="button"
+            className="config-brand-footer"
+            onClick={() => {
+              onClose();
+              onOpenAbout?.();
+            }}
+            aria-label={TRANSLATIONS[language].about.title}
+          >
+            <div className="config-brand-line">
+              <BrandIcon size={16} className="config-brand-icon" />
+              <span>
+                <span className="branding-prefix" style={{ fontWeight: 550, opacity: 0.8 }}>Cyber</span>
+                <span className="branding-suffix" style={{ fontWeight: 600, color: 'var(--brand-wordmark-suffix)' }}>Notes</span>
+                {appVersion && <> <span className="config-brand-version">v{appVersion}</span></>}
+              </span>
+            </div>
+            <span className="config-brand-copyright">© 2026 CyberGems</span>
+          </button>
+        </Tooltip>
       </div>
     </div>
 

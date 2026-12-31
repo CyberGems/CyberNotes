@@ -197,6 +197,27 @@ describe('settings search', () => {
     expect(selected.querySelectorAll('.settings-accent-swatch svg')).toHaveLength(1);
   });
 
+  it('keeps the suite brand footer as a full-width bar below the settings layout', async () => {
+    props.initialTab = 'appearance';
+    props.onOpenAbout = vi.fn();
+    await render();
+    const panel = container.querySelector<HTMLElement>('.settings-panel')!;
+    const layout = panel.querySelector<HTMLElement>('.settings-layout')!;
+    const footer = panel.querySelector<HTMLButtonElement>(':scope > .config-brand-footer')!;
+    expect(footer).not.toBeNull();
+    expect(layout.contains(footer)).toBe(false);
+    expect(panel.querySelector('.settings-nav-brand')).toBeNull();
+    expect(footer.querySelector('.config-brand-icon')).not.toBeNull();
+    expect(footer.querySelector('.branding-prefix')?.textContent).toBe('Cyber');
+    expect(footer.querySelector('.branding-suffix')?.textContent).toBe('Notes');
+    expect(footer.querySelector('.config-brand-version')?.textContent).toBe('v1.17.0');
+    expect(footer.querySelector('.config-brand-copyright')?.textContent).toBe('© 2026 CyberGems');
+    expect(footer.getAttribute('aria-label')).toBeTruthy();
+    await act(async () => footer.click());
+    expect(props.onClose).toHaveBeenCalled();
+    expect(props.onOpenAbout).toHaveBeenCalled();
+  });
+
   it.each(['es', 'en'] as const)('lists only the three suite themes in appearance (%s)', async language => {
     props.language = language;
     props.initialTab = 'appearance';
