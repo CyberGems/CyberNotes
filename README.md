@@ -67,7 +67,7 @@
 
 ## 👋 Introduction
 
-Most note apps want an account, a subscription, or your data on their servers. CyberNotes keeps everything on your PC: a TipTap editor with markdown shortcuts, images and code blocks; folders with icons and colors; tabs and floating notes for whatever you need at hand; instant search and autosave. An optional master password locks the app when you step away, and automatic backups in a folder you choose keep every note and image safe. Built with **Electron + React + TypeScript**.
+Most note apps want an account, a subscription, or your data on their servers. CyberNotes keeps everything on your PC: a TipTap editor with markdown shortcuts, images and code blocks; folders with icons and colors; tabs and floating notes for whatever you need at hand; instant search and autosave. An optional master password locks the app when you step away, and optional full encryption (SQLCipher) can protect the database, images and new backups at rest. Automatic backups in a folder you choose keep every note and image safe. Built with **Electron + React + TypeScript**.
 
 *Free and open source (GPL-3.0-only): no ads, no tracking, no telemetry and no analytics SDK. Just enjoy it.*
 
@@ -137,9 +137,13 @@ Plenty of editors are either cloud-first or too basic to be useful. CyberNotes g
 
 ### 🔐 Security
 - **Master password or PIN**. The basic screen lock leaves your data unencrypted.
-- **Optional full encryption**. In Settings → Security, save a password of at least 12 characters (up to 72 UTF-8 bytes). Enter it as the current password, choose Enable encryption and save the new recovery code separately. A PIN cannot enable encryption.
+- **Optional full encryption**. In Settings → Security, save a password of at least 12 characters (up to 72 UTF-8 bytes). Enter it as the current password, choose Enable encryption and save the new recovery code separately. A PIN cannot enable encryption. You can also pick encryption in the first-run setup, or from the security notice shown to existing profiles.
 - **Recovery**. Losing both credentials means losing access. A password reset replaces the recovery code. To return to plain storage, enter your password and disable encryption. The screen lock stays active. Generate a new recovery code afterward.
 - **Scope**. SQLCipher protects the database, including drafts and revisions. Attachments and new backups use AES-256-GCM. Earlier copies, individually exported documents, clipboard contents and data visible during an unlocked session remain outside this protection. Keep a verified backup and enough free space for a second copy during conversion.
+- **How it works**. A random 256-bit master key encrypts the database with SQLCipher (OpenSSL, KDF iteration count 256,000) and is wrapped with Argon2id (64 MiB, 3 passes) under two independent slots: your password and a recovery code. Neither credential is stored, and the password is not recoverable from a key file, because the key file only holds the two wrapped copies. The same key derives the AES-256-GCM keys for attachments and new backups. Encryption needs a password, so it is unavailable while a PIN is the unlock method.
+- **What is encrypted**. The database `cybernotes.db` (notes, folders, drafts and revision history, settings, access log and statistics), every file in `images\`, and every new `.cnbak` backup written while encryption is on. Enabling or disabling encryption re-encrypts the whole profile in place and verifies every image, so a failed conversion leaves the previous state intact.
+- **What is not encrypted**. Plain `.json` backups made before encryption was enabled, Markdown and HTML exports, the clipboard, and everything on screen while the app is unlocked. Scheduled backups made while the app is locked are skipped rather than written unencrypted.
+- **Limits**. Encryption is Windows-only in this build. The packaged SQLCipher binding is rebuilt and verified for the Electron version in use; see the development section below. Backups stay portable: importing a `.cnbak` on another PC only needs the password or recovery code it was made with, and the destination stores it encrypted only if encryption is enabled there first.
 - **Offline Recovery**: One-time recovery code with hint and rate-limited reset from the lock screen
 - **Auto-Lock**: Configurable inactivity timeout (1 min to 24 hours)
 - **Privacy Shield**: Screen shield when app is hidden or minimized
@@ -246,7 +250,7 @@ See [How Do You Use CyberNotes?](https://github.com/CyberGems/CyberNotes/wiki/Ho
 - **Framework:** Electron 42 + React 19 + TypeScript
 - **Editor:** TipTap (ProseMirror)
 - **Storage:** better-sqlite3 (SQLite with WAL)
-- **Security:** bcryptjs for screen locks, Argon2id for encryption credentials, SQLCipher Community and OpenSSL
+- **Security:** bcryptjs for screen locks, Argon2id for encryption credentials, SQLCipher Community (OpenSSL) for the encrypted database, AES-256-GCM for attachments and backups, HKDF-SHA-256 key derivation
 - **Animations:** Motion (Framer Motion)
 - **Testing:** Vitest unit tests (`npm test`)
 
@@ -325,6 +329,7 @@ Only needed if you want to work on CyberNotes or build it yourself; regular user
 
 - [Node.js](https://nodejs.org/) with Zstandard support, Python, Visual Studio C++ Build Tools and Windows SDK on Windows x64
 - Run `npm run sqlcipher:build` to build and verify the second native binding. Development and packaging scripts run it automatically. The first build needs access to npm, conda-forge and Electron headers. The bundled licenses are in `resources/sqlcipher`.
+- The main process always loads the plain `better-sqlite3` binding for unencrypted profiles and the SQLCipher binding for encrypted ones. The SQLCipher build is Windows x64 only and is checked by `scripts/check-sqlcipher.cjs` against the Electron version in use.
 - npm (the repository ships `package-lock.json`; use `npm ci` for reproducible installs)
 
 #### Development
