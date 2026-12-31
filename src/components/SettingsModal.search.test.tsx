@@ -1012,6 +1012,31 @@ describe('settings search', () => {
     expect(content().querySelector('.settings-slider-scale')?.textContent).toBe('SuaveOriginal');
   });
 
+  it('previews intensity while dragging and commits it once on release', async () => {
+    props.initialTab = 'appearance';
+    props.colorIntensity = 100;
+    const onIntensityChange = vi.fn();
+    props.onIntensityChange = onIntensityChange;
+    await render();
+    const slider = content().querySelector<HTMLInputElement>('.settings-slider-row input[type="range"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider, '40');
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(content().querySelector('.settings-slider-value')?.textContent).toBe('40%');
+    expect(content().querySelector('.settings-slider-row input')?.getAttribute('aria-valuetext')).toBe('40%');
+    expect(onIntensityChange).not.toHaveBeenCalled();
+    await act(async () => {
+      slider.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    });
+    expect(onIntensityChange).toHaveBeenCalledTimes(1);
+    expect(onIntensityChange).toHaveBeenCalledWith(40);
+    await act(async () => {
+      slider.dispatchEvent(new Event('blur', { bubbles: true }));
+    });
+    expect(onIntensityChange).toHaveBeenCalledTimes(1);
+  });
+
   it('edits the Caps Lock inactivity step from a single ordered scale', async () => {
     props.initialTab = 'lockKeys';
     props.autoUnlockCapsLock = true;

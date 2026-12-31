@@ -4,6 +4,7 @@ import { ACCENTS, THEMES, getThemeVars, type AccentId } from '../themes';
 import { DEFAULT_EDITOR_FONT, EDITOR_FONTS, type EditorFontId } from '../fonts';
 import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
 import type { ThemeId } from '../types';
+import { useState } from 'react';
 import CustomSelect from './CustomSelect';
 import ThemePreview from './ThemePreview';
 import Tooltip from './Tooltip';
@@ -63,6 +64,16 @@ export function SettingsAppearanceTab({
   showTableToolbar, onShowTableToolbarChange, hiddenToolbarIds, onHiddenToolbarIdsChange,
   editorFont, onEditorFontChange,
 }: SettingsAppearanceTabProps) {
+  const [intensityDraft, setIntensityDraft] = useState<number | null>(null);
+  const intensity = intensityDraft ?? colorIntensity;
+
+  // Preview the value in place while dragging; persist and re-theme once on release.
+  const commitIntensity = (value: number) => {
+    if (intensityDraft === null) return;
+    setIntensityDraft(null);
+    if (value !== colorIntensity) onIntensityChange(value);
+  };
+
   return (
     <>
       <div className="settings-card settings-theme-card">
@@ -73,7 +84,7 @@ export function SettingsAppearanceTab({
         <div className="settings-theme-grid" role="radiogroup" aria-label={TRANSLATIONS[language].onboarding.theme}>
           {THEMES.map((theme) => {
             const isCurrent = currentTheme === theme.id;
-            const palette = getThemeVars(theme.id, colorIntensity, accent);
+            const palette = getThemeVars(theme.id, intensity, accent);
             const index = THEMES.findIndex((entry) => entry.id === theme.id);
             const themeName = (TRANSLATIONS[language].settings.themeNames as Record<string, string>)[theme.id] || theme.name;
             return (
@@ -127,12 +138,13 @@ export function SettingsAppearanceTab({
         <div className="settings-intensity-body">
           <SettingsSliderRow
             label={TRANSLATIONS[language].settings.intensity2}
-            valueText={`${colorIntensity}%`}
-            value={colorIntensity}
+            valueText={`${intensity}%`}
+            value={intensity}
             min={0}
             max={100}
             step={5}
-            onChange={onIntensityChange}
+            onChange={setIntensityDraft}
+            onCommit={commitIntensity}
             ariaLabel={TRANSLATIONS[language].settings.intensity2}
             minLabel={TRANSLATIONS[language].settings.intensitySoft}
             maxLabel={TRANSLATIONS[language].settings.intensityMax}

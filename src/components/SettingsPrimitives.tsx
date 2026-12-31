@@ -106,6 +106,7 @@ export function SettingsSliderRow({
   max,
   step,
   onChange,
+  onCommit,
   ariaLabel,
   minLabel,
   maxLabel,
@@ -120,6 +121,8 @@ export function SettingsSliderRow({
   max: number;
   step?: number;
   onChange: (value: number) => void;
+  /** Called when the drag, key press or focus ends, for sliders that preview locally. */
+  onCommit?: (value: number) => void;
   ariaLabel?: string;
   minLabel?: ReactNode;
   maxLabel?: ReactNode;
@@ -151,6 +154,9 @@ export function SettingsSliderRow({
         aria-labelledby={ariaLabel ? undefined : labelId}
         aria-valuetext={String(valueText)}
         onChange={e => onChange(Number(e.target.value))}
+        onPointerUp={onCommit ? e => onCommit(Number(e.currentTarget.value)) : undefined}
+        onKeyUp={onCommit ? e => onCommit(Number(e.currentTarget.value)) : undefined}
+        onBlur={onCommit ? e => onCommit(Number(e.currentTarget.value)) : undefined}
       />
       {(minLabel != null || maxLabel != null) && (
         <div className="settings-slider-scale" aria-hidden="true">
