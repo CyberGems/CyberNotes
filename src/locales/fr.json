@@ -1450,7 +1450,7 @@
     "noProtectionHelp": "Ouvrez vos notes directement, sans code PIN ni mot de passe.",
     "appLock": "Verrouillage de l’application",
     "appLockHelp": "Un code PIN ou un mot de passe est requis à l’ouverture. Les fichiers restent en clair.",
-    "notNow": "Pas maintenant",
+    "tint": "Teinte",
     "passwordLimit": "Utilisez au maximum 72 octets en UTF-8.",
     "recoveryHelp": "Conservez ce code hors de cet appareil. Si vous perdez à la fois ce code et votre code PIN ou mot de passe, vous perdrez l’accès.",
     "notice": "Vous pouvez désormais chiffrer vos notes, images et nouvelles sauvegardes. Les anciennes restent inchangées.",

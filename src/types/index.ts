@@ -1,4 +1,4 @@
-export type WelcomePreferences = { language: Language; theme: ThemeId; name: string };
+export type WelcomePreferences = { language: Language; theme: ThemeId; accent: import('../themes').AccentId; name: string };
 export type WelcomeSubmission = WelcomePreferences & {
   protection?: WelcomeProtection;
   replay?: (keyof WelcomePreferences)[];

@@ -1,11 +1,13 @@
-import { Check, Droplets, Hash, Image, Keyboard, LayoutGrid, Map, Palette, PanelLeft, RotateCcw, Rows3, SlidersHorizontal, Sparkles, Trash2, Type, WrapText } from 'lucide-react';
+import { Droplets, Hash, Image, Keyboard, LayoutGrid, Map, Palette, PanelLeft, RotateCcw, Rows3, SlidersHorizontal, Sparkles, Trash2, Type, WrapText } from 'lucide-react';
 import { TRANSLATIONS, fill, type Language } from '../languages';
-import { ACCENTS, THEMES, getAccentSwatchColor, getThemeVars, type AccentId } from '../themes';
+import { THEMES, getThemeVars, type AccentId } from '../themes';
 import { DEFAULT_EDITOR_FONT, EDITOR_FONTS, type EditorFontId } from '../fonts';
 import { TOOLBAR_ITEMS, toolbarLabel, type ToolbarItemDef } from './NoteEditor';
 import type { ThemeId } from '../types';
 import { useState } from 'react';
 import CustomSelect from './CustomSelect';
+import AccentPicker from './AccentPicker';
+import { SettingsSearchItem } from './SettingsSearch';
 import ThemePreview from './ThemePreview';
 import Tooltip from './Tooltip';
 import { SettingsHeading, SettingsRow, SettingsSliderRow, SettingsSwitchRow } from './SettingsPrimitives';
@@ -112,20 +114,9 @@ export function SettingsAppearanceTab({
 
         <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
         <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
-        <div className="settings-accent-options" role="group" aria-label={TRANSLATIONS[language].settings.accent}>
-          {ACCENTS.map(option => (
-            <Tooltip key={option.id} placement="top" label={TRANSLATIONS[language].settings.accentNames[option.id]}>
-              <button type="button" className="settings-accent-option"
-                aria-pressed={accent === option.id}
-                aria-label={TRANSLATIONS[language].settings.accentNames[option.id]}
-                onClick={() => onAccentChange?.(option.id)}>
-                <span className="settings-accent-swatch" style={{ background: getAccentSwatchColor(currentTheme, intensity, option.id) }} aria-hidden="true">
-                  {accent === option.id && <Check size={14} />}
-                </span>
-              </button>
-            </Tooltip>
-          ))}
-        </div>
+        <SettingsSearchItem keywords={Object.values(TRANSLATIONS[language].settings.accentNames).join(' ')}>
+          <AccentPicker language={language} theme={currentTheme} intensity={intensity} accent={accent} onAccentChange={onAccentChange} />
+        </SettingsSearchItem>
 
         <div className="settings-appearance-divider" />
 

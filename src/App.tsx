@@ -341,9 +341,10 @@ function AppShell() {
         displayName={displayName}
         onWelcomeSaved={changes => {
           if (changes.language) setLanguage(changes.language);
-          if (changes.theme) {
-            setTheme(changes.theme);
-            applyThemeVars(changes.theme, colorIntensity, accent);
+          if (changes.theme) setTheme(changes.theme);
+          if (changes.accent) setAccent(changes.accent);
+          if (changes.theme || changes.accent) {
+            applyThemeVars(changes.theme ?? theme, colorIntensity, changes.accent ?? accent);
           }
           if (changes.name !== undefined) setDisplayName(changes.name || null);
         }}

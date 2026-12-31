@@ -15,7 +15,7 @@ import { DEFAULT_STICKY_COLOR, DEFAULT_STICKY_OPACITY, STICKY_BACKGROUNDS, STICK
 import { extractThumbFromContent } from '../shared/notes';
 import { preferredAppLanguage } from '../shared/lang';
 import { TRANSLATIONS, resolveLanguage, isSupportedLanguage, type Language } from '../src/languages';
-import { getThemeVars, normalizeThemeId, resolveStoredColorIntensity } from '../src/themes';
+import { ACCENTS, getThemeVars, normalizeThemeId, resolveStoredColorIntensity } from '../src/themes';
 import { parseBackupHours, parseBackupKeep, isBackupDue, backupEntryName, isBackupEntry, isBackupFile, selectBackupsToPrune, MIGRATION_BACKUP_PREFIX, DEFAULT_MIGRATION_BACKUP_KEEP, selectMigrationBackupsToPrune } from '../shared/backup';
 import { DATA_FOLDER_NAME, LEGACY_DATA_FOLDER_NAME, DATA_MIGRATION_MARKER, isPristineSeedProfile, buildFileUrlRewrite } from '../shared/dataFolder';
 import { formatTrayTooltip } from './tray-tooltip';
@@ -4529,12 +4529,13 @@ async function prepareWelcomeProtection(value: unknown, language: string, theme:
 handleUnlocked('onboarding:finish', async (event, options: unknown) => {
   if (event.sender !== mainWindow?.webContents) return { ok: false };
   if (!options || typeof options !== 'object') return { ok: false };
-  const { language, theme, name, protection, replay } = options as Record<string, unknown>;
+  const { language, theme, accent, name, protection, replay } = options as Record<string, unknown>;
   const firstRun = replay === undefined;
   if (isOnboardingPending() !== firstRun) return { ok: false };
-  if (!firstRun && (!Array.isArray(replay) || replay.some(key => !['language', 'theme', 'name'].includes(key)))) return { ok: false };
+  if (!firstRun && (!Array.isArray(replay) || replay.some(key => !['language', 'theme', 'accent', 'name'].includes(key)))) return { ok: false };
   if (typeof language !== 'string' || !isSupportedLanguage(language) ||
       typeof theme !== 'string' || !['cyber-dark', 'graphite', 'light'].includes(theme) ||
+      !ACCENTS.some(option => option.id === accent) || typeof accent !== 'string' ||
       typeof name !== 'string' || name.length > 80) return { ok: false };
   const changed = (key: string) => firstRun || (Array.isArray(replay) && replay.includes(key));
   try {
@@ -4544,6 +4545,7 @@ handleUnlocked('onboarding:finish', async (event, options: unknown) => {
     if (firstRun || credentials.length) updates.push(['encryption_notice_seen', 'true']);
     if (changed('language')) updates.push(['language', language]);
     if (changed('theme')) updates.push(['theme', theme]);
+    if (changed('accent')) updates.push(['accent', accent]);
     if (changed('name')) updates.push(['welcome_name', name.trim()], ['welcome_name_prompt_dismissed', 'true']);
     db.transaction(() => {
       for (const [key, value] of updates) {
@@ -4563,9 +4565,9 @@ handleUnlocked('onboarding:finish', async (event, options: unknown) => {
     }
     if (!firstRun) {
       for (const [key, value] of updates) {
-        if (key === 'language' || key === 'theme' || key === 'welcome_name') broadcastSettingChanged(key, value);
+        if (key === 'language' || key === 'theme' || key === 'accent' || key === 'welcome_name') broadcastSettingChanged(key, value);
       }
-      if (changed('language') || changed('theme')) {
+      if (changed('language') || changed('theme') || changed('accent')) {
         updateTrayMenu();
         refreshTrayPinTip();
       }

@@ -1215,15 +1215,15 @@ select option {
 
 .onboarding-card {
   width: min(600px, 100%);
-  height: min(690px, calc(100dvh - 68px));
+  height: min(600px, calc(100dvh - 68px));
   max-height: calc(100dvh - 68px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: clamp(16px, 4vw, 24px);
+  gap: 10px;
+  padding: 18px 22px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: linear-gradient(145deg, var(--accent-dim), transparent 38%), var(--bg-modal);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent-dim) 78%, transparent), transparent 38%), var(--bg-modal);
   box-shadow: var(--shadow-elevated);
 }
 
@@ -1235,7 +1235,8 @@ select option {
 
 .onboarding-heading h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1249,24 +1250,27 @@ select option {
 
 .onboarding-body {
   flex: 1;
+  padding: 3px;
   overflow-y: auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .onboarding-body fieldset {
   min-width: 0;
   margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
+  padding: 0;
+  border: 0;
 }
 
+.onboarding-body legend { margin-bottom: 6px; }
+
+.onboarding-accent > span,
 .onboarding-body legend,
 .onboarding-name>span:first-child {
-  padding: 0 4px;
+  padding: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
@@ -1316,7 +1320,7 @@ select option {
 
 .welcome-progress i {
   flex: 1;
-  height: 3px;
+  height: 2px;
   border-radius: 3px;
   background: var(--border);
 }
@@ -1337,7 +1341,7 @@ select option {
   line-height: 1.35;
   grid-template-columns: auto 1fr 18px;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   padding: 16px;
 }
 
@@ -1391,8 +1395,8 @@ select option {
 .onboarding-languages button[aria-pressed="true"],
 .onboarding-themes button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
-  border-color: var(--accent-light);
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: color-mix(in srgb, var(--accent-light) 70%, var(--border));
+  box-shadow: inset 0 0 0 1px var(--accent-dim);
 }
 
 .welcome-options button:focus-visible,
@@ -1438,6 +1442,97 @@ select option {
   .onboarding-themes {
     grid-template-columns: 1fr;
   }
+}
+
+/* Keep the actions anchored. Short windows trade preview height for usable space. */
+.welcome-step {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font: 500 12px/1.6 var(--font-mono);
+}
+
+.onboarding-language-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.onboarding-language-grid button {
+  padding: 7px 10px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.onboarding-card .onboarding-themes button {
+  padding: 6px;
+  gap: 4px;
+  text-align: center;
+  align-items: center;
+}
+
+.onboarding-themes .settings-theme-preview {
+  aspect-ratio: auto;
+  height: 56px;
+}
+
+.onboarding-accent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.onboarding-accent .settings-accent-options {
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+.onboarding-card .onboarding-body .settings-accent-option {
+  border-radius: 50%;
+}
+
+.onboarding-body .onboarding-name .input { height: 34px; }
+.onboarding-body > * { flex-shrink: 0; }
+
+@media (max-height: 670px) {
+  .onboarding-card { padding: 14px 18px; gap: 8px; }
+  .onboarding-body { gap: clamp(8px, calc(10dvh - 51px), 14px); }
+  .onboarding-heading p, .onboarding-body p { margin-top: 2px; }
+  .onboarding-language-grid { gap: 6px; }
+  .onboarding-language-grid button { padding: 6px; }
+  .onboarding-themes .settings-theme-preview { height: clamp(42px, calc(30dvh - 136px), 56px); }
+  .onboarding-themes .theme-preview-body { gap: 3px; padding: 5px 8px; }
+  .onboarding-name { gap: 3px; }
+  .welcome-options button { padding: 12px; }
+}
+
+@media (max-height: 620px) and (min-width: 600px) {
+  .onboarding-card { padding: 12px 16px; gap: 7px; }
+  .onboarding-body { gap: 8px; }
+  .onboarding-body .onboarding-name {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .onboarding-name .input { grid-column: 2; grid-row: 1 / span 2; }
+  .onboarding-name-help { line-height: 1.25; }
+}
+
+@media (max-height: 590px) and (min-width: 600px) {
+  .onboarding-card .onboarding-themes button { flex-direction: row; gap: 8px; }
+  .onboarding-themes .settings-theme-preview { width: 42%; height: 40px; }
+  .onboarding-themes .theme-preview-rail { padding: 5px 3px; }
+  .onboarding-themes .theme-preview-body { padding: 4px; }
+  .welcome-options button { padding: 9px; }
+}
+
+@media (max-width: 500px) {
+  .onboarding-language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .onboarding-accent .settings-accent-options { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-card button[aria-pressed], .onboarding-themes .settings-theme-preview { transition: none; }
 }
 
 .welcome-name-overlay {

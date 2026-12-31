@@ -1450,7 +1450,7 @@
     "noProtectionHelp": "Abre tus notas directamente, sin PIN ni contraseña.",
     "appLock": "Bloqueo de la aplicación",
     "appLockHelp": "Pide un PIN o una contraseña al abrir la aplicación. Los archivos quedan sin cifrar.",
-    "notNow": "Ahora no",
+    "tint": "Tinte",
     "passwordLimit": "Usa como máximo 72 bytes en UTF-8.",
     "recoveryHelp": "Guarda este código fuera del dispositivo. Si pierdes tanto el código como tu PIN o contraseña, perderás el acceso.",
     "notice": "Ya puedes cifrar tus notas, imágenes y nuevas copias de seguridad. Las copias anteriores no cambian.",

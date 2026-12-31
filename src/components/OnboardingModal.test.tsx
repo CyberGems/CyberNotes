@@ -37,12 +37,12 @@ describe('first-run setup', () => {
     const input = container.querySelector('input')!;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     await act(async () => { setter.call(input, '  Carlos  '); input.dispatchEvent(new Event('input', { bubbles: true })); });
-    await act(async () => button('Comenzar').click());
+    await act(async () => button('Continuar').click());
     expect(finishOnboarding).not.toHaveBeenCalled();
-    await act(async () => button(TRANSLATIONS.es.onboarding.notNow).click());
-    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'graphite', name: 'Carlos' });
+    await act(async () => button(TRANSLATIONS.es.onboarding.getStarted).click());
+    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'graphite', accent: 'cyan', name: 'Carlos' });
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('Inténtalo de nuevo');
-    expect(button(TRANSLATIONS.es.onboarding.notNow).disabled).toBe(false);
+    expect(button(TRANSLATIONS.es.onboarding.getStarted).disabled).toBe(false);
   });
 
   it('skips the name on Escape while retaining the selected language and theme', async () => {
@@ -50,7 +50,7 @@ describe('first-run setup', () => {
     await act(async () => button('Español').click());
     await act(async () => button('Claro').click());
     await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
-    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'light', name: '' });
+    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'light', accent: 'cyan', name: '' });
   });
 
   it('previews themes locally and keeps the example name as a placeholder', async () => {
@@ -73,16 +73,16 @@ describe('first-run setup', () => {
     expect(container.querySelector<HTMLElement>('.onboarding-overlay')?.style.getPropertyValue('--bg-modal')).toBe('#ffffff');
     expect(document.documentElement.dataset.theme).toBe(rootTheme);
     finishOnboarding.mockResolvedValue({ ok: false });
-    await act(async () => button('Comenzar').click());
+    await act(async () => button('Continuar').click());
     expect(finishOnboarding).not.toHaveBeenCalled();
-    await act(async () => button(TRANSLATIONS.es.onboarding.notNow).click());
-    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'light', name: '' });
+    await act(async () => button(TRANSLATIONS.es.onboarding.getStarted).click());
+    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'es', theme: 'light', accent: 'cyan', name: '' });
   });
 
   it('never commits an invalid master password or an unacknowledged recovery code', async () => {
     const generateRecoveryCode = vi.fn().mockResolvedValue('sample-code');
     vi.stubGlobal('cyberNotesAPI', { finishOnboarding, generateRecoveryCode });
-    await act(async () => button('Get started').click());
+    await act(async () => button('Continue').click());
     await act(async () => button('Full encryption').click());
     await act(async () => button('Continue').click());
     const fill = async (value: string) => act(async () => {
@@ -118,12 +118,14 @@ describe('first-run setup', () => {
     async (code, nativeName) => {
       await act(async () => button(nativeName).click());
       const text = container.textContent ?? '';
-      expect(text).toContain(TRANSLATIONS[code].onboarding.getStarted);
+      expect(text).toContain(TRANSLATIONS[code].dialog.continue);
       expect(text).toContain(TRANSLATIONS[code].onboarding.skip);
+      await act(async () => button(TRANSLATIONS[code].dialog.continue).click());
+      expect(container.textContent).toContain(TRANSLATIONS[code].onboarding.getStarted);
       // A locale that kept the English label would pass the checks above only
       // for `en` itself; for the rest, the English wording must be gone.
       if (code !== 'en') {
-        expect(text).not.toContain(TRANSLATIONS.en.onboarding.getStarted);
+        expect(container.textContent).not.toContain(TRANSLATIONS.en.onboarding.getStarted);
         expect(text).not.toContain(TRANSLATIONS.en.onboarding.skip);
       }
     }
@@ -156,7 +158,7 @@ describe('first-run setup', () => {
     expect(container.textContent).not.toContain(TRANSLATIONS.en.onboarding.noProtection);
     await act(async () => button('Review security').click());
     await act(async () => button('Save and review').click());
-    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'en', theme: 'light', name: 'Carlos', replay: ['theme'] });
+    expect(finishOnboarding).toHaveBeenCalledWith({ language: 'en', theme: 'light', accent: 'cyan', name: 'Carlos', replay: ['theme'] });
     expect(complete).toHaveBeenCalledWith({ theme: 'light' }, undefined, true);
   });
 
