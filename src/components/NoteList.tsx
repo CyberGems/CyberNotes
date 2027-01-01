@@ -144,12 +144,16 @@ const SORT_ORDER: Array<'updated' | 'created' | 'alpha' | 'alpha-desc'> = ['upda
 const OVERSCAN = 8;
 const FLOATING_GROUP_KEY = 'floating';
 const FLOATING_GROUP_READY_KEY = 'note_list_floating_group_ready';
+// Retardo antes de desplegar el flyout al pasar el cursor por el chevron:
+// evita aperturas en pasadas rápidas del cursor por el encabezado.
+const HOVER_OPEN_DELAY = 200;
 
 /**
  * Botón de doble acción estilo Examinar (CyberLauncher): la zona izquierda
  * ejecuta la acción principal y el chevron derecho despliega el flyout.
- * Hover sobre el chevron abre; clic en el chevron fija/suelta; el flyout se
- * cierra al salir (450ms), con Escape, resize o clic fuera.
+ * Hover sobre el chevron abre (con un pequeño retardo); clic en el chevron
+ * fija/suelta; el flyout se cierra al salir (450ms), con Escape, resize o
+ * clic fuera.
  */
 function DualActionButton({
   language,
@@ -178,6 +182,7 @@ function DualActionButton({
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | { top: number; right: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
+  const openTimer = useRef<number | null>(null);
   const pinnedRef = useRef(false);
   const openRef = useRef(false);
   openRef.current = open;
@@ -188,11 +193,18 @@ function DualActionButton({
       closeTimer.current = null;
     }
   };
+  const cancelOpen = () => {
+    if (openTimer.current !== null) {
+      window.clearTimeout(openTimer.current);
+      openTimer.current = null;
+    }
+  };
   const closeMenu = useCallback(() => {
     if (closeTimer.current !== null) {
       window.clearTimeout(closeTimer.current);
       closeTimer.current = null;
     }
+    cancelOpen();
     pinnedRef.current = false;
     setOpen(false);
   }, []);
@@ -218,6 +230,7 @@ function DualActionButton({
 
   useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    cancelOpen();
   }, []);
 
   // Cierre global: Escape, resize y clic fuera (pill y flyout).
@@ -244,6 +257,7 @@ function DualActionButton({
   }, [open, closeMenu]);
 
   const togglePin = () => {
+    cancelOpen();
     cancelClose();
     if (openRef.current && pinnedRef.current) {
       pinnedRef.current = false;
@@ -315,12 +329,17 @@ function DualActionButton({
             onClick={togglePin}
             onMouseEnter={e => {
               cancelClose();
-              updatePos();
-              setOpen(true);
+              cancelOpen();
               e.currentTarget.style.background = 'var(--accent-dim)';
               e.currentTarget.style.color = 'var(--accent-light)';
+              openTimer.current = window.setTimeout(() => {
+                openTimer.current = null;
+                updatePos();
+                setOpen(true);
+              }, HOVER_OPEN_DELAY);
             }}
             onMouseLeave={e => {
+              cancelOpen();
               if (!openRef.current) {
                 e.currentTarget.style.background = 'transparent';
                 e.currentTarget.style.color = 'var(--text-muted)';
