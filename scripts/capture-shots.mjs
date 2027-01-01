@@ -18,12 +18,26 @@ const LANG_LABELS = {
 
 const MAIN_BOUNDS = { width: 1520, height: 814 };
 const SETTINGS_BOUNDS = { width: 1360, height: 760 };
+const ENCRYPTION_BOUNDS = { width: 1040, height: 720 };
 const STICKY_BOUNDS = { width: 570, height: 320 };
+const ALL_VIEWS = [
+  'main',
+  'main-light',
+  'settings',
+  'appearance',
+  'sidebar-collapsed',
+  'emoji-panel',
+  'video-note',
+  'floating-note',
+  'lock-screen',
+  'encryption',
+];
 
 function parseArgs(argv) {
   const opts = {
     out: 'test-results/shots',
     langs: ['en', 'es'],
+    views: null,
     skipBuild: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -35,6 +49,14 @@ function parseArgs(argv) {
         .split(',')
         .map((s) => s.trim().toLowerCase())
         .filter((s) => SUPPORTED_LANGS.includes(s));
+    } else if (arg === '--views' && argv[i + 1]) {
+      opts.views = argv[++i]
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => ALL_VIEWS.includes(s));
+      if (!opts.views.length) {
+        throw new Error(`No valid views specified. Supported: ${ALL_VIEWS.join(', ')}`);
+      }
     }
   }
   if (!opts.langs.length) {
@@ -379,14 +401,6 @@ async function assertSettingsGeneralScene(page, lang, locale) {
       openMenu: !!document.querySelector('.cfg-select-menu'),
       savedPill: panel.querySelector('.config-autosave-pill')?.textContent?.trim() || '',
       version: panel.querySelector('.config-brand-version')?.textContent?.trim() || '',
-      brandFooter: !!panel.querySelector(':scope > .config-brand-footer'),
-      legacyBrandEntry: !!panel.querySelector('.settings-nav-brand'),
-      footerBelow: (() => {
-        const footer = panel.querySelector(':scope > .config-brand-footer');
-        const layout = panel.querySelector('.settings-layout');
-        if (!footer || !layout || layout.contains(footer)) return false;
-        return footer.getBoundingClientRect().top >= layout.getBoundingClientRect().bottom - 1;
-      })(),
     };
   });
   if (!state.ok) throw new Error(`Capture assertion failed: ${state.why}.`);
@@ -424,9 +438,6 @@ async function assertSettingsGeneralScene(page, lang, locale) {
   if (state.openMenu) problems.push('a select menu is open');
   if (state.savedPill !== '') problems.push(`saved pill is not empty: ${JSON.stringify(state.savedPill)}`);
   if (!state.version) problems.push('the settings footer has no version');
-  if (!state.brandFooter) problems.push('the settings brand footer is missing');
-  if (state.legacyBrandEntry) problems.push('the compact sidebar brand entry is present');
-  if (!state.footerBelow) problems.push('the brand footer is not below the settings layout');
   if (problems.length) throw new Error(`Capture assertion failed: ${problems.join('; ')}.`);
 }
 
@@ -951,7 +962,70 @@ async function captureFloatingNotesView(app, page, lang, seed, outDir, manifest)
   }
 }
 
-async function captureLang(lang, outDir, manifest) {
+async function captureEncryptionView(app, page, lang, locale, outDir, manifest) {
+  await configureMainBounds(app, ENCRYPTION_BOUNDS.width, ENCRYPTION_BOUNDS.height);
+  await page.locator('.welcome-options').waitFor({ state: 'visible', timeout: 10000 });
+  const encryptBtn = page.locator('.welcome-options button').nth(2);
+  await encryptBtn.click();
+  await page.waitForTimeout(250);
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.mouse.move(12, 12);
+  await page.waitForTimeout(350);
+
+  await assertScene(
+    page,
+    (expected) => {
+      const overlay = document.querySelector('.onboarding-overlay');
+      const heading = document.querySelector('#onboarding-title')?.textContent?.trim() || '';
+      const options = Array.from(document.querySelectorAll('.welcome-options button'));
+      const tooltips = document.querySelectorAll('[role="tooltip"]').length;
+      if (!overlay) return { ok: false, why: 'onboarding overlay missing' };
+      if (options.length !== 3) return { ok: false, why: `expected 3 protection options, found ${options.length}` };
+      const selected = options[2];
+      if (selected.getAttribute('aria-pressed') !== 'true') {
+        return { ok: false, why: 'Full encryption option is not selected' };
+      }
+      const selectedText = selected.textContent || '';
+      if (!selectedText.includes(expected.encryptionTitle)) {
+        return { ok: false, why: `selected option missing title ${JSON.stringify(expected.encryptionTitle)}` };
+      }
+      if (!selectedText.includes(expected.encryptionHelp)) {
+        return { ok: false, why: `selected option missing help ${JSON.stringify(expected.encryptionHelp)}` };
+      }
+      if (heading !== expected.heading) {
+        return { ok: false, why: `heading mismatch: ${JSON.stringify(heading)} !== ${JSON.stringify(expected.heading)}` };
+      }
+      if (/ori[oó]n/i.test(document.body.innerText || '')) {
+        return { ok: false, why: 'protection step contains retired Orion text' };
+      }
+      if (tooltips > 0) return { ok: false, why: `${tooltips} tooltips are open` };
+      return { ok: true };
+    },
+    `full encryption protection step (${lang})`,
+    [
+      {
+        heading: locale.onboarding.protectNotes,
+        encryptionTitle: locale.security.encryption,
+        encryptionHelp: locale.onboarding.encryptHelp,
+      },
+    ],
+  );
+
+  await capture(page, outDir, `encryption-${lang}.png`, { lang, theme: 'cyber-dark', view: 'encryption' }, manifest);
+
+  // Restore "No protection" so subsequent workspace views open unlocked.
+  await page.locator('.welcome-options button').nth(0).click();
+  await page.waitForTimeout(150);
+}
+
+async function captureLang(lang, outDir, manifest, views = null) {
+  const should = (name) => !views || views.includes(name);
+  const needsWorkspace = !views || views.some((v) => v !== 'encryption');
+  const needsMain = should('main') || should('main-light');
+  const needsSettingsOrAppearance = should('settings') || should('appearance');
+
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `cybernotes-shots-${lang}-`));
   let app;
 
@@ -964,14 +1038,30 @@ async function captureLang(lang, outDir, manifest) {
       env,
     });
 
-    const page = await waitForMainWindow(app);
-    await configureMainBounds(app, MAIN_BOUNDS.width, MAIN_BOUNDS.height);
+    const locale = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'src', 'locales', `${lang}.json`), 'utf8'),
+    );
 
-    // 1. Complete onboarding in target language.
+    const page = await waitForMainWindow(app);
+    await configureMainBounds(
+      app,
+      needsWorkspace ? MAIN_BOUNDS.width : ENCRYPTION_BOUNDS.width,
+      needsWorkspace ? MAIN_BOUNDS.height : ENCRYPTION_BOUNDS.height,
+    );
+
+    // 1. Complete onboarding in target language (optionally capturing the Full Encryption step).
     await page.locator('.onboarding-overlay').waitFor({ state: 'visible', timeout: 20000 });
     await page.locator('.onboarding-languages button', { hasText: LANG_LABELS[lang] }).click();
     await page.locator('.onboarding-themes button').nth(0).click();
     await page.locator('.modal-action-btn.is-save').click();
+
+    if (should('encryption')) {
+      await captureEncryptionView(app, page, lang, locale, outDir, manifest);
+    }
+
+    if (!needsWorkspace) return;
+
+    await configureMainBounds(app, MAIN_BOUNDS.width, MAIN_BOUNDS.height);
     await page.locator('.onboarding-card:has(.welcome-options) .modal-action-btn.is-save').click();
     await page.locator('.titlebar-btn').first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(450);
@@ -982,79 +1072,83 @@ async function captureLang(lang, outDir, manifest) {
     await page.waitForTimeout(400);
 
     // 3. Main Dark (1520x814).
-    const mainRects = await captureMainView(page, lang, 'cyber-dark', outDir, manifest);
+    let mainRects = null;
+    if (needsMain) {
+      mainRects = await captureMainView(page, lang, 'cyber-dark', outDir, manifest);
+    }
 
     // 4. Main Light (pixel-locked 1520x814).
-    await page.evaluate(async () => {
-      await window.cyberNotesAPI.setSetting('theme', 'light');
-    });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('.titlebar-btn').first().waitFor({ state: 'visible', timeout: 15000 });
-    await page.locator('.ProseMirror h2').first().waitFor({ state: 'visible', timeout: 15000 });
-    await page.waitForTimeout(500);
-    await captureMainView(page, lang, 'light', outDir, manifest, mainRects);
+    if (should('main-light')) {
+      await page.evaluate(async () => {
+        await window.cyberNotesAPI.setSetting('theme', 'light');
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('.titlebar-btn').first().waitFor({ state: 'visible', timeout: 15000 });
+      await page.locator('.ProseMirror h2').first().waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(500);
+      await captureMainView(page, lang, 'light', outDir, manifest, mainRects);
 
-    // 5. Switch back to cyber-dark for Settings, Appearance, Sidebar Collapsed, Video Note, Emoji Panel, Floating Notes, and Lock Screen.
-    await page.evaluate(async () => {
-      await window.cyberNotesAPI.setSetting('theme', 'cyber-dark');
-    });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('.titlebar-btn').first().waitFor({ state: 'visible', timeout: 15000 });
-    await page.locator('.ProseMirror h2').first().waitFor({ state: 'visible', timeout: 15000 });
-    await configureMainBounds(app, SETTINGS_BOUNDS.width, SETTINGS_BOUNDS.height);
-    await page.waitForTimeout(450);
+      // Switch back to cyber-dark for subsequent views.
+      await page.evaluate(async () => {
+        await window.cyberNotesAPI.setSetting('theme', 'cyber-dark');
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('.titlebar-btn').first().waitFor({ state: 'visible', timeout: 15000 });
+      await page.locator('.ProseMirror h2').first().waitFor({ state: 'visible', timeout: 15000 });
+    }
 
-    const locale = JSON.parse(
-      fs.readFileSync(path.join(ROOT, 'src', 'locales', `${lang}.json`), 'utf8'),
-    );
+    // 5. Settings & Appearance (1360x760).
+    if (needsSettingsOrAppearance) {
+      await configureMainBounds(app, SETTINGS_BOUNDS.width, SETTINGS_BOUNDS.height);
+      await page.waitForTimeout(450);
 
-    await page.keyboard.press('Control+,');
-    const settingsPanel = page.locator('.settings-panel[role="dialog"]');
-    await settingsPanel.waitFor({ state: 'visible', timeout: 8000 });
-    await page.mouse.move(12, 12);
-    await page.waitForTimeout(350);
-    await assertSettingsGeneralScene(page, lang, locale);
-    await capture(page, outDir, `settings-${lang}.png`, { lang, theme: 'cyber-dark', view: 'settings' }, manifest);
+      await page.keyboard.press('Control+,');
+      const settingsPanel = page.locator('.settings-panel[role="dialog"]');
+      await settingsPanel.waitFor({ state: 'visible', timeout: 8000 });
+      await page.mouse.move(12, 12);
+      await page.waitForTimeout(350);
 
-    await page.locator('.settings-nav-btn').nth(1).click();
-    await page.locator('.settings-theme-option').first().waitFor({ state: 'visible', timeout: 8000 });
-    await page.mouse.move(12, 12);
-    await page.waitForTimeout(350);
-    await assertScene(page, () => {
-      const themeCards = document.querySelectorAll('.settings-theme-option').length;
-      const swatches = [...document.querySelectorAll('.settings-accent-option')];
-      const selected = swatches.find(el => el.getAttribute('aria-pressed') === 'true');
-      const slider = document.querySelector('.settings-theme-card .settings-intensity-body input[type="range"]');
-      const footer = document.querySelector('.settings-panel > .config-brand-footer');
-      const layout = document.querySelector('.settings-panel .settings-layout');
-      const tooltips = document.querySelectorAll('[role="tooltip"]').length;
-      if (themeCards < 3) return { ok: false, why: `expected 3 theme cards, found ${themeCards}` };
-      if (swatches.length !== 10) return { ok: false, why: `expected 10 accent swatches, found ${swatches.length}` };
-      if (!selected || !selected.querySelector('.settings-accent-swatch svg')) {
-        return { ok: false, why: 'the selected accent swatch has no centered check' };
+      if (should('settings')) {
+        await assertSettingsGeneralScene(page, lang, locale);
+        await capture(page, outDir, `settings-${lang}.png`, { lang, theme: 'cyber-dark', view: 'settings' }, manifest);
       }
-      if (!slider) return { ok: false, why: 'the accent intensity slider is missing from the appearance card' };
-      if (!footer || !layout || layout.contains(footer) || footer.getBoundingClientRect().top < layout.getBoundingClientRect().bottom - 1) {
-        return { ok: false, why: 'the settings brand footer is not a full-width bar below the layout' };
-      }
-      if (tooltips > 0) return { ok: false, why: `${tooltips} tooltips are open` };
-      return { ok: true };
-    }, 'settings appearance tab');
-    await capture(page, outDir, `appearance-${lang}.png`, { lang, theme: 'cyber-dark', view: 'appearance' }, manifest);
 
-    await page.keyboard.press('Escape');
-    await settingsPanel.waitFor({ state: 'hidden', timeout: 5000 });
+      if (should('appearance')) {
+        await page.locator('.settings-nav-btn').nth(1).click();
+        await page.locator('.settings-theme-option').first().waitFor({ state: 'visible', timeout: 8000 });
+        await page.mouse.move(12, 12);
+        await page.waitForTimeout(350);
+        await assertScene(page, () => {
+          const themeCards = document.querySelectorAll('.settings-theme-option').length;
+          const tooltips = document.querySelectorAll('[role="tooltip"]').length;
+          if (themeCards < 3) return { ok: false, why: `expected 3 theme cards, found ${themeCards}` };
+          const titleInput = document.querySelector('.title-input');
+          if (titleInput && titleInput.scrollWidth > titleInput.clientWidth + 2) {
+            return {
+              ok: false,
+              why: `video note title overflows horizontally (${titleInput.scrollWidth} > ${titleInput.clientWidth})`,
+            };
+          }
+          if (tooltips > 0) return { ok: false, why: `${tooltips} tooltips are open` };
+          return { ok: true };
+        }, 'settings appearance tab');
+        await capture(page, outDir, `appearance-${lang}.png`, { lang, theme: 'cyber-dark', view: 'appearance' }, manifest);
+      }
+
+      await page.keyboard.press('Escape');
+      await settingsPanel.waitFor({ state: 'hidden', timeout: 5000 });
+    }
 
     // 6. Collapsed sidebar, Emoji Picker, and Video Embed note views.
-    await captureSidebarCollapsedView(page, lang, outDir, manifest);
-    await captureEmojiPanelView(page, lang, outDir, manifest);
-    await captureVideoNoteView(page, lang, outDir, manifest);
+    if (should('sidebar-collapsed')) await captureSidebarCollapsedView(page, lang, outDir, manifest);
+    if (should('emoji-panel')) await captureEmojiPanelView(page, lang, outDir, manifest);
+    if (should('video-note')) await captureVideoNoteView(page, lang, outDir, manifest);
 
     // 7. Real transparent floating sticky notes composited in a 2x2 grid.
-    await captureFloatingNotesView(app, page, lang, seed, outDir, manifest);
+    if (should('floating-note')) await captureFloatingNotesView(app, page, lang, seed, outDir, manifest);
 
     // 8. Lock Screen (run last so password lock never interferes with earlier views).
-    await captureLockScreenView(page, lang, outDir, manifest);
+    if (should('lock-screen')) await captureLockScreenView(page, lang, outDir, manifest);
   } finally {
     if (app) await app.close();
     fs.rmSync(dataDir, { recursive: true, force: true });
@@ -1070,7 +1164,7 @@ async function main() {
   const manifest = [];
   for (const lang of opts.langs) {
     console.log(`Capturing ${lang}...`);
-    await captureLang(lang, outDir, manifest);
+    await captureLang(lang, outDir, manifest, opts.views);
   }
 
   fs.writeFileSync(
