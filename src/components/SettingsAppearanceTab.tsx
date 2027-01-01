@@ -11,6 +11,7 @@ import { SettingsSearchItem } from './SettingsSearch';
 import ThemePreview from './ThemePreview';
 import Tooltip from './Tooltip';
 import { SettingsHeading, SettingsRow, SettingsSliderRow, SettingsSwitchRow } from './SettingsPrimitives';
+import { sliderPeekHandlers, type AppearancePeekController } from '../utils/appearancePeek';
 
 export interface SettingsAppearanceTabProps {
   language: Language;
@@ -52,6 +53,7 @@ export interface SettingsAppearanceTabProps {
   onHiddenToolbarIdsChange: (ids: string[]) => void;
   editorFont: EditorFontId;
   onEditorFontChange?: (font: EditorFontId) => void;
+  appearancePeek: AppearancePeekController;
 }
 
 /** Appearance tab: theme, accent, background, editor and toolbar preferences. */
@@ -65,9 +67,11 @@ export function SettingsAppearanceTab({
   showFloatingToolbar, onShowFloatingToolbarChange, showImageToolbar, onShowImageToolbarChange,
   showTableToolbar, onShowTableToolbarChange, hiddenToolbarIds, onHiddenToolbarIdsChange,
   editorFont, onEditorFontChange,
+  appearancePeek,
 }: SettingsAppearanceTabProps) {
   const [intensityDraft, setIntensityDraft] = useState<number | null>(null);
   const intensity = intensityDraft ?? colorIntensity;
+  const peekHandlers = sliderPeekHandlers(appearancePeek);
 
   // Preview the value in place while dragging; persist and re-theme once on release.
   const commitIntensity = (value: number) => {
@@ -94,12 +98,16 @@ export function SettingsAppearanceTab({
                 aria-labelledby={`settings-theme-${theme.id}`}
                 tabIndex={isCurrent ? 0 : -1}
                 className={`settings-theme-option${isCurrent ? ' is-active' : ''}`}
-                onClick={() => onThemeChange(theme.id)}
+                onClick={(event) => {
+                  appearancePeek.start(event.currentTarget);
+                  onThemeChange(theme.id);
+                }}
                 onKeyDown={event => {
                   const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
                   if (!direction && event.key !== 'Home' && event.key !== 'End') return;
                   event.preventDefault();
                   const next = event.key === 'Home' ? 0 : event.key === 'End' ? THEMES.length - 1 : (index + direction + THEMES.length) % THEMES.length;
+                  appearancePeek.start(event.currentTarget);
                   onThemeChange(THEMES[next].id);
                   event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
                 }}>
@@ -115,7 +123,7 @@ export function SettingsAppearanceTab({
         <SettingsHeading icon={<Palette />}>{TRANSLATIONS[language].settings.accent}</SettingsHeading>
         <p className="settings-accent-description">{TRANSLATIONS[language].settings.accentDescription}</p>
         <SettingsSearchItem keywords={Object.values(TRANSLATIONS[language].settings.accentNames).join(' ')}>
-          <AccentPicker language={language} theme={currentTheme} intensity={intensity} accent={accent} onAccentChange={onAccentChange} />
+          <AccentPicker language={language} theme={currentTheme} intensity={intensity} accent={accent} onAccentChange={onAccentChange} onPreview={target => appearancePeek.start(target)} />
         </SettingsSearchItem>
 
         <div className="settings-appearance-divider" />
@@ -136,6 +144,7 @@ export function SettingsAppearanceTab({
             step={5}
             onChange={setIntensityDraft}
             onCommit={commitIntensity}
+            peekHandlers={peekHandlers}
             ariaLabel={TRANSLATIONS[language].settings.intensity2}
             minLabel={TRANSLATIONS[language].settings.intensitySoft}
             maxLabel={TRANSLATIONS[language].settings.intensityMax}
@@ -160,9 +169,13 @@ export function SettingsAppearanceTab({
             <button
               type="button"
               className="btn btn-primary settings-bg-change"
-              onClick={async () => {
+              onClick={async (event) => {
+                const target = event.currentTarget;
                 const url = await window.cyberNotesAPI.selectAndSaveImage();
-                if (url) onBgImageChange(url);
+                if (url) {
+                  appearancePeek.start(target);
+                  onBgImageChange(url);
+                }
               }}
             >
               {TRANSLATIONS[language].settings.changeImage2}
@@ -173,7 +186,10 @@ export function SettingsAppearanceTab({
                   type="button"
                   className="btn btn-danger settings-bg-remove"
                   aria-label={TRANSLATIONS[language].settings.removeBackgroundImage}
-                  onClick={() => onBgImageChange(null)}
+                  onClick={(event) => {
+                    appearancePeek.start(event.currentTarget);
+                    onBgImageChange(null);
+                  }}
                 >
                   <Trash2 size={14} aria-hidden="true" />
                 </button>
@@ -190,6 +206,7 @@ export function SettingsAppearanceTab({
             max={40}
             step={1}
             onChange={onBlurChange}
+            peekHandlers={peekHandlers}
             ariaLabel={TRANSLATIONS[language].settings.glassBlurEffect}
           />
           <SettingsSliderRow
@@ -200,6 +217,7 @@ export function SettingsAppearanceTab({
             max={0.95}
             step={0.05}
             onChange={onOpacityChange}
+            peekHandlers={peekHandlers}
             ariaLabel={TRANSLATIONS[language].settings.opacityOverlay}
           />
         </div>
