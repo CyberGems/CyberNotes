@@ -31,7 +31,7 @@ html, body {
 
 .tray-pin-card {
   box-sizing: border-box;
-  width: 100%;
+  width: 380px;
   padding: 14px 15px 13px;
   background: var(--bg-modal);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
@@ -217,7 +217,21 @@ html[data-theme="light"] .tray-pin-card {
   padding: 0;
   border-top: 0;
   background: transparent;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+
+.tray-pin-actions .modal-action-btn {
+  flex-shrink: 0;
+  gap: 5px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.tray-pin-action-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .modal-action-btn {
