@@ -29,6 +29,7 @@ export { SETTINGS_TABS };
 export type { Tab };
 import { formatBackupDate, formatBackupSize } from './settingsFormat';
 import { formatDisplayName } from './WelcomeGreeting';
+import { createAppearancePeek } from '../utils/appearancePeek';
 
 /** Parent callbacks may confirm their write by resolving (or returning a boolean). */
 type PersistResult = void | boolean | Promise<void | boolean>;
@@ -141,6 +142,8 @@ export default function SettingsModal({
   focusSetting = null,
 }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [appearancePeek] = useState(() => createAppearancePeek());
+  useEffect(() => () => appearancePeek.dispose(), [appearancePeek]);
   const [highlightedSetting, setHighlightedSetting] = useState<string | null>(null);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1366,6 +1369,7 @@ export default function SettingsModal({
                 onHiddenToolbarIdsChange={track(onHiddenToolbarIdsChange)}
                 editorFont={editorFont}
                 onEditorFontChange={track(onEditorFontChange)}
+                appearancePeek={appearancePeek}
               />
             </SettingsSearchGroup>
           )}

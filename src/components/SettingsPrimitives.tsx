@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { SliderPeekHandlers } from '../utils/appearancePeek';
 
 export type SettingsIconTone = 'accent' | 'warning' | 'danger' | 'success';
 
@@ -107,6 +108,7 @@ export function SettingsSliderRow({
   step,
   onChange,
   onCommit,
+  peekHandlers,
   ariaLabel,
   minLabel,
   maxLabel,
@@ -123,6 +125,8 @@ export function SettingsSliderRow({
   onChange: (value: number) => void;
   /** Called when the drag, key press or focus ends, for sliders that preview locally. */
   onCommit?: (value: number) => void;
+  /** Reveals the app behind the settings drawer while the slider is used. */
+  peekHandlers?: SliderPeekHandlers;
   ariaLabel?: string;
   minLabel?: ReactNode;
   maxLabel?: ReactNode;
@@ -154,9 +158,14 @@ export function SettingsSliderRow({
         aria-labelledby={ariaLabel ? undefined : labelId}
         aria-valuetext={String(valueText)}
         onChange={e => onChange(Number(e.target.value))}
+        onPointerDown={peekHandlers?.onPointerDown}
+        onKeyDown={peekHandlers?.onKeyDown}
         onPointerUp={onCommit ? e => onCommit(Number(e.currentTarget.value)) : undefined}
         onKeyUp={onCommit ? e => onCommit(Number(e.currentTarget.value)) : undefined}
-        onBlur={onCommit ? e => onCommit(Number(e.currentTarget.value)) : undefined}
+        onBlur={e => {
+          peekHandlers?.onBlur?.(e);
+          onCommit?.(Number(e.currentTarget.value));
+        }}
       />
       {(minLabel != null || maxLabel != null) && (
         <div className="settings-slider-scale" aria-hidden="true">
