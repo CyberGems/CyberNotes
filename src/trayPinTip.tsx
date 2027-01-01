@@ -1,7 +1,7 @@
 import { logError } from './utils/logging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import { Check, ChevronUp, X } from 'lucide-react';
+import { Check, ChevronUp, Settings, ThumbsUp, X } from 'lucide-react';
 import { TRANSLATIONS, resolveLanguage, type Language } from './languages';
 import BrandIcon from './components/BrandIcon';
 import { TrayPinAnimation } from './components/TrayPinAnimation';
@@ -182,15 +182,17 @@ function TrayPinTip({ state }: { state: TrayPinTipState }) {
         {errorMsg && <div className="tray-pin-error">{errorMsg}</div>}
 
         <div className="modal-actions tray-pin-actions">
-          <button type="button" className="modal-action-btn is-cancel" onClick={handleClose}>
-            {t.gotIt}
-          </button>
           <button
             type="button"
-            className="modal-action-btn is-save"
+            className="modal-action-btn is-cancel"
             onClick={() => { void handleOpenSettings(); }}
           >
+            <Settings size={12} strokeWidth={2.2} className="tray-pin-action-icon" aria-hidden="true" />
             {t.openWindowsSettings2}
+          </button>
+          <button type="button" className="modal-action-btn is-save" onClick={handleClose}>
+            <ThumbsUp size={12} strokeWidth={2.2} className="tray-pin-action-icon" aria-hidden="true" />
+            {t.gotIt}
           </button>
         </div>
       </div>
