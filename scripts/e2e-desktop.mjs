@@ -1324,6 +1324,29 @@ async function verifyTabMarquee(dataDir) {
     const appearanceNav = page.locator('.settings-nav-btn', { hasText: 'Appearance' });
     await appearanceNav.waitFor({ state: 'visible', timeout: 10_000 });
     await appearanceNav.click();
+    const overlay = page.locator('.panel-overlay');
+    const intensity = overlay.locator('.settings-intensity-body input[type="range"]');
+    await intensity.waitFor({ state: 'visible', timeout: 10_000 });
+    await intensity.scrollIntoViewIfNeeded();
+    const intensityBox = await intensity.boundingBox();
+    assert(intensityBox, 'Intensity slider has no bounding box');
+    await page.mouse.move(intensityBox.x + intensityBox.width * 0.3, intensityBox.y + intensityBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(intensityBox.x + intensityBox.width * 0.65, intensityBox.y + intensityBox.height / 2, { steps: 5 });
+    await page.waitForTimeout(1500);
+    assert(
+      await overlay.evaluate((el) => el.classList.contains('is-peeking')),
+      'Expected the settings backdrop to stay hidden while the intensity slider is held past the idle window',
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(220);
+    assert(
+      !(await overlay.evaluate((el) => el.classList.contains('is-peeking'))),
+      'Expected releasing the intensity slider to restore the settings backdrop',
+    );
+    await page.mouse.click(intensityBox.x + intensityBox.width - 2, intensityBox.y + intensityBox.height / 2);
+    await page.waitForTimeout(250);
+    assert((await intensity.inputValue()) === '100', 'Expected clicking the right edge to restore intensity 100');
     const marqueeRow = page.locator('button.settings-switch-row', { hasText: 'Tab title scroll' });
     await marqueeRow.waitFor({ state: 'visible', timeout: 10_000 });
     await marqueeRow.click();
