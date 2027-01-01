@@ -229,30 +229,26 @@
         "wallpaper": "wave-cobalt",
         "taskbar": true
       },
-      "seed": "Settings drawer opened on the Appearance tab showing the unified theme and tint card with three theme preview cards, ten accent color swatches and the Accent Intensity slider at 1360x760",
+      "seed": "Settings drawer opened on the Appearance tab showing three theme preview cards and eleven accent color swatches at 1360x760",
       "command": "node scripts/capture-shots.mjs --langs {lang} --out \"{outDir}\"",
       "outPattern": "appearance-{lang}.png",
       "recipe": [
         "Resize main window to 1360x760 in cyber-dark theme, open Settings, and select the Appearance tab.",
-        "Park pointer at (12, 12), assert 3 theme preview cards, 10 accent swatches with a centered check on the selected one, the Accent Intensity slider inside the appearance card and the full-width brand footer below the layout, with zero tooltips.",
+        "Park pointer at (12, 12), assert 3 theme preview cards and accent swatches visible with zero tooltips.",
         "Save raw PNG and stage onto wave-cobalt (1600x900) with taskbar."
       ],
       "scene": [
-        "Settings drawer on Appearance tab showing CyberNotes, Gray, and Light theme cards, ten accent swatches, the Accent Intensity slider and the full-width brand footer over wave-cobalt."
+        "Settings drawer on Appearance tab showing CyberNotes, Gray, and Light theme cards and accent color swatches over wave-cobalt."
       ],
       "mustSee": [
-        "All three theme preview cards, ten accent swatches with a centered check on the selected one and the Accent Intensity slider cleanly visible.",
-        "Full-width brand footer below the navigation and content, and localized tab navigation and descriptions."
+        "All three theme preview cards and eleven accent swatches cleanly visible.",
+        "Localized tab navigation and descriptions."
       ],
       "mustNotSee": [
-        "Clipped preview cards or stray hover tooltips.",
-        "Compact brand entry inside the sidebar navigation footer."
+        "Clipped preview cards or stray hover tooltips."
       ],
       "assertions": [
         "3 theme preview cards rendered",
-        "10 accent swatches rendered with a centered check on the selected swatch",
-        "Accent Intensity slider present inside the appearance card",
-        "full-width brand footer below the settings layout",
         "zero open tooltips"
       ]
     },
@@ -290,12 +286,10 @@
       ],
       "mustSee": [
         "All 7 settings tabs, search field, and General cards rendered in the target language.",
-        "Full-width settings brand footer below the navigation and content.",
         "Clean desktop framing with taskbar."
       ],
       "mustNotSee": [
-        "Open select dropdowns, hover tooltips, or onboarding overlay.",
-        "Compact brand entry inside the sidebar navigation footer."
+        "Open select dropdowns, hover tooltips, or onboarding overlay."
       ],
       "assertions": [
         "assertSettingsGeneralScene passes for target locale"
@@ -474,6 +468,52 @@
       "assertions": [
         "lock screen card and password input visible",
         "unlock button visible and zero tooltips"
+      ]
+    },
+    "encryption": {
+      "label": {
+        "en": "Full Encryption",
+        "es": "Cifrado integral"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop",
+        "wallpaper": "landscape-coast",
+        "taskbar": true
+      },
+      "seed": "Quick setup step 2 (How would you like to protect your notes?) in cyber-dark theme with Full encryption selected at 1040x720",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --views encryption --out \"{outDir}\"",
+      "outPattern": "encryption-{lang}.png",
+      "recipe": [
+        "Launch Electron against a throwaway CYBERNOTES_USER_DATA_DIR at 1040x720.",
+        "On quick setup step 1, select the target language and cyber-dark theme, then advance to step 2.",
+        "Select Full encryption, blur focus to avoid a stray outline, park pointer at (12, 12), assert all three protection options and localized Full encryption copy, and stage onto landscape-coast (1600x900) with taskbar."
+      ],
+      "scene": [
+        "Centered CyberNotes protection setup card (step 2/2) comparing No protection, App lock, and the highlighted Full encryption tier over landscape-coast with the Windows 11 taskbar."
+      ],
+      "mustSee": [
+        "All three protection options (No protection, App lock, Full encryption) with Full encryption cleanly selected.",
+        "Step indicator (2 / 2), shield emblem, and Back/Continue dialog buttons with key badges."
+      ],
+      "mustNotSee": [
+        "Stray focus-visible ring, hover tooltips, or unlocalized labels.",
+        "Project Orion branding or clipped descriptions."
+      ],
+      "assertions": [
+        "three protection options rendered",
+        "Full encryption option has aria-pressed='true' and localized title/description",
+        "zero open tooltips and zero Orion text"
       ]
     }
   }
