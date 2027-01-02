@@ -127,13 +127,14 @@ export default function AboutModal({ language, onClose, autoCheckNonce = 0, onUp
   // offline y no descarga nada en runtime. Si una hermana actualiza su icono,
   // copiarlo de nuevo desde su repo (ver rutas en el commit que los trajo) y
   // reconstruir; lo peor de no hacerlo es un icono desactualizado, los links
-  // siguen válidos. Cada apertura sortea 4 de las otras 9 apps.
+  // siguen válidos. Cada apertura sortea 4 de las otras apps.
   const suitePool = [
     { slug: 'cyberclock', icon: 'suite/cyberclock.png', pitch: t.suiteClock },
     { slug: 'cyberfeeds', icon: 'suite/cyberfeeds.png', pitch: t.suiteFeeds },
     { slug: 'cyberlauncher', icon: 'suite/cyberlauncher.png', pitch: t.suiteLauncher },
     { slug: 'cybermanager', icon: 'suite/cybermanager.png', pitch: t.suiteManager },
     { slug: 'cyberpaste', icon: 'suite/cyberpaste.png', pitch: t.suitePaste },
+    { slug: 'cyberpdf', icon: 'suite/cyberpdf.png', pitch: t.suitePdf },
     { slug: 'cybersnap', icon: 'suite/cybersnap.png', pitch: t.suiteSnap },
     { slug: 'cybertray', icon: 'suite/cybertray.png', pitch: t.suiteTray },
     { slug: 'cyberviewer', icon: 'suite/cyberviewer.png', pitch: t.suiteViewer },
