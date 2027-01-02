@@ -25,7 +25,7 @@
 
 <div align="center">
 
-### Captura ideas y guarda notas ricas y privadas en tu PC, con carpetas, pestañas y notas flotantes.
+### Guarda notas privadas con formato enriquecido en tu PC. Usa carpetas, pestañas y notas flotantes.
 
 </div>
 

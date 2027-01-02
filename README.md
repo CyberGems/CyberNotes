@@ -25,7 +25,7 @@
 
 <div align="center">
 
-### Catch ideas and keep rich, private notes on your PC, with folders, tabs and floating notes.
+### Keep private notes with rich text on your PC. Organize them in folders, tabs and floating notes.
 
 </div>
 
